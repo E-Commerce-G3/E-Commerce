@@ -3,12 +3,23 @@ import { Injectable, inject } from '@angular/core';
 import { catchError, firstValueFrom, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { Cart } from '../../models/cart';
-import type { CartProduct } from './cart-pricing';
+import { buildLine, type CartProduct } from './cart-pricing';
+import { CartsApi } from '../../services/carts-api';
 
 // Temporary read-only adapter for the cart and checkout until Saif's ProductsApi is available.
 @Injectable({ providedIn: 'root' })
 export class CommerceCatalog {
   private readonly http = inject(HttpClient);
+  private readonly cartsApi = inject(CartsApi);
+
+  async readPurchase(customerId: string) {
+    const carts = (await firstValueFrom(this.cartsApi.listByCustomer(customerId)))
+      .filter(cart => cart.type === 'sale');
+    const products = await this.readFor(carts);
+    return carts.flatMap(cart =>
+      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId))),
+    );
+  }
 
   async readFor(carts: Cart[]): Promise<Map<string, CartProduct | null>> {
     const productIds = new Set(carts.flatMap(cart => cart.items.map(item => item.productId)));

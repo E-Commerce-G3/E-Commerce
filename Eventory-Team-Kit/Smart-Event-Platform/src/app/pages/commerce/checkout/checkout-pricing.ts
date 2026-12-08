@@ -1,6 +1,6 @@
 import type { OrderItem } from '../../../models/order';
 import type { CartLine } from '../cart-pricing';
-import type { CheckoutSeller } from '../checkout-session';
+import type { CheckoutSeller, CheckoutState } from '../checkout-session';
 
 const deliveryFeeFils = 3000;
 
@@ -47,4 +47,31 @@ export function purchaseQuote(lines: CartLine[]): string {
   return JSON.stringify(lines.map(line => [
     line.key, line.item.quantity, line.unitPrice, line.product?.companyId, line.product?.name, line.issue,
   ]).sort(([left], [right]) => String(left).localeCompare(String(right))));
+}
+
+export function matchesCheckout(checkout: CheckoutState, lines: CartLine[]): boolean {
+  const summary = summarizePurchase(lines);
+  const byCart = (items: CheckoutState['cartItems']) => items
+    .map(({ cartId, productId, quantity }) => JSON.stringify([cartId, productId, quantity])).sort();
+  return summary.valid
+    && summary.total === checkout.total
+    && summary.subtotal === checkout.subtotal
+    && summary.deliveryFee === checkout.deliveryFee
+    && JSON.stringify(byCart(checkout.cartItems)) === JSON.stringify(byCart(
+      lines.map(line => ({ ...line.item, cartId: line.cart.id })),
+    ))
+    && JSON.stringify(quoteSellers(summary.sellers)) === JSON.stringify(quoteSellers(checkout.sellers));
+}
+
+export function quoteSellers(sellers: CheckoutSeller[]) {
+  return sellers.map(seller => JSON.stringify([
+    seller.companyId, seller.subtotal, seller.deliveryFee, seller.total,
+    orderItemSignatures(seller.items),
+  ])).sort();
+}
+
+export function orderItemSignatures(items: OrderItem[]): string[] {
+  return items.map(item => JSON.stringify([
+    item.productId, item.companyId, item.productName, item.quantity, item.unitPrice,
+  ])).sort();
 }

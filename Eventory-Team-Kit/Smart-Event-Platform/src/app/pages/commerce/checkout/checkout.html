@@ -20,6 +20,14 @@
       <button class="btn" type="button" (click)="load()">Try again</button>
     </div>
   } @else {
+    @if (needsReview) {
+      <div class="panel feedback" role="status">
+        @if (completedOrders.length) {
+          <p>Orders already placed: {{ completedOrders.join(', ') }}.</p>
+        }
+        <p>Review your current cart and delivery details before trying payment again.</p>
+      </div>
+    }
     @if (message()) {
       <p class="panel feedback" role="alert">{{ message() }}</p>
     } @else if (submitted() && (contact.invalid || (selectedAddress() === 'manual' && delivery.invalid))) {

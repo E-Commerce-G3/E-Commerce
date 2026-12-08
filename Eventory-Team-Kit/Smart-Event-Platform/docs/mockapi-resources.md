@@ -69,8 +69,9 @@ Product Details (07) and Shopping Cart (30) use [CartsApi](../src/app/services/c
 | `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }` |
 | `status` | `pending`, `confirmed`, `shipped`, `delivered`, or `cancelled` |
 | `eventId` | Optional MockAPI event ID; absent links are stored as null |
+| `checkoutRef` | Optional purchase-attempt reference (UUID from AHM-04). One shared reference for all sellers in the attempt. Older orders may omit it |
 
-Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending`. Split a multi-seller purchase into one order per seller. `updateStatus(id, status)` re-fetches before applying the transitions in AGENTS.md and returns the current order for a repeated status. Cancel by status.
+Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending` and creates one order per seller. Use `OrdersApi.listByCheckout(customerId, checkoutRef)` to reconcile the exact reference within one customer’s orders after an interrupted response. The reference is a lookup aid. MockAPI provides no uniqueness constraint or transactional behavior. `updateStatus(id, status)` re-fetches before applying the transitions in AGENTS.md and returns the current order for a repeated status. Cancel by status.
 
 - **Amani and Ghaith** use `OrdersApi.listByCompany(companyId)` for reports and inventory. It reads the shared orders and checks the nested item company IDs.
 - **Ruaa** uses `OrdersApi.list()` for monitoring, and **Abdallah** uses `listByEvent(eventId)` for Event Details. Customer pages use `listByCustomer(customerId)` and `getById(id)`. See [OrdersApi](../src/app/services/orders-api.ts).

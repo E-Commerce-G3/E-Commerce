@@ -1,33 +1,79 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import type { MockPayment } from '../../../models/order';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { CheckoutSession } from '../checkout-session';
+import { readAttempt } from './payment-attempt';
+import { PaymentFlow } from './payment-flow';
 
-// Page 32 — Payment. Owner: P1 — Ahmad. Task(s): AHM-04 in tasks/ahmad.md.
-// TODO(P1 Ahmad): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-payment',
-  imports: [PagePlaceholder],
+  imports: [DecimalPipe, RouterLink],
   templateUrl: './payment.html',
   styleUrl: './payment.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Payment {
-  protected readonly assignment: PageAssignment = {
-    number: '32',
-    title: 'Payment',
-    owner: 'P1 — Ahmad',
-    area: 'Purchase, Cart & Inventory',
-    briefSection: 'E-Commerce (brief pages 30–35)',
-    intendedUser: 'Customer (signed in)',
-    route: '/payment',
-    responsibilities: [
-      'Choose a payment method — mock only, no real payment gateway.',
-      'Simulate the payment result.',
-      'Never store real card numbers or payment details; orders.payment holds a mock summary only.',
-      'Create the order with the agreed initial status and open Order Confirmation (page 33).',
-    ],
-    ownResources: 'orders, carts (Commerce API — Ahmad)',
-    sharedResources: 'users (Abdallah)',
-    relatedPages: 'Checkout (Ahmad), Order Confirmation (Ahmad)',
-    tasks: 'AHM-04',
-    taskFile: 'tasks/ahmad.md',
-  };
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly checkout = inject(CheckoutSession);
+  private readonly flow = inject(PaymentFlow);
+  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+
+  protected readonly testParams = cartTestParams(this.customerId);
+  protected readonly attempt = signal(readAttempt(this.customerId));
+  protected readonly summary = computed(() => this.attempt() ?? this.checkout.read(this.customerId));
+  protected readonly processing = this.flow.processing;
+  protected readonly method = signal<MockPayment['method']>(this.attempt()?.method ?? 'mockCard');
+  protected readonly simulateFailure = signal(false);
+  protected readonly showSimulator = isDevMode();
+  protected readonly error = signal('');
+  protected readonly pendingVerification = computed(() =>
+    this.attempt()?.sellers.some(seller => seller.progress.status === 'checking') ?? false,
+  );
+  protected readonly ordersPlaced = computed(() =>
+    this.attempt()?.sellers.every(seller => seller.progress.status === 'confirmed') ?? false,
+  );
+  protected readonly recoveryOnly = computed(() => !!this.attempt() && !this.checkout.read(this.customerId));
+  protected readonly actionLabel = computed(() => {
+    if (this.pendingVerification()) return 'Check order status';
+    if (this.ordersPlaced()) return 'Retry cart update';
+    if (this.recoveryOnly()) return 'Recover checkout';
+    if (this.attempt() || this.error()) return 'Try again';
+    return 'Place order';
+  });
+
+  protected async pay(reviewRemaining = false): Promise<void> {
+    if (this.processing()) return;
+
+    this.error.set('');
+    const failed = this.showSimulator && this.simulateFailure();
+    this.simulateFailure.set(false);
+    const result = await this.flow.submit(this.customerId, this.method(), failed, reviewRemaining);
+    if (!result) return;
+
+    if (result.kind === 'confirmation') {
+      await this.router.navigate(['/orders/confirmation', result.orderIds[0]], {
+        replaceUrl: true,
+        queryParams: {
+          ...this.testParams,
+          orderIds: result.orderIds.length > 1 ? result.orderIds : undefined,
+          cartReview: result.cartNeedsReview ? '1' : undefined,
+        },
+      });
+    } else if (result.kind === 'checkout') {
+      await this.router.navigate(['/checkout'], {
+        replaceUrl: true,
+        queryParams: {
+          ...this.testParams,
+          review: 'payment',
+          completedOrders: result.orderIds.length ? result.orderIds : undefined,
+        },
+      });
+    } else if ('message' in result) {
+      this.attempt.set(readAttempt(this.customerId));
+      this.error.set(result.message);
+    }
+  }
 }

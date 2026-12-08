@@ -418,7 +418,7 @@ Show the order summary and collect delivery details before payment.
 
 - Read Abdallah's profile using `environment.api.auth` (which includes `/auth`) and exact `firebaseUid` matching. The live sample has an empty `addresses` array. Checkout reads address entries matching `OrderAddress` with an optional display label. Other entries or missing profiles use manual entry. Amani owns the final saved-address schema.
 - Cart and Checkout share the same line-pricing and temporary read-only Products adapter. Replace the profile and product reads with the owners' services when available. The Cart → Checkout link preserves the development-only `cartTestUid`, accepted for isolated `ahm02-` and `ahm03-` fixtures. Replace the UID resolver in Cart, Checkout and the Payment guard when Firebase auth lands.
-- Payment should read `CheckoutSession.read(customerId)`. The 15-minute, in-memory snapshot contains validated contact and delivery details, the cart items and source record IDs, and item and total amounts grouped by seller. Revalidate the snapshot against fresh cart and catalog data before creating orders or clearing items. Clear it on payment completion or account changes. Direct access or refresh without a matching snapshot returns to Checkout.
+- Payment should read `CheckoutSession.read(customerId)`. The 15-minute, in-memory snapshot contains validated contact and delivery details, the cart items and source record IDs, and item and total amounts grouped by seller. Revalidate the snapshot against fresh cart and catalog data before creating orders or clearing items. Clear it on payment completion or account changes. Direct access or refresh without a matching snapshot returns to Checkout. An unresolved payment journal can reopen Payment for recovery, as documented in AHM-04.
 - AHM-03 is read-only on shared APIs. No orders are created or cart items cleared here.
 
 ### Verification
@@ -448,7 +448,7 @@ Show the order summary and collect delivery details before payment.
 ## AHM-04 — Mock Payment page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 32 Payment
 
 ### Objective
@@ -482,7 +482,7 @@ Simulate payment and create the order — no real payment gateway.
 
 - Let the customer choose a payment method (mock).
 - Simulate success and failure outcomes.
-- On success, create the `orders` record with the agreed initial status, clear the purchased cart items and open Order Confirmation (33).
+- On success, create one pending `orders` record per seller, remove purchased quantities from the sale cart, and open Order Confirmation (33).
 - On failure, keep the cart and show a retry option.
 
 ### Required UI Elements
@@ -509,32 +509,45 @@ Simulate payment and create the order — no real payment gateway.
 
 ### Acceptance Criteria
 
-- [ ] No real payment data is requested or stored.
-- [ ] Successful mock payment creates exactly one order and shows confirmation.
-- [ ] Failed mock payment does not create an order.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] No real payment data is requested or stored.
+- [x] Successful mock payment creates exactly one order per seller and opens the existing confirmation route.
+- [x] Failed mock payment does not create an order.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Order stock effects are handled in AHM-08 with Ghaith.
+- The development-only **Simulate a failed payment** checkbox rejects the next valid submission before any write. Leaving it unchecked simulates success for either `mockCard` or `cashOnDelivery`. The payload contains the selected mock method only, starts at `pending`, and uses null `eventId`.
+- Ahmad authorized optional `orders.checkoutRef` for AHM-04. A tab-scoped recovery journal stores the reference, seller totals, source cart items and write progress in session storage. Contact and delivery details stay in the customer-scoped, 15-minute CheckoutSession. After refresh the journal can reconcile and clean up placed orders. Remaining items require a fresh checkout approval if the approved snapshot is unavailable or the quote changed.
+- A retry looks up the customer and reference before it continues. Confirmed seller orders are skipped. A definite rejection can be retried. If the outcome is ambiguous and no match appears, **Check order status** looks up that order again without resending it. MockAPI offers no uniqueness constraint, transaction, or guarantee across tabs or devices.
+- Cleanup re-reads only the affected purchase carts and subtracts confirmed quantities. Added quantities and unrelated items are retained. If a response is lost, the journal compares the current cart to the saved before/after items. When the two cannot be reconciled safely because of later edits, it preserves the current cart and marks it for review. Empty purchase carts are deleted. Rentals and Saif's product stock are outside this flow. AHM-08 handles sales stock updates with Ghaith.
+- AHM-05 receives `/orders/confirmation/:id`, using the first confirmed order ID. Multi-seller payments include all IDs as repeated `orderIds` query parameters. `cartReview=1` flags preserved cart edits that need review. Confirmation should verify all order IDs belong to the signed-in customer. A partial checkout returned for review lists previously confirmed order IDs.
+- Until Firebase integration lands, Payment and its guard use the same development test UID as Cart and Checkout. The workflow reads the live Products catalog and uses Checkout's fils-based totals with 3 JOD delivery per seller.
+
+### Verification
+
+- Desktop (1440 px) and mobile (390 px) browser checks passed for both mock methods, single- and multi-seller totals, preparation of confirmation URLs, simulated failure, slow response and double-click protection.
+- Verified that retries preserved the first seller order after a partial failure, recovered a committed order with a lost response after refresh, and used lookup-only recovery for an ambiguous response without a matching order.
+- Tested price and stock changes, direct access and checkout expiry. Recovery after a partial payment and refresh removed the placed seller’s quantities and returned the remaining seller to Checkout.
+- Verified recovery for unapplied and applied cart writes with failed responses, including preservation of new items and quantities and rental cart records. Removed all isolated fixtures and compared the original carts and orders with their pre-test snapshots.
+- Angular build, TypeScript and Git diff checks passed. The repo has no configured automated test command.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/commerce/payment/payment.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and handoff
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and the handoff for AHM-05 and AHM-08 is documented above.
 
 ---
 

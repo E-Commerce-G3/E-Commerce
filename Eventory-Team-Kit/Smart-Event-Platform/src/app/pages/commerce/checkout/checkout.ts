@@ -2,14 +2,13 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import type { OrderAddress } from '../../../models/order';
-import { CartsApi } from '../../../services/carts-api';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
-import { buildLine, type CartLine } from '../cart-pricing';
+import type { CartLine } from '../cart-pricing';
 import { CheckoutSession } from '../checkout-session';
 import { CommerceCatalog } from '../commerce-catalog';
 import { purchaseQuote, summarizePurchase } from './checkout-pricing';
+import { readAttempt } from '../payment/payment-attempt';
 import { CheckoutProfile, type SavedAddress } from './checkout-profile';
 
 @Component({
@@ -22,7 +21,6 @@ import { CheckoutProfile, type SavedAddress } from './checkout-profile';
 export class Checkout {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly cartsApi = inject(CartsApi);
   private readonly catalog = inject(CommerceCatalog);
   private readonly profiles = inject(CheckoutProfile);
   private readonly session = inject(CheckoutSession);
@@ -32,6 +30,8 @@ export class Checkout {
   private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
 
   protected readonly testParams = cartTestParams(this.customerId);
+  protected readonly completedOrders = this.route.snapshot.queryParamMap.getAll('completedOrders');
+  protected readonly needsReview = this.route.snapshot.queryParamMap.get('review') === 'payment';
   protected readonly needsSignIn = !this.customerId;
   protected readonly loading = signal(!!this.customerId);
   protected readonly loadError = signal(false);
@@ -69,7 +69,11 @@ export class Checkout {
 
   ngOnInit(): void {
     this.session.clear();
-    if (this.customerId) void this.load();
+    if (readAttempt(this.customerId)) {
+      void this.router.navigate(['/payment'], { queryParams: this.testParams, replaceUrl: true });
+    } else if (this.customerId) {
+      void this.load();
+    }
   }
 
   protected async load(): Promise<void> {
@@ -77,7 +81,7 @@ export class Checkout {
     this.loadError.set(false);
     this.message.set('');
     try {
-      const lines = await this.readPurchase();
+      const lines = await this.catalog.readPurchase(this.customerId);
       this.lines.set(lines);
       if (lines.length) {
         const { addresses, ...contact } = await this.profiles.find(this.customerId);
@@ -111,7 +115,7 @@ export class Checkout {
     this.continuing.set(true);
     try {
       const previous = purchaseQuote(this.lines());
-      const fresh = await this.readPurchase();
+      const fresh = await this.catalog.readPurchase(this.customerId);
       if (this.destroyRef.destroyed) return;
       this.lines.set(fresh);
       const summary = this.summary();
@@ -149,15 +153,6 @@ export class Checkout {
     } finally {
       this.continuing.set(false);
     }
-  }
-
-  private async readPurchase(): Promise<CartLine[]> {
-    const carts = (await firstValueFrom(this.cartsApi.listByCustomer(this.customerId)))
-      .filter(cart => cart.type === 'sale');
-    const products = await this.catalog.readFor(carts);
-    return carts.flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId))),
-    );
   }
 
   private focusInvalidField(): void {

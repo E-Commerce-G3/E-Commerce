@@ -24,6 +24,12 @@ export class OrdersApi {
     return listCommerceRecords<Order>(this.http, 'orders', { field: 'customerId', value: customerId });
   }
 
+  listByCheckout(customerId: string, checkoutRef: string) {
+    return this.listByCustomer(customerId).pipe(
+      map(orders => orders.filter(order => order.checkoutRef === checkoutRef)),
+    );
+  }
+
   listByEvent(eventId: string) {
     return listCommerceRecords<Order>(this.http, 'orders', { field: 'eventId', value: eventId });
   }
@@ -61,7 +67,7 @@ export class OrdersApi {
 }
 
 function orderPayload(draft: OrderDraft) {
-  const { customerId, totalPrice, address, payment, eventId } = draft;
+  const { customerId, totalPrice, address, payment, eventId, checkoutRef } = draft;
   if (!customerId.trim() || !isMoney(totalPrice)) {
     throw new Error('An order requires a Firebase customer ID and a non-negative total.');
   }
@@ -74,6 +80,10 @@ function orderPayload(draft: OrderDraft) {
   }
   if (eventId != null && !eventId.trim()) {
     throw new Error('An event ID must be non-empty when provided.');
+  }
+
+  if (checkoutRef !== undefined && !checkoutRef.trim()) {
+    throw new Error('A checkout reference must be non-empty when provided.');
   }
 
   if (draft.items.length === 0) {
@@ -98,6 +108,7 @@ function orderPayload(draft: OrderDraft) {
     payment: { method },
     status: 'pending' as const,
     eventId: eventId ?? null,
+    ...(checkoutRef === undefined ? {} : { checkoutRef }),
   };
 }
 

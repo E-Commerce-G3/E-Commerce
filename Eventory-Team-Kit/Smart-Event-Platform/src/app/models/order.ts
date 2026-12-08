@@ -25,6 +25,7 @@ export interface OrderDraft {
   address: OrderAddress;
   payment: MockPayment;
   eventId?: string | null;
+  checkoutRef?: string;
 }
 
 export interface Order extends OrderDraft {
