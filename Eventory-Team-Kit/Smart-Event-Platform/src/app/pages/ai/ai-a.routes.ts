@@ -1,5 +1,6 @@
 // Agent A's AI pages. Agent B: don't edit (use ai-b.routes.ts).
 // Public routes sit under PublicLayout, company routes under /company, admin routes under /admin.
+import { PLANNER_TOOLS } from './a/event-planner/planner-tools';
 import type { AiRoute } from './ai-route-info';
 
 export const aiAPublicRoutes: AiRoute[] = [
@@ -46,6 +47,15 @@ export const aiAPublicRoutes: AiRoute[] = [
     data: { ai: { brief: [14], title: 'Customer support', summary: 'Answers about orders, rentals, bookings, delivery and cancellation, using your own records.', audience: 'customer' } },
     loadComponent: () => import('./a/customer-support/customer-support').then((m) => m.CustomerSupportPage),
   },
+  { path: 'ai/plan', pathMatch: 'full', redirectTo: 'ai/plan/design', data: { ai: { brief: [], title: '', summary: '', audience: 'customer' } } },
+  ...PLANNER_TOOLS.map(
+    (t): AiRoute => ({
+      path: `ai/plan/${t.path}`,
+      title: `AI ${t.title} · Eventory`,
+      data: { tool: t.tool, ai: { brief: [t.brief], title: t.title, summary: t.summary, audience: 'customer' } },
+      loadComponent: () => import('./a/event-planner/event-planner').then((m) => m.EventPlannerPage),
+    }),
+  ),
 ];
 
 export const aiACompanyRoutes: AiRoute[] = [];

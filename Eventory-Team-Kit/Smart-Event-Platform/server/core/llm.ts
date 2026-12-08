@@ -127,8 +127,18 @@ export async function ask(messages: ChatMessage[], options: ChatOptions = {}): P
 
 /** Asks for JSON and parses it, tolerating code fences and text around the object. */
 export async function askJson<T>(messages: ChatMessage[], options: ChatOptions = {}): Promise<T> {
-  const text = await ask(messages, { ...options, json: true });
-  return parseJson<T>(text);
+  // One retry: thinking models sometimes spend the whole answer on reasoning or add stray text.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const choice = await complete(messages, { ...options, json: true, maxTokens: Math.max(options.maxTokens ?? 0, attempt ? 8000 : 4000) });
+    const text = (choice.message.content ?? '').trim();
+    try {
+      return parseJson<T>(text);
+    } catch (error) {
+      console.warn(`[ai] unreadable JSON (attempt ${attempt + 1}, finish ${choice.finish_reason}): ${text.slice(0, 200).replace(/\s+/g, ' ')}`);
+      if (attempt === 1) throw error;
+    }
+  }
+  throw new AiServiceError('The AI answer could not be read. Try again.', 502);
 }
 
 export function parseJson<T>(text: string): T {

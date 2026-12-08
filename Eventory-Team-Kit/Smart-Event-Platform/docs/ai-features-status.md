@@ -28,11 +28,11 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 
 | # | Feature | Owner | Status | Lives on | Notes |
 |---:|---|---|---|---|---|
-| 1 | AI Event Designer | A | TODO | | |
+| 1 | AI Event Designer | A | REVIEW | `/ai/plan/design` | Tested in the browser 2026-12-09 (rustic garden wedding, 50 guests → zones and 5 real items with buttons). Event details plus optional venue photo (vision model) → zones, lighting, sound, decor, real catalog items with rent/cart buttons. Photo path tested by curl only |
 | 2 | AI Room Scanner | B | TODO | | |
 | 3 | AI Equipment Recommendation | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Same agent as 6. Event description → equipment list → real catalog search |
 | 4 | AI Smart Offer Comparison | A | REVIEW | `/ai/compare` | Tested in the browser 2026-12-09: rent 40 chairs, ranked offers with reasons, stock for every day, rent and cart buttons. Test data has one company per item, so rankings are short |
-| 5 | AI Budget Planner | A | TODO | | |
+| 5 | AI Budget Planner | A | REVIEW | `/ai/plan/budget` | Allocation normalised to the budget, over-budget flag, real items per category. Tested by curl 2026-12-09 |
 | 6 | AI Shopping Assistant | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Tested in the browser 2026-12-09 against live MockAPI. Cards: View product, rent the chosen dates (Rental Checkout), Add to cart (Ahmad's CartsApi) |
 | 7 | AI Rental Advisor | A | REVIEW | `/ai/rent-or-buy?productId=<id>` | Exact math with Ghaith's rental rules and Ahmad's 3 JOD delivery; AI explains. Browser-tested |
 | 8 | AI Availability Assistant | A | REVIEW | `/ai/availability` | Free text → item, quantity, dates; per-day stock with the rental blocking rule; split across companies when one is short. Browser-tested; "Rent these dates" hands off to Rental Checkout (Login for guests) |
@@ -40,15 +40,15 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 10 | AI Product Image Enhancer | B | TODO | | No NVIDIA image-editing model; needs a decision from Ghaith |
 | 11 | AI Equipment Condition Checker | B | TODO | | |
 | 12 | AI Package Builder | B | TODO | | |
-| 13 | AI Event Schedule Generator | A | TODO | | |
+| 13 | AI Event Schedule Generator | A | REVIEW | `/ai/plan/schedule` | Sessions, breaks, speakers, editable rows. "Save to my event" writes to the event description through EventsApi; not tested signed-in |
 | 14 | AI Customer Support | A | REVIEW | `/ai/support`, "Support" tab of the floating button | Team rules from AGENTS.md and task files; reads the signed-in customer's own rentals, orders and bookings; links to the right page. Signed-in lookups not tested (needs a login) |
 | 15 | AI Visual Product Search | B | TODO | | |
-| 16 | AI Event Feasibility Analyzer | A | TODO | | |
-| 17 | AI Venue Layout Optimizer | A | TODO | | |
+| 16 | AI Event Feasibility Analyzer | A | REVIEW | `/ai/plan/feasibility` | Agent checks real stock for the date; curl test: chairs 100 of 120 → score 20 with fixes |
+| 17 | AI Venue Layout Optimizer | A | REVIEW | `/ai/plan/layout` | Tested in the browser 2026-12-09: 20×15 m, 120 guests → classroom, capacity 140, SVG plan to scale, safety and accessibility lists. Bad room sizes are rejected in the form |
 | 18 | AI Contract & Quote Analyzer | B | TODO | | |
 | 19 | AI Dynamic Pricing Advisor | B | TODO | | |
-| 20 | AI Risk & Contingency Planner | A | TODO | | |
-| 21 | AI Sustainability Advisor | A | TODO | | |
+| 20 | AI Risk & Contingency Planner | A | REVIEW | `/ai/plan/risks` | Risks with likelihood, impact and backup plans; optional saved event pulls its bookings and rentals. Tested by curl |
+| 21 | AI Sustainability Advisor | A | REVIEW | `/ai/plan/sustainability` | Rent-vs-buy reuse, local suppliers, waste and energy tips with real items. Tested by curl |
 | 22 | RFQ & Vendor Bidding System | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
 | 23 | Smart Inventory & Equipment Tracking | B | TODO | | |
 | 24 | Digital Contracts & Rental Deposits | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
