@@ -43,6 +43,7 @@ function stopAll(code) {
 process.on('SIGINT', () => stopAll(0));
 process.on('SIGTERM', () => stopAll(0));
 
-start('ai', process.execPath, ['server/main.ts']);
+// --watch restarts the AI server when a server file changes.
+start('ai', process.execPath, ['--watch', 'server/main.ts']);
 const ngArgs = process.argv.slice(2).filter((a) => /^[\w.:=/-]+$/.test(a));
 start('ng', 'npx', ['ng', 'serve', ...ngArgs], isWindows);
