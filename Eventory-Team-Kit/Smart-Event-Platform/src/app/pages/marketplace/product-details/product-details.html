@@ -144,6 +144,9 @@
           <p>{{ p.rentalTerms }}</p>
         </section>
       }
+      <app-product-reviews [productId]="p.id" />
+      <app-product-comments [productId]="p.id" />
+
       @if (similar().length) {
         <section>
           <h2>Similar products</h2>

@@ -12,12 +12,14 @@ import {
   SAMPLE_COMPANIES,
   TEST_CUSTOMER_ID,
 } from '../../company/company-manage-products/product-options';
+import { ProductComments } from './product-comments';
+import { ProductReviews } from './product-reviews';
 
 // Page 07 — Product Details. Owner: P4 — Saif. Task: SAI-04 in tasks/saif.md.
-// "Add to cart" waits for Ahmad's cart service (AHM-01). Reviews and comments are SAI-05.
+// "Add to cart" waits for Ahmad's cart service (AHM-01). Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink],
+  imports: [RouterLink, ProductReviews, ProductComments],
   templateUrl: './product-details.html',
   styleUrl: './product-details.css',
 })

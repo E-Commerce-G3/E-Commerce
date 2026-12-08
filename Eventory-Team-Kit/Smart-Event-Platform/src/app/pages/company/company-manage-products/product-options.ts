@@ -39,3 +39,6 @@ export const MAX_RATING = 5;
 export const PRODUCT_ITEM_TYPE = 'product';
 /** Test customer until Abdallah's auth service provides the signed-in uid. */
 export const TEST_CUSTOMER_ID = 'test-customer-1';
+
+// Temporary until the team decides: text length limit for reviews and comments.
+export const MAX_TEXT = 500;

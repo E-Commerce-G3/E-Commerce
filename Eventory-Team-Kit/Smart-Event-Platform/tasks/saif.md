@@ -558,7 +558,8 @@ Show a product and start the purchase or rental flows.
 ## SAI-05 — Product reviews, comments, replies and reactions
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: team decision on the `reactions` shape and rating range (provisional values used), and Abdallah's auth for the signed-in uid, guest rule and customer names.
 **Project Brief Page(s):** 07 Product Details
 
 ### Objective
