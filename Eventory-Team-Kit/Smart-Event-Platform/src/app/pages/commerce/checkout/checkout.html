@@ -1,3 +1,142 @@
-<!-- Page 31 — Checkout · Owner: P1 — Ahmad · Task(s): AHM-03 (tasks/ahmad.md) -->
-<!-- TODO(P1 Ahmad): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="checkout" aria-labelledby="checkout-heading">
+  <header class="checkout-header">
+    <h1 id="checkout-heading">Checkout</h1>
+    <a class="back-link" routerLink="/cart" [queryParams]="testParams">
+      <span aria-hidden="true">←</span> Back to cart
+    </a>
+  </header>
+
+  @if (needsSignIn) {
+    <div class="panel state">
+      <h2>Sign in to check out</h2>
+      <a class="btn" routerLink="/login">Sign in</a>
+    </div>
+  } @else if (loading()) {
+    <p class="panel state" role="status">Loading checkout…</p>
+  } @else if (loadError()) {
+    <div class="panel state">
+      <h2>We couldn’t load checkout</h2>
+      <p role="alert">Check your connection and try again.</p>
+      <button class="btn" type="button" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (needsReview) {
+      <div class="panel feedback" role="status">
+        @if (completedOrders.length) {
+          <p>Orders already placed: {{ completedOrders.join(', ') }}.</p>
+        }
+        <p>Review your current cart and delivery details before trying payment again.</p>
+      </div>
+    }
+    @if (message()) {
+      <p class="panel feedback" role="alert">{{ message() }}</p>
+    } @else if (submitted() && (contact.invalid || (selectedAddress() === 'manual' && delivery.invalid))) {
+      <p class="panel feedback" role="alert">Check the highlighted contact and delivery details.</p>
+    }
+    @if (!lines().length) {
+      <div class="panel state">
+        <h2>Your purchase cart is empty</h2>
+        <p>Choose products to buy before checking out.</p>
+        <a class="btn" routerLink="/products">Browse products</a>
+      </div>
+    } @else {
+      <form class="checkout-layout" novalidate (submit)="$event.preventDefault(); continueToPayment()">
+        <fieldset class="checkout-details" [disabled]="continuing()">
+          <section class="panel details" aria-labelledby="contact-heading">
+            <h2 id="contact-heading">Customer information</h2>
+            <div class="fields">
+              @for (field of contactFields; track field.autocomplete; let index = $index) {
+                <ng-container *ngTemplateOutlet="inputField; context: { $implicit: field, id: 'contact-' + index }" />
+              }
+            </div>
+          </section>
+          <section class="panel details" aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading">Delivery address</h2>
+            @if (savedAddresses().length) {
+              <div class="field">
+                <label for="saved-address">Saved address</label>
+                <select #addressSelect id="saved-address" [value]="selectedAddress()"
+                  (change)="selectedAddress.set(addressSelect.value)">
+                  @for (address of savedAddresses(); track $index) {
+                    <option [value]="$index">{{ address.label ? address.label + ' · ' : '' }}{{ address.line1 }}, {{ address.city }}</option>
+                  }
+                  <option value="manual">Enter a different address</option>
+                </select>
+              </div>
+            }
+            @if (selectedAddress() === 'manual') {
+              <div class="fields">
+                @for (field of deliveryFields; track field.autocomplete; let index = $index) {
+                  <ng-container *ngTemplateOutlet="inputField; context: { $implicit: field, id: 'delivery-' + index }" />
+                }
+              </div>
+            } @else if (savedAddresses()[+selectedAddress()]; as address) {
+              <p class="address-preview">{{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}, {{ address.city }}</p>
+            }
+          </section>
+        </fieldset>
+
+        <section class="panel summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Order summary</h2>
+          <ul class="checkout-items">
+            @for (line of lines(); track line.key) {
+              <li>
+                <div class="thumbnail">
+                  @if (line.product?.images?.[0]; as image) {
+                    @if (!failedImages().has(image)) {
+                      <img [src]="image" alt="" (error)="markImageUnavailable(image)">
+                    }
+                  }
+                </div>
+                <div class="line-detail">
+                  <h3>{{ line.product?.name ?? 'Unavailable product' }}</h3>
+                  @if (line.product?.companyId; as seller) {
+                    <p>{{ sellerNames().get(seller) || 'Seller #' + seller }}</p>
+                  }
+                  <p>Qty {{ line.item.quantity }} @if (line.unitPrice !== null) { · {{ line.unitPrice | number:'1.2-3' }} JOD each }</p>
+                  @if (line.issue) {
+                    <p class="error">{{ line.issue }}</p>
+                  } @else if (!line.product?.companyId?.trim() || !line.product?.name?.trim()) {
+                    <p class="error">Product details are incomplete.</p>
+                  }
+                </div>
+                @if (line.totalFils !== null && line.product?.companyId?.trim() && line.product?.name?.trim()) {
+                  <strong>{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+                }
+              </li>
+            }
+          </ul>
+
+          <dl class="costs">
+            <div><dt>Subtotal</dt><dd>{{ summary().subtotal | number:'1.2-3' }} JOD</dd></div>
+            <div><dt>Delivery</dt><dd>{{ summary().deliveryFee | number:'1.2-3' }} JOD</dd></div>
+            <div class="total"><dt>Total</dt><dd>{{ summary().total | number:'1.2-3' }} JOD</dd></div>
+          </dl>
+          @if (summary().sellers.length > 1) {
+            <p class="hint">Delivery is charged once per seller.</p>
+          }
+          @if (!summary().valid) {
+            <p class="error">Return to your cart to resolve unavailable items.</p>
+          }
+          <button class="btn" type="submit" [disabled]="continuing() || !summary().valid">
+            {{ continuing() ? 'Checking availability…' : 'Continue to Payment' }}
+          </button>
+        </section>
+      </form>
+    }
+  }
+</section>
+
+<ng-template #inputField let-field let-id="id">
+  @let invalid = submitted() && field.control.invalid;
+  <div class="field" [class.invalid]="invalid">
+    <label [for]="id">{{ field.label }}</label>
+    <input [id]="id" [type]="field.type" [autocomplete]="field.autocomplete" [formControl]="field.control"
+      [required]="!!field.message"
+      [attr.aria-invalid]="invalid ? 'true' : null"
+      [attr.aria-describedby]="invalid ? id + '-error' : null">
+    @if (invalid) {
+      <p [id]="id + '-error'" class="error">{{ field.message }}</p>
+    }
+  </div>
+</ng-template>

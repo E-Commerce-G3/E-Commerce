@@ -1,32 +1,59 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { auditTime, combineLatest, concat, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
+import { orderStatuses } from '../../../models/order';
+import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
+import { OrderPurchaseItems } from '../order-purchase-items';
+import type { ReceiptOrder } from '../order-receipt';
 
-// Page 35 — Order Details. Owner: P1 — Ahmad. Task(s): AHM-07 in tasks/ahmad.md.
-// TODO(P1 Ahmad): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder } & ReceiptDisplay);
+
 @Component({
   selector: 'app-order-details',
-  imports: [PagePlaceholder],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
   templateUrl: './order-details.html',
   styleUrl: './order-details.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderDetails {
-  protected readonly assignment: PageAssignment = {
-    number: '35',
-    title: 'Order Details',
-    owner: 'P1 — Ahmad',
-    area: 'Purchase, Cart & Inventory',
-    briefSection: 'E-Commerce (brief pages 30–35)',
-    intendedUser: 'Customer (signed in)',
-    route: '/account/orders/:id',
-    responsibilities: [
-      'Products, quantities, prices and selling company.',
-      'Payment (mock summary) and delivery details.',
-      'Current order status.',
-    ],
-    ownResources: 'orders (Commerce API — Ahmad)',
-    sharedResources: 'products (Saif), companies (Amani)',
-    relatedPages: 'My Orders (Ahmad), Manage Orders (Ahmad)',
-    tasks: 'AHM-07',
-    taskFile: 'tasks/ahmad.md',
-  };
+  private readonly route = inject(ActivatedRoute);
+  private readonly reader = inject(CommerceOrderReader);
+  private readonly retryRequested = new Subject<void>();
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  protected readonly testParams = computed(() => cartTestParams(getCartTestUid(this.query().get('cartTestUid'))));
+  protected readonly steps = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
+  protected readonly statuses = orderStatuses;
+  protected readonly state = toSignal(
+    combineLatest([this.route.paramMap, this.route.queryParamMap, this.retryRequested.pipe(startWith(undefined))]).pipe(
+      auditTime(0),
+      switchMap(([params, query]) => this.reader.read(params.get('id'), getCartTestUid(query.get('cartTestUid')))),
+      switchMap((selection): Observable<DetailsState> => {
+        if (selection.kind !== 'ready') return of(selection);
+        const view: DetailsState = { ...selection, images: new Map(), sellers: new Map() };
+        return concat(of(view), this.reader.enrich([selection.receipt]).pipe(map(display => ({ ...view, ...display }))));
+      }),
+    ),
+    { initialValue: { kind: 'loading' } as DetailsState },
+  );
+
+  protected readonly stepIndex = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' ? this.steps.findIndex(step => step === state.receipt.order.status) : -1;
+  });
+
+  protected readonly eventReference = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' && typeof state.receipt.order.eventId === 'string'
+      ? state.receipt.order.eventId.trim()
+      : '';
+  });
+
+  protected retry(): void {
+    this.retryRequested.next();
+  }
 }

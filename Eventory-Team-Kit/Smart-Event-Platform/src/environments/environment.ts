@@ -1,4 +1,4 @@
-// Shared configuration for the whole team: one file, one entry per MockAPI project.
+// Shared MockAPI configuration. Auth and Booking & Events use the same project.
 // Each owner pastes only their own base URL (e.g. https://<project-id>.mockapi.io/<prefix>)
 // once the project exists, updates the table in AGENTS.md, and tells the team.
 // Resources and fields: docs/mockapi-resources.md. Empty values are expected until then.
