@@ -35,7 +35,7 @@ const draft: Feature = {
           content: `Event type: ${eventType || 'not given'}\nAttendees: ${attendees ?? 'not given'}\nDescription: ${description}`,
         },
       ],
-      { model: MODELS.fast, maxTokens: 2500 },
+      { model: MODELS.agent, maxTokens: 3000 },
     );
     const items = (Array.isArray(result.items) ? result.items : [])
       .map((i) => ({
@@ -89,7 +89,7 @@ const suggestBid: Feature = {
           content: JSON.stringify({ rentalDays: days, customerBudgetJod: budget ?? null, rfqItems: items, supplierCatalog: catalog }),
         },
       ],
-      { model: MODELS.fast, maxTokens: 3000 },
+      { model: MODELS.agent, maxTokens: 4000 },
     );
     const byLabel = new Map((result.lines ?? []).map((l) => [String(l.label).trim().toLowerCase(), l]));
     return {

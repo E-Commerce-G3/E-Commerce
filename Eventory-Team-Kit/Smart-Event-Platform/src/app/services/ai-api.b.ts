@@ -1,6 +1,6 @@
 // Agent B's AI feature calls (brief 2, 9–12, 15, 18, 19, 22–24, 29, 31). Agent A: don't edit.
 import { Injectable, inject } from '@angular/core';
-import { AiApi } from './ai-api';
+import { AiApi, type AiCard } from './ai-api';
 
 export interface RfqDraft {
   title: string;
@@ -34,6 +34,21 @@ export class AiApiB {
   /** 11: suggests a condition rating from a photo. */
   conditionCheck(body: { image: string; productName?: string }) {
     return this.ai.call<ConditionAnalysis>('condition-check', body);
+  }
+
+  /** 9: drafts a product listing from a photo. */
+  sellerAssistant(body: { image: string; notes?: string }) {
+    return this.ai.call<SellerDraft>('seller-assistant', body);
+  }
+
+  /** 10: the vision model picks the in-browser edits for a product photo. */
+  imageAdvice(body: { image: string }) {
+    return this.ai.call<ImageAdvice>('image-advice', body);
+  }
+
+  /** 15: finds catalog products similar to the item in a photo. */
+  visualSearch(body: { image: string; offerType?: 'sale' | 'rent' }) {
+    return this.ai.call<VisualSearchResult>('visual-search', body);
   }
 }
 
@@ -79,4 +94,43 @@ export interface ConditionAnalysis {
   summary: string;
   photoQuality: string;
   rentalAdvice: string;
+}
+
+// ---- 9 · Seller Assistant ----
+
+export interface SellerDraft {
+  name: string;
+  description: string;
+  category: string;
+  categoryId: string;
+  keywords: string[];
+  specifications: Record<string, string>;
+  offerType: 'sale' | 'rent' | 'both';
+  condition: 'new' | 'used';
+  pricing: {
+    salePrice: number;
+    dailyRentalPrice: number;
+    weeklyRentalPrice: number;
+    basis: string;
+    similar: { id: string; name: string; company: string; salePrice: number; dailyRentalPrice: number }[];
+  };
+}
+
+// ---- 10 · Product Image Enhancer ----
+
+export interface ImageAdvice {
+  quality: 'poor' | 'fair' | 'good';
+  issues: string[];
+  tips: string[];
+  edits: { autoLevels: boolean; brightness: number; sharpen: number; whiteBackground: boolean; crop: boolean };
+}
+
+// ---- 15 · Visual Product Search ----
+
+export interface VisualSearchResult {
+  itemType: string;
+  description: string;
+  attributes: string[];
+  queries: string[];
+  cards: AiCard[];
 }

@@ -75,9 +75,35 @@ export const aiBPublicRoutes: AiRoute[] = [
     },
     loadComponent: () => import('./b/quotes/quote-analyzer').then((m) => m.QuoteAnalyzerPage),
   },
+  {
+    path: 'ai/visual-search',
+    title: 'AI Visual Product Search · Eventory',
+    data: {
+      ai: {
+        brief: [15],
+        title: 'Search by photo',
+        summary: 'Upload a photo of an item you saw elsewhere; find similar products to rent or buy.',
+        audience: 'customer',
+      },
+    },
+    loadComponent: () => import('./b/visual-search/visual-search').then((m) => m.VisualSearchPage),
+  },
 ];
 
 export const aiBCompanyRoutes: AiRoute[] = [
+  {
+    path: 'ai/image-enhancer',
+    title: 'AI Image Enhancer · Eventory',
+    data: {
+      ai: {
+        brief: [10],
+        title: 'Product image enhancer',
+        summary: 'AI picks the fixes for a product photo: lighting, sharpness, white background and crop. Runs in your browser.',
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/enhancer/image-enhancer').then((m) => m.ImageEnhancerPage),
+  },
   {
     path: 'equipment',
     title: 'Equipment tracking · Eventory',
@@ -123,6 +149,19 @@ export const aiBCompanyRoutes: AiRoute[] = [
     title: 'Contract · Eventory',
     data: { role: 'company', ai: { brief: [24], title: 'Contract', summary: 'One rental contract.', audience: 'company' } },
     loadComponent: () => import('./b/contracts/contract-detail').then((m) => m.ContractDetailPage),
+  },
+  {
+    path: 'ai/seller-assistant',
+    title: 'AI Seller Assistant · Eventory',
+    data: {
+      ai: {
+        brief: [9],
+        title: 'Seller assistant',
+        summary: 'Upload a product photo; AI drafts the name, description, category, specs and a starting price for you to review and publish.',
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/seller/seller-assistant').then((m) => m.SellerAssistantPage),
   },
   {
     path: 'ai/condition-check',
