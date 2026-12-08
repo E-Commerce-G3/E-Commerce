@@ -1,0 +1,103 @@
+<div class="adv-page stack-6">
+  <header class="stack-2">
+    <p class="eyebrow">Brief feature 22 · RFQ & vendor bidding</p>
+    <h1>Quote requests</h1>
+    <p class="lead">Customers describe their event once and invite suppliers to bid. Send a competitive offer, and answer their questions here.</p>
+  </header>
+  <app-advanced-data-note />
+
+  @switch (state()) {
+    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('noCompany') { <p class="alert alert-danger" role="alert">No company profile is linked to this account, so you can't send offers.</p> }
+    @case ('error') { <p class="alert alert-danger" role="alert">Quote requests could not be loaded. <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Try again</button></p> }
+    @case ('ready') {
+      <div class="split">
+        <ul class="list" aria-label="Quote requests">
+          @for (r of visible(); track r.id) {
+            <li>
+              <button type="button" class="card rfq-pick stack-2" [class.active]="r.id === selectedId()" (click)="open(r)">
+                <span class="row spread"><strong>{{ r.title }}</strong><span class="badge badge-info">{{ myStatus(r) }}</span></span>
+                <span class="body-meta">{{ r.eventType }} · {{ r.eventDate }} · {{ r.attendees }} guests · due {{ r.deadline }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="card body-muted">No open quote requests for your company right now.</li>
+          }
+        </ul>
+
+        @if (selected(); as r) {
+          <section class="card stack-4" aria-live="polite">
+            <div class="stack-2">
+              <h2>{{ r.title }}</h2>
+              <p class="body-meta">{{ r.eventType }} · {{ r.eventDate }} · {{ r.location }} · {{ r.attendees }} guests · customer budget {{ jod(r.budget) }}</p>
+            </div>
+
+            @if (myBid(); as bid) {
+              @if (bid.status === 'accepted') {
+                <p class="alert alert-success">The customer accepted your offer of {{ jod(bid.total) }}.
+                  @if (r.contractId) { <a class="btn btn-primary btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
+                </p>
+              } @else if (bid.status === 'rejected') {
+                <p class="alert alert-info">The customer chose another offer.</p>
+              } @else if (bid.status === 'withdrawn') {
+                <p class="alert alert-info">You withdrew this offer.</p>
+              }
+              @if (bid.messages.length) {
+                <ul class="thread" aria-label="Negotiation">
+                  @for (m of bid.messages; track m.at) {
+                    <li [class.mine]="m.from === 'company'"><span class="body-meta">{{ m.from === 'company' ? 'You' : 'Customer' }} · {{ m.at.slice(0, 16).replace('T', ' ') }}</span><br />{{ m.text }}</li>
+                  }
+                </ul>
+              }
+            }
+
+            @if (r.status === 'open' && r.deadline >= today && (!myBid() || myBid()!.status === 'submitted' || myBid()!.status === 'countered')) {
+              <form class="stack-4" (ngSubmit)="submit()" novalidate>
+                <div class="row spread">
+                  <h3>{{ myBid() ? 'Revise your offer' : 'Your offer' }}</h3>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="suggest()" [disabled]="!!busy()">
+                    {{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Suggest prices with AI' }}
+                  </button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit price (JOD)</th><th class="num">Line</th></tr></thead>
+                    <tbody>
+                      @for (l of form.lines; track $index; let i = $index) {
+                        <tr>
+                          <td>{{ l.label }} @if (l.note) { <br /><span class="body-meta">{{ l.note }}</span> }</td>
+                          <td class="num">{{ l.quantity }}</td>
+                          <td class="num"><input class="price" type="number" min="0" step="0.001" [(ngModel)]="l.unitPrice" [name]="'p' + i" [attr.aria-label]="'Unit price for ' + l.label" /></td>
+                          <td class="num">{{ jod(l.quantity * (+l.unitPrice || 0)) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="fee">Delivery fee (JOD)</label><input id="fee" type="number" min="0" step="0.001" name="fee" [(ngModel)]="form.deliveryFee" /></div>
+                  <div class="field"><label for="dep">Security deposit (JOD)</label><input id="dep" type="number" min="0" step="0.001" name="dep" [(ngModel)]="form.deposit" /></div>
+                  <div class="field"><label for="valid">Valid until</label><input id="valid" type="date" name="valid" [min]="today" [max]="r.eventDate" [(ngModel)]="form.validUntil" /></div>
+                </div>
+                <div class="field"><label for="terms">Terms (delivery, setup, cancellation)</label><textarea id="terms" rows="3" maxlength="1000" name="terms" [(ngModel)]="form.terms"></textarea></div>
+                <div class="field"><label for="note">Message to the customer (optional)</label><textarea id="note" rows="2" maxlength="600" name="note" [(ngModel)]="form.message"></textarea></div>
+                <p><strong>Total: {{ jod(total()) }}</strong> @if (total() > r.budget) { <span class="badge badge-warn">Above the customer's budget</span> }</p>
+                @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+                @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
+                <div class="row">
+                  <button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'submit' ? 'Sending…' : myBid() ? 'Send revised offer' : 'Send offer' }}</button>
+                  @if (myBid()) { <button type="button" class="btn btn-ghost" (click)="withdraw()" [disabled]="!!busy()">Withdraw offer</button> }
+                </div>
+              </form>
+            } @else {
+              @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+              @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
+            }
+          </section>
+        } @else {
+          <p class="card body-muted">Choose a request to see the details and send an offer.</p>
+        }
+      </div>
+    }
+  }
+</div>

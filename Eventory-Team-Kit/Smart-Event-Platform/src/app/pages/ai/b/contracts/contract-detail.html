@@ -1,0 +1,161 @@
+<div class="adv-page stack-6">
+  <p class="no-print"><a [routerLink]="listLink" class="btn btn-ghost btn-sm">← All contracts</a></p>
+  <div class="no-print"><app-advanced-data-note /></div>
+
+  @switch (state()) {
+    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('missing') { <p class="alert alert-danger" role="alert">This contract doesn't exist or isn't yours.</p> }
+    @case ('error') { <p class="alert alert-danger" role="alert">The contract could not be loaded. Refresh to try again.</p> }
+    @case ('ready') {
+      @if (contract(); as c) {
+        <header class="row spread">
+          <div class="stack-2">
+            <p class="eyebrow">Rental contract #{{ c.id }} · {{ statusLabel[c.status] }}</p>
+            <h1>{{ c.title }}</h1>
+            <p class="body-meta">Supplier: {{ companyName() }} · {{ c.startDate }} → {{ c.endDate }}
+              @if (c.rentalId) { · rental #{{ c.rentalId }} }
+              @if (c.rfqId) { · from quote request #{{ c.rfqId }} }
+            </p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm no-print" (click)="print()">Print or save as PDF</button>
+        </header>
+
+        @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
+        @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+
+        <section class="card stack-3">
+          <h2>Items and price</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Line</th></tr></thead>
+              <tbody>
+                @for (l of c.lines; track $index) {
+                  <tr><td>{{ l.label }}</td><td class="num">{{ l.quantity }}</td><td class="num">{{ jod(l.unitPrice) }}</td><td class="num">{{ jod(l.quantity * l.unitPrice) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <dl class="meta-list">
+            <dt>Contract total</dt><dd><strong>{{ jod(c.total) }}</strong></dd>
+            <dt>Security deposit</dt><dd>{{ jod(c.deposit.amount) }} · <span class="badge badge-info">{{ depositLabel[c.deposit.status] }}</span></dd>
+            @for (d of c.deposit.deductions; track $index) { <dt>Deducted</dt><dd>{{ jod(d.amount) }}: {{ d.reason }}</dd> }
+          </dl>
+        </section>
+
+        @if (role === 'company' && c.status === 'draft') {
+          <form class="card stack-4" (ngSubmit)="saveDraft()" novalidate>
+            <h2>Terms (editable while in draft)</h2>
+            <div class="grid-2">
+              <div class="field"><label for="start">Start date</label><input id="start" type="date" name="start" [(ngModel)]="terms.startDate" /></div>
+              <div class="field"><label for="end">End date</label><input id="end" type="date" name="end" [min]="terms.startDate" [(ngModel)]="terms.endDate" /></div>
+              <div class="field"><label for="deposit">Deposit (JOD)</label><input id="deposit" type="number" min="0" step="0.001" name="deposit" [(ngModel)]="terms.deposit" /></div>
+            </div>
+            <div class="field"><label for="cancel">Cancellation policy</label><textarea id="cancel" rows="3" maxlength="2000" name="cancel" [(ngModel)]="terms.cancellationPolicy"></textarea></div>
+            <div class="field"><label for="pay">Payment terms</label><textarea id="pay" rows="3" maxlength="2000" name="pay" [(ngModel)]="terms.paymentTerms"></textarea></div>
+            <div class="field"><label for="cond">Rental conditions</label><textarea id="cond" rows="4" maxlength="2000" name="cond" [(ngModel)]="terms.conditions"></textarea></div>
+            <div class="row"><button type="submit" class="btn btn-secondary" [disabled]="!!busy()">Save draft</button></div>
+          </form>
+        } @else {
+          <section class="card stack-3">
+            <h2>Terms</h2>
+            <h3>Cancellation policy</h3><p class="pre">{{ c.cancellationPolicy }}</p>
+            <h3>Payment terms</h3><p class="pre">{{ c.paymentTerms }}</p>
+            <h3>Rental conditions</h3><p class="pre">{{ c.conditions }}</p>
+          </section>
+        }
+
+        @if (role === 'customer' && c.status === 'sent') {
+          <div class="no-print"><app-quote-insight [offers]="analysisDoc()" heading="Check this contract with AI (brief 18)" /></div>
+        }
+
+        <section class="card stack-3">
+          <h2>Signatures</h2>
+          <p class="body-meta">Demo e-signature: a typed name and the time of signing. It is not a legally binding or verified signature.</p>
+          <dl class="meta-list">
+            <dt>Supplier</dt><dd>{{ c.signatures.company ? c.signatures.company.name + ' · ' + c.signatures.company.at.slice(0, 16).replace('T', ' ') : 'Not signed' }}</dd>
+            <dt>Customer</dt><dd>{{ c.signatures.customer ? c.signatures.customer.name + ' · ' + c.signatures.customer.at.slice(0, 16).replace('T', ' ') : 'Not signed' }}</dd>
+          </dl>
+          @if ((role === 'company' && c.status === 'draft') || (role === 'customer' && c.status === 'sent')) {
+            <div class="stack-3 no-print">
+              <div class="field"><label for="sig">Type your full name to sign</label><input id="sig" name="sig" maxlength="80" [(ngModel)]="signName" autocomplete="name" /></div>
+              <label class="check"><input type="checkbox" name="agree" [(ngModel)]="agree" /> I have read the contract and agree to its terms.</label>
+              <div class="row">
+                @if (role === 'company') {
+                  <button type="button" class="btn btn-primary" (click)="signAndSend()" [disabled]="!!busy()">{{ busy() === 'send' ? 'Sending…' : 'Sign and send to customer' }}</button>
+                } @else {
+                  <button type="button" class="btn btn-primary" (click)="customerSign()" [disabled]="!!busy()">{{ busy() === 'sign' ? 'Signing…' : 'Sign the contract' }}</button>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        @if (role === 'customer' && (c.status === 'signed' || c.status === 'active') && c.deposit.status === 'pending' && c.deposit.amount > 0) {
+          <section class="card stack-3 no-print">
+            <h2>Pay the deposit</h2>
+            <p>Deposit due: <strong>{{ jod(c.deposit.amount) }}</strong>. Payment is simulated; no card details are collected.</p>
+            <div><button type="button" class="btn btn-primary" (click)="payDeposit()" [disabled]="!!busy()">{{ busy() === 'pay' ? 'Paying…' : 'Pay deposit (simulated)' }}</button></div>
+          </section>
+        }
+
+        <section class="card stack-3">
+          <h2>Equipment condition</h2>
+          <dl class="meta-list">
+            <dt>At delivery</dt><dd>{{ c.conditionReports.before ? conditionLabels[c.conditionReports.before.rating] + ' · ' + c.conditionReports.before.at.slice(0, 10) : 'Not recorded yet' }}</dd>
+            @if (c.conditionReports.before?.notes) { <dt></dt><dd class="pre body-muted">{{ c.conditionReports.before?.notes }}</dd> }
+            <dt>At return</dt><dd>{{ c.conditionReports.after ? conditionLabels[c.conditionReports.after.rating] + ' · ' + c.conditionReports.after.at.slice(0, 10) : 'Not recorded yet' }}</dd>
+            @if (c.conditionReports.after?.notes) { <dt></dt><dd class="pre body-muted">{{ c.conditionReports.after?.notes }}</dd> }
+          </dl>
+
+          @if (role === 'company' && (c.status === 'signed' || c.status === 'active')) {
+            <div class="stack-4 no-print">
+              <h3>{{ c.status === 'signed' ? 'Record the condition at delivery' : 'Record the return' }}</h3>
+              <app-condition-check (result)="useAiCondition($event)" />
+              <div class="grid-2">
+                <div class="field">
+                  <label for="rating">Condition</label>
+                  <select id="rating" name="rating" [(ngModel)]="report.rating">
+                    @for (r of ratings; track r) { <option [value]="r">{{ conditionLabels[r] }}</option> }
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label for="notes">Notes</label><textarea id="notes" rows="3" maxlength="1000" name="notes" [(ngModel)]="report.notes" placeholder="Visible scratches, missing parts, cleanliness…"></textarea></div>
+              @if (c.status === 'signed') {
+                @if (c.deposit.amount > 0 && c.deposit.status !== 'held') { <p class="alert alert-info">Waiting for the customer to pay the deposit before delivery.</p> }
+                <div><button type="button" class="btn btn-primary" (click)="recordDelivery()" [disabled]="!!busy() || (c.deposit.amount > 0 && c.deposit.status !== 'held')">Record delivery</button></div>
+              } @else {
+                <fieldset class="stack-3">
+                  <legend>Deductions from the deposit</legend>
+                  @for (d of deductions; track $index; let i = $index) {
+                    <div class="item-row">
+                      <div class="field grow"><label [for]="'dr' + i">Reason</label><input [id]="'dr' + i" [name]="'dr' + i" maxlength="160" [(ngModel)]="d.reason" /></div>
+                      <div class="field qty"><label [for]="'da' + i">JOD</label><input [id]="'da' + i" [name]="'da' + i" type="number" min="0" step="0.001" [(ngModel)]="d.amount" /></div>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removeDeduction(i)">Remove</button>
+                    </div>
+                  }
+                  <div><button type="button" class="btn btn-secondary btn-sm" (click)="addDeduction()">Add a deduction</button></div>
+                  <p class="body-meta">Refund to the customer: {{ jod((c.deposit.status === 'held' ? c.deposit.amount : 0) - deductionTotal()) }}</p>
+                </fieldset>
+                <div><button type="button" class="btn btn-primary" (click)="recordReturn()" [disabled]="!!busy()">Record return and settle the deposit</button></div>
+              }
+            </div>
+          }
+        </section>
+
+        <div class="row no-print">
+          @if (c.status === 'draft' || c.status === 'sent' || c.status === 'signed') {
+            <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="!!busy()">Cancel contract</button>
+          }
+          @if (role === 'company') {
+            <a routerLink="/company/rentals" class="btn btn-ghost">Manage rentals</a>
+            <a routerLink="/company/equipment" class="btn btn-ghost">Equipment tracking</a>
+          } @else if (c.rentalId) {
+            <a [routerLink]="['/account/rentals', c.rentalId]" class="btn btn-ghost">View the rental</a>
+          } @else if (c.rfqId) {
+            <a [routerLink]="['/rfqs', c.rfqId]" class="btn btn-ghost">View the quote request</a>
+          }
+        </div>
+      }
+    }
+  }
+</div>
