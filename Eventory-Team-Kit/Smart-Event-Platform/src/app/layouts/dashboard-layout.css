@@ -1,0 +1,97 @@
+/* Shared by company-layout and admin-layout: same tokens, denser dashboard spacing (AGENTS.md). */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100%;
+}
+
+.sidebar {
+  padding: var(--space-4) var(--container-gutter-phone);
+  border-block-end: 1px solid var(--border-soft);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.brand {
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sidebar-title {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dev-label {
+  margin-inline-start: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--bg);
+}
+
+nav a.active {
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.num {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.sidebar-links {
+  margin: var(--space-4) 0 0;
+  color: var(--muted);
+}
+
+.sidebar-links a {
+  color: var(--accent);
+}
+
+.dashboard-main {
+  padding: var(--space-8) var(--container-gutter-phone);
+}
+
+@media (min-width: 900px) {
+  .dashboard {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--border-soft);
+  }
+
+  .dashboard-main {
+    padding: var(--space-8) var(--container-gutter-tablet);
+  }
+}

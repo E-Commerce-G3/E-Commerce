@@ -1,0 +1,445 @@
+import { Routes } from '@angular/router';
+import { AdminLayout } from './layouts/admin-layout/admin-layout';
+import { CompanyLayout } from './layouts/company-layout/company-layout';
+import { PublicLayout } from './layouts/public-layout/public-layout';
+
+// All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
+// Keep static paths (e.g. products/compare) above parameterised ones (products/:id).
+// No guards yet: Abdallah (P3) adds them later in src/app/guards/ (task ABD-05).
+export const routes: Routes = [
+  {
+    path: 'company',
+    component: CompanyLayout,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      // 41 · Dashboard Home (Company) · P6 Amani
+      {
+        path: 'dashboard',
+        title: 'Dashboard Home (Company) · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-dashboard-home/company-dashboard-home').then((m) => m.CompanyDashboardHome),
+      },
+      // 42 · Manage Products · P4 Saif
+      {
+        path: 'products',
+        title: 'Manage Products · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-manage-products/company-manage-products').then((m) => m.CompanyManageProducts),
+      },
+      // 43 · Manage Rentals · P2 Ghaith
+      {
+        path: 'rentals',
+        title: 'Manage Rentals · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-manage-rentals/company-manage-rentals').then((m) => m.CompanyManageRentals),
+      },
+      // 44 · Inventory Management · P1 Ahmad
+      {
+        path: 'inventory',
+        title: 'Inventory Management · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-inventory-management/company-inventory-management').then((m) => m.CompanyInventoryManagement),
+      },
+      // 45 · Manage Services · P5 Lujain
+      {
+        path: 'services',
+        title: 'Manage Services · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-manage-services/company-manage-services').then((m) => m.CompanyManageServices),
+      },
+      // 46 · Manage Bookings · P3 Abdallah
+      {
+        path: 'bookings',
+        title: 'Manage Bookings · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-manage-bookings/company-manage-bookings').then((m) => m.CompanyManageBookings),
+      },
+      // 47 · Availability Calendar · P2 Ghaith
+      {
+        path: 'availability',
+        title: 'Availability Calendar · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-availability-calendar/company-availability-calendar').then((m) => m.CompanyAvailabilityCalendar),
+      },
+      // 48 · Manage Orders · P1 Ahmad
+      {
+        path: 'orders',
+        title: 'Manage Orders · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-manage-orders/company-manage-orders').then((m) => m.CompanyManageOrders),
+      },
+      // 49 · Financial Reports · P6 Amani
+      {
+        path: 'reports',
+        title: 'Financial Reports · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-financial-reports/company-financial-reports').then((m) => m.CompanyFinancialReports),
+      },
+      // 50 · Company Profile Management · P6 Amani
+      {
+        path: 'profile',
+        title: 'Company Profile Management · Eventory',
+        loadComponent: () =>
+          import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
+      },
+    ],
+  },
+  {
+    path: 'admin',
+    component: AdminLayout,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      // 51 · Admin Dashboard Home · P7 Ruaa
+      {
+        path: 'dashboard',
+        title: 'Admin Dashboard Home · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-dashboard-home/admin-dashboard-home').then((m) => m.AdminDashboardHome),
+      },
+      // 52 · Manage Users · P7 Ruaa
+      {
+        path: 'users',
+        title: 'Manage Users · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-users/admin-manage-users').then((m) => m.AdminManageUsers),
+      },
+      // 53 · Manage Companies · P7 Ruaa
+      {
+        path: 'companies',
+        title: 'Manage Companies · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-companies/admin-manage-companies').then((m) => m.AdminManageCompanies),
+      },
+      // 54 · Manage Products · P7 Ruaa
+      {
+        path: 'products',
+        title: 'Manage Products · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-products/admin-manage-products').then((m) => m.AdminManageProducts),
+      },
+      // 55 · Manage Services & Venues · P7 Ruaa
+      {
+        path: 'services-venues',
+        title: 'Manage Services & Venues · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-services-venues/admin-manage-services-venues').then((m) => m.AdminManageServicesVenues),
+      },
+      // 56 · Manage Categories · P7 Ruaa
+      {
+        path: 'categories',
+        title: 'Manage Categories · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-categories/admin-manage-categories').then((m) => m.AdminManageCategories),
+      },
+      // 57 · Manage Orders & Rentals · P7 Ruaa
+      {
+        path: 'orders-rentals',
+        title: 'Manage Orders & Rentals · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-orders-rentals/admin-manage-orders-rentals').then((m) => m.AdminManageOrdersRentals),
+      },
+      // 58 · Manage Bookings · P7 Ruaa
+      {
+        path: 'bookings',
+        title: 'Manage Bookings · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-manage-bookings/admin-manage-bookings').then((m) => m.AdminManageBookings),
+      },
+      // 59 · Reports & Analytics · P7 Ruaa
+      {
+        path: 'reports',
+        title: 'Reports & Analytics · Eventory',
+        loadComponent: () =>
+          import('./pages/admin/admin-reports-analytics/admin-reports-analytics').then((m) => m.AdminReportsAnalytics),
+      },
+    ],
+  },
+  {
+    path: '',
+    component: PublicLayout,
+    children: [
+      // 01 · Home Page · P4 Saif
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Home Page · Eventory',
+        loadComponent: () =>
+          import('./pages/public/home/home').then((m) => m.Home),
+      },
+      // 02 · About Us · P4 Saif
+      {
+        path: 'about',
+        title: 'About Us · Eventory',
+        loadComponent: () =>
+          import('./pages/public/about/about').then((m) => m.About),
+      },
+      // 03 · Contact Us · P4 Saif
+      {
+        path: 'contact',
+        title: 'Contact Us · Eventory',
+        loadComponent: () =>
+          import('./pages/public/contact/contact').then((m) => m.Contact),
+      },
+      // 04 · Companies Listing · P6 Amani
+      {
+        path: 'companies',
+        title: 'Companies Listing · Eventory',
+        loadComponent: () =>
+          import('./pages/public/companies-listing/companies-listing').then((m) => m.CompaniesListing),
+      },
+      // 05 · Company Profile · P6 Amani
+      {
+        path: 'companies/:id',
+        title: 'Company Profile · Eventory',
+        loadComponent: () =>
+          import('./pages/public/company-profile/company-profile').then((m) => m.CompanyProfile),
+      },
+      // 06 · Products Listing · P4 Saif
+      {
+        path: 'products',
+        title: 'Products Listing · Eventory',
+        loadComponent: () =>
+          import('./pages/marketplace/products-listing/products-listing').then((m) => m.ProductsListing),
+      },
+      // 08 · Compare Products · P4 Saif
+      {
+        path: 'products/compare',
+        title: 'Compare Products · Eventory',
+        loadComponent: () =>
+          import('./pages/marketplace/compare-products/compare-products').then((m) => m.CompareProducts),
+      },
+      // 07 · Product Details · P4 Saif
+      {
+        path: 'products/:id',
+        title: 'Product Details · Eventory',
+        loadComponent: () =>
+          import('./pages/marketplace/product-details/product-details').then((m) => m.ProductDetails),
+      },
+      // 09 · Wishlist · P4 Saif
+      {
+        path: 'wishlist',
+        title: 'Wishlist · Eventory',
+        loadComponent: () =>
+          import('./pages/marketplace/wishlist/wishlist').then((m) => m.Wishlist),
+      },
+      // 10 · Advanced Search · P4 Saif
+      {
+        path: 'search',
+        title: 'Advanced Search · Eventory',
+        loadComponent: () =>
+          import('./pages/marketplace/advanced-search/advanced-search').then((m) => m.AdvancedSearch),
+      },
+      // 11 · Rental Details · P2 Ghaith
+      {
+        path: 'rentals/details/:productId',
+        title: 'Rental Details · Eventory',
+        loadComponent: () =>
+          import('./pages/rentals/rental-details/rental-details').then((m) => m.RentalDetails),
+      },
+      // 12 · Rental Checkout · P2 Ghaith
+      {
+        path: 'rentals/checkout',
+        title: 'Rental Checkout · Eventory',
+        loadComponent: () =>
+          import('./pages/rentals/rental-checkout/rental-checkout').then((m) => m.RentalCheckout),
+      },
+      // 13 · Rental Confirmation · P2 Ghaith
+      {
+        path: 'rentals/confirmation/:id',
+        title: 'Rental Confirmation · Eventory',
+        loadComponent: () =>
+          import('./pages/rentals/rental-confirmation/rental-confirmation').then((m) => m.RentalConfirmation),
+      },
+      // 14 · My Rentals · P2 Ghaith
+      {
+        path: 'account/rentals',
+        title: 'My Rentals · Eventory',
+        loadComponent: () =>
+          import('./pages/rentals/my-rentals/my-rentals').then((m) => m.MyRentals),
+      },
+      // 15 · Rental Order Details · P2 Ghaith
+      {
+        path: 'account/rentals/:id',
+        title: 'Rental Order Details · Eventory',
+        loadComponent: () =>
+          import('./pages/rentals/rental-order-details/rental-order-details').then((m) => m.RentalOrderDetails),
+      },
+      // 16 · Services Listing · P5 Lujain
+      {
+        path: 'services',
+        title: 'Services Listing · Eventory',
+        loadComponent: () =>
+          import('./pages/services/services-listing/services-listing').then((m) => m.ServicesListing),
+      },
+      // 17 · Service Details · P5 Lujain
+      {
+        path: 'services/:id',
+        title: 'Service Details · Eventory',
+        loadComponent: () =>
+          import('./pages/services/service-details/service-details').then((m) => m.ServiceDetails),
+      },
+      // 18 · Service Booking · P3 Abdallah
+      {
+        path: 'services/:id/book',
+        title: 'Service Booking · Eventory',
+        loadComponent: () =>
+          import('./pages/services/service-booking/service-booking').then((m) => m.ServiceBooking),
+      },
+      // 19 · My Bookings · P3 Abdallah
+      {
+        path: 'account/bookings',
+        title: 'My Bookings · Eventory',
+        loadComponent: () =>
+          import('./pages/services/my-bookings/my-bookings').then((m) => m.MyBookings),
+      },
+      // 20 · Venues Listing · P5 Lujain
+      {
+        path: 'venues',
+        title: 'Venues Listing · Eventory',
+        loadComponent: () =>
+          import('./pages/venues/venues-listing/venues-listing').then((m) => m.VenuesListing),
+      },
+      // 21 · Venue Details · P5 Lujain
+      {
+        path: 'venues/:id',
+        title: 'Venue Details · Eventory',
+        loadComponent: () =>
+          import('./pages/venues/venue-details/venue-details').then((m) => m.VenueDetails),
+      },
+      // 22 · Venue Booking · P3 Abdallah
+      {
+        path: 'venues/:id/book',
+        title: 'Venue Booking · Eventory',
+        loadComponent: () =>
+          import('./pages/venues/venue-booking/venue-booking').then((m) => m.VenueBooking),
+      },
+      // 23 · Catering Listing · P5 Lujain
+      {
+        path: 'catering',
+        title: 'Catering Listing · Eventory',
+        loadComponent: () =>
+          import('./pages/catering/catering-listing/catering-listing').then((m) => m.CateringListing),
+      },
+      // 24 · Catering Details · P5 Lujain
+      {
+        path: 'catering/:id',
+        title: 'Catering Details · Eventory',
+        loadComponent: () =>
+          import('./pages/catering/catering-details/catering-details').then((m) => m.CateringDetails),
+      },
+      // 25 · Catering Booking · P3 Abdallah
+      {
+        path: 'catering/:id/book',
+        title: 'Catering Booking · Eventory',
+        loadComponent: () =>
+          import('./pages/catering/catering-booking/catering-booking').then((m) => m.CateringBooking),
+      },
+      // 26 · Create Event · P3 Abdallah
+      {
+        path: 'events/create',
+        title: 'Create Event · Eventory',
+        loadComponent: () =>
+          import('./pages/events/create-event/create-event').then((m) => m.CreateEvent),
+      },
+      // 27 · My Events · P3 Abdallah
+      {
+        path: 'events',
+        title: 'My Events · Eventory',
+        loadComponent: () =>
+          import('./pages/events/my-events/my-events').then((m) => m.MyEvents),
+      },
+      // 28 · Event Details · P3 Abdallah
+      {
+        path: 'events/:id',
+        title: 'Event Details · Eventory',
+        loadComponent: () =>
+          import('./pages/events/event-details/event-details').then((m) => m.EventDetails),
+      },
+      // 29 · Event Requirements · P3 Abdallah
+      {
+        path: 'events/:id/requirements',
+        title: 'Event Requirements · Eventory',
+        loadComponent: () =>
+          import('./pages/events/event-requirements/event-requirements').then((m) => m.EventRequirements),
+      },
+      // 30 · Shopping Cart · P1 Ahmad
+      {
+        path: 'cart',
+        title: 'Shopping Cart · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/shopping-cart/shopping-cart').then((m) => m.ShoppingCart),
+      },
+      // 31 · Checkout · P1 Ahmad
+      {
+        path: 'checkout',
+        title: 'Checkout · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/checkout/checkout').then((m) => m.Checkout),
+      },
+      // 32 · Payment · P1 Ahmad
+      {
+        path: 'payment',
+        title: 'Payment · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/payment/payment').then((m) => m.Payment),
+      },
+      // 33 · Order Confirmation · P1 Ahmad
+      {
+        path: 'orders/confirmation/:id',
+        title: 'Order Confirmation · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
+      },
+      // 34 · My Orders · P1 Ahmad
+      {
+        path: 'account/orders',
+        title: 'My Orders · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/my-orders/my-orders').then((m) => m.MyOrders),
+      },
+      // 35 · Order Details · P1 Ahmad
+      {
+        path: 'account/orders/:id',
+        title: 'Order Details · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/order-details/order-details').then((m) => m.OrderDetails),
+      },
+      // 36 · Login · P3 Abdallah
+      {
+        path: 'login',
+        title: 'Login · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/login/login').then((m) => m.Login),
+      },
+      // 37 · Register · P3 Abdallah
+      {
+        path: 'register',
+        title: 'Register · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/register/register').then((m) => m.Register),
+      },
+      // 38 · My Profile · P6 Amani
+      {
+        path: 'account/profile',
+        title: 'My Profile · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-profile/my-profile').then((m) => m.MyProfile),
+      },
+      // 39 · My Addresses · P6 Amani
+      {
+        path: 'account/addresses',
+        title: 'My Addresses · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-addresses/my-addresses').then((m) => m.MyAddresses),
+      },
+      // 40 · My Reviews · P6 Amani
+      {
+        path: 'account/reviews',
+        title: 'My Reviews · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

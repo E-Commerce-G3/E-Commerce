@@ -1,0 +1,20 @@
+<div class="dashboard">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">Eventory</a>
+    <p class="sidebar-title">Company dashboard <span class="dev-label">Dev nav</span></p>
+    <nav aria-label="Company dashboard development navigation">
+      @for (page of pages; track page.number) {
+        <a [routerLink]="page.link" routerLinkActive="active">
+          <span class="num">{{ page.number }}</span> {{ page.title }}
+        </a>
+      }
+    </nav>
+    <p class="sidebar-links">
+      <a routerLink="/">Public site</a> · <a routerLink="/admin">Admin dashboard</a>
+    </p>
+  </aside>
+
+  <main class="dashboard-main">
+    <router-outlet />
+  </main>
+</div>

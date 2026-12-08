@@ -1,0 +1,169 @@
+# Smart Event Planning & E-Commerce Marketplace
+
+Source documents in this folder:
+
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx`: requirements (4 user types, 59 pages, 31 AI/advanced features).
+- `Event_Planning_Team_Distribution.pdf`: who owns which pages and data. Where this file and the PDF differ, **this file wins** (see "Changes from the PDF").
+
+## Stack
+
+- **Frontend:** Angular.
+- **Data:** MockAPI (mockapi.io), one or two projects per member.
+- **Login and registration:** Firebase Authentication + Firebase Realtime Database (project `eventory-jo`). Firebase is used for nothing else.
+- **Scope:** the 59 core pages, with no AI. Brief items 22–31 are built only if the instructor confirms they're required now (suggested owners in the PDF, page 1). AI features 1–21 are out of scope for now.
+
+## How the team works
+
+There are no separate designer and developer roles. Every member designs and codes the pages they own, so every rule here applies to everyone, human or AI agent.
+
+- Each member owns the pages and MockAPI resources in the table below. Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
+- Build shared components (buttons, cards, booking card, status badges) once and reuse them. Don't restyle them inside a page.
+- To change a rule, a field name or a status value, edit this file and tell the team. Don't change it in your code only.
+
+### AI-assisted development: tasks and workflow
+
+These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). This file is the only agent instruction file; `CLAUDE.md` just loads it.
+
+- **Tasks:** each member has one task file in `tasks/` (`ahmad.md`, `ghaith.md`, `abdallah.md`, `saif.md`, `lujain.md`, `amani.md`, `ruaa.md`); the index is `tasks/README.md`. Task IDs are permanent (`AHM-01`, `GHA-01`, `ABD-01`, `SAI-01`, `LUJ-01`, `AMA-01`, `RUA-01`, ...). Task status lives only in the member's task file.
+- **Identify the session:** the member states their name, task file and one task ID (prompt: `docs/ai-task-prompt.md`). If any is missing or the prefix doesn't match the member, ask first.
+- **Read before coding:** this file → `tasks/README.md` → the member's task file and selected task → `docs/shared-contracts.md` → `docs/mockapi-resources.md` (data/API work) → `docs/page-registry.md` (pages/routing) → related teammates' tasks → the brief requirement → the design system (read order below) → the existing code.
+- **Ownership:** implement only the selected task. Consume teammates' resources, services and components, but don't change their implementation or contracts; report needed changes instead. Missing or conflicting documentation, and open team decisions, are reported, not invented.
+- **Workflow:** understand → inspect (including uncommitted work) → plan → implement → verify (`npm run build`; report only results actually observed) → report → update only the selected task's status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`; agents never set `DONE`). Details: `docs/ai-workflow.md`.
+- **No commits, pushes, merges or deployments** unless the member explicitly asks.
+
+### Ownership (from the PDF)
+
+| # | Member | Area | Pages | MockAPI project → resources | Depends on |
+|---|---|---|---|---|---|
+| P1 | Ahmad | Purchase, Cart & Inventory | 30–35, 44, 48 | Commerce → `carts`, `orders` | P4, P2, P3, P6 |
+| P2 | Ghaith | Rental Management | 11–15, 43, 47 | Rental → `rentals` | P4, P1, P3, P6 |
+| P3 | Abdallah | Booking, Events & Auth | 18, 19, 22, 25–29, 36, 37, 46 | Booking & Events → `bookings`, `events`; Auth → `users` | P5, P1, P2, P4, P6 |
+| P4 | Saif | Products & Public Pages | 1–3, 6–10, 42 | Products → `products`, `reviews`; Engagement → `wishlists`, `comments` | P7, P6, P3, P1, P2, P5 |
+| P5 | Lujain | Services, Venues & Catering | 16, 17, 20, 21, 23, 24, 45 | Services → `services`, `packages`; Venues & Catering → `venues`, `catering` | P6, P7, P4, P3 |
+| P6 | Amani | Profiles & Companies | 4, 5, 38–41, 49, 50 | Companies → `companies` | P3, P4, P1, P2, P5 |
+| P7 | Ruaa | Admin Dashboard | 51–59 | Administration → `categories`, `contactMessages` | everyone |
+
+Full field lists per resource are in the PDF (pages 2–4), except where "Changes from the PDF" below says otherwise.
+
+### Order of work
+
+Agree on field names and IDs first; then everyone can work in parallel. Create the APIs in this order:
+
+P3 Auth + P6 Companies → P7 Categories → P4 Products/Engagement → P5 Services/Venues → P1 Commerce → P2 Rentals → P3 Bookings/Events
+
+How the pieces connect:
+
+- **Purchase:** P3 Register → P7 Approve → P4 Add Product → P1 Checkout/Payment → P1 Manage Order → P7 Monitor
+- **Rental:** P4 Add/Browse Product → P2 Rental/Availability/Return → P1 Inventory → P7 Monitor
+- **Booking:** P5 Add/Browse Service → P3 Book/Event → P3 Provider Approval → P7 Monitor
+
+### Shared contracts
+
+**IDs**
+
+- Person references (`customerId`, `userId`) hold the **Firebase uid**.
+- `companyId` and `providerId` hold the `companies` record's MockAPI `id`.
+- Every other reference (`productId`, `eventId`, `packageId`, `categoryId`, ...) holds the target resource's MockAPI `id`.
+
+**Status values** (proposed; confirm as a team, then don't invent new ones)
+
+- Orders: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`
+- Rentals: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`
+- Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
+- Accounts: see Firebase below (`active`, `pending`, `suspended`).
+
+**MockAPI base URLs**: all of them go in one Angular `src/environments/environment.ts`. Each owner fills in their row and shares it.
+
+| Project | Owner | Base URL |
+|---|---|---|
+| Commerce | P1 Ahmad | _fill in_ |
+| Rental | P2 Ghaith | _fill in_ |
+| Booking & Events | P3 Abdallah | _fill in_ |
+| Auth (`users`) | P3 Abdallah | _fill in_ |
+| Products | P4 Saif | _fill in_ |
+| Engagement | P4 Saif | _fill in_ |
+| Services | P5 Lujain | _fill in_ |
+| Venues & Catering | P5 Lujain | _fill in_ |
+| Companies | P6 Amani | _fill in_ |
+| Administration | P7 Ruaa | _fill in_ |
+
+Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
+
+**Rules for every form and API call (from the PDF and brief)**
+
+- Validate every email, date and quantity field.
+- Payments are mock only. Never store real passwords or real payment details in MockAPI.
+- MockAPI and Angular give no real security and no real sync between simultaneous users. Don't claim they do.
+
+## Changes from the PDF (decided 2026-12-08)
+
+1. **MockAPI `users` has no `password`, `role` or `status`.** Firebase Authentication holds passwords. MockAPI `users` keeps profile data only: `firebaseUid`, `name`, `email`, `phone`, `addresses`. Find a user's profile with `GET /users?firebaseUid=<uid>` (check that this filter works when the API is created).
+2. **Account type and approval status live only in Firebase RTDB** (`users/{uid}`), not in MockAPI. One source of truth; the rules allow only admins to change it.
+3. **P7's approval pages (52, 53) change `status` in RTDB**, not in MockAPI. Ruaa's uid must be in `admins/` (and anyone else who tests admin pages).
+4. **`companies.status` means listing visibility only** (`visible` | `hidden`). Whether the company account is approved is RTDB `users/{uid}/status`.
+5. **Fingerprint and Face ID**: see "Biometrics" below. MockAPI can't verify passkeys.
+
+## Firebase: login and registration only
+
+- Project `eventory-jo` ("Eventory"), Spark (free) plan. Web app "Eventory Web"; its public config is in `firebase/web-config.json` (not secret).
+- Sign-in method enabled: **Email/Password**. Keep Firebase's session persistence on.
+- **Realtime Database** `eventory-jo-default-rtdb` (Belgium, `europe-west1`). Rules: `firebase/database.rules.json`, deployed with `firebase deploy --only database`.
+  - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
+  - A user can create only their own record, once. Customers start `active`; companies and service providers start `pending` until an admin approves them (brief, page 37). Only admins can change `status` later.
+  - `admins/{uid}: true` marks an admin. Add it in the Firebase console only.
+  - `passkeys/{uid}`: reserved, unused for now (see Biometrics).
+- **Registration flow (P3):** create the Firebase account → write RTDB `users/{uid}` → create the MockAPI `users` profile with `firebaseUid`. Companies and providers then also get a `companies` record (P6).
+- **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending` and `suspended` accounts with a clear message → route by `accountType` (or admin).
+- Team members are project Owners in the console and can add, edit and delete users and data there. The console ignores the security rules; the app doesn't.
+- Never commit service-account keys or other secrets.
+
+## Biometrics: fingerprint and Face ID (brief, page 36)
+
+**Current plan (works on the free plan, no server):** biometrics **unlock a remembered Firebase session**.
+
+1. The user signs in once with email and password.
+2. They turn on "Sign in with fingerprint / Face ID". The browser creates a WebAuthn credential with `userVerification: 'required'`; save its credential ID in `localStorage`.
+3. Next time, the login page asks for the fingerprint or face (`navigator.credentials.get`). If the device confirms it, the app continues with the Firebase session that's already stored.
+4. After a full sign-out, or on a new device, the password is needed again.
+
+Be honest about it: this is a **device-side gate**. No server verifies the signature. Don't describe it as server-verified passkey sign-in.
+
+**Real passkey sign-in** needs a server (Firebase Cloud Functions) to verify the passkey and issue a Firebase custom token. Cloud Functions need the **Blaze (pay-as-you-go) plan**. This is not decided yet.
+
+## Design system (decided 2026-12-08)
+
+This project uses the **Meta (Store)** design system from Open Design (category: E-Commerce & Retail), copied into `design-system/`. Every page and component follows it.
+
+### Read order before any UI work
+
+1. `design-system/USAGE.md`: package contract.
+2. `design-system/DESIGN.md`: visual rules, components, do's and don'ts.
+3. `design-system/tokens.css`: paste its `:root` block once into the global stylesheet. Use the variables; no raw hex values elsewhere.
+4. `design-system/components.html` and `components.manifest.json`: reuse these components before inventing new ones.
+5. `design-system/preview/`: open in a browser for a visual check.
+
+### Core rules (from DESIGN.md)
+
+- White pages for browsing and information; dark sections (`#1C1E21`) only for featured highlights.
+- One accent blue (`#0064E0`) for actions only: Buy, Rent, Book, Checkout, links and focus rings.
+- Pill buttons (100px radius). Cards 20–24px radius. Inputs 8px radius. Nothing sharper than 8px.
+- Photography leads every listing (equipment, venues, catering, services).
+- 8px spacing grid. Product grid: 3 columns on desktop, 2 on tablet, 1 on mobile. 24px gap.
+- Short copy: 2–3 lines per block and at most 2 text levels per card.
+- Success, error and warning colors are used only for status (order, rental and booking states).
+- Touch targets at least 44×44px.
+
+### Project adaptations (these override DESIGN.md where they conflict)
+
+- **Own brand, not Meta's.** Use the project's own name and logo. Never use the Meta wordmark, the "Meta Store" name, or Meta product imagery.
+- **Font:** Optimistic VF is proprietary. Use its listed fallback **Montserrat** (weights 300/400/500/700), then Helvetica and Arial.
+- **No product-line accents.** Skip Ray-Ban red, Quest purple and Portal blue. Use only the core blue and the neutral palette.
+- **Additions the brief needs, built from existing tokens:**
+  - Booking/rental side card: date range, quantity, live total (e.g. 10 × 2 JOD × 3 days), primary pill button. Sticky on detail pages.
+  - Company/service-provider profile header, reviews and rating blocks.
+  - Status badges for orders, rentals and bookings.
+- **Dashboards (Company pages 41–50, Admin pages 51–59):** same tokens, denser layout. Use 32–40px section padding instead of 64–80px, data tables and compact cards. No dark showcase sections.
+- **Currency:** JOD. The brief also asks for multiple languages (feature 31), so layouts must work in RTL (Arabic). Use logical CSS properties (`margin-inline-start`, etc.).
+- **Validation (brief note):** every date, email and quantity field shows the error state from DESIGN.md (error-red border and label).
+
+Open Design project: not created yet (keeps credits). These files are the source of truth until then.

@@ -1,0 +1,156 @@
+# Shared contracts
+
+The contracts every member and AI agent must follow, summarised from `AGENTS.md` (decided 2026-12-08). `AGENTS.md` is the source of truth: to change a rule, a field name, a type or a status value, edit `AGENTS.md` first and tell the team. Don't change it only in your code.
+
+Each contract below is marked **Agreed** (decided in `AGENTS.md` or the approved PDF) or **Proposed** (suggested, waiting for team confirmation). A proposed contract is the default to build against, but it is **not** final; never present it as a team decision.
+
+## Summary
+
+| Contract | Status | Where defined |
+|---|---|---|
+| Page and resource ownership | Agreed | PDF, `AGENTS.md`, `docs/team-ownership.md` |
+| Firebase for login, registration and account status only | Agreed | `AGENTS.md` |
+| Account types and account statuses (RTDB) | Agreed | `AGENTS.md`, `firebase/database.rules.json` |
+| ID references (Firebase uid vs MockAPI id) | Agreed | `AGENTS.md` → Shared contracts → IDs |
+| Resource field **names** | Agreed | PDF pages 2–4 + `AGENTS.md` overrides |
+| Resource field **types** | Proposed | `docs/mockapi-resources.md` |
+| Order, rental and booking status values | Proposed | `AGENTS.md` ("proposed; confirm as a team") |
+| Company listing visibility (`visible` / `hidden`) | Agreed | `AGENTS.md` → Changes from the PDF, item 4 |
+| Date and time formats | Proposed | this file |
+| Currency JOD | Agreed | `AGENTS.md` → Project adaptations |
+| One shared environment file for MockAPI URLs | Agreed | `AGENTS.md` → MockAPI base URLs |
+| Validation of email, date and quantity fields | Agreed | brief, PDF, `AGENTS.md` |
+| Mock-only payments, no real credentials in MockAPI | Agreed | `AGENTS.md` |
+
+## Who stores what (Agreed)
+
+| Concern | Where | Owner |
+|---|---|---|
+| Passwords and sign-in | Firebase Authentication (Email/Password), project `eventory-jo` | Abdallah (P3) |
+| Account type and approval status | Firebase Realtime Database `users/{uid}` | Abdallah (P3) writes on registration; Ruaa (P7) changes `status` through Abdallah's auth service |
+| Admin role | RTDB `admins/{uid}: true`, added in the Firebase console only | Team, in the console |
+| Everything else (profiles, products, orders, rentals, bookings, events, ...) | MockAPI, 10 projects / 17 resources (`docs/mockapi-resources.md`) | Each resource's owner |
+
+Firebase is used **only** for login, registration and account type/approval status.
+
+## Account types and statuses (Agreed)
+
+| RTDB field | Allowed values |
+|---|---|
+| `accountType` | `customer`, `company`, `serviceProvider` |
+| `status` | `active`, `pending`, `suspended` |
+| Admin | `admins/{uid}: true` (separate node) |
+
+- RTDB `users/{uid}` accepts only `accountType`, `status`, `fullName`, `email`, optional `phone` and `companyName`, and `createdAt` (server time). Any other field is rejected by the rules.
+- A user can create only their own record, once. Customers start `active`; companies and service providers start `pending`. Only admins can change `status` later.
+- `passkeys/{uid}` is reserved and unused.
+- Public web config: `firebase/web-config.json` (not secret). Rules: `firebase/database.rules.json`. These files stay unchanged unless the team approves a change; never commit service-account keys.
+
+### Registration flow (Abdallah, page 37; task ABD-03)
+
+1. Create the Firebase Auth account.
+2. Write RTDB `users/{uid}`.
+3. Create the MockAPI `users` profile with `firebaseUid`.
+4. For a company or service provider, also create a `companies` record (contract with Amani, task AMA-10).
+
+### Login flow (Abdallah, page 36; task ABD-04)
+
+1. Sign in with Firebase.
+2. Read RTDB `users/{uid}` (account status and type).
+3. Block `pending` and `suspended` accounts with a clear message.
+4. Navigate by `accountType`, or to the admin dashboard for admins.
+
+### Approval (Ruaa, pages 52 and 53; tasks RUA-04, RUA-05)
+
+Approve or suspend by changing RTDB `users/{uid}/status`, through Abdallah's auth service. Ruaa's uid (and anyone else testing admin pages) must be in `admins/`.
+
+### Fingerprint / Face ID (planned, page 36; task ABD-06)
+
+A local, device-side gate that unlocks a Firebase session the device already remembers (WebAuthn with `userVerification: 'required'`; credential id kept in `localStorage`). It is **not** server-verified passkey authentication. After a full sign-out, or on another device, email and password are required. Real passkey sign-in would need Cloud Functions on the Blaze plan; not decided.
+
+## IDs (Agreed)
+
+| Field | Holds |
+|---|---|
+| `customerId`, `userId` | Firebase uid |
+| `companyId`, `providerId` | the `companies` record's MockAPI `id` |
+| `firebaseUid` (in `users`) | Firebase uid; links the MockAPI profile to the Firebase account |
+| every other reference (`productId`, `eventId`, `packageId`, `categoryId`, `itemId`, `targetId`, `parentCommentId`, ...) | the target record's MockAPI `id` |
+
+Find a user's profile with `GET /users?firebaseUid=<uid>` (check that the filter works when the API is created).
+
+## Resource field names and types
+
+- **Names (Agreed):** exactly as listed per resource in `docs/mockapi-resources.md`. `users` has no `password`, `role` or `status`.
+- **Types (Proposed):** listed per field in `docs/mockapi-resources.md`. Conventions used there:
+  - IDs are strings.
+  - Money is a number in JOD.
+  - Counts (quantity, guests, attendees, capacity) are integers.
+  - Images are URL strings.
+  - Fields marked "TBD (team decision)" have no agreed shape yet.
+
+## Status values (Proposed — confirm as a team, then don't invent new ones)
+
+| Entity | Values |
+|---|---|
+| Orders | `pending`, `confirmed`, `shipped`, `delivered`, `cancelled` |
+| Rentals | `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled` |
+| Bookings | `pending`, `approved`, `rejected`, `completed`, `cancelled` |
+
+## Company listing visibility (Agreed)
+
+`companies.status` is `visible` or `hidden` and controls only whether a company is listed. It is **not** account approval (that is RTDB `users/{uid}/status`).
+
+## Date and time formats (Proposed)
+
+- Dates: ISO 8601 calendar date `YYYY-MM-DD` (e.g. rental `startDate`, booking `date`).
+- Times: 24-hour `HH:mm` (booking `time`).
+- Timestamps: ISO 8601 date-time (e.g. `contactMessages.date`). RTDB `createdAt` is Firebase server time (Agreed, set by the rules).
+
+## Currency (Agreed)
+
+All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
+
+## Shared API configuration (Agreed)
+
+- All MockAPI base URLs live in one file: `src/environments/environment.ts`, under `environment.api.<key>` (`commerce`, `rentals`, `events`, `auth`, `products`, `engagement`, `services`, `venuesCatering`, `companies`, `admin`). Each owner fills in only their own key and the `AGENTS.md` table.
+- Components never hard-code URLs; they use the resource owner's service in `src/app/services/` (scaffold convention described in `src/app/services/README.md`).
+
+## Rules for every form and API call (Agreed)
+
+- Validate every **email, date and quantity** field and show the design-system error state (error-red border and label).
+- Payments are **mock only**. Never store real passwords or real payment details in MockAPI.
+- MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices only see changes after re-fetching, and concurrent updates are not atomic (for example two customers renting the last item at once). Don't claim real security or real-time sync.
+- Use teammates' resources through their endpoints; never create your own copy.
+
+## Scope (Agreed)
+
+- In scope now: the 59 numbered pages, no AI.
+- Brief items 22–31: **Deferred — Instructor Confirmation Required** (owners in `docs/team-ownership.md`). No routes, resources, tasks or code exist for them.
+- AI features (brief items 1–21): out of scope.
+
+## Integration sequences (future work)
+
+- **Purchase:** Abdallah registers → Ruaa approves → Saif adds/browses product → Ahmad handles cart, payment, inventory and order management → Ruaa monitors.
+- **Rental:** Saif adds/browses equipment → Ghaith handles rental, availability and return → Ahmad handles inventory → Ruaa monitors.
+- **Booking:** Lujain adds/browses service/venue/catering → Abdallah handles booking, events and provider approval → Ruaa monitors.
+
+## Open team decisions
+
+Not decided by the source documents. Agree on each, record the result in `AGENTS.md`, then build. AI agents must not decide these on their own.
+
+1. **Nested field shapes:** `carts.items`, `orders.items`, `orders.address`, `orders.payment` (mock summary only), `events.requirements`, `packages.items`, `catering.menu`, `users.addresses`, `companies.location` / `contactInfo` / `gallery`, `products.specifications` / `availability` / `images`, `comments.reactions`, and the format of `availableDates`.
+2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `categories.type`, `companies.type`, `products.condition`, and the `reviews.rating` range.
+3. **Confirm the proposed contracts:** status lists, field types and date/time formats above.
+4. **Rental items in the cart:** `carts` has `type` and `rentalDates`, and Ghaith owns Rental Details/Checkout. Decide whether rentals go through the shared cart or only through Ghaith's rental flow, and whether rental payment uses Ahmad's Payment page (32).
+5. **Stock updates:** who changes `products.quantity` (Saif's resource) when orders and rentals are approved, and whether sold/rented counts are stored or calculated (Ahmad, Ghaith, Saif).
+6. **Multi-company orders:** if one order contains products from several companies, how Manage Orders (48) and company reports (41, 49) filter by company.
+7. **Business rules:** delivery fees, deposits, early-return handling, allowed status transitions, and deleting records that others reference (products, categories, events, items with bookings).
+8. **Initial statuses** for new orders, rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
+9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
+10. **Shared UI ownership:** who builds the shared header, footer, buttons, cards, booking/rental side card and status badges (`AGENTS.md`: build once, reuse).
+11. **HTTP setup:** task files default to "the first member who needs HTTP adds `provideHttpClient()` to `src/app/app.config.ts` and tells the team"; confirm.
+12. **Firebase SDK dependency:** approve adding it (ABD-02).
+13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`.
+14. **Real passkeys** (Blaze plan) — not decided.
+15. **Deferred items 22–31** — waiting for the instructor.

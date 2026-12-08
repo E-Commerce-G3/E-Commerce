@@ -1,0 +1,34 @@
+@let page = assignment();
+<article class="placeholder" [attr.aria-labelledby]="'page-title-' + page.number">
+  <p class="breadcrumb">Eventory / {{ page.area }}</p>
+  <h1 [id]="'page-title-' + page.number">Page {{ page.number }} — {{ page.title }}</h1>
+  <p class="status">Not Implemented — Team Member Assignment</p>
+
+  <dl class="facts">
+    <div><dt>Owner</dt><dd>{{ page.owner }}</dd></div>
+    <div><dt>Area</dt><dd>{{ page.area }}</dd></div>
+    <div><dt>Status</dt><dd>Not Implemented — Team Member Assignment</dd></div>
+    <div><dt>Intended user</dt><dd>{{ page.intendedUser }}</dd></div>
+    <div><dt>Route</dt><dd><code>{{ page.route }}</code></dd></div>
+    <div><dt>Brief section</dt><dd>{{ page.briefSection }}</dd></div>
+  </dl>
+
+  <h2>Your responsibilities</h2>
+  <ul class="todo-list">
+    @for (item of page.responsibilities; track item) {
+      <li>{{ item }}</li>
+    }
+  </ul>
+
+  <dl class="facts facts-stacked">
+    <div><dt>Your MockAPI resource</dt><dd>{{ page.ownResources }}</dd></div>
+    <div><dt>Required shared resources</dt><dd>{{ page.sharedResources }}</dd></div>
+    <div><dt>Related pages</dt><dd>{{ page.relatedPages }}</dd></div>
+    <div><dt>Development task(s)</dt><dd>{{ page.tasks }} in <code>{{ page.taskFile }}</code></dd></div>
+  </dl>
+
+  <p class="todo">
+    TODO: Implement this page according to the project brief, team contracts, and the supplied
+    Eventory design system.
+  </p>
+</article>

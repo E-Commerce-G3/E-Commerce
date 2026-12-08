@@ -1,0 +1,1074 @@
+# Ahmad (P1) — Purchase, Cart & Inventory
+
+> **Authoritative task file for Ahmad.** Task status is tracked **only** in the `**Status:**` line of each task below. Workflow: [`docs/ai-workflow.md`](../docs/ai-workflow.md) · Prompt: [`docs/ai-task-prompt.md`](../docs/ai-task-prompt.md) · Index: [`tasks/README.md`](README.md)
+
+## A. Member Overview
+
+| Item | Value |
+|---|---|
+| Member | Ahmad (the team allocation lists first names) |
+| Member ID | P1 |
+| Task prefix | `AHM-` |
+| Responsibility | Purchase, Cart & Inventory |
+| Assigned pages | 30–35, 44, 48 (**8 pages**) |
+| Tasks | 10 (AHM-01 … AHM-10) |
+| Owned MockAPI projects | Commerce API (`commerce`) |
+| Owned resources | `carts`, `orders` |
+
+**Owned features (PDF):** Cart, quantities, prices and delivery fees; mock payment and order confirmation; order tracking and status updates for companies; managing available, sold and rented stock in coordination with Ghaith.
+
+**Expected final deliverables:** Working cart, checkout, mock payment, order confirmation and order history pages; company inventory and order management; the Commerce API with shared `carts`/`orders` services.
+
+## B. Required Reading
+
+Read in this order before any task (full order and rules in [`docs/ai-workflow.md`](../docs/ai-workflow.md)):
+
+1. [`AGENTS.md`](../AGENTS.md) — team rules, stack, Firebase decisions, design rules (`CLAUDE.md` loads it for Claude Code).
+2. [`tasks/README.md`](README.md) — task index, statuses and dependencies.
+3. This file — your overview and the selected task.
+4. [`docs/shared-contracts.md`](../docs/shared-contracts.md) — IDs, statuses, formats, open decisions.
+5. [`docs/mockapi-resources.md`](../docs/mockapi-resources.md) — fields, proposed types, endpoints.
+6. [`docs/page-registry.md`](../docs/page-registry.md) and [`docs/team-ownership.md`](../docs/team-ownership.md) — routes, components and boundaries.
+7. Before UI work: [`design-system/USAGE.md`](../design-system/USAGE.md), [`design-system/DESIGN.md`](../design-system/DESIGN.md), [`design-system/tokens.css`](../design-system/tokens.css), [`design-system/components.html`](../design-system/components.html), [`design-system/components.manifest.json`](../design-system/components.manifest.json).
+8. The brief requirement for each page (quoted in the page tasks below; source: `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx`, section 7).
+9. Folder notes: [`src/app/services/README.md`](../src/app/services/README.md), [`src/app/models/README.md`](../src/app/models/README.md), [`src/app/shared/README.md`](../src/app/shared/README.md).
+
+Brief notes that apply to all pages: "Note : add reports about every thing in the website  from (Company / Service providers /Admin)" "Note : Validation on every thing (date , email, quantity )"
+
+## C. Assigned Pages
+
+"Placeholder" means the scaffold page has not been replaced yet. Progress is tracked by the task status, not by this column.
+
+| # | Page | Route | Component directory | User role | Task(s) | Implementation status |
+|---:|---|---|---|---|---|---|
+| 30 | Shopping Cart | `/cart` | `src/app/pages/commerce/shopping-cart/` | Customer (signed in) | [AHM-02](#ahm-02--shopping-cart-page) | Placeholder |
+| 31 | Checkout | `/checkout` | `src/app/pages/commerce/checkout/` | Customer (signed in) | [AHM-03](#ahm-03--checkout-page) | Placeholder |
+| 32 | Payment | `/payment` | `src/app/pages/commerce/payment/` | Customer (signed in) | [AHM-04](#ahm-04--mock-payment-page) | Placeholder |
+| 33 | Order Confirmation | `/orders/confirmation/:id` | `src/app/pages/commerce/order-confirmation/` | Customer (signed in) | [AHM-05](#ahm-05--order-confirmation-page) | Placeholder |
+| 34 | My Orders | `/account/orders` | `src/app/pages/commerce/my-orders/` | Customer (signed in) | [AHM-06](#ahm-06--my-orders-page) | Placeholder |
+| 35 | Order Details | `/account/orders/:id` | `src/app/pages/commerce/order-details/` | Customer (signed in) | [AHM-07](#ahm-07--order-details-page) | Placeholder |
+| 44 | Inventory Management | `/company/inventory` | `src/app/pages/company/company-inventory-management/` | Company / Service provider | [AHM-08](#ahm-08--inventory-management-page) | Placeholder |
+| 48 | Manage Orders | `/company/orders` | `src/app/pages/company/company-manage-orders/` | Company / Service provider | [AHM-09](#ahm-09--manage-orders-page-company) | Placeholder |
+
+## D. Owned MockAPI Resources
+
+You create this project on mockapi.io (no live project exists yet; never invent URLs). Field names are approved; types are proposals to confirm with the team.
+
+### `carts` — Commerce API
+
+| Item | Value |
+|---|---|
+| Project | Commerce API |
+| Base URL key | `environment.api.commerce` |
+| Endpoints | `{api.commerce}/carts`, `{api.commerce}/carts/:id` |
+| Purpose | Items a customer intends to buy (and, depending on the open cart/rental decision, rent). |
+| Relationships | `customerId` → Firebase uid (`users.firebaseUid`); items reference `products` ids. |
+| Expected CRUD | Create/Update: Product Details (07, Saif) adds items, Shopping Cart (30) edits quantities. Read: 30, 31. Delete: 30 removes items; cleared after a successful order (32). |
+| Validation | Quantity is a positive integer not above the product's available stock; rental dates (if any) are valid and end after start. |
+| Notes | Shape of `items` and the meaning of `type` / `rentalDates` for rental items are team decisions. |
+
+| Field | Proposed type |
+|---|---|
+| `id` | string — generated by MockAPI |
+| `customerId` | string — Firebase uid |
+| `items` | array — item shape TBD (team decision) |
+| `quantity` | number — integer ≥ 1 |
+| `type` | string — values TBD (team decision) |
+| `rentalDates` | object/array — shape TBD (team decision) |
+
+### `orders` — Commerce API
+
+| Item | Value |
+|---|---|
+| Project | Commerce API |
+| Base URL key | `environment.api.commerce` |
+| Endpoints | `{api.commerce}/orders`, `{api.commerce}/orders/:id` |
+| Purpose | Completed purchase transactions with mock payment. |
+| Relationships | `customerId` → Firebase uid; items reference `products` (and their `companyId`); `eventId` → `events`. |
+| Expected CRUD | Create: Payment (32). Read: 33, 34, 35 (customer), 41, 44, 48, 49 (company), 51, 57, 59 (admin), 28 (event details). Update status: Manage Orders (48). Delete: none (cancel through status). |
+| Validation | Total is a non-negative number; address present; status is one of the agreed values; never real card data. |
+| Notes | `payment` holds a mock summary only, never real card data. Proposed statuses: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`. |
+
+| Field | Proposed type |
+|---|---|
+| `id` | string — generated by MockAPI |
+| `customerId` | string — Firebase uid |
+| `items` | array — item shape TBD (team decision) |
+| `totalPrice` | number — JOD |
+| `address` | object/string — shape TBD (team decision) |
+| `payment` | object — mock summary only, shape TBD (team decision) |
+| `status` | string — proposed order status |
+| `eventId` | string — `events` MockAPI id, optional |
+
+## E. External Dependencies
+
+Reuse these through their owners' services and endpoints. **Never create a duplicate resource, a local copy, or an alternative contract.** While waiting, build against the documented fields with temporary in-component samples and delete them when integrating.
+
+| Resource / feature | Responsible member | Purpose | Expected data contract | Environment configuration | Timing |
+|---|---|---|---|---|---|
+| `products` | P4 Saif | Read names, prices, images and `quantity`; items reference product ids | Fields in [mockapi-resources.md](../docs/mockapi-resources.md) (`products`) | `environment.api.products` | Prerequisite for real data (start with in-component samples) |
+| `rentals` | P2 Ghaith | Rented quantities for inventory; rental items decision | Fields in [mockapi-resources.md](../docs/mockapi-resources.md) (`rentals`) | `environment.api.rentals` | Integrate later (AHM-08) |
+| `users` | P3 Abdallah | Customer profile, delivery addresses | Fields in [mockapi-resources.md](../docs/mockapi-resources.md) (`users`) | `environment.api.auth` | Integrate later (AHM-03) |
+| `companies` | P6 Amani | Seller names, company filtering | Fields in [mockapi-resources.md](../docs/mockapi-resources.md) (`companies`) | `environment.api.companies` | Integrate later |
+| Authentication service (current Firebase uid, guards) | P3 Abdallah | Identify the customer (`customerId`) and protect pages | [shared-contracts.md](../docs/shared-contracts.md) (Firebase section) | Firebase (`firebase/web-config.json`) via Abdallah's service | Integrate later; use a test uid until ABD-02 |
+
+**Cross-member handoffs:**
+
+- **Saif (P4):** Product Details (07) adds purchasable items to your `carts`. You read `products` for prices and stock; never copy products into your own API.
+- **Ghaith (P2):** agree how rental items in the cart (`carts.type`, `rentalDates`) hand off to Rental Checkout (12), and make Inventory Management (44) count approved rentals.
+- **Abdallah (P3):** `customerId` is the Firebase uid from his auth flow. `orders.eventId` links an order to one of his `events`.
+- **Amani (P6):** her Dashboard Home (41), Financial Reports (49) and My Profile (38) read your `orders`. Addresses from My Addresses (39) feed your Checkout (31).
+- **Ruaa (P7):** Admin Dashboard Home (51), Manage Orders & Rentals (57) and Reports & Analytics (59) read your `orders`.
+
+## F. Detailed Development Tasks
+
+| ID | Title | Pages |
+|---|---|---|
+| [AHM-01](#ahm-01--commerce-api-project-models-and-data-access) | Commerce API project, models and data access | 30, 31, 32, 33, 34, 35, 44, 48 (supporting) |
+| [AHM-02](#ahm-02--shopping-cart-page) | Shopping Cart page | 30 |
+| [AHM-03](#ahm-03--checkout-page) | Checkout page | 31 |
+| [AHM-04](#ahm-04--mock-payment-page) | Mock Payment page | 32 |
+| [AHM-05](#ahm-05--order-confirmation-page) | Order Confirmation page | 33 |
+| [AHM-06](#ahm-06--my-orders-page) | My Orders page | 34 |
+| [AHM-07](#ahm-07--order-details-page) | Order Details page | 35 |
+| [AHM-08](#ahm-08--inventory-management-page) | Inventory Management page | 44 |
+| [AHM-09](#ahm-09--manage-orders-page-company) | Manage Orders page (company) | 48 |
+| [AHM-10](#ahm-10--purchase-flow-integration-check) | Purchase flow integration check | 30, 31, 32, 33, 34, 35, 44, 48 (supporting) |
+
+## AHM-01 — Commerce API project, models and data access
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 44 Inventory Management, 48 Manage Orders (supporting task)
+
+### Objective
+
+Create the Commerce MockAPI project (`carts`, `orders`) and the single data-access layer every page (yours and teammates') uses for these resources.
+
+### Prerequisites
+
+- Team agreement on the nested shapes of `carts.items`, `orders.items`, `orders.address` and `orders.payment` (docs/shared-contracts.md → Open team decisions).
+- Team confirmation of the proposed order status values.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirements of the related pages
+
+### Relevant Components and Files
+
+- `src/app/models/cart.ts` and `src/app/models/order.ts` (interfaces using the agreed field names) (new)
+- `src/app/services/carts-api.ts` and `src/app/services/orders-api.ts` (data access reading `environment.api.commerce`) (new)
+- `src/environments/environment.ts` (your `commerce` key only)
+- `src/app/app.config.ts` (only if `provideHttpClient()` is not registered yet — tell the team)
+- `AGENTS.md` (MockAPI base URL table row for Commerce)
+
+### Functional Requirements
+
+- Create the Commerce project on mockapi.io with resources `carts` and `orders` using exactly the documented field names.
+- Expose read, create, update and delete operations needed by pages 30–35, 44 and 48, plus the cart operations Saif needs from Product Details (07).
+- Support filtering by `customerId` (customer pages) and the agreed way of filtering by company (Manage Orders, Inventory, company reports).
+- Add a small amount of clearly fake test data for development (no real people, no real payment data).
+
+### Required UI Elements
+
+- None (data layer only).
+
+### MockAPI / Firebase Requirements
+
+- Commerce API → `carts`, `orders` via `environment.api.commerce`.
+- Do not hard-code the URL anywhere else.
+
+### Dependencies on Other Members
+
+- Abdallah — Firebase uid contract for `customerId` (prerequisite for real customer filtering; use a test uid until auth exists).
+- Saif — `products` ids referenced by items (can integrate later).
+
+### Validation Rules
+
+- Reject non-positive quantities and negative totals before sending.
+- Order `status` limited to the agreed values.
+
+### Edge Cases
+
+- Empty base URL (not configured) must fail with a clear developer-facing message, not a crash loop.
+- MockAPI returns 404 for missing ids — callers must be able to show "not found".
+- Concurrent edits are not atomic; re-fetch before status changes.
+
+### Acceptance Criteria
+
+- [ ] Commerce project exists with exactly `carts` and `orders` and the documented fields.
+- [ ] Base URL is filled in `environment.ts` and the AGENTS.md table, and shared with the team.
+- [ ] Models match docs/mockapi-resources.md field names.
+- [ ] Teammates can import the services without duplicating them.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Announce the service names and methods to Saif (cart from Product Details), Amani (reports), Ruaa (monitoring) and Ghaith (inventory/cart rental decision).
+
+### Files to Create or Modify
+
+- Create: `src/app/models/cart.ts` and `src/app/models/order.ts` (interfaces using the agreed field names)
+- Create: `src/app/services/carts-api.ts` and `src/app/services/orders-api.ts` (data access reading `environment.api.commerce`)
+- Modify: `src/environments/environment.ts` (your `commerce` key only)
+- Modify: `src/app/app.config.ts` (only if `provideHttpClient()` is not registered yet — tell the team)
+- Modify: `AGENTS.md` (MockAPI base URL table row for Commerce)
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-02 — Shopping Cart page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 30 Shopping Cart
+
+### Objective
+
+Implement the customer shopping cart.
+
+> **Brief, page 30 — Shopping Cart:** View products, quantities, prices, and total with ability to edit quantities or remove items. Displays rental duration details for rented items according to cart rules.
+
+### Prerequisites
+
+- AHM-01 (cart data access).
+- Saif's product data contract (`products`).
+- Abdallah's customer identity (Firebase uid) — use a test uid until available.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/shopping-cart/` — `shopping-cart.ts`, `shopping-cart.html`, `shopping-cart.css` (route `/cart`)
+
+### Functional Requirements
+
+- Display the signed-in customer's cart items with product name, image, unit price, quantity and line total.
+- Update quantities and remove items.
+- Show rental dates and duration for rental items (per the agreed cart/rental decision).
+- Calculate and display the cart total in JOD.
+- Navigate to Checkout (31).
+
+### Required UI Elements
+
+- Cart item list or table with quantity controls and remove action.
+- Order summary block with total and a primary pill "Checkout" button.
+- Empty-cart state with a link to Products Listing (06).
+- Loading and error states.
+
+### MockAPI / Firebase Requirements
+
+- Read/update/delete `carts`; read `products` for price and stock.
+
+### Dependencies on Other Members
+
+- Saif — `products` (price, quantity, images).
+- Ghaith — rental item rules (open decision: cart vs rental checkout).
+- Abdallah — current user uid.
+
+### Validation Rules
+
+- Quantity is a positive integer and not above available stock.
+- Rental end date after start date.
+
+### Edge Cases
+
+- Product deleted or out of stock after being added.
+- Price changed since the item was added.
+- Customer not signed in (behaviour depends on Abdallah's guards).
+
+### Acceptance Criteria
+
+- [ ] Cart items display correctly with totals.
+- [ ] Quantities can be updated; invalid quantities are rejected with the design-system error state.
+- [ ] Items can be removed.
+- [ ] Totals are correct in JOD.
+- [ ] Rental details display when applicable.
+- [ ] Checkout navigation works.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Items arrive from Saif's Product Details (07) "Add to cart".
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/shopping-cart/shopping-cart.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-03 — Checkout page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 31 Checkout
+
+### Objective
+
+Show the order summary and collect delivery details before payment.
+
+> **Brief, page 31 — Checkout:** Order summary, customer details, delivery address, and final costs.
+
+### Prerequisites
+
+- AHM-02.
+- Amani's My Addresses (39) / `users.addresses` shape (can start with manual address entry fields matching the agreed shape).
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/checkout/` — `checkout.ts`, `checkout.html`, `checkout.css` (route `/checkout`)
+
+### Functional Requirements
+
+- Order summary: products, quantities, prices.
+- Customer details and delivery address selection.
+- Final costs including delivery fees (fee rule is an open team decision).
+- Continue to Payment (32) only when valid.
+
+### Required UI Elements
+
+- Summary block, customer details block, address selector/form, cost breakdown, primary pill "Continue to payment".
+
+### MockAPI / Firebase Requirements
+
+- Read `carts`, `products`; read `users` profile (Abdallah's resource) for name, email, phone and addresses.
+
+### Dependencies on Other Members
+
+- Abdallah — `users` profile lookup by `firebaseUid`.
+- Amani — address management UI (39).
+- Saif — `products`.
+
+### Validation Rules
+
+- Required address fields; valid email and phone; quantities still valid.
+
+### Edge Cases
+
+- Cart empty on arrival.
+- No saved address.
+- Stock changed between cart and checkout.
+
+### Acceptance Criteria
+
+- [ ] Summary and costs match the cart.
+- [ ] Invalid details block continuation with visible errors.
+- [ ] Valid details lead to Payment.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Addresses come from the same `users.addresses` Amani manages; do not create a separate address store.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/checkout/checkout.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-04 — Mock Payment page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 32 Payment
+
+### Objective
+
+Simulate payment and create the order — no real payment gateway.
+
+> **Brief, page 32 — Payment:** Choose payment method and execute a mock payment without requiring a real payment gateway.
+
+### Prerequisites
+
+- AHM-03.
+- Agreed `orders.payment` mock-summary shape and initial order status.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/payment/` — `payment.ts`, `payment.html`, `payment.css` (route `/payment`)
+
+### Functional Requirements
+
+- Let the customer choose a payment method (mock).
+- Simulate success and failure outcomes.
+- On success, create the `orders` record with the agreed initial status, clear the purchased cart items and open Order Confirmation (33).
+- On failure, keep the cart and show a retry option.
+
+### Required UI Elements
+
+- Payment method options, order total, primary pill "Pay" button, clear "mock payment" note, failure message.
+
+### MockAPI / Firebase Requirements
+
+- Create `orders`; update/delete `carts`.
+
+### Dependencies on Other Members
+
+- Abdallah — customer uid.
+- Ahmad/Ghaith decision on rental payments.
+
+### Validation Rules
+
+- Never collect or store real card numbers, CVV or bank details; any card-like input is mock and not persisted.
+
+### Edge Cases
+
+- Double-click on Pay (avoid duplicate orders).
+- Network failure after the order is created.
+
+### Acceptance Criteria
+
+- [ ] No real payment data is requested or stored.
+- [ ] Successful mock payment creates exactly one order and shows confirmation.
+- [ ] Failed mock payment does not create an order.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Order stock effects are handled in AHM-08 with Ghaith.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/payment/payment.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-05 — Order Confirmation page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 33 Order Confirmation
+
+### Objective
+
+Confirm a successful purchase.
+
+> **Brief, page 33 — Order Confirmation:** Success message, order number, and purchase details.
+
+### Prerequisites
+
+- AHM-04.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/order-confirmation/` — `order-confirmation.ts`, `order-confirmation.html`, `order-confirmation.css` (route `/orders/confirmation/:id`)
+
+### Functional Requirements
+
+- Load the order by the route `id`.
+- Show success message, order number and purchase details.
+- Link to My Orders (34).
+
+### Required UI Elements
+
+- Success heading, order number, items summary, total, links.
+
+### MockAPI / Firebase Requirements
+
+- Read `orders` by id; read `products`/`companies` for display names.
+
+### Dependencies on Other Members
+
+- Saif — `products`; Amani — `companies`.
+
+### Validation Rules
+
+- Route id present.
+
+### Edge Cases
+
+- Unknown id (`demo-id`) shows a not-found state.
+- Order belongs to another customer.
+
+### Acceptance Criteria
+
+- [ ] Correct order is shown after payment.
+- [ ] Unknown ids show a clear not-found state.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- None beyond reusing the shared services listed above.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/order-confirmation/order-confirmation.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-06 — My Orders page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 34 My Orders
+
+### Objective
+
+List the customer's purchase history.
+
+> **Brief, page 34 — My Orders:** View purchase orders and their statuses.
+
+### Prerequisites
+
+- AHM-01.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/my-orders/` — `my-orders.ts`, `my-orders.html`, `my-orders.css` (route `/account/orders`)
+
+### Functional Requirements
+
+- List orders for the signed-in customer (`customerId` = Firebase uid).
+- Show order number, date, total and status badge.
+- Link each order to Order Details (35).
+
+### Required UI Elements
+
+- Orders list/table, status badges (shared component), empty state, loading/error states.
+
+### MockAPI / Firebase Requirements
+
+- Read `orders` filtered by `customerId`.
+
+### Dependencies on Other Members
+
+- Abdallah — uid.
+
+### Validation Rules
+
+- No user input on this task beyond the shared rules in docs/shared-contracts.md.
+
+### Edge Cases
+
+- No orders yet.
+- Large number of orders (pagination or sorting by date).
+
+### Acceptance Criteria
+
+- [ ] Only the customer's orders are shown.
+- [ ] Statuses use the agreed values and badges.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Amani's My Profile (38) may link here for purchase history.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/my-orders/my-orders.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-07 — Order Details page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 35 Order Details
+
+### Objective
+
+Show full details of one order.
+
+> **Brief, page 35 — Order Details:** Products, quantities, prices, selling company, payment, and delivery details.
+
+### Prerequisites
+
+- AHM-01.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/commerce/order-details/` — `order-details.ts`, `order-details.html`, `order-details.css` (route `/account/orders/:id`)
+
+### Functional Requirements
+
+- Products, quantities, prices and selling company.
+- Mock payment summary and delivery details.
+- Current status.
+
+### Required UI Elements
+
+- Details sections, items table, status badge, back link to My Orders.
+
+### MockAPI / Firebase Requirements
+
+- Read `orders` by id; read `products`, `companies`.
+
+### Dependencies on Other Members
+
+- Saif — `products`; Amani — `companies`.
+
+### Validation Rules
+
+- No user input on this task beyond the shared rules in docs/shared-contracts.md.
+
+### Edge Cases
+
+- Unknown id; product deleted since purchase (show stored item data).
+
+### Acceptance Criteria
+
+- [ ] All required details display correctly for a valid order.
+- [ ] Not-found state for invalid ids.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- None beyond reusing the shared services listed above.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/commerce/order-details/order-details.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-08 — Inventory Management page
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 44 Inventory Management
+
+### Objective
+
+Show and protect each company's stock levels.
+
+> **Brief, page 44 — Inventory Management:** View available, sold, and rented quantities, and ensure approved orders do not exceed available stock.
+
+### Prerequisites
+
+- AHM-01.
+- Team decision on who updates `products.quantity` and whether sold/rented counts are stored or calculated.
+- Ghaith's rental statuses.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/company/company-inventory-management/` — `company-inventory-management.ts`, `company-inventory-management.html`, `company-inventory-management.css` (route `/company/inventory`)
+
+### Functional Requirements
+
+- For each of the company's products show available, sold and rented quantities.
+- Ensure approved orders and rentals never exceed available stock (rule agreed with Ghaith).
+- Use `products.quantity` from Saif's resource — no separate inventory copy.
+
+### Required UI Elements
+
+- Dense dashboard table with per-product quantities, low/zero stock indication, filters.
+
+### MockAPI / Firebase Requirements
+
+- Read `products` (by `companyId`), `orders`, `rentals`.
+
+### Dependencies on Other Members
+
+- Saif — `products`; Ghaith — `rentals` and approval flow (prerequisite for rented counts).
+
+### Validation Rules
+
+- Quantities are non-negative integers.
+
+### Edge Cases
+
+- Rental returned early (stock released).
+- Product with zero quantity.
+- Simultaneous approvals (MockAPI is not atomic).
+
+### Acceptance Criteria
+
+- [ ] Counts match the underlying orders and rentals.
+- [ ] Over-allocation is prevented according to the agreed rule.
+- [ ] Only the current company's products appear.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Coordinate with Ghaith (Manage Rentals 43) and Saif (Manage Products 42).
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/company/company-inventory-management/company-inventory-management.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-09 — Manage Orders page (company)
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 48 Manage Orders
+
+### Objective
+
+Let a company track its sales orders and update order and delivery status.
+
+> **Brief, page 48 — Manage Orders:** Track sales orders and update order and delivery status.
+
+### Prerequisites
+
+- AHM-01.
+- Decision on multi-company orders.
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `docs/page-registry.md`
+- `design-system/USAGE.md`, `design-system/DESIGN.md`, `design-system/tokens.css`, `design-system/components.html`, `design-system/components.manifest.json`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirement quoted below
+
+### Relevant Components and Files
+
+- `src/app/pages/company/company-manage-orders/` — `company-manage-orders.ts`, `company-manage-orders.html`, `company-manage-orders.css` (route `/company/orders`)
+
+### Functional Requirements
+
+- List orders containing the company's products.
+- Show order details (products, quantities, customer, delivery address).
+- Update order and delivery status using the agreed values.
+
+### Required UI Elements
+
+- Dense table with filters by status/date, status badges, status update control.
+
+### MockAPI / Firebase Requirements
+
+- Read/update `orders`; read `products`, `users`.
+
+### Dependencies on Other Members
+
+- Saif — `products`; Abdallah — `users`; Amani — `companies`.
+
+### Validation Rules
+
+- Only allowed status values and transitions (transition rules are a team decision).
+
+### Edge Cases
+
+- Order with items from several companies.
+- Cancelled order.
+
+### Acceptance Criteria
+
+- [ ] Company sees only relevant orders.
+- [ ] Status updates persist and appear on the customer's My Orders.
+- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [ ] Loading, empty and error states are handled.
+- [ ] Layout is responsive and uses design-system tokens only.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Ruaa's Manage Orders & Rentals (57) reads the same orders.
+
+### Files to Create or Modify
+
+- Modify: `src/app/pages/company/company-manage-orders/company-manage-orders.html`, `.ts`, `.css` (replace the placeholder)
+- Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+---
+
+## AHM-10 — Purchase flow integration check
+
+**Owner:** Ahmad (P1)
+**Status:** TODO
+**Project Brief Page(s):** 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 44 Inventory Management, 48 Manage Orders (supporting task)
+
+### Objective
+
+Verify the purchase cycle end to end with teammates' real pieces.
+
+### Prerequisites
+
+- AHM-02 to AHM-09.
+- Abdallah Register/Login (ABD-03, ABD-04), Ruaa approval (RUA-05), Saif products (SAI-02, SAI-04).
+
+### Required Reading
+
+- `AGENTS.md`
+- `tasks/README.md`
+- `tasks/ahmad.md` (this task)
+- `docs/shared-contracts.md`
+- `docs/ai-workflow.md`
+- `docs/mockapi-resources.md`
+- `Smart_Event_Planning_Ecommerce_Project_Brief-v2.docx` — requirements of the related pages
+
+### Relevant Components and Files
+
+- See "Files to Create or Modify".
+
+### Functional Requirements
+
+- Walk the flow: Abdallah registers → Ruaa approves → Saif adds/browses product → Ahmad cart, payment, inventory and order management → Ruaa monitors.
+- Record any contract mismatch and agree fixes with the owner.
+
+### Required UI Elements
+
+- None new.
+
+### MockAPI / Firebase Requirements
+
+- All shared resources involved; no new resources.
+
+### Dependencies on Other Members
+
+- Abdallah, Ruaa, Saif.
+
+### Validation Rules
+
+- All validation rules from AHM-02 to AHM-09 hold in the full flow.
+
+### Edge Cases
+
+- Pending company tries to sell; suspended customer tries to buy.
+
+### Acceptance Criteria
+
+- [ ] A test purchase passes through every step using shared endpoints only.
+- [ ] Issues found are fixed or recorded with the responsible member.
+- [ ] `npm run build` succeeds.
+
+### Integration Requirements
+
+- Use test data only; never run destructive tests on shared data.
+
+### Files to Create or Modify
+
+- Modify: `tasks/ahmad.md` — this task's **Status** line only
+
+### Completion Checklist
+
+- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [ ] Every acceptance criterion above verified.
+- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+
+## G. Development Order
+
+1. **Start now (independent):** AHM-01 (create the Commerce API once nested shapes are agreed), then AHM-02 → AHM-03 → AHM-04 → AHM-05 → AHM-06 → AHM-07 using in-component samples for products until SAI-01 exists.
+2. **Needs teammates:** AHM-08 needs Ghaith's rentals (GHA-01) and the agreed stock rule; AHM-09 needs the multi-company order decision.
+3. **Last:** AHM-10 after Abdallah (ABD-03/04), Ruaa (RUA-05) and Saif (SAI-02/04) are ready.
+
+You can start without waiting for others: build against the documented contracts and integrate when the owner's service is published. Mark a task `BLOCKED` only when it truly cannot progress.
+
+## H. Final Completion Checklist
+
+- [ ] All 8 assigned pages implemented and placeholders removed.
+- [ ] All required functionality in tasks AHM-01 … AHM-10 completed.
+- [ ] Shared APIs used correctly through the owners' services; no duplicate resources; no hard-coded MockAPI URLs.
+- [ ] Email, date and quantity validation (and the other task validation rules) implemented with the design-system error state.
+- [ ] Design system followed: tokens only, pill buttons, card/input radii, logical CSS properties (RTL-ready).
+- [ ] Responsive layout (desktop, tablet, mobile).
+- [ ] Loading, empty and error states on every page.
+- [ ] Correct user permissions with Abdallah's guards where applicable.
+- [ ] Integration with teammates verified (AHM-10).
+- [ ] `npm run build` succeeds (and tests, if added).
+- [ ] No unrelated files modified; other members' work preserved.
+- [ ] Every task's status is correct in this file.

@@ -1,0 +1,23 @@
+// Shared configuration for the whole team: one file, one entry per MockAPI project.
+// Each owner pastes only their own base URL (e.g. https://<project-id>.mockapi.io/<prefix>)
+// once the project exists, updates the table in AGENTS.md, and tells the team.
+// Resources and fields: docs/mockapi-resources.md. Empty values are expected until then.
+//
+// Firebase (login and registration only) uses the public web config in
+// firebase/web-config.json (project eventory-jo). Abdallah (P3) wires it in when he builds
+// Login/Register; it is intentionally not initialised here.
+export const environment = {
+  production: false,
+  api: {
+    commerce: '', // P1 Ahmad — Commerce API: carts, orders
+    rentals: '', // P2 Ghaith — Rental API: rentals
+    events: '', // P3 Abdallah — Booking & Events API: bookings, events
+    auth: '', // P3 Abdallah — Auth API (profiles only): users
+    products: '', // P4 Saif — Products API: products, reviews
+    engagement: '', // P4 Saif — Engagement API: wishlists, comments
+    services: '', // P5 Lujain — Services API: services, packages
+    venuesCatering: '', // P5 Lujain — Venues & Catering API: venues, catering
+    companies: '', // P6 Amani — Companies API: companies
+    admin: '', // P7 Ruaa — Administration API: categories, contactMessages
+  },
+};

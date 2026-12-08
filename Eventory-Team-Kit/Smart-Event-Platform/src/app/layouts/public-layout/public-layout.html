@@ -1,0 +1,28 @@
+<header class="site-header">
+  <a class="brand" routerLink="/">Eventory</a>
+  <nav aria-label="Development navigation">
+    <span class="dev-label">Dev nav</span>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+    <a routerLink="/products" routerLinkActive="active">Products</a>
+    <a routerLink="/services" routerLinkActive="active">Services</a>
+    <a routerLink="/venues" routerLinkActive="active">Venues</a>
+    <a routerLink="/catering" routerLinkActive="active">Catering</a>
+    <a routerLink="/companies" routerLinkActive="active">Companies</a>
+    <a routerLink="/events" routerLinkActive="active">My Events</a>
+    <a routerLink="/cart" routerLinkActive="active">Cart</a>
+    <a routerLink="/account/profile" routerLinkActive="active">Account</a>
+    <a routerLink="/login" routerLinkActive="active">Login</a>
+    <a routerLink="/register" routerLinkActive="active">Register</a>
+    <a routerLink="/company">Company dashboard</a>
+    <a routerLink="/admin">Admin dashboard</a>
+  </nav>
+</header>
+
+<main class="site-main">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  Eventory scaffold — every page is a placeholder assigned to a team member. See
+  <code>docs/page-registry.md</code>.
+</footer>

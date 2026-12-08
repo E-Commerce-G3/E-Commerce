@@ -1,0 +1,28 @@
+<details class="dev-directory">
+  <summary>Development page directory — all 59 placeholder pages</summary>
+  <p class="hint">
+    Scaffold navigation for review only. Detail pages open with the literal id
+    <code>demo-id</code>; no data is loaded.
+  </p>
+  <div class="sections">
+    @for (section of sections; track section.id) {
+      <section>
+        <h2>{{ section.label }}</h2>
+        <ul>
+          @for (page of section.pages; track page.number) {
+            <li>
+              <a
+                [routerLink]="page.link"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+              >
+                <span class="num">{{ page.number }}</span> {{ page.title }}
+              </a>
+              <span class="owner">{{ page.owner }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+</details>

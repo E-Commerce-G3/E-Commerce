@@ -1,0 +1,54 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+
+    "users": {
+      ".indexOn": ["accountType", "status"],
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && !data.exists()))",
+        ".validate": "newData.hasChildren(['accountType', 'status', 'fullName', 'email', 'createdAt'])",
+
+        "accountType": {
+          ".validate": "newData.isString() && newData.val().matches(/^(customer|company|serviceProvider)$/)"
+        },
+        "status": {
+          ".validate": "newData.isString() && (root.child('admins').child(auth.uid).val() === true ? newData.val().matches(/^(active|pending|suspended)$/) : (newData.val() === (newData.parent().child('accountType').val() === 'customer' ? 'active' : 'pending')))"
+        },
+        "fullName": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().matches(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/)"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().matches(/^\\+?[0-9]{7,15}$/)"
+        },
+        "companyName": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "createdAt": {
+          ".validate": "newData.val() === now || (data.exists() && newData.val() === data.val())"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
+    "passkeys": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    }
+  }
+}
