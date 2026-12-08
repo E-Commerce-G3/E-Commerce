@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
+import { UsersApi } from '../../../services/users-api';
 import {
   availableQuantity,
   earlyReturnTotalPrice,
@@ -22,8 +23,8 @@ import { RentalCompanies } from '../../rentals/rental-companies';
 // Only approved and delivered rentals hold stock (BLOCKING_STATUSES), so approving re-checks
 // availability with fresh data. Equipment stock itself is Saif's `products` / Ahmad's
 // inventory (44): they count rented units with the same rule; this page doesn't edit products.
-// The company is sample data until Abdallah's auth service exists; customer names and products
-// are sample data until his `users` and Saif's `products` services exist.
+// The company is the signed-in account's `companies` record (CurrentCompany). Customer names
+// come from Abdallah's UsersApi (MockAPI profile by Firebase uid); products from Saif's API.
 
 type LoadState = 'loading' | 'ready' | 'noCompany' | 'error';
 type Filter = 'pending' | 'approved' | 'delivered' | 'closed' | 'all';
@@ -50,6 +51,9 @@ export class CompanyManageRentals {
   private readonly rentalsApi = inject(RentalsApi);
   private readonly rentalProducts = inject(RentalProducts);
   private readonly companies = inject(RentalCompanies);
+  private readonly usersApi = inject(UsersApi);
+  /** Customer name by Firebase uid; missing until loaded or when the profile can't be read. */
+  private readonly customerNames = signal<Record<string, string>>({});
   protected readonly today = todayIso();
 
   protected readonly state = signal<LoadState>('loading');
@@ -111,6 +115,7 @@ export class CompanyManageRentals {
           this.products.set(result.products);
           this.rentals.set(result.rentals);
           this.state.set('ready');
+          void this.loadCustomerNames(result.rentals);
         },
         error: () => this.state.set('error'),
       });
@@ -120,9 +125,24 @@ export class CompanyManageRentals {
     return this.products()[r.productId]?.name ?? `Product ${r.productId}`;
   }
 
-  /** Customer names need Abdallah's UsersApi per customer; the Firebase uid is shown for now. */
+  /** The customer's profile name, or their Firebase uid while it loads or when it can't be read. */
   protected customerName(r: Rental): string {
-    return r.customerId;
+    return this.customerNames()[r.customerId] || r.customerId;
+  }
+
+  /** One profile lookup per customer (UsersApi.findByFirebaseUid); failures keep the uid. */
+  private async loadCustomerNames(rentals: readonly Rental[]): Promise<void> {
+    if (!this.usersApi.configured) return;
+    const uids = [...new Set(rentals.map((r) => r.customerId))].filter(
+      (uid) => uid && !(uid in this.customerNames()),
+    );
+    const found = await Promise.all(
+      uids.map(async (uid) => {
+        const profile = await this.usersApi.findByFirebaseUid(uid).catch(() => null);
+        return [uid, profile?.name?.trim() ?? ''] as const;
+      }),
+    );
+    this.customerNames.update((names) => ({ ...names, ...Object.fromEntries(found.filter(([, name]) => name)) }));
   }
 
   protected overdue(r: Rental): boolean {
