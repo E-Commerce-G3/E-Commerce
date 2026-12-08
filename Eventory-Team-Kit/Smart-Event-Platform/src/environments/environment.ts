@@ -12,7 +12,7 @@ export const environment = {
     commerce: 'https://6b183053130972d84bdd1bcd.mockapi.io', // P1 Ahmad — Commerce API: carts, orders
     rentals: 'https://6b18246b130972d84bdd0bb0.mockapi.io', // P2 Ghaith — Rental API: rentals
     events: '', // P3 Abdallah — Booking & Events API: bookings, events
-    auth: '', // P3 Abdallah — Auth API (profiles only): users
+    auth: 'https://6b1831ff130972d84bdd1e43.mockapi.io/auth', // P3 Abdallah — Auth API (profiles only): users
     products: 'https://6b18257e130972d84bdd0d83.mockapi.io', // P4 Saif — Products API: products, reviews
     engagement: 'https://6b182626130972d84bdd0e1f.mockapi.io', // P4 Saif — Engagement API: wishlists, comments
     services: '', // P5 Lujain — Services API: services, packages

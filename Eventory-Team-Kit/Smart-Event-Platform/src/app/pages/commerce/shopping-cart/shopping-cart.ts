@@ -1,33 +1,14 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, firstValueFrom, of, throwError } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import type { Cart, CartItem, CartSelection, RentalDates } from '../../../models/cart';
+import { firstValueFrom } from 'rxjs';
+import type { Cart, CartItem, CartSelection } from '../../../models/cart';
 import { CartsApi } from '../../../services/carts-api';
 
-interface CartProduct {
-  id: string;
-  name: string;
-  images?: string[];
-  offerType: string;
-  salePrice: number;
-  dailyRentalPrice: number;
-  quantity: number;
-}
-
-interface CartLine {
-  key: string;
-  cart: Cart;
-  item: CartItem;
-  product: CartProduct | null;
-  stock: number;
-  unitPrice: number | null;
-  days: number | null;
-  totalFils: number | null;
-  issue: string | null;
-}
+import { buildLine, rentalDays, totalJod, type CartLine, type CartProduct } from '../cart-pricing';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { CommerceCatalog } from '../commerce-catalog';
 
 @Component({
   selector: 'app-shopping-cart',
@@ -38,7 +19,7 @@ interface CartLine {
 })
 export class ShoppingCart {
   private readonly cartsApi = inject(CartsApi);
-  private readonly http = inject(HttpClient);
+  private readonly catalog = inject(CommerceCatalog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -165,7 +146,7 @@ export class ShoppingCart {
       }
 
       await this.router.navigate(rentalCartId ? ['/rentals/checkout'] : ['/checkout'], {
-        queryParams: rentalCartId ? { cartId: rentalCartId } : undefined,
+        queryParams: rentalCartId ? { cartId: rentalCartId } : cartTestParams(this.customerId),
       });
     });
   }
@@ -176,22 +157,8 @@ export class ShoppingCart {
 
   private async refresh(): Promise<void> {
     const carts = await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
-    const productIds = new Set(carts.flatMap(cart => cart.items.map(item => item.productId)));
-    const products = await Promise.all([...productIds].map(async id => [id, await this.getProduct(id)] as const));
-    this.products.set(new Map(products));
+    this.products.set(await this.catalog.readFor(carts));
     this.carts.set(carts);
-  }
-
-  // Page-local integration until Saif's ProductsApi is available (SAI-02).
-  private getProduct(id: string): Promise<CartProduct | null> {
-    const base = environment.api.products.trim().replace(/\/+$/, '');
-    if (!base) throw new Error('Configure environment.api.products to load cart products.');
-
-    return firstValueFrom(this.http.get<CartProduct>(`${base}/products/${encodeURIComponent(id)}`).pipe(
-      catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
-        ? of(null)
-        : throwError(() => error)),
-    ));
   }
 
   private async saveSelection(cart: Cart, items: CartItem[]): Promise<void> {
@@ -219,55 +186,4 @@ export class ShoppingCart {
   private setQuantityError(key: string, message: string): void {
     this.quantityErrors.update(errors => ({ ...errors, [key]: message }));
   }
-}
-
-function getCartTestUid(value: string | null): string {
-  return isDevMode() && value && /^ahm02-[a-zA-Z0-9-]{1,64}$/.test(value) ? value : '';
-}
-
-function rentalDays(dates: RentalDates | null): number | null {
-  if (!dates) return null;
-  const start = parseDate(dates.startDate);
-  const end = parseDate(dates.endDate);
-  return end > start ? (end - start) / 86_400_000 : null;
-}
-
-function parseDate(value: string): number {
-  const time = Date.parse(value);
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(time)
-    && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
-}
-
-function buildLine(
-  cart: Cart, item: CartItem, carts: Cart[], product: CartProduct | null | undefined,
-): CartLine {
-  const days = cart.type === 'rent' ? rentalDays(cart.rentalDates) : 1;
-  const offered = product?.offerType === cart.type || product?.offerType === 'both';
-  const rate = cart.type === 'rent' ? product?.dailyRentalPrice : product?.salePrice;
-  const unitPrice = offered && typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? rate : null;
-  const reservedInCart = cart.type === 'sale' ? carts
-    .filter(other => other.type === 'sale' && other.id !== cart.id)
-    .flatMap(other => other.items)
-    .filter(other => other.productId === item.productId)
-    .reduce((quantity, other) => quantity + other.quantity, 0) : 0;
-  const catalogStock = product && Number.isSafeInteger(product.quantity) ? product.quantity : 0;
-  const stock = Math.max(0, catalogStock - reservedInCart);
-
-  let issue: string | null = null;
-  if (!product) issue = 'This product is no longer listed.';
-  else if (unitPrice === null) issue = 'This product is unavailable for this option.';
-  else if (!stock) issue = 'Out of stock.';
-  else if (item.quantity > stock) issue = `Only ${stock} available. Update the quantity or remove this item.`;
-  else if (days === null) issue = 'This rental date range is invalid. Remove it and choose new dates.';
-
-  return {
-    key: `${cart.id}-${item.productId}`, cart, item, product: product ?? null, stock, unitPrice, days, issue,
-    totalFils: issue || unitPrice === null || days === null
-      ? null
-      : Math.round(unitPrice * 1000) * item.quantity * days,
-  };
-}
-
-function totalJod(lines: CartLine[]): number {
-  return lines.reduce((sum, line) => sum + (line.totalFils ?? 0), 0) / 1000;
 }

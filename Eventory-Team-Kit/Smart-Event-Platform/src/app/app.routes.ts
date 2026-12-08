@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
+import { checkoutRequired } from './pages/commerce/checkout-required';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
@@ -379,6 +380,7 @@ export const routes: Routes = [
       // 32 · Payment · P1 Ahmad
       {
         path: 'payment',
+        canActivate: [checkoutRequired],
         title: 'Payment · Eventory',
         loadComponent: () =>
           import('./pages/commerce/payment/payment').then((m) => m.Payment),

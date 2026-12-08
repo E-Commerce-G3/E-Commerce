@@ -79,7 +79,9 @@ How the pieces connect:
 - An order contains items from one seller. For multi-seller checkout, create one order per seller. Each line snapshots `productId`, `companyId`, `productName`, `quantity` and `unitPrice` (JOD). Filter by the nested company ID through `OrdersApi.listByCompany`; no top-level company field is needed.
 - Order `address` snapshots `{ line1, city, line2? }`. Order `payment` is limited to `{ method }` with `mockCard` or `cashOnDelivery`. Create the order after simulated success. `totalPrice` is a non-negative JOD amount and `eventId` is a MockAPI ID or null when absent.
 - Orders start at `pending`; transitions are `pending → confirmed → shipped → delivered` or `pending/confirmed → cancelled`. Reapplying the current status is a no-op. Re-fetch before changing status. Orders are cancelled through status; deletion is for isolated API tests only.
-- Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic. Delivery fees, stock mutations and rental fulfillment are outside AHM-01.
+- Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic.
+- **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order. Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
+- Checkout copies a selected address from `users.addresses` when it has the existing `OrderAddress` fields (`line1`, `city`, optional `line2`). An optional `label` is for display only. Other or empty entries fall back to manual entry. Amani and Abdallah still own the profile address schema.
 - Use the shared `CartsApi` and `OrdersApi` services. AHM-01 registers Angular's `provideHttpClient()` once. The [Commerce data access reference](docs/mockapi-resources.md#commerce-api--p1-ahmad-apicommerce) lists service methods and handling of empty results.
 
 **MockAPI base URLs**: all of them go in one Angular `src/environments/environment.ts`. Each owner fills in their row and shares it.
@@ -89,7 +91,7 @@ How the pieces connect:
 | Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
 | Rental | P2 Ghaith | https://6b18246b130972d84bdd0bb0.mockapi.io |
 | Booking & Events | P3 Abdallah | _fill in_ |
-| Auth (`users`) | P3 Abdallah | _fill in_ |
+| Auth (`users`) | P3 Abdallah | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
 | Products | P4 Saif | https://6b18257e130972d84bdd0d83.mockapi.io |
 | Engagement | P4 Saif | https://6b182626130972d84bdd0e1f.mockapi.io |
 | Services | P5 Lujain | _fill in_ |
