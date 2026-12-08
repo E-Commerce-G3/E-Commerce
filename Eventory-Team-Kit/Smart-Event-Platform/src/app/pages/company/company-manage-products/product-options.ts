@@ -24,3 +24,13 @@ export const CURRENT_COMPANY_ID = 'test-company-1';
 export function offerLabel(value: string): string {
   return OFFER_TYPES.find((o) => o.value === value)?.label ?? value;
 }
+
+/** Sample companies until Amani publishes `companies` (AMA-01). Delete when integrating. */
+export const SAMPLE_COMPANIES = [
+  { id: 'test-company-1', name: 'TEST Company One', location: 'Amman' },
+  { id: 'test-company-2', name: 'TEST Company Two', location: 'Irbid' },
+];
+
+/** TBD (team decision): `reviews.targetType` value for products and the rating range. */
+export const PRODUCT_TARGET_TYPE = 'product';
+export const MAX_RATING = 5;

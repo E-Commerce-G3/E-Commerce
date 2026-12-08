@@ -375,7 +375,8 @@ Let companies add, edit and delete their products.
 ## SAI-03 — Products Listing page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: date filter only — needs the `products.availability` shape (team decision) and rental dates (GHA-01).
 **Project Brief Page(s):** 06 Products Listing
 
 ### Objective

@@ -1,33 +1,110 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
+import { Product } from '../../../models/product';
+import { Review } from '../../../models/review';
+import { ProductsApi } from '../../../services/products-api';
+import { ReviewsApi, averageRating } from '../../../services/reviews-api';
+import {
+  MAX_RATING,
+  PRODUCT_TARGET_TYPE,
+  SAMPLE_CATEGORIES,
+  SAMPLE_COMPANIES,
+} from '../../company/company-manage-products/product-options';
+import {
+  Filters,
+  ListingProduct,
+  NO_FILTERS,
+  applyFilters,
+  badPriceRange,
+} from './product-filters';
 
-// Page 06 — Products Listing. Owner: P4 — Saif. Task(s): SAI-03 in tasks/saif.md.
-// TODO(P4 Saif): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 06 — Products Listing. Owner: P4 — Saif. Task: SAI-03 in tasks/saif.md.
+// The brief's "date" filter is not built: availability by date needs the team's decision on
+// `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [PagePlaceholder],
+  imports: [RouterLink],
   templateUrl: './products-listing.html',
   styleUrl: './products-listing.css',
 })
 export class ProductsListing {
-  protected readonly assignment: PageAssignment = {
-    number: '06',
-    title: 'Products Listing',
-    owner: 'P4 — Saif',
-    area: 'Products & Public Pages',
-    briefSection: 'Equipment Marketplace (brief pages 6–10)',
-    intendedUser: 'Visitor / Customer',
-    route: '/products',
-    responsibilities: [
-      'Product grid with photos, name, owning company, prices, offer type (sale / rent / both), rating and availability.',
-      'Filters by category, price, location, company, sale or rent, rating and date.',
-      'Link each product to Product Details (page 07).',
-      'Grid follows the design system: 3 columns on desktop, 2 on tablet, 1 on mobile.',
-    ],
-    ownResources: 'products, reviews (Products API — Saif)',
-    sharedResources: 'categories (Ruaa), companies (Amani)',
-    relatedPages: 'Product Details (Saif), Compare Products (Saif), Advanced Search (Saif)',
-    tasks: 'SAI-03',
-    taskFile: 'tasks/saif.md',
-  };
+  private readonly productsApi = inject(ProductsApi);
+  private readonly reviewsApi = inject(ReviewsApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly categories = SAMPLE_CATEGORIES;
+  protected readonly companies = SAMPLE_COMPANIES;
+  protected readonly locations = [...new Set(SAMPLE_COMPANIES.map((c) => c.location))];
+  protected readonly ratings = Array.from({ length: MAX_RATING - 1 }, (_, i) => MAX_RATING - 1 - i);
+
+  protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  protected readonly filters = signal<Filters>(NO_FILTERS);
+  protected readonly filtersOpen = signal(false);
+  private readonly products = signal<ListingProduct[]>([]);
+  protected readonly results = computed(() => applyFilters(this.products(), this.filters()));
+  protected readonly priceError = computed(() => badPriceRange(this.filters()));
+  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    forkJoin({
+      products: this.productsApi.list(),
+      // Ratings are extra information: the grid still works when reviews fail.
+      reviews: this.reviewsApi
+        .list({ targetType: PRODUCT_TARGET_TYPE })
+        .pipe(catchError(() => of<Review[]>([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ products, reviews }) => {
+          this.products.set(products.map((p) => this.toListing(p, reviews)));
+          this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  protected set<K extends keyof Filters>(key: K, value: Filters[K]): void {
+    this.filters.update((f) => ({ ...f, [key]: value }));
+  }
+
+  protected text(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected number(event: Event): number | null {
+    const value = this.text(event);
+    return value === '' ? null : Number(value);
+  }
+
+  protected offer(event: Event): Filters['offer'] {
+    return this.text(event) as Filters['offer'];
+  }
+
+  protected reset(): void {
+    this.filters.set(NO_FILTERS);
+  }
+
+  protected imageFailed(id: string): void {
+    this.brokenImages.update((ids) => new Set(ids).add(id));
+  }
+
+  private toListing(p: Product, reviews: Review[]): ListingProduct {
+    const company = SAMPLE_COMPANIES.find((c) => c.id === p.companyId);
+    // TBD (team decision): `availability` is read as { available: boolean }.
+    const flag = (p.availability as { available?: boolean } | null)?.available;
+    return {
+      ...p,
+      companyName: company?.name ?? 'Unknown company',
+      location: company?.location ?? '',
+      rating: averageRating(reviews.filter((r) => r.targetId === p.id)),
+      available: flag !== false && Number(p.quantity) > 0,
+    };
+  }
 }
