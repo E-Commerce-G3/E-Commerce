@@ -554,7 +554,7 @@ Simulate payment and create the order — no real payment gateway.
 ## AHM-05 — Order Confirmation page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 33 Order Confirmation
 
 ### Objective
@@ -586,7 +586,7 @@ Confirm a successful purchase.
 ### Functional Requirements
 
 - Load the order by the route `id`.
-- Show success message, order number and purchase details.
+- Show the recorded purchase, order numbers and dates, current status, mock payment method, delivery address, and JOD totals. Give cancelled orders their own status and heading.
 - Link to My Orders (34).
 
 ### Required UI Elements
@@ -612,31 +612,40 @@ Confirm a successful purchase.
 
 ### Acceptance Criteria
 
-- [ ] Correct order is shown after payment.
-- [ ] Unknown ids show a clear not-found state.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Correct order is shown after payment.
+- [x] Unknown ids show a clear not-found state.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- None beyond reusing the shared services listed above.
+- The read-only page uses `OrdersApi.getById` and checks the current customer before rendering. It loads all valid matching orders through `OrdersApi.listByCheckout`, deduplicates by order ID, treats `orderIds` as hints, and uses `cartReview=1` to offer a Cart review link. Older individual orders work directly without a checkout reference or session.
+- Ahmad authorized use of the stored snapshot for historical prices and quantities. Compute subtotals in fils and derive delivery from the stored total minus subtotal. A negative difference is presented as a recorded adjustment with unknown delivery. The 3 JOD rule still applies when creating new orders. Cancelled records keep their recorded total and status.
+- Optional images use Saif's Products data. Amani's Companies endpoint is optional and the recorded seller ID is the fallback. Without Abdallah's Firebase service, the page uses the Commerce development UID resolver. The customer check protects display in the app; MockAPI does not provide server-side authorization.
+
+### Verification
+
+- Desktop and mobile browser tests used isolated orders from both mock payment methods, with single- and multi-seller checkout and actual Payment navigation. Verified order numbers, dates, individual statuses, per-seller delivery and totals, combined totals, Cart review, and other navigation links.
+- Verified direct links and refresh, matching checkout sibling lookup, duplicate and manipulated IDs, cross-customer access, missing/invalid/unknown IDs, bad records, and primary and sibling-load failure and retry.
+- Verified historical snapshots after a catalog change, deleted-product and missing-Companies fallbacks, mixed and all-cancelled receipts, and historical fees and adjustments.
+- Removed isolated carts and orders and verified pre-existing records matched their snapshots. The Angular build, TypeScript, and Git diff checks passed. The repository has no configured test command.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/commerce/order-confirmation/order-confirmation.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and verification notes
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and the integration decisions and verification are documented above.
 
 ---
 

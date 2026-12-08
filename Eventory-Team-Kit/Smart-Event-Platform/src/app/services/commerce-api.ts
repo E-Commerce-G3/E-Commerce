@@ -37,12 +37,18 @@ export function listCommerceRecords<T extends { items: unknown[]; customerId: st
 }
 
 function hasCommerceItems(record: { items: unknown[] }): boolean {
-  return Array.isArray(record.items) && record.items.length > 0;
+  return Array.isArray(record?.items) && record.items.length > 0;
+}
+
+export class EmptyCommerceRecordError extends Error {
+  constructor() {
+    super('The Commerce record has no items.');
+  }
 }
 
 export function requireCommerceItems<T extends { items: unknown[] }>(record: T): T {
   if (!hasCommerceItems(record)) {
-    throw new Error('The Commerce record has no items.');
+    throw new EmptyCommerceRecordError();
   }
   return record;
 }

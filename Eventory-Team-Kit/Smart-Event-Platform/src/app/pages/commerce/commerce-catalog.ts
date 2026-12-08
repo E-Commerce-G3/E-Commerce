@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, firstValueFrom, of, throwError } from 'rxjs';
+import { catchError, defer, firstValueFrom, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { Cart } from '../../models/cart';
 import { buildLine, type CartProduct } from './cart-pricing';
@@ -23,17 +23,19 @@ export class CommerceCatalog {
 
   async readFor(carts: Cart[]): Promise<Map<string, CartProduct | null>> {
     const productIds = new Set(carts.flatMap(cart => cart.items.map(item => item.productId)));
-    return new Map(await Promise.all([...productIds].map(async id => [id, await this.get(id)] as const)));
+    return new Map(await Promise.all([...productIds].map(async id => [id, await firstValueFrom(this.getProduct(id))] as const)));
   }
 
-  private get(id: string): Promise<CartProduct | null> {
-    const base = environment.api.products.trim().replace(/\/+$/, '');
-    if (!base) throw new Error('Configure environment.api.products to load cart products.');
+  getProduct(id: string) {
+    return defer(() => {
+      const base = environment.api.products.trim().replace(/\/+$/, '');
+      if (!base) throw new Error('Configure environment.api.products to load cart products.');
 
-    return firstValueFrom(this.http.get<CartProduct>(`${base}/products/${encodeURIComponent(id)}`).pipe(
-      catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
-        ? of(null)
-        : throwError(() => error)),
-    ));
+      return this.http.get<CartProduct>(`${base}/products/${encodeURIComponent(id)}`).pipe(
+        catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
+          ? of(null)
+          : throwError(() => error)),
+      );
+    });
   }
 }

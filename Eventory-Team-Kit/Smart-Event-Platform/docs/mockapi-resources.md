@@ -76,6 +76,8 @@ Payment (32) calls `OrdersApi.create(draft)` after a successful simulated paymen
 - **Amani and Ghaith** use `OrdersApi.listByCompany(companyId)` for reports and inventory. It reads the shared orders and checks the nested item company IDs.
 - **Ruaa** uses `OrdersApi.list()` for monitoring, and **Abdallah** uses `listByEvent(eventId)` for Event Details. Customer pages use `listByCustomer(customerId)` and `getById(id)`. See [OrdersApi](../src/app/services/orders-api.ts).
 
+Order Confirmation (33) uses the route order's customer and persisted `checkoutRef` to load the matching receipt. The repeated `orderIds` parameters are hints, and a legacy order without a reference is shown on its own. The receipt uses stored item names, quantities, prices, and order totals. It derives historical delivery from the recorded total less the subtotal when non-negative and shows a negative difference as a recorded adjustment. Product images and company names enrich this read-only view when available.
+
 Both services return observables. Customer and event lookups check exact IDs and convert MockAPI's no-match 404 to an empty list. Missing record IDs keep their HTTP 404. Lists skip the existing empty-item test fixtures, and loading one by ID reports that it has no items. An empty Commerce URL raises a configuration error on subscription.
 
 ### Rental API — P2 Ghaith (`api.rentals`)

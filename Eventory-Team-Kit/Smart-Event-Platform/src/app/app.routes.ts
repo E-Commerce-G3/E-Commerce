@@ -392,6 +392,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
       },
+      {
+        path: 'orders/confirmation',
+        pathMatch: 'full',
+        title: 'Order Confirmation · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
+      },
       // 34 · My Orders · P1 Ahmad
       {
         path: 'account/orders',

@@ -1,3 +1,179 @@
-<!-- Page 33 — Order Confirmation · Owner: P1 — Ahmad · Task(s): AHM-05 (tasks/ahmad.md) -->
-<!-- TODO(P1 Ahmad): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="confirmation" aria-labelledby="confirmation-heading">
+  @let current = state();
+  @if (current.kind === 'ready') {
+    <header class="receipt-header">
+      @if (cancelledCount() === 0) {
+        <span class="receipt-mark" aria-hidden="true">✓</span>
+      }
+      <div>
+        <h1 id="confirmation-heading">
+          @if (cancelledCount() === current.orders.length) {
+            {{ current.orders.length === 1 ? 'Order cancelled' : 'Orders cancelled' }}
+          } @else if (cancelledCount()) {
+            Order confirmation
+          } @else {
+            {{ current.orders.length === 1 ? 'Order placed' : 'Orders placed' }}
+          }
+        </h1>
+        @if (cancelledCount()) {
+          <p>Review the recorded purchases and their current status below.</p>
+        } @else {
+          <p>Your purchase is recorded. You can track each order in My Orders.</p>
+        }
+      </div>
+    </header>
+
+    @if (cartNeedsReview()) {
+      <div class="panel notice">
+        <div>
+          <h2>Review your cart</h2>
+          <p>Some items were kept because your cart changed while the order was being placed.</p>
+        </div>
+        <a class="button secondary" routerLink="/cart" [queryParams]="testParams()">Review cart</a>
+      </div>
+    }
+    @if (current.relatedLoadFailed) {
+      <div class="panel notice" role="status">
+        <p>We couldn’t load all seller orders. The order shown below is available.</p>
+        <button class="button secondary" type="button" (click)="retry()">Retry seller orders</button>
+      </div>
+    } @else if (current.missingLinks || current.partial) {
+      <p class="panel notice" role="status">Some linked order details are unavailable.</p>
+    }
+
+    <div class="receipt-layout">
+      <div class="order-list">
+        @for (receipt of current.orders; track receipt.order.id) {
+          <article class="panel order-card" [attr.aria-labelledby]="'order-' + receipt.order.id">
+            <header class="order-header">
+              <div>
+                <h2 [id]="'order-' + receipt.order.id">Order #{{ receipt.order.id }}</h2>
+                <p>
+                  {{ current.sellers.get(receipt.companyId) || 'Seller #' + receipt.companyId }} ·
+                  <time [attr.datetime]="receipt.order.createdAt">{{ receipt.order.createdAt | date:'mediumDate' }}</time>
+                </p>
+              </div>
+              <span
+                class="badge"
+                [class.badge-active]="receipt.order.status === 'confirmed' || receipt.order.status === 'delivered'"
+                [class.badge-cancelled]="receipt.order.status === 'cancelled'"
+              >{{ statuses[receipt.order.status] }}</span>
+            </header>
+
+            <ul class="products" aria-label="Purchased products">
+              @for (line of receipt.lines; track $index) {
+                <li>
+                  <div class="thumbnail">
+                    @if (current.images.get(line.item.productId); as image) {
+                      @if (!failedImages().has(image)) {
+                        <img [src]="image" alt="" (error)="hideImage(image)">
+                      }
+                    }
+                  </div>
+                  <div class="product">
+                    <h3>{{ line.item.productName }}</h3>
+                    <p>Qty {{ line.item.quantity }} · {{ line.item.unitPrice | number:'1.2-3' }} JOD each</p>
+                  </div>
+                  <strong class="line-total">{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+                </li>
+              }
+            </ul>
+
+            <dl class="delivery">
+              <div>
+                <dt>Delivery address</dt>
+                <dd>
+                  {{ receipt.order.address.line1 }}<br>
+                  @if (receipt.order.address.line2) {
+                    {{ receipt.order.address.line2 }}<br>
+                  }
+                  {{ receipt.order.address.city }}
+                </dd>
+              </div>
+              <div>
+                <dt>Payment method</dt>
+                <dd>{{ receipt.order.payment.method === 'mockCard' ? 'Mock card' : 'Cash on delivery' }}</dd>
+              </div>
+            </dl>
+
+            @if (current.orders.length > 1) {
+              <dl class="costs seller-costs" aria-label="Seller order totals">
+                <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+                <div>
+                  <dt>Delivery</dt>
+                  <dd>{{ receipt.deliveryFils === null ? 'Unavailable' : (receipt.deliveryFils / 1000 | number:'1.2-3') + ' JOD' }}</dd>
+                </div>
+                @if (receipt.adjustmentFils) {
+                  <div><dt>Order adjustment</dt><dd>{{ receipt.adjustmentFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+                }
+                <div class="total"><dt>Seller total</dt><dd>{{ receipt.totalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+              </dl>
+            }
+          </article>
+        }
+      </div>
+
+      <aside class="panel summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">{{ current.partial || current.orders.length === 1 ? 'Order summary' : 'Checkout summary' }}</h2>
+        <dl class="costs">
+          <div><dt>Subtotal</dt><dd>{{ current.totals.subtotalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+          <div>
+            <dt>{{ current.totals.adjustmentFils && current.totals.deliveryFils ? 'Known delivery fees' : 'Delivery' }}</dt>
+            <dd>
+              {{ current.totals.adjustmentFils && !current.totals.deliveryFils
+                ? 'Unavailable'
+                : (current.totals.deliveryFils / 1000 | number:'1.2-3') + ' JOD' }}
+            </dd>
+          </div>
+          @if (current.totals.adjustmentFils) {
+            <div><dt>Order adjustment</dt><dd>{{ current.totals.adjustmentFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+          }
+          <div class="total">
+            <dt>{{ current.partial ? 'Total shown' : cancelledCount() ? 'Recorded total' : 'Total' }}</dt>
+            <dd>{{ current.totals.totalFils / 1000 | number:'1.2-3' }} JOD</dd>
+          </div>
+        </dl>
+        @if (cancelledCount()) {
+          <p class="hint">The recorded total includes cancelled orders.</p>
+        }
+        <div class="actions">
+          <a class="button primary" routerLink="/account/orders" [queryParams]="testParams()">View My Orders</a>
+          <a class="button secondary" routerLink="/products">Continue shopping</a>
+        </div>
+      </aside>
+    </div>
+  } @else {
+    <div class="panel state">
+      @switch (current.kind) {
+        @case ('loading') {
+          <h1 id="confirmation-heading">Order confirmation</h1>
+          <p role="status">Loading your order…</p>
+        }
+        @case ('signed-out') {
+          <h1 id="confirmation-heading">Sign in to view your order</h1>
+          <a class="button primary" routerLink="/login">Sign in</a>
+        }
+        @case ('not-found') {
+          <h1 id="confirmation-heading">Order not found</h1>
+          <p>Check the order link or open My Orders.</p>
+        }
+        @case ('inaccessible') {
+          <h1 id="confirmation-heading">Order unavailable</h1>
+          <p>This order can’t be opened with the current account.</p>
+        }
+        @case ('invalid') {
+          <h1 id="confirmation-heading">Order details unavailable</h1>
+          <p>The saved order is incomplete.</p>
+        }
+        @case ('error') {
+          <h1 id="confirmation-heading">We couldn’t load your order</h1>
+          <p role="alert">Check your connection and try again.</p>
+          <button type="button" class="button primary" (click)="retry()">Try again</button>
+        }
+      }
+      @if (current.kind === 'not-found' || current.kind === 'inaccessible' || current.kind === 'invalid') {
+        <a class="button primary" routerLink="/account/orders" [queryParams]="testParams()">View My Orders</a>
+      }
+    </div>
+  }
+</section>
