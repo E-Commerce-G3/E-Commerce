@@ -176,6 +176,19 @@ export const aiBCompanyRoutes: AiRoute[] = [
     },
     loadComponent: () => import('./b/condition/condition-page').then((m) => m.ConditionPage),
   },
+  {
+    path: 'ai/package-builder',
+    title: 'AI Package Builder · Eventory',
+    data: {
+      ai: {
+        brief: [12],
+        title: 'Package builder',
+        summary: 'Give the event type and guest count; AI builds a package from your own products and services with a starting price to edit and publish.',
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/packages/package-builder').then((m) => m.PackageBuilderPage),
+  },
 ];
 
 export const aiBAdminRoutes: AiRoute[] = [];

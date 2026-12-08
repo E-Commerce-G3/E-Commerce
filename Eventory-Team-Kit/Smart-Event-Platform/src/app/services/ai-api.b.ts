@@ -50,6 +50,11 @@ export class AiApiB {
   visualSearch(body: { image: string; offerType?: 'sale' | 'rent' }) {
     return this.ai.call<VisualSearchResult>('visual-search', body);
   }
+
+  /** 12: suggests a package from the company's own catalog. */
+  packageBuilder(body: { companyId: string; eventType: string; attendees: number; days?: number; budget?: number; notes?: string }) {
+    return this.ai.call<PackageSuggestion>('package-builder', body);
+  }
 }
 
 // ---- 18 · Contract & Quote Analyzer ----
@@ -133,4 +138,27 @@ export interface VisualSearchResult {
   attributes: string[];
   queries: string[];
   cards: AiCard[];
+}
+
+// ---- 12 · Package Builder ----
+
+export interface PackageLine {
+  kind: 'product' | 'service' | 'custom';
+  id: string | null;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  note: string;
+}
+
+export interface PackageSuggestion {
+  name: string;
+  description: string;
+  items: PackageLine[];
+  gaps: string[];
+  subtotal: number;
+  discountPct: number;
+  suggestedPrice: number;
+  overBudget: boolean;
 }
