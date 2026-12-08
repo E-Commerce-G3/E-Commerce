@@ -646,7 +646,8 @@ Add the social engagement section to Product Details.
 ## SAI-06 — Compare Products page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: company names only — needs Amani's `companies` data (sample companies used).
 **Project Brief Page(s):** 08 Compare Products
 
 ### Objective

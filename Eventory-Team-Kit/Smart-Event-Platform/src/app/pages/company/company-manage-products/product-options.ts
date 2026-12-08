@@ -42,3 +42,6 @@ export const TEST_CUSTOMER_ID = 'test-customer-1';
 
 // Temporary until the team decides: text length limit for reviews and comments.
 export const MAX_TEXT = 500;
+
+// Temporary until the team decides: most products compared at once.
+export const MAX_COMPARE = 4;
