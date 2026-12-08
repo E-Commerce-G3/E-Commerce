@@ -1,32 +1,268 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { Catering } from '../../../models/catering';
+import { Package } from '../../../models/package';
+import { Service } from '../../../models/service';
+import { Venue } from '../../../models/venue';
+import { CatalogResource, demoCompanyId } from '../../../services/catalog-resource';
+import { CateringApi } from '../../../services/catering-api';
+import { PackagesApi } from '../../../services/packages-api';
+import { ServicesApi } from '../../../services/services-api';
+import { VenuesApi } from '../../../services/venues-api';
 
-// Page 45 — Manage Services. Owner: P5 — Lujain. Task(s): LUJ-02 in tasks/lujain.md.
-// TODO(P5 Lujain): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+type Kind = 'services' | 'venues' | 'catering' | 'packages';
+type Entry = Service | Venue | Catering | Package;
+
+const emptyDraft = () => ({
+  name: '',
+  price: null as number | null,
+  location: '',
+  category: '',
+  description: '',
+  images: '',
+  dates: '',
+  capacity: null as number | null,
+  amenities: '',
+  terms: '',
+  eventTypes: '',
+  services: '',
+  equipment: '',
+  menu: '',
+  items: '',
+});
+
+function lines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function displayLines(values: unknown): string {
+  if (Array.isArray(values)) return values.map(String).join('\n');
+  return '';
+}
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(time.getTime()) && time.toISOString().slice(0, 10) === value;
+}
+
+function validImage(value: string): boolean {
+  if (/^\/images\/catalog-demo\/[a-z-]+\.jpg$/.test(value)) return true;
+  try {
+    return ['https:', 'http:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-company-manage-services',
-  imports: [PagePlaceholder],
+  imports: [FormsModule],
   templateUrl: './company-manage-services.html',
   styleUrl: './company-manage-services.css',
 })
 export class CompanyManageServices {
-  protected readonly assignment: PageAssignment = {
-    number: '45',
-    title: 'Manage Services',
-    owner: 'P5 — Lujain',
-    area: 'Services, Venues & Catering',
-    briefSection: 'Company / Seller Dashboard (brief pages 41–50)',
-    intendedUser: 'Company / Service provider',
-    route: '/company/services',
-    responsibilities: [
-      'Add and edit the provider\'s services, venues, catering offers and packages.',
-      'Set prices, packages, images and available dates.',
-      'Validate prices, capacities and dates.',
-    ],
-    ownResources: 'services, packages (Services API — Lujain); venues, catering (Venues & Catering API — Lujain)',
-    sharedResources: 'companies (Amani), categories (Ruaa)',
-    relatedPages: 'Manage Bookings (Abdallah), Availability Calendar (Ghaith)',
-    tasks: 'LUJ-02',
-    taskFile: 'tasks/lujain.md',
+  private readonly resources = {
+    services: inject(ServicesApi),
+    venues: inject(VenuesApi),
+    catering: inject(CateringApi),
+    packages: inject(PackagesApi),
   };
+  protected readonly tabs: { id: Kind; label: string }[] = [
+    { id: 'services', label: 'Services' },
+    { id: 'venues', label: 'Venues' },
+    { id: 'catering', label: 'Catering' },
+    { id: 'packages', label: 'Packages' },
+  ];
+  protected readonly kind = signal<Kind>('services');
+  protected readonly api = computed(() => this.resources[this.kind()] as CatalogResource<Entry>);
+  protected readonly rows = signal<Entry[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly loadError = signal(false);
+  protected readonly error = signal('');
+  protected readonly message = signal('');
+  protected readonly editing = signal(false);
+  protected readonly pendingDelete = signal<Entry | null>(null);
+  protected editingId: string | undefined;
+  protected draft = emptyDraft();
+  private loadSequence = 0;
+
+  constructor() {
+    void this.load();
+  }
+
+  protected choose(kind: Kind): void {
+    if (kind === this.kind() || this.saving()) return;
+    this.close();
+    this.message.set('');
+    this.pendingDelete.set(null);
+    this.kind.set(kind);
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    const sequence = ++this.loadSequence;
+    const api = this.api();
+    this.rows.set([]);
+    this.loadError.set(false);
+    if (!api.isDemo) {
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
+    try {
+      const rows = await firstValueFrom(api.list({ companyId: demoCompanyId }));
+      if (sequence === this.loadSequence) this.rows.set(rows);
+    } catch {
+      if (sequence === this.loadSequence) this.loadError.set(true);
+    } finally {
+      if (sequence === this.loadSequence) this.loading.set(false);
+    }
+  }
+
+  protected price(entry: Entry): number {
+    return 'pricePerPerson' in entry ? entry.pricePerPerson : entry.price;
+  }
+
+  protected open(entry?: Entry): void {
+    this.draft = emptyDraft();
+    this.error.set('');
+    this.message.set('');
+    this.pendingDelete.set(null);
+    this.editingId = entry?.id;
+    if (entry) {
+      this.draft.name = entry.name;
+      this.draft.price = this.price(entry);
+      if ('description' in entry) this.draft.description = entry.description ?? '';
+      if ('images' in entry) this.draft.images = displayLines(entry.images);
+      if ('availableDates' in entry) this.draft.dates = displayLines(entry.availableDates);
+      if ('location' in entry) {
+        this.draft.location =
+          typeof entry.location === 'string'
+            ? entry.location
+            : Object.values(entry.location ?? {}).join(', ');
+      }
+      if ('categoryId' in entry) this.draft.category = entry.categoryId;
+      if ('capacity' in entry) {
+        this.draft.capacity = entry.capacity;
+        this.draft.amenities = displayLines(entry.amenities);
+        this.draft.eventTypes = displayLines(entry.eventTypes);
+        this.draft.services = displayLines(entry.services);
+        this.draft.equipment = displayLines(entry.equipment);
+        this.draft.terms = entry.terms;
+      }
+      if ('menu' in entry) {
+        this.draft.menu = displayLines(entry.menu);
+        this.draft.capacity = entry.minimumOrder;
+      }
+      if ('items' in entry) this.draft.items = displayLines(entry.items);
+    }
+    this.editing.set(true);
+  }
+
+  protected close(): void {
+    this.editing.set(false);
+    this.error.set('');
+  }
+
+  protected async save(form: NgForm): Promise<void> {
+    if (!this.api().isDemo || this.saving()) return;
+    const draft = this.draft;
+    const name = draft.name.trim();
+    const price = draft.price;
+    const dates = lines(draft.dates);
+    const images = lines(draft.images);
+    const items = lines(draft.items);
+    const kind = this.kind();
+    const capacity = draft.capacity;
+    if (form.invalid || !name || price === null || !Number.isFinite(price) || price < 0) {
+      this.error.set('Enter a name and a valid non-negative price. Check any highlighted fields.');
+      return;
+    }
+    if (!dates.every(validDate) || !images.every(validImage)) {
+      this.error.set('Use real dates in YYYY-MM-DD format and full HTTP or HTTPS image URLs.');
+      return;
+    }
+    if (
+      (kind === 'venues' || kind === 'catering') &&
+      (capacity === null || !Number.isSafeInteger(capacity) || capacity < 1)
+    ) {
+      this.error.set('Enter a positive whole guest count.');
+      return;
+    }
+    if (kind === 'packages' && !items.length) {
+      this.error.set('Add at least one package item.');
+      return;
+    }
+    const common = { name, companyId: demoCompanyId };
+    const availability = { images, availableDates: [...new Set(dates)].sort() };
+    const value = {
+      services: {
+        ...common,
+        ...availability,
+        price,
+        description: draft.description.trim(),
+        location: draft.location.trim(),
+        categoryId: draft.category.trim(),
+      },
+      venues: {
+        ...common,
+        ...availability,
+        price,
+        description: draft.description.trim(),
+        location: draft.location.trim(),
+        capacity: capacity ?? 0,
+        amenities: lines(draft.amenities),
+        terms: draft.terms.trim(),
+        eventTypes: lines(draft.eventTypes),
+        services: lines(draft.services),
+        equipment: lines(draft.equipment),
+      },
+      catering: {
+        ...common,
+        ...availability,
+        menu: lines(draft.menu),
+        pricePerPerson: price,
+        minimumOrder: capacity ?? 0,
+      },
+      packages: { ...common, price, items, description: draft.description.trim() },
+    }[kind];
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const request = this.editingId
+        ? this.api().update(this.editingId, value)
+        : this.api().create(value);
+      await firstValueFrom(request);
+      this.close();
+      this.message.set('Listing saved.');
+      await this.load();
+    } catch {
+      this.error.set('The listing could not be saved. Try again.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async remove(entry: Entry): Promise<void> {
+    if (!this.api().isDemo || entry.companyId !== demoCompanyId || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.api().remove(entry.id));
+      this.pendingDelete.set(null);
+      this.message.set('Listing deleted.');
+      await this.load();
+    } catch {
+      this.error.set('The listing could not be deleted. Try again.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
 }
