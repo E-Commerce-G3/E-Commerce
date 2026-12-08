@@ -6,7 +6,7 @@
 
 <p class="status" role="status">{{ message() }}</p>
 @if (actionError()) {
-  <p class="alert" role="alert">{{ actionError() }}</p>
+  <p class="error" role="alert">{{ actionError() }}</p>
 }
 
 @if (editing(); as target) {
@@ -61,7 +61,13 @@
                     p.offerType === 'sale' ? '—' : p.dailyRentalPrice + ' / ' + p.weeklyRentalPrice
                   }}
                 </td>
-                <td>{{ p.quantity === 0 ? 'Out of stock' : p.quantity }}</td>
+                <td>
+                  @if (p.quantity === 0) {
+                    <span class="badge">Out of stock</span>
+                  } @else {
+                    {{ p.quantity }}
+                  }
+                </td>
                 <td class="row-actions">
                   <button
                     type="button"

@@ -47,7 +47,7 @@
     @if (status() === 'sent') {
       <p class="sent" role="status">Your message was sent.</p>
     }
-    <button type="submit" class="btn" [disabled]="status() === 'sending'">
+    <button type="submit" class="btn btn-primary" [disabled]="status() === 'sending'">
       {{ status() === 'sending' ? 'Sending…' : 'Send message' }}
     </button>
   </form>

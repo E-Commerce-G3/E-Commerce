@@ -3,7 +3,7 @@
 
 <form class="search" role="search" (submit)="search($event, q)">
   <input #q type="search" aria-label="Search products and companies" [value]="query()" />
-  <button type="submit" class="btn primary">Search</button>
+  <button type="submit" class="btn btn-primary">Search</button>
 </form>
 
 <div class="types" role="group" aria-label="Result type">
@@ -179,7 +179,7 @@
                   <span>{{
                     p.rating === null ? 'No reviews yet' : '★ ' + p.rating.toFixed(1)
                   }}</span>
-                  <span [class.ok]="p.available">{{
+                  <span class="badge" [class.ok]="p.available">{{
                     p.available ? 'Available' : 'Unavailable'
                   }}</span>
                 </p>

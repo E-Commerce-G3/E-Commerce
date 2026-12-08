@@ -27,7 +27,7 @@ import {
   selector: 'app-products-listing',
   imports: [RouterLink],
   templateUrl: './products-listing.html',
-  styleUrl: './products-listing.css',
+  styleUrls: ['../../saif-ui.css', './products-listing.css'],
 })
 export class ProductsListing {
   private readonly productsApi = inject(ProductsApi);

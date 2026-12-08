@@ -49,7 +49,7 @@ function priceOf(p: Product, offer: Filters['offer']): number {
   selector: 'app-advanced-search',
   imports: [RouterLink],
   templateUrl: './advanced-search.html',
-  styleUrls: ['../products-listing/products-listing.css', './advanced-search.css'],
+  styleUrls: ['../../saif-ui.css', '../products-listing/products-listing.css', './advanced-search.css'],
 })
 export class AdvancedSearch {
   private readonly productsApi = inject(ProductsApi);

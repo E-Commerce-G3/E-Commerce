@@ -16,7 +16,7 @@ function likes(comment: ProductComment): string[] {
   selector: 'app-product-comments',
   imports: [NgTemplateOutlet],
   templateUrl: './product-comments.html',
-  styleUrls: ['./product-details.css', './engagement.css'],
+  styleUrls: ['../../saif-ui.css', './engagement.css'],
 })
 export class ProductComments implements OnInit {
   readonly productId = input.required<string>();

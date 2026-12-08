@@ -2,12 +2,12 @@
   margin-block-end: var(--space-8);
   padding: var(--space-6);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 h2 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-lg);
+  font-weight: 500;
 }
 
 .grid {
@@ -31,14 +31,7 @@ h2 {
 input:not([type='checkbox']),
 select,
 textarea {
-  min-block-size: 44px;
   inline-size: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
   font-size: var(--text-base);
   font-weight: 400;
 }
@@ -51,15 +44,8 @@ textarea {
   font-size: var(--text-sm);
 }
 
-.has-error label,
-.error {
+.has-error label {
   color: var(--danger);
-}
-
-.has-error input,
-.has-error select,
-.has-error textarea {
-  border-color: var(--danger);
 }
 
 .error,
@@ -77,27 +63,4 @@ textarea {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-block-start: var(--space-6);
-}
-
-.btn {
-  min-block-size: 44px;
-  padding-inline: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.btn-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-on);
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }

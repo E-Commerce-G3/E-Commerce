@@ -1,43 +1,37 @@
-:host {
-  display: block;
+section {
+  margin-block-end: var(--section-y-phone);
 }
 
-section {
-  margin-block-end: var(--space-12);
+.hero {
+  display: grid;
+  justify-items: center;
+  padding: var(--section-y-phone) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.hero h1 {
+  max-inline-size: 16ch;
+  font-size: clamp(var(--text-2xl), 7vw, var(--text-4xl));
 }
 
 .hero form {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  max-inline-size: 560px;
+  inline-size: min(100%, 600px);
+  margin-block-start: var(--space-4);
 }
 
-input,
-.btn {
-  min-block-size: 44px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-
-input {
-  flex: 1;
-  min-inline-size: 0;
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-sm);
-}
-
-.btn {
-  padding-inline: var(--space-6);
+.hero input {
+  flex: 1 1 200px;
   border-radius: var(--radius-pill);
-  cursor: pointer;
+  padding-inline: var(--space-5);
 }
 
-.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
+.hero .btn {
+  flex-grow: 0;
 }
 
 .heading,
@@ -62,56 +56,58 @@ input {
 }
 
 .card {
-  padding: var(--space-4);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  overflow-wrap: anywhere;
+  padding: var(--space-6);
 }
 
-.card h3,
+.card:has(a):hover {
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+.card h3 a {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.card h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .card p {
-  margin-block: 0 var(--space-2);
+  margin: 0;
 }
 
 .photo {
   display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
-  margin-block-end: var(--space-3);
+  margin-block-end: var(--space-4);
   border-radius: var(--radius-sm);
   object-fit: cover;
 }
 
-.muted {
-  color: var(--muted);
-}
-
 /* Dark surfaces are reserved for featured highlights (DESIGN.md). */
 .featured {
-  padding: var(--space-8) var(--space-6);
+  padding: var(--space-12) var(--space-6) var(--space-6);
   border-radius: var(--radius-lg);
   background: var(--fg);
   color: var(--bg);
 }
 
-.featured a {
+.featured .card {
+  border-color: var(--fg-2);
+  background: transparent;
+  color: var(--bg);
+}
+
+.featured h3 a {
   color: var(--bg);
 }
 
 .skeleton,
 .empty {
-  margin-block-end: var(--space-12);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.skeleton {
-  min-block-size: 240px;
-}
-
-.empty {
-  padding: var(--space-8);
-  text-align: center;
+  margin-block-end: var(--section-y-phone);
 }
 
 @media (min-width: 640px) {
@@ -123,5 +119,13 @@ input {
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  section {
+    margin-block-end: var(--section-y-tablet);
+  }
+
+  .hero {
+    padding-block: var(--section-y-desktop);
   }
 }

@@ -20,7 +20,7 @@ interface ContactMessage {
   selector: 'app-contact',
   imports: [ReactiveFormsModule],
   templateUrl: './contact.html',
-  styleUrl: './contact.css',
+  styleUrls: ['../../saif-ui.css', './contact.css'],
 })
 export class Contact {
   private readonly fb = inject(NonNullableFormBuilder);

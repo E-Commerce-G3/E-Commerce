@@ -21,7 +21,7 @@ import { ProductReviews } from './product-reviews';
   selector: 'app-product-details',
   imports: [RouterLink, ProductReviews, ProductComments],
   templateUrl: './product-details.html',
-  styleUrl: './product-details.css',
+  styleUrls: ['../../saif-ui.css', './product-details.css'],
 })
 export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);

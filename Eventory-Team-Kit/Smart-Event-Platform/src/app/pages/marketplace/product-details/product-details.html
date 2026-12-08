@@ -73,7 +73,11 @@
             <dt>Condition</dt>
             <dd>{{ p.condition || 'Not stated' }}</dd>
             <dt>Availability</dt>
-            <dd [class.ok]="available()">{{ available() ? 'Available' : 'Unavailable' }}</dd>
+            <dd>
+              <span class="badge" [class.ok]="available()">{{
+                available() ? 'Available' : 'Unavailable'
+              }}</span>
+            </dd>
           </dl>
 
           @if (p.offerType !== 'rent' && available()) {

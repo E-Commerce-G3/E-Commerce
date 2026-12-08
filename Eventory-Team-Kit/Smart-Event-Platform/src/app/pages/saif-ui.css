@@ -1,0 +1,176 @@
+/* Look shared by Saif's pages only (P4). Tokens come from design-system/tokens.css. */
+:host {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: clamp(var(--text-xl), 5vw, var(--text-3xl));
+  font-weight: 500;
+}
+
+h2 {
+  font-size: var(--text-xl);
+  font-weight: 300;
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+.lead {
+  max-inline-size: 60ch;
+  color: var(--fg-2);
+  font-size: var(--text-lg);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.error,
+.has-error,
+.invalid {
+  color: var(--danger);
+}
+
+input:not([type='checkbox']),
+select,
+textarea {
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+.has-error input,
+.has-error select,
+.has-error textarea,
+.invalid input,
+.invalid select,
+.invalid textarea {
+  border-color: var(--danger);
+}
+
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--motion-base) var(--ease-standard);
+}
+
+.btn:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  color: var(--accent-on);
+}
+
+.btn:disabled {
+  border-color: var(--border-soft);
+  background: var(--border-soft);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.badge.ok {
+  background: color-mix(in srgb, var(--success) 12%, var(--bg));
+  color: color-mix(in srgb, var(--success) 65%, var(--fg));
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.empty,
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  color: var(--muted);
+  text-align: center;
+}
+
+.skeleton {
+  min-block-size: 240px;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

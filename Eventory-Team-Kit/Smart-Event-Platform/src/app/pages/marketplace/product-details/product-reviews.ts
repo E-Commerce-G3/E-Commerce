@@ -13,7 +13,7 @@ import {
 @Component({
   selector: 'app-product-reviews',
   templateUrl: './product-reviews.html',
-  styleUrls: ['./product-details.css', './engagement.css'],
+  styleUrls: ['../../saif-ui.css', './engagement.css'],
 })
 export class ProductReviews implements OnInit {
   readonly productId = input.required<string>();

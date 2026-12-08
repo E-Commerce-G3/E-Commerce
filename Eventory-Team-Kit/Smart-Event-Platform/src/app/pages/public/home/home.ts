@@ -23,7 +23,7 @@ const ROW = 3;
   selector: 'app-home',
   imports: [RouterLink],
   templateUrl: './home.html',
-  styleUrl: './home.css',
+  styleUrls: ['../../saif-ui.css', './home.css'],
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);

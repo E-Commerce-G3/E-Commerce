@@ -29,7 +29,7 @@ const isSize = (key: string) => key.trim().toLowerCase() === 'size';
   selector: 'app-compare-products',
   imports: [RouterLink],
   templateUrl: './compare-products.html',
-  styleUrl: './compare-products.css',
+  styleUrls: ['../../saif-ui.css', './compare-products.css'],
 })
 export class CompareProducts {
   private readonly productsApi = inject(ProductsApi);

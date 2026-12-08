@@ -147,7 +147,7 @@
                     <span>{{
                       p.rating === null ? 'No reviews yet' : '★ ' + p.rating.toFixed(1)
                     }}</span>
-                    <span [class.ok]="p.available">{{
+                    <span class="badge" [class.ok]="p.available">{{
                       p.available ? 'Available' : 'Unavailable'
                     }}</span>
                   </p>

@@ -33,7 +33,7 @@ interface SavedCard {
   selector: 'app-wishlist',
   imports: [RouterLink],
   templateUrl: './wishlist.html',
-  styleUrl: './wishlist.css',
+  styleUrls: ['../../saif-ui.css', './wishlist.css'],
 })
 export class Wishlist {
   private readonly wishlistsApi = inject(WishlistsApi);

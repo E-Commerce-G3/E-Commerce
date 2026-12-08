@@ -32,7 +32,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   selector: 'app-product-form',
   imports: [ReactiveFormsModule],
   templateUrl: './product-form.html',
-  styleUrl: './product-form.css',
+  styleUrls: ['../../../saif-ui.css', './product-form.css'],
 })
 export class ProductForm implements OnChanges {
   /** The product being edited, or null to create one. */

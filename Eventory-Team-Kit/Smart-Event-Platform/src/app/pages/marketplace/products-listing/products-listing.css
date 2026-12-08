@@ -1,18 +1,16 @@
-h1 {
-  margin: 0 0 var(--space-6);
-  font-size: var(--text-2xl);
-  font-weight: 500;
-}
-
 .layout {
   display: grid;
   gap: var(--space-6);
   align-items: start;
+  margin-block-start: var(--space-6);
 }
 
 .filters {
   display: none;
   gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .filters.open {
@@ -26,46 +24,8 @@ label {
   font-weight: 500;
 }
 
-input,
-select,
-.btn {
-  min-block-size: 44px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-
-input,
-select {
-  inline-size: 100%;
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-sm);
-}
-
-.btn {
-  padding-inline: var(--space-6);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
 .toggle {
-  margin-block-end: var(--space-4);
-}
-
-.has-error,
-.error {
-  color: var(--danger);
-}
-
-.has-error input {
-  border-color: var(--danger);
-}
-
-.error {
-  margin: 0;
-  font-size: var(--text-xs);
+  margin-block-start: var(--space-4);
 }
 
 .grid {
@@ -77,11 +37,8 @@ select {
   list-style: none;
 }
 
-.card {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+.card:has(a):hover {
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
 .card:focus-within {
@@ -95,30 +52,32 @@ select {
   object-fit: cover;
 }
 
-.no-photo,
-.skeleton,
-.empty {
-  background: var(--surface);
-  color: var(--muted);
-}
-
 .no-photo {
   display: grid;
   place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .body {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-5);
 }
 
-h2,
+.body h2 {
+  margin-block-end: var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
 .body p,
 .count {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
 }
 
-h2 {
-  font-size: var(--text-lg);
+.count {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* The whole card is the link target. */
@@ -133,39 +92,26 @@ h2 a::after {
   inset: 0;
 }
 
-.muted,
-.meta,
-.count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 .price,
 .meta {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: var(--space-2);
 }
 
 .price {
-  font-size: var(--text-sm);
   font-weight: 700;
 }
 
-.ok {
-  color: var(--success);
+.meta {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
-.empty {
-  padding: var(--space-12) var(--space-4);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.skeleton {
-  aspect-ratio: 3 / 4;
-  border-radius: var(--radius-md);
+.body .meta {
+  margin: 0;
 }
 
 @media (min-width: 640px) {
@@ -176,7 +122,7 @@ h2 a::after {
 
 @media (min-width: 1024px) {
   .layout {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
 
   .filters {
