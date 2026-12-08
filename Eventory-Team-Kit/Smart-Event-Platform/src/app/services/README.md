@@ -1,9 +1,35 @@
 # services/ (shared folder)
 
-Empty on purpose. No API services exist yet and no HTTP calls are made by the scaffold.
-
 When you start your pages, add your own data-access service here, for example `products-api.ts` (Saif) or `rentals-api.ts` (Ghaith):
 
 - Read the base URL from `environment.api.<key>` (`src/environments/environment.ts`). Never hard-code a MockAPI URL.
 - One resource has exactly one owner and one endpoint (`docs/mockapi-resources.md`). Call a teammate's resource through their URL; never copy their data into your own API.
 - `provideHttpClient()` is not registered yet. The first member who needs HTTP adds it to `src/app/app.config.ts` and tells the team.
+
+## Shared Firebase authentication
+
+Inject `AuthService` from `services/auth` in your Angular component or service.
+
+- `currentUser()` and `currentUid()` are signals. Call `await auth.ready()` before an
+  initial one-time read so Firebase can restore the browser session.
+- `await auth.sessionAccess()` reads account details and the admin flag. It returns
+  `null` for a guest and rejects inactive or incomplete accounts. Use the Firebase
+  uid for MockAPI `customerId` and `userId` fields.
+- `await auth.signOut()` clears the Firebase session.
+- For Ruaa: `await auth.updateAccountStatus(uid, 'active' | 'pending' | 'suspended')`
+  changes the existing RTDB `users/{uid}/status`. It requires an administrator
+  whose Firebase uid is listed under `admins/` in the console.
+
+Registration writes Firebase Auth and RTDB first. The MockAPI user profile syncs
+when `environment.api.auth` is configured. The same user can resubmit the form
+with their original account type and credentials to retry profile sync. Creating
+a MockAPI company listing remains dependent on Amani's AMA-10 contract.
+
+## MockAPI user profiles
+
+Inject `UsersApi` from `services/users-api`. Use `findByFirebaseUid(uid)` for
+lookup, `create(profile)` for registration, and `update(profile.id, updates)`
+for profile and address changes. `profile.id` is the MockAPI record ID. Lookup
+returns `null` for no match and raises an error if a uid has multiple profiles.
+The service uses `environment.api.auth`; address entries are preserved as supplied
+until the team agrees the address fields.

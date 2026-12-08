@@ -1,5 +1,6 @@
 {
   "projectId": "eventory-jo",
+  "databaseURL": "https://eventory-jo-default-rtdb.europe-west1.firebasedatabase.app",
   "appId": "1:28633785237:web:0e9ecd06e8fe7612398c9c",
   "storageBucket": "eventory-jo.firebasestorage.app",
   "apiKey": "AIzaSyD2ig0LanSDIe8vYej0NUpYuKKUw1YMU-E",
