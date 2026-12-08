@@ -236,7 +236,7 @@ Create the Commerce MockAPI project (`carts`, `orders`) and the single data-acce
 ## AHM-02 — Shopping Cart page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 30 Shopping Cart
 
 ### Objective
@@ -289,7 +289,7 @@ Implement the customer shopping cart.
 ### Dependencies on Other Members
 
 - Saif — `products` (price, quantity, images).
-- Ghaith — rental item rules (open decision: cart vs rental checkout).
+- Ghaith — rental checkout consumes the selected Commerce rental cart.
 - Abdallah — current user uid.
 
 ### Validation Rules
@@ -305,20 +305,23 @@ Implement the customer shopping cart.
 
 ### Acceptance Criteria
 
-- [ ] Cart items display correctly with totals.
-- [ ] Quantities can be updated; invalid quantities are rejected with the design-system error state.
-- [ ] Items can be removed.
-- [ ] Totals are correct in JOD.
-- [ ] Rental details display when applicable.
-- [ ] Checkout navigation works.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Cart items display correctly with totals.
+- [x] Quantities can be updated; invalid quantities are rejected with the design-system error state.
+- [x] Items can be removed.
+- [x] Totals are correct in JOD.
+- [x] Rental details display when applicable.
+- [x] Checkout navigation works.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Items arrive from Saif's Product Details (07) "Add to cart".
+- Product Details (07) adds records through `CartsApi` using the current customer's Firebase uid. Shopping Cart reads those same records. Product Details and auth remain owned by Saif and Abdallah.
+- Until ABD-02 is available, run `npm start` and open `/cart?cartTestUid=ahm02-<unique-id>` using an isolated Commerce fixture with the same `customerId`. Use the documented cart fields and real Products API IDs. Remove the fixture when finished. The query parameter is accepted only in a development build and only for the `ahm02-` test namespace. Without a UID the page presents the sign-in link. Replace the test UID lookup with Abdallah's authenticated Firebase uid when the auth service is available.
+- Replace the page-local read-only Products adapter with Saif's `ProductsApi` when it lands. Cart pricing and availability use fresh catalog reads. Rental estimates use the daily rate times quantity and elapsed calendar days. Rental Checkout calculates final pricing and validates date-specific availability.
+- Purchase Checkout opens `/checkout` for sale records. Rental Checkout opens `/rentals/checkout?cartId=<Commerce cart id>` for the selected rental record. The receiving page should load that record through `CartsApi` and check the customer uid before use.
 
 ### Files to Create or Modify
 
@@ -328,19 +331,19 @@ Implement the customer shopping cart.
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only AHM-02 and the explicitly authorized shared URL configuration were changed. Other members’ implementations and contracts were preserved.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and integration handoff documented above for Saif, Abdallah and Ghaith.
 
 ---
 
 ## AHM-03 — Checkout page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 31 Checkout
 
 ### Objective
@@ -374,7 +377,7 @@ Show the order summary and collect delivery details before payment.
 
 - Order summary: products, quantities, prices.
 - Customer details and delivery address selection.
-- Final costs including delivery fees (fee rule is an open team decision).
+- Final costs including a 3 JOD delivery fee per seller (authorized by Ahmad).
 - Continue to Payment (32) only when valid.
 
 ### Required UI Elements
@@ -403,17 +406,27 @@ Show the order summary and collect delivery details before payment.
 
 ### Acceptance Criteria
 
-- [ ] Summary and costs match the cart.
-- [ ] Invalid details block continuation with visible errors.
-- [ ] Valid details lead to Payment.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Summary and costs match the cart.
+- [x] Invalid details block continuation with visible errors.
+- [x] Valid details lead to Payment.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Addresses come from the same `users.addresses` Amani manages; do not create a separate address store.
+- Read Abdallah's profile using `environment.api.auth` (which includes `/auth`) and exact `firebaseUid` matching. The live sample has an empty `addresses` array. Checkout reads address entries matching `OrderAddress` with an optional display label. Other entries or missing profiles use manual entry. Amani owns the final saved-address schema.
+- Cart and Checkout share the same line-pricing and temporary read-only Products adapter. Replace the profile and product reads with the owners' services when available. The Cart → Checkout link preserves the development-only `cartTestUid`, accepted for isolated `ahm02-` and `ahm03-` fixtures. Replace the UID resolver in Cart, Checkout and the Payment guard when Firebase auth lands.
+- Payment should read `CheckoutSession.read(customerId)`. The 15-minute, in-memory snapshot contains validated contact and delivery details, the cart items and source record IDs, and item and total amounts grouped by seller. Revalidate the snapshot against fresh cart and catalog data before creating orders or clearing items. Clear it on payment completion or account changes. Direct access or refresh without a matching snapshot returns to Checkout.
+- AHM-03 is read-only on shared APIs. No orders are created or cart items cleared here.
+
+### Verification
+
+- Desktop (1440 px) and mobile (390 px) browser checks covered live cart, Products and Users reads; saved and manual addresses; valid and invalid form submissions; and separate purchase and rental selections.
+- Tested current pricing, a price change, out-of-stock and missing products, subtotal and the 3 JOD per-seller delivery calculation, navigation to Payment and redirect on refresh, empty/loading/error states, and retry.
+- Removed the isolated Commerce carts and Users profile. Compared original carts, profiles and orders with their pre-test snapshots. Verified the page made no write requests.
+- Passed the Angular build, TypeScript and Git diff checks. Focused automated checks covered seller grouping and fils arithmetic, invalid quantities and totals, and checkout-session identity, expiration and clearing.
 
 ### Files to Create or Modify
 
@@ -423,12 +436,12 @@ Show the order summary and collect delivery details before payment.
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and the handoff to AHM-04, Abdallah, Amani and Saif is documented above.
 
 ---
 

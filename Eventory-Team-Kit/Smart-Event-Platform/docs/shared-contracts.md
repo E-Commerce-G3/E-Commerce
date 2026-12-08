@@ -148,7 +148,7 @@ For unresolved items, agree and record the result in `AGENTS.md` before building
 4. **Rental checkout integration:** Commerce stores rental selections and hands off to Ghaith’s rental flow. Rental payment and fulfillment are outside AHM-01.
 5. **Stock updates:** who changes `products.quantity` (Saif's resource) when orders and rentals are approved, and whether sold/rented counts are stored or calculated (Ahmad, Ghaith, Saif).
 6. **Company order filtering (resolved for AHM-01):** one order per seller, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
-7. **Business rules:** delivery fees, deposits, early-return handling, rental and booking status transitions, and deleting records that others reference (products, categories, events, items with bookings).
+7. **Business rules:** Purchase Checkout delivery is 3 JOD per seller, authorized by Ahmad for AHM-03. Rental fees, deposits, early-return handling, rental and booking status transitions, and deletion of referenced records remain open.
 8. **Initial statuses** for new rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
 9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
 10. **Shared UI ownership:** who builds the shared header, footer, buttons, cards, booking/rental side card and status badges (`AGENTS.md`: build once, reuse).

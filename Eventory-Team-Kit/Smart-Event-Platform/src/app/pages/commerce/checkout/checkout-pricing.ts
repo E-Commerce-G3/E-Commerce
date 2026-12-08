@@ -1,0 +1,50 @@
+import type { OrderItem } from '../../../models/order';
+import type { CartLine } from '../cart-pricing';
+import type { CheckoutSeller } from '../checkout-session';
+
+const deliveryFeeFils = 3000;
+
+export function summarizePurchase(lines: CartLine[]) {
+  const groups = new Map<string, { items: OrderItem[]; subtotalFils: number }>();
+  let hasIssue = false;
+
+  for (const line of lines) {
+    const companyId = line.product?.companyId?.trim();
+    const name = line.product?.name?.trim();
+    if (line.issue || !companyId || !name || line.totalFils === null || line.unitPrice === null) {
+      hasIssue = true;
+      continue;
+    }
+
+    const seller = groups.get(companyId) ?? { items: [], subtotalFils: 0 };
+    seller.items.push({
+      companyId,
+      productId: line.item.productId,
+      productName: name,
+      quantity: line.item.quantity,
+      unitPrice: Math.round(line.unitPrice * 1000) / 1000,
+    });
+    seller.subtotalFils += line.totalFils;
+    groups.set(companyId, seller);
+  }
+
+  const subtotalFils = [...groups.values()].reduce((sum, seller) => sum + seller.subtotalFils, 0);
+  const deliveryFils = groups.size * deliveryFeeFils;
+  const totalFils = subtotalFils + deliveryFils;
+  const valid = lines.length > 0 && !hasIssue && Number.isSafeInteger(totalFils) && totalFils >= 0;
+  const sellers: CheckoutSeller[] = [...groups].map(([companyId, seller]) => ({
+    companyId,
+    items: seller.items,
+    subtotal: seller.subtotalFils / 1000,
+    deliveryFee: deliveryFeeFils / 1000,
+    total: (seller.subtotalFils + deliveryFeeFils) / 1000,
+  }));
+
+  return { sellers, subtotal: subtotalFils / 1000, deliveryFee: deliveryFils / 1000, total: totalFils / 1000, valid };
+}
+
+export function purchaseQuote(lines: CartLine[]): string {
+  return JSON.stringify(lines.map(line => [
+    line.key, line.item.quantity, line.unitPrice, line.product?.companyId, line.product?.name, line.issue,
+  ]).sort(([left], [right]) => String(left).localeCompare(String(right))));
+}

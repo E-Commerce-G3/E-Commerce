@@ -12,11 +12,11 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 | Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
 |:---:|---|---|---|---|---|---|
 | [x] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | [`environment.api.commerce`](../src/environments/environment.ts) |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | _fill in_ |
+| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | [`environment.api.rentals`](../src/environments/environment.ts) |
 | [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
-| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | _fill in_ |
-| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | _fill in_ |
-| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | _fill in_ |
+| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | [`environment.api.auth`](../src/environments/environment.ts) |
+| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | [`environment.api.products`](../src/environments/environment.ts) |
+| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | [`environment.api.engagement`](../src/environments/environment.ts) |
 | [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
 | [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
 | [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |
@@ -165,7 +165,8 @@ Customer events that group requirements, orders, rentals and bookings.
 
 MockAPI profile data linked to a Firebase account. **No `password`, `role` or `status`** (AGENTS.md).
 
-- **Endpoints:** `{environment.api.auth}/users` and `{environment.api.auth}/users/:id`
+- **Endpoints:** `{environment.api.auth}/users` and `{environment.api.auth}/users/:id`. The configured base already includes the `/auth` prefix.
+- **Checkout (31):** Read by exact `firebaseUid`. MockAPI may return HTTP 404 when the filter has no match. Checkout validates the returned uid and reads compatible address entries with `line1`, `city`, optional `line2` and optional display `label`. Manual checkout details stay in memory and are never written to `users`.
 - **Relationships:** `firebaseUid` is the join key to Firebase Auth and RTDB `users/{uid}`. Every `customerId` / `userId` elsewhere holds this uid.
 - **CRUD:** Create: Register (37). Read: lookup `GET /users?firebaseUid=<uid>` (check filter), used by most members. Update: My Profile (38), My Addresses (39). Delete: none agreed.
 - **Validation:** Valid email; phone pattern; name required; never store passwords, roles or approval status here.

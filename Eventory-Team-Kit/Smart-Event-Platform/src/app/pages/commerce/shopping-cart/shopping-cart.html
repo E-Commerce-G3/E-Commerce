@@ -1,3 +1,174 @@
-<!-- Page 30 — Shopping Cart · Owner: P1 — Ahmad · Task(s): AHM-02 (tasks/ahmad.md) -->
-<!-- TODO(P1 Ahmad): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="shopping-cart" aria-labelledby="cart-heading">
+  <header class="cart-header">
+    <h1 id="cart-heading">Shopping Cart</h1>
+    @if (!needsSignIn && !loadError() && !loading() && lines().length) {
+      <a class="text-action" routerLink="/products">Continue shopping <span aria-hidden="true">→</span></a>
+    }
+  </header>
+
+  @if (needsSignIn) {
+    <div class="state-panel">
+      <h2>Sign in to see your cart</h2>
+      <a class="btn btn-primary" routerLink="/login">Sign in</a>
+      <a class="text-action" routerLink="/products">Continue shopping</a>
+    </div>
+  } @else if (loading()) {
+    <p class="state-panel" role="status">Loading your cart…</p>
+  } @else if (loadError()) {
+    <div class="state-panel">
+      <h2>We couldn’t load your cart</h2>
+      <p role="alert">Check your connection and try again.</p>
+      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (actionError()) {
+      <div class="feedback" role="alert">
+        <p>{{ actionError() }}</p>
+        <button class="btn btn-secondary" type="button" (click)="load()">Refresh cart</button>
+      </div>
+    }
+    <div class="visually-hidden" role="status">{{ notice() }}</div>
+    @if (!lines().length) {
+      <div class="state-panel">
+        <h2>Your cart is empty</h2>
+        <p>Find equipment and supplies for your next event.</p>
+        <a class="btn btn-primary" routerLink="/products">Browse products</a>
+      </div>
+    } @else {
+      <div class="cart-layout">
+        <div class="cart-selections">
+          @if (purchaseLines().length) {
+            <section aria-labelledby="purchase-heading">
+              <h2 id="purchase-heading">Purchases</h2>
+              <ul class="cart-items">
+                @for (line of purchaseLines(); track line.key) {
+                  <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line }" /></li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (rentalGroups().length) {
+            <section aria-labelledby="rental-heading">
+              <h2 id="rental-heading">Rentals</h2>
+              @for (group of rentalGroups(); track group.cart.id) {
+                <section class="rental-group" aria-label="Rental selection">
+                  @if (group.cart.rentalDates && group.days !== null) {
+                    <div class="rental-period">
+                      <span>
+                        <time [attr.datetime]="group.cart.rentalDates.startDate">{{ group.cart.rentalDates.startDate + 'T00:00:00Z' | date:'d MMM y':'UTC' }}</time>
+                        <span aria-hidden="true"> – </span><span class="visually-hidden"> to </span>
+                        <time [attr.datetime]="group.cart.rentalDates.endDate">{{ group.cart.rentalDates.endDate + 'T00:00:00Z' | date:'d MMM y':'UTC' }}</time>
+                      </span>
+                      <strong>{{ group.days }} {{ group.days === 1 ? 'day' : 'days' }}</strong>
+                    </div>
+                  }
+                  <ul class="cart-items">
+                    @for (line of group.lines; track line.key) {
+                      <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line }" /></li>
+                    }
+                  </ul>
+                  <div class="rental-summary">
+                    <div>
+                      <p>Rental estimate</p>
+                      <strong>{{ group.total | number:'1.2-3' }} JOD</strong>
+                    </div>
+                    <button
+                      class="btn btn-secondary" type="button"
+                      [disabled]="pending() !== null || !group.available"
+                      (click)="checkout(group.cart.id)"
+                    >Rental checkout</button>
+                  </div>
+                </section>
+              }
+            </section>
+          }
+        </div>
+
+        @if (purchaseLines().length) {
+          <aside class="summary" aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Order summary</h2>
+            <div class="summary-total">
+              <span>Purchase subtotal</span>
+              <strong>{{ purchaseTotal() | number:'1.2-3' }} JOD</strong>
+            </div>
+            <p>Delivery is calculated at checkout.</p>
+            @if (!purchaseAvailable()) {
+              <p class="problem">Update or remove unavailable items to continue.</p>
+            }
+            <button
+              class="btn btn-primary" type="button"
+              [disabled]="pending() !== null || !purchaseAvailable()"
+              (click)="checkout()"
+            >Checkout</button>
+          </aside>
+        }
+      </div>
+    }
+  }
+</section>
+
+<ng-template #itemRow let-line>
+  <article class="cart-card">
+    <div class="product-photo">
+      @if (line.product?.images?.[0]; as image) {
+        @if (!failedImages().has(image)) {
+          <img [src]="image" alt="" (error)="markImageUnavailable(image)">
+        }
+      }
+    </div>
+
+    <div class="item-detail">
+      <div class="item-heading">
+        <h3>
+          @if (line.product; as product) {
+            <a [routerLink]="['/products', product.id]">{{ product.name }}</a>
+          } @else {
+            Unavailable product
+          }
+        </h3>
+        @if (line.totalFils !== null) {
+          <strong>{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+        }
+      </div>
+
+      @if (line.unitPrice !== null) {
+        <p class="unit-price">
+          {{ line.unitPrice | number:'1.2-3' }} JOD {{ line.cart.type === 'rent' ? 'per day' : 'each' }}
+        </p>
+      }
+      @if (line.issue) {
+        <p class="problem">{{ line.issue }}</p>
+      } @else {
+        <p class="availability">{{ line.stock }} available</p>
+      }
+
+      <div class="item-actions">
+        <div>
+          @if (line.unitPrice !== null && line.days !== null && line.stock > 0) {
+            <form class="quantity-form" novalidate
+              (submit)="$event.preventDefault(); updateQuantity(line, quantityInput)">
+              <div class="field" [class.invalid]="quantityErrors()[line.key]">
+                <label [for]="'quantity-' + line.key">Quantity</label>
+                <input #quantityInput
+                  [id]="'quantity-' + line.key" type="number" inputmode="numeric" min="1" step="1"
+                  [max]="line.stock" [value]="line.item.quantity" [disabled]="pending() !== null"
+                  [attr.aria-invalid]="quantityErrors()[line.key] ? 'true' : null"
+                  [attr.aria-describedby]="quantityErrors()[line.key] ? 'quantity-error-' + line.key : null">
+              </div>
+              <button class="btn btn-secondary" type="submit" [disabled]="pending() !== null">Update</button>
+            </form>
+            @if (quantityErrors()[line.key]; as error) {
+              <p class="problem" role="alert" [id]="'quantity-error-' + line.key">{{ error }}</p>
+            }
+          } @else {
+            <p class="availability">Quantity {{ line.item.quantity }}</p>
+          }
+        </div>
+        <button class="text-action" type="button"
+          [attr.aria-label]="'Remove ' + (line.product?.name ?? 'unavailable product')"
+          [disabled]="pending() !== null" (click)="remove(line)">Remove</button>
+      </div>
+    </div>
+  </article>
+</ng-template>
