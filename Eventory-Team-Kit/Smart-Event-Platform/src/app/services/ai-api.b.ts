@@ -55,6 +55,11 @@ export class AiApiB {
   packageBuilder(body: { companyId: string; eventType: string; attendees: number; days?: number; budget?: number; notes?: string }) {
     return this.ai.call<PackageSuggestion>('package-builder', body);
   }
+
+  /** 19: price advice for each of the company's products, from demand, stock, competitors and season. */
+  pricingAdvisor(body: { companyId: string }) {
+    return this.ai.call<PricingAdvice>('pricing-advisor', body);
+  }
 }
 
 // ---- 18 · Contract & Quote Analyzer ----
@@ -161,4 +166,39 @@ export interface PackageSuggestion {
   discountPct: number;
   suggestedPrice: number;
   overBudget: boolean;
+}
+
+// ---- 19 · Dynamic Pricing Advisor ----
+
+export interface ProductPriceAdvice {
+  id: string;
+  name: string;
+  offerType: 'sale' | 'rent' | 'both';
+  stock: number;
+  salePrice: number;
+  dailyRentalPrice: number;
+  weeklyRentalPrice: number;
+  rentalRequests180d: number;
+  rejectedOrCancelled: number;
+  pending: number;
+  upcomingConfirmed: number;
+  avgRentalDays: number | null;
+  /** Percent of stock-days booked over the 180-day window, e.g. 0.4 means 0.4%. */
+  utilisationPct: number;
+  unitsSold90d: number;
+  competitors: number;
+  competitorAvgDaily: number | null;
+  competitorAvgSale: number | null;
+  suggestedDaily: number | null;
+  suggestedWeekly: number | null;
+  suggestedSale: number | null;
+  longRentalDiscountPct: number;
+  confidence: 'low' | 'medium' | 'high';
+  reasons: string[];
+}
+
+export interface PricingAdvice {
+  summary: string;
+  season: string;
+  products: ProductPriceAdvice[];
 }

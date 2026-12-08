@@ -189,6 +189,19 @@ export const aiBCompanyRoutes: AiRoute[] = [
     },
     loadComponent: () => import('./b/packages/package-builder').then((m) => m.PackageBuilderPage),
   },
+  {
+    path: 'ai/pricing-advisor',
+    title: 'AI Pricing Advisor · Eventory',
+    data: {
+      ai: {
+        brief: [19],
+        title: 'Dynamic pricing advisor',
+        summary: 'AI reads demand, stock use, competitor prices and the season, and suggests rental and sale prices for each of your products.',
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/pricing/pricing-advisor').then((m) => m.PricingAdvisorPage),
+  },
 ];
 
 export const aiBAdminRoutes: AiRoute[] = [];
