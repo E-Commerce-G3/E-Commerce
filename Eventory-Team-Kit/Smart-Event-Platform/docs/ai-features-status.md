@@ -48,7 +48,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 18 | AI Contract & Quote Analyzer | B | TODO | | |
 | 19 | AI Dynamic Pricing Advisor | B | TODO | | |
 | 20 | AI Risk & Contingency Planner | A | REVIEW | `/ai/plan/risks` | Risks with likelihood, impact and backup plans; optional saved event pulls its bookings and rentals. Tested by curl; browser-tested 2026-12-09 (7 risks with backups, checklist, ~90 s). Fixed: planner cards skip out-of-stock products (a 0-stock tent was offered); re-tested by curl, tent gone |
-| 21 | AI Sustainability Advisor | A | REVIEW | `/ai/plan/sustainability` | Rent-vs-buy reuse, local suppliers, waste and energy tips with real items. Tested by curl |
+| 21 | AI Sustainability Advisor | A | REVIEW | `/ai/plan/sustainability` | Rent-vs-buy reuse, local suppliers, waste and energy tips with real items. Tested by curl; browser-tested 2026-12-09 (green score, 7 actions, rental cards, ~50 s). Fixed: items under "Avoid" are no longer offered as cards (balloons were). Known: cards show quantity 1 |
 | 22 | RFQ & Vendor Bidding System | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
 | 23 | Smart Inventory & Equipment Tracking | B | TODO | | |
 | 24 | Digital Contracts & Rental Deposits | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |

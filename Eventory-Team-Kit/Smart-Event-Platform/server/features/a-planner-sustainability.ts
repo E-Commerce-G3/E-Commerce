@@ -32,12 +32,21 @@ const feature: Feature = {
       { model: MODELS.agent },
     );
     const actions = (advice.actions ?? []).filter((a) => a && a.action).slice(0, 8);
+    const avoid = (Array.isArray(advice.avoid) ? advice.avoid : []).map(String).slice(0, 4);
+    // Never offer to sell what the advice says to avoid (for example "replace balloons" → no balloon card).
+    const avoidText = avoid.join(' ').toLowerCase();
+    const isAvoided = (text: string) => {
+      const t = text.toLowerCase().replace(/^test\s+/, '').trim();
+      return !!t && (avoidText.includes(t) || avoid.some((a) => t.includes(a.toLowerCase().replace(/^test\s+/, '').trim())));
+    };
+    const wanted = actions.filter((a) => a.keyword && !isAvoided(a.keyword));
+    const cards = (await cardsForItems(wanted.map((a) => ({ keyword: a.keyword!, why: a.action })))).filter((c) => !isAvoided(c.title));
     return {
       score: Math.max(0, Math.min(100, Math.round(Number(advice.score) || 0))),
       summary: advice.summary ?? '',
       actions,
-      avoid: (advice.avoid ?? []).slice(0, 4),
-      cards: await cardsForItems(actions.filter((a) => a.keyword).map((a) => ({ keyword: a.keyword!, why: a.action }))),
+      avoid,
+      cards,
     };
   },
 };
