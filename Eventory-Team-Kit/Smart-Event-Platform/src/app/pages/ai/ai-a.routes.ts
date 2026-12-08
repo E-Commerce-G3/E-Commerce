@@ -58,6 +58,12 @@ export const aiAPublicRoutes: AiRoute[] = [
     loadComponent: () => import('./a/customer-support/customer-support').then((m) => m.CustomerSupportPage),
   },
   {
+    path: 'ai/room-scanner',
+    title: 'AI Room Scanner · Eventory',
+    data: { ai: { brief: [2], title: 'Room scanner', summary: 'Upload a photo of your space; get its size, capacity per seating style and the equipment to rent.', audience: 'customer' } },
+    loadComponent: () => import('./a/room-scanner/room-scanner').then((m) => m.RoomScannerPage),
+  },
+  {
     path: 'ai/suppliers',
     title: 'AI Supplier Scores · Eventory',
     data: { ai: { brief: [29], title: 'Supplier scores', summary: 'How reliable each supplier is, from real rentals, bookings, reviews and listings.', audience: 'customer' } },
