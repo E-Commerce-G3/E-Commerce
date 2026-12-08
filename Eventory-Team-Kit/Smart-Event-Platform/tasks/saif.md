@@ -284,7 +284,7 @@ Create the Products (`products`, `reviews`) and Engagement (`wishlists`, `commen
 ## SAI-02 — Manage Products page (company)
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 42 Manage Products
 
 ### Objective
