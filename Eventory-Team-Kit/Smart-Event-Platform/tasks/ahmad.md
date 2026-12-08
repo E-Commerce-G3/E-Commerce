@@ -1055,7 +1055,7 @@ Let a company track its sales orders and update order and delivery status.
 **Owner:** Ahmad (P1)
 **Status:** BLOCKED
 
-Blocked by: Abdallah's Firebase session, registration, login and guards (ABD-02–05), Amani's authenticated company registration linkage (AMA-10), Saif's product UI and cart handoff (SAI-02–04), and Ruaa's approval and admin order monitoring (RUA-05, RUA-08) are unavailable on `ahmad` for the required full-flow test.
+Blocked by: Abdallah's published Firebase session, registration, login, guards and Companies registration adapter are absent from `ahmad` (ABD-02–05, AMA-10). The required purchase flow also needs Saif's product UI and cart handoff (SAI-02–04) and Ruaa's Firebase approval and order monitoring (RUA-05, RUA-08).
 
 **Project Brief Page(s):** 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 44 Inventory Management, 48 Manage Orders (supporting task)
 
@@ -1117,7 +1117,7 @@ Verify the purchase cycle end to end with teammates' real pieces.
 
 - Use test data only; never run destructive tests on shared data.
 - Seller display names are read from Amani's Companies API using the MockAPI company ID. The owner lookup matches exactly one `companies.userId` to the authenticated owner's Firebase UID. Missing or ambiguous owner records yield no company. Listing visibility does not grant seller access.
-- When ABD-02/05 are available on this branch, wait for `AuthService.ready()` and use `sessionAccess()` to enforce the active account and role before reading or writing Commerce data. Use the session UID for customer operations and `CommerceSellers.findCompanyIdByOwner(uid)` for seller operations until AMA-01's shared reader is present. Replace the development identity entry points at that time.
+- When ABD-02/05 are available on this branch, use `AuthService.sessionAccess()` for the active account and UID, and reuse `customerGuard` and `companyGuard` on the corresponding routes. Keep `checkoutRequired` alongside the customer guard for Payment. Resolve the seller record with `CommerceSellers.findCompanyIdByOwner(uid)` until AMA-01's shared reader is present. Replace the development identity entry points when the shared session is wired in.
 - `cartTestUid` and `inventoryTestCompany` are limited to Angular development builds. The purchase and seller checks run in the frontend. MockAPI endpoints are public, and inventory checks and writes are separate requests. Concurrent purchases can still compete for stock.
 
 ### Files to Create or Modify
@@ -1134,12 +1134,20 @@ Verify the purchase cycle end to end with teammates' real pieces.
 - The optimized production build ignored development identity parameters on all eight routes and made zero MockAPI calls. Development browser checks covered missing identity, manipulated routes, cross-customer reads, cross-company writes and invalid order transitions. Firebase account status checks remain blocked.
 - Angular build, TypeScript and Git diff checks passed. The package defines no test script. The live browser suites ran separately.
 
+### Firebase verification
+
+- Firebase Console showed the `eventory-jo` project, the registered Eventory Web app, Email/Password as the enabled sign-in provider, and Realtime Database in `europe-west1`. The live data contained one `users/{uid}` record with `customer` and `active`, plus one `admins/{uid}: true` entry. Both keys corresponded to registered Auth users.
+- Compared the existing Firebase Auth UIDs with the MockAPI records. Both MockAPI user profiles matched Auth users by `firebaseUid`. The five existing Companies records had no `userId` matching a registered Auth UID.
+- Two isolated accounts signed up and signed in through Firebase Auth with stable UIDs. The live database allowed each account to read its own `users/{uid}` and `admins/{uid}` paths. Anonymous and cross-account reads were denied. The deployed rules were inspected without publishing changes. No live RTDB records were written, and the app's pending, suspended and admin-approval flows remain unverified.
+- The test linked the temporary buyer to a MockAPI profile and the temporary seller to a MockAPI company record through their exact Firebase UIDs. Both accounts and both MockAPI fixtures were removed, and the original MockAPI records matched their snapshots.
+- Re-ran the two-seller purchase across all eight Ahmad pages using development identities, with the production identity gate verified separately. All sixteen MockAPI endpoints again returned HTTP 200. Angular build, TypeScript and Git diff checks passed.
+
 ### Remaining teammate integration
 
 | Owner | Tasks | Remaining check on `ahmad` |
 |---|---|---|
-| Abdallah | ABD-02–05 | The Auth service and UsersApi are published on Abdallah's branch. Integrate login, registration, current UID, RTDB account state and guards when they are available on `ahmad`. Verify suspended customer access and pending or suspended seller access through Firebase. |
-| Amani | AMA-01, AMA-10 | The Companies collection is live. Wire authenticated company registration and lookup when both owners' services are available. Company names and the exact owner query can be exercised independently with fixtures. |
+| Abdallah | ABD-02–05 | `AuthService`, `UsersApi`, login, registration and account guards are present on `abdallah` and `main`. They are absent from `ahmad`. Verify suspended customer access and pending or suspended seller access when the shared session and guards reach `ahmad`. |
+| Amani and Abdallah | AMA-01, AMA-10 | Abdallah's published Companies registration adapter looks up exact `companies.userId` and creates a hidden listing when needed. Wire the registered owner's company ID on `ahmad` once the adapter and session are available. The live linkage passed with isolated fixtures. |
 | Saif | SAI-02–04 | Exercise product creation, browsing and Add to Cart through the actual pages. The published Product Details implementation still needs the CartsApi handoff. Keep `products.quantity` as baseline stock. |
 | Ruaa | RUA-05, RUA-08 | Verify approval in Firebase and the persisted order on the admin monitoring page. Both routes are scaffolds on `ahmad`. |
 | Ghaith | GHA-04, GHA-08 | Complete the rental checkout handoff and call `InventoryApi.validateRental` before approving rentals. The existing Rentals endpoint can be checked independently of those pages. |
