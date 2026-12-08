@@ -11,11 +11,9 @@
 }
 
 .auth-brand {
-  color: var(--fg);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: var(--tracking-display);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
 }
 
 main {

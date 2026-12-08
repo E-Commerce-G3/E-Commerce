@@ -151,8 +151,8 @@ For unresolved items, agree and record the result in `AGENTS.md` before building
 7. **Business rules:** Purchase Checkout delivery is 3 JOD per seller, authorized by Ahmad for AHM-03. Rental fees, deposits, early-return handling, rental and booking status transitions, and deletion of referenced records remain open.
 8. **Initial statuses** for new rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
 9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
-10. **Shared UI ownership:** who builds the shared header, footer, buttons, cards, booking/rental side card and status badges (`AGENTS.md`: build once, reuse).
-11. **HTTP setup (resolved for AHM-01):** `provideHttpClient()` is registered in `src/app/app.config.ts` for reuse by all services.
+10. ~~**Shared UI ownership**~~ — **Agreed 2026-12-08 (reported by Ghaith):** Ghaith (P2) builds the shared header, footer, sidebars, buttons, cards, booking/rental side card and status badges. See `AGENTS.md` and `src/app/shared/README.md`.
+11. **HTTP setup (resolved for AHM-01):** `provideHttpClient()` is registered in `src/app/app.config.ts` for reuse by all services (Ghaith's pages use `withFetch()`; one registration only).
 12. **Firebase SDK dependency:** approve adding it (ABD-02).
 13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`.
 14. **Real passkeys** (Blaze plan) — not decided.

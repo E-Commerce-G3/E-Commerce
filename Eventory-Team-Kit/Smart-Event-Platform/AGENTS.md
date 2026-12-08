@@ -18,6 +18,7 @@ There are no separate designer and developer roles. Every member designs and cod
 
 - Each member owns the pages and MockAPI resources in the table below. Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
 - Build shared components (buttons, cards, booking card, status badges) once and reuse them. Don't restyle them inside a page.
+- **Shared UI owner (agreed by the team, reported by Ghaith, 2026-12-08): Ghaith (P2).** He builds and maintains the layouts (public navbar and footer, company and admin sidebars), the logo, the global UI classes in `src/app/shared/styles/ui.css` (`.btn`, `.field`, `.card`, `.side-card`, `.badge`, `.alert`) and `<app-status-badge>`. Use them in your pages; ask Ghaith for a new variant instead of restyling one inside a page.
 - To change a rule, a field name or a status value, edit this file and tell the team. Don't change it in your code only.
 
 ### AI-assisted development: tasks and workflow
