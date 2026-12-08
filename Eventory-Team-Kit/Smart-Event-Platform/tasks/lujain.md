@@ -362,7 +362,7 @@ Let providers manage services, venues, catering and packages.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Company, category and rating integrations are pending. Local browsing and filtering are implemented.
+**Blocked by:** Browsing, filtering and shared company, category and review reads are implemented. The category endpoint currently has no service categories, and the reviews endpoint has no review records.
 **Project Brief Page(s):** 16 Services Listing
 
 ### Objective
@@ -450,7 +450,7 @@ Browse service offers.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Shared provider, reviews and wishlist integrations are pending. Local details and booking links are implemented.
+**Blocked by:** Provider and review reads, local details and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 17 Service Details
 
 ### Objective
@@ -538,7 +538,7 @@ Show a service and link to booking.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Company and rating integrations are pending. Local browsing and filtering are implemented.
+**Blocked by:** Browsing, filtering and shared company and review reads are implemented. Live review records are pending.
 **Project Brief Page(s):** 20 Venues Listing
 
 ### Objective
@@ -624,7 +624,7 @@ Browse venues with filters.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Shared provider, reviews and wishlist integrations are pending. Local details and booking links are implemented.
+**Blocked by:** Provider and review reads, local details and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 21 Venue Details
 
 ### Objective
@@ -712,7 +712,7 @@ Show a venue and link to booking.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Company and rating integrations are pending. Local browsing and filtering are implemented.
+**Blocked by:** Browsing, filtering and shared company and review reads are implemented. Live review records are pending.
 **Project Brief Page(s):** 23 Catering Listing
 
 ### Objective
@@ -799,7 +799,7 @@ Browse catering providers.
 
 **Owner:** Lujain (P5)
 **Status:** BLOCKED
-**Blocked by:** Shared provider, reviews and wishlist integrations are pending. Local menu, pricing and booking links are implemented.
+**Blocked by:** Provider and review reads, menu, pricing and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 24 Catering Details
 
 ### Objective

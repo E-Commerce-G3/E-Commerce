@@ -1,13 +1,14 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { Service } from '../../../models/service';
 import { Venue } from '../../../models/venue';
 import { Catering } from '../../../models/catering';
 import { Package } from '../../../models/package';
-import { CatalogResource } from '../../../services/catalog-resource';
+import { CatalogResource, demoCompanyId } from '../../../services/catalog-resource';
 import { CateringApi } from '../../../services/catering-api';
 import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
@@ -16,6 +17,28 @@ import { VenuesApi } from '../../../services/venues-api';
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
 type Result = { state: 'loading' | 'ready' | 'error' | 'missing'; items: Item[] };
+
+interface CatalogReview {
+  id: string;
+  targetId: string;
+  targetType: string;
+  rating: number;
+  review: string;
+}
+
+interface CatalogCompany {
+  id: string;
+  name: string;
+  status: string;
+}
+
+interface ServiceCategory {
+  id: string;
+  name: string;
+  type: string;
+}
+
+const reviewTarget = { services: 'service', venues: 'venue', catering: 'catering' } as const;
 
 const headings = {
   services: {
@@ -41,6 +64,7 @@ const headings = {
 export class ProviderCatalog {
   readonly kind = input.required<CatalogKind>();
   readonly detail = input(false);
+  private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly services = inject(ServicesApi);
   private readonly venues = inject(VenuesApi);
@@ -124,6 +148,105 @@ export class ProviderCatalog {
       .filter(Boolean)
       .sort(),
   );
+  private readonly companies = toSignal(
+    environment.api.companies
+      ? this.http.get<CatalogCompany[]>(environment.api.companies + '/companies').pipe(
+          map(
+            (items) =>
+              new Map(
+                items
+                  .filter((item) => item.status === 'visible' && item.name?.trim())
+                  .map((item) => [String(item.id), item.name]),
+              ),
+          ),
+          catchError(() => of(new Map<string, string>())),
+        )
+      : of(new Map<string, string>()),
+    { initialValue: new Map<string, string>() },
+  );
+
+  protected providerName(companyId: string): string | undefined {
+    return companyId === demoCompanyId ? 'Demo provider' : this.companies().get(String(companyId));
+  }
+
+  private readonly serviceCategories = toSignal(
+    toObservable(this.kind).pipe(
+      switchMap((kind) =>
+        kind === 'services' && environment.api.admin
+          ? this.http.get<ServiceCategory[]>(environment.api.admin + '/categories').pipe(
+              map(
+                (items) =>
+                  new Map(
+                    items
+                      .filter(
+                        (item) =>
+                          ['service', 'services'].includes(item.type?.toLowerCase()) &&
+                          item.name?.trim(),
+                      )
+                      .map((item) => [String(item.id), item.name]),
+                  ),
+              ),
+              catchError(() => of(new Map<string, string>())),
+            )
+          : of(new Map<string, string>()),
+      ),
+    ),
+    { initialValue: new Map<string, string>() },
+  );
+  protected readonly reviewState = toSignal(
+    toObservable(this.kind).pipe(
+      switchMap((kind) =>
+        environment.api.products
+          ? this.http
+              .get<CatalogReview[]>(environment.api.products + '/reviews', {
+                params: { targetType: reviewTarget[kind] },
+              })
+              .pipe(
+                map((records) => ({
+                  status: 'ready' as const,
+                  records: records.filter(
+                    (record) =>
+                      record.targetType === reviewTarget[kind] &&
+                      Number.isFinite(Number(record.rating)) &&
+                      Number(record.rating) >= 1 &&
+                      Number(record.rating) <= 5,
+                  ),
+                })),
+                startWith({ status: 'loading' as const, records: [] }),
+                catchError(() => of({ status: 'error' as const, records: [] })),
+              )
+          : of({ status: 'error' as const, records: [] }),
+      ),
+    ),
+    { initialValue: { status: 'loading', records: [] } },
+  );
+  private readonly reviewsByItem = computed(() => {
+    const groups = new Map<string, CatalogReview[]>();
+    for (const review of this.reviewState().records) {
+      const id = String(review.targetId);
+      const entries = groups.get(id) ?? [];
+      entries.push(review);
+      groups.set(id, entries);
+    }
+    return groups;
+  });
+
+  protected reviewsFor(id: string): CatalogReview[] {
+    return this.reviewsByItem().get(String(id)) ?? [];
+  }
+
+  protected ratingFor(id: string): string | undefined {
+    const reviews = this.reviewsFor(id);
+    if (!reviews.length) return undefined;
+    return (
+      reviews.reduce((sum, review) => sum + Number(review.rating), 0) / reviews.length
+    ).toFixed(1);
+  }
+
+  protected categoryLabel(id: string): string {
+    return this.kind() === 'services' ? (this.serviceCategories().get(String(id)) ?? id) : id;
+  }
+
   protected readonly invalidNumbers = computed(() => {
     const budget = Number(this.budget());
     const guests = Number(this.guests());
@@ -141,7 +264,13 @@ export class ProviderCatalog {
           const query = this.query().trim().toLowerCase();
           const guests = Number(this.guests());
           return (
-            [item.name, this.description(item), location, ...this.menu(item)]
+            [
+              item.name,
+              this.description(item),
+              location,
+              ...this.menu(item),
+              'categoryId' in item ? this.categoryLabel(item.categoryId) : '',
+            ]
               .join(' ')
               .toLowerCase()
               .includes(query) &&

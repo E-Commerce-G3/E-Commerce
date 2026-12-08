@@ -13,11 +13,11 @@ export const environment = {
     rentals: '', // P2 Ghaith — Rental API: rentals
     events: '', // P3 Abdallah — Booking & Events API: bookings, events
     auth: '', // P3 Abdallah — Auth API (profiles only): users
-    products: '', // P4 Saif — Products API: products, reviews
+    products: 'https://6b18257e130972d84bdd0d83.mockapi.io', // P4 Saif — Products API: products, reviews
     engagement: '', // P4 Saif — Engagement API: wishlists, comments
     services: 'https://6b184561024dcaf4a4c13399.mockapi.io/api/v1', // P5 Lujain — Services API: services, packages
     venuesCatering: 'https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1', // P5 Lujain — Venues & Catering API: venues, catering
-    companies: '', // P6 Amani — Companies API: companies
-    admin: '', // P7 Ruaa — Administration API: categories, contactMessages
+    companies: 'https://6b184949024dcaf4a4c13861.mockapi.io', // P6 Amani — Companies API: companies
+    admin: 'https://6b1837b4130972d84bdd260d.mockapi.io', // P7 Ruaa — Administration API: categories, contactMessages
   },
 };
