@@ -90,6 +90,9 @@
                 </div>
                 <div class="line-detail">
                   <h3>{{ line.product?.name ?? 'Unavailable product' }}</h3>
+                  @if (line.product?.companyId; as seller) {
+                    <p>{{ sellerNames().get(seller) || 'Seller #' + seller }}</p>
+                  }
                   <p>Qty {{ line.item.quantity }} @if (line.unitPrice !== null) { · {{ line.unitPrice | number:'1.2-3' }} JOD each }</p>
                   @if (line.issue) {
                     <p class="error">{{ line.issue }}</p>

@@ -1,6 +1,6 @@
 # MockAPI projects and resources
 
-**10 projects, 17 resources.** Each member owns at most two projects. Owners create their projects on mockapi.io and record the base URLs in the shared configuration.
+**Nine configured projects, sixteen resources.** Auth profiles and Booking & Events share Abdallah's project. Owners create their projects on mockapi.io and record the base URLs in the shared configuration.
 
 - **Field names** come from the PDF (pages 2–4) with the `AGENTS.md` overrides applied (notably: `users` has no `password`, `role` or `status`). They are **approved**.
 - **Field types** are proposed unless a decision is recorded in `AGENTS.md`. Ahmad authorized the Commerce contract on 2026-12-08. Values marked "TBD (team decision)" remain open.
@@ -9,18 +9,19 @@
 
 All base URLs live in one file: `src/environments/environment.ts` (`environment.api.<key>`). Fill in your own row, then update the table in `AGENTS.md` and tell the team. Never hard-code a MockAPI URL in a component.
 
-| Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
-|:---:|---|---|---|---|---|---|
-| [x] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | [`environment.api.commerce`](../src/environments/environment.ts) |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | [`environment.api.rentals`](../src/environments/environment.ts) |
-| [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
-| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | [`environment.api.auth`](../src/environments/environment.ts) |
-| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | [`environment.api.products`](../src/environments/environment.ts) |
-| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | [`environment.api.engagement`](../src/environments/environment.ts) |
-| [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
-| [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
-| [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |
-| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | _fill in_ |
+| Owner | Environment key | Resources | Setup task | Base URL |
+|---|---|---|---|---|
+| P1 Ahmad | `commerce` | `carts`, `orders` | AHM-01 | https://6b183053130972d84bdd1bcd.mockapi.io |
+| P2 Ghaith | `rentals` | `rentals` | GHA-01 | https://6b18246b130972d84bdd0bb0.mockapi.io |
+| P3 Abdallah | `auth`, `events` | `users`, `booking-events` | ABD-01, ABD-07 | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
+| P4 Saif | `products` | `products`, `reviews` | SAI-01 | https://6b18257e130972d84bdd0d83.mockapi.io |
+| P4 Saif | `engagement` | `wishlists`, `comments` | SAI-01 | https://6b182626130972d84bdd0e1f.mockapi.io |
+| P5 Lujain | `services` | `services`, `packages` | LUJ-01 | https://6b184561024dcaf4a4c13399.mockapi.io/api/v1 |
+| P5 Lujain | `venuesCatering` | `venues`, `catering` | LUJ-01 | https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1 |
+| P6 Amani | `companies` | `companies` | AMA-01 | https://6b184949024dcaf4a4c13861.mockapi.io |
+| P7 Ruaa | `admin` | `categories`, `contactMessages` | RUA-01 | https://6b1837b4130972d84bdd260d.mockapi.io |
+
+AHM-10 verified HTTP 200 and JSON arrays for all sixteen collection endpoints using read-only GET requests. Four collections (`reviews`, `wishlists`, `comments`, `contactMessages`) were empty during verification.
 
 A MockAPI base URL normally looks like `https://<project-id>.mockapi.io/<prefix>`; resources are appended as `/<resource>`. Before starting, check that each MockAPI account supports the number of projects assigned to it.
 
@@ -34,7 +35,7 @@ Dependency order, not a requirement to work one after another (agree on field na
 4. Lujain — Services (`services`, `packages`) and Venues & Catering (`venues`, `catering`)
 5. Ahmad — Commerce (`carts`, `orders`)
 6. Ghaith — Rentals (`rentals`)
-7. Abdallah — Booking & Events (`bookings`, `events`)
+7. Abdallah — Booking & Events (`booking-events`, on the Auth project)
 
 ## Resources
 
@@ -119,11 +120,13 @@ Equipment rental transactions from request to return.
 
 ### Booking & Events API — P3 Abdallah (`api.events`)
 
-#### `bookings`
+The live collection is `{environment.api.events}/booking-events` and records are addressed at `/booking-events/:id`. The observed `recordType` values are `booking` and `event`. The field tables describe the two logical records. The shared endpoint also returns fields that apply to the other record type.
+
+#### Booking records
 
 Service, venue and catering booking requests.
 
-- **Endpoints:** `{environment.api.events}/bookings` and `{environment.api.events}/bookings/:id`
+- **Record type:** `booking`
 - **Relationships:** `providerId` → `companies`; `itemId` → `services`, `venues` or `catering` (per `bookingType`); `packageId` → `packages`; `eventId` → `events`.
 - **CRUD:** Create: 18, 22, 25. Read: 19, 28, 46 (Abdallah), 47 (Ghaith), 38, 41, 49 (Amani), 51, 58, 59 (Ruaa). Update status: Manage Bookings (46). Delete: none (cancel through status).
 - **Validation:** Date not in the past and within the item's available dates; guests ≥ 1, ≤ venue capacity, ≥ catering minimum order; price non-negative.
@@ -145,11 +148,11 @@ Service, venue and catering booking requests.
 | `status` | string — proposed booking status |
 | `eventId` | string — `events` MockAPI id, optional |
 
-#### `events`
+#### Event records
 
 Customer events that group requirements, orders, rentals and bookings.
 
-- **Endpoints:** `{environment.api.events}/events` and `{environment.api.events}/events/:id`
+- **Record type:** `event`
 - **Relationships:** `customerId` → Firebase uid; referenced by `orders.eventId`, `rentals.eventId`, `bookings.eventId`.
 - **CRUD:** Create: 26. Read: 27, 28, 29. Update: 27/28 (edit), 29 (requirements). Delete: 27.
 - **Validation:** Name required; date valid; attendees positive integer; budget non-negative number.
@@ -383,6 +386,7 @@ Public company / service provider profiles.
 
 - **Endpoints:** `{environment.api.companies}/companies` and `{environment.api.companies}/companies/:id`
 - **Relationships:** `userId` → owner's Firebase uid. `companyId` / `providerId` everywhere hold this record's `id`.
+- **Commerce reads:** Look up display names by company record ID. For authenticated seller integration, query `/companies?userId=<uid>` and require exactly one record with the exact owner UID before using its MockAPI `id`. A missing match returns HTTP 404 in the current API. Account approval remains in Firebase RTDB.
 - **CRUD:** Create: during company/provider registration (37, contract owned by Amani). Read: nearly every member. Update: Company Profile Management (50). Admin manage: Manage Companies (53).
 - **Validation:** Name required; valid contact email/phone; status only `visible` or `hidden`.
 - **Used by:** Ahmad, Ghaith, Abdallah, Saif, Lujain, Ruaa

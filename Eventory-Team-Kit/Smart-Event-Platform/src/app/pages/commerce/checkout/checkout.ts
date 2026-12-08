@@ -1,12 +1,15 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 import type { OrderAddress } from '../../../models/order';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
 import type { CartLine } from '../cart-pricing';
 import { CheckoutSession } from '../checkout-session';
 import { CommerceCatalog } from '../commerce-catalog';
+import { CommerceSellers } from '../commerce-sellers';
 import { purchaseQuote, summarizePurchase } from './checkout-pricing';
 import { readAttempt } from '../payment/payment-attempt';
 import { CheckoutProfile, type SavedAddress } from './checkout-profile';
@@ -22,6 +25,7 @@ export class Checkout {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly catalog = inject(CommerceCatalog);
+  private readonly sellers = inject(CommerceSellers);
   private readonly profiles = inject(CheckoutProfile);
   private readonly session = inject(CheckoutSession);
   private readonly router = inject(Router);
@@ -39,6 +43,11 @@ export class Checkout {
   protected readonly message = signal('');
   protected readonly submitted = signal(false);
   protected readonly lines = signal<CartLine[]>([]);
+  protected readonly sellerNames = toSignal(toObservable(this.lines).pipe(
+    switchMap(lines => this.sellers.readNames(lines.flatMap(line =>
+      line.product?.companyId ? [line.product.companyId] : [],
+    ))),
+  ), { initialValue: new Map<string, string>() });
   protected readonly savedAddresses = signal<SavedAddress[]>([]);
   protected readonly selectedAddress = signal('manual');
   protected readonly failedImages = signal(new Set<string>());

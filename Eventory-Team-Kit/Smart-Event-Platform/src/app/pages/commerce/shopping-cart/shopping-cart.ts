@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, switchMap } from 'rxjs';
 import type { Cart, CartItem, CartSelection } from '../../../models/cart';
 import { CartsApi } from '../../../services/carts-api';
 import type { CatalogProduct } from '../../../services/product-catalog';
@@ -10,6 +11,7 @@ import type { CatalogProduct } from '../../../services/product-catalog';
 import { buildLine, rentalDays, totalJod, type CartLine } from '../cart-pricing';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
+import { CommerceSellers } from '../commerce-sellers';
 
 @Component({
   selector: 'app-shopping-cart',
@@ -21,6 +23,7 @@ import { CommerceCatalog } from '../commerce-catalog';
 export class ShoppingCart {
   private readonly cartsApi = inject(CartsApi);
   private readonly catalog = inject(CommerceCatalog);
+  private readonly sellers = inject(CommerceSellers);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -29,6 +32,11 @@ export class ShoppingCart {
   private readonly carts = signal<Cart[]>([]);
   private readonly products = signal(new Map<string, CatalogProduct | null>());
   private readonly stock = signal(new Map<string, Map<string, number | null>>());
+  protected readonly sellerNames = toSignal(toObservable(this.products).pipe(
+    switchMap(products => this.sellers.readNames([...products.values()].flatMap(product =>
+      product?.companyId ? [product.companyId] : [],
+    ))),
+  ), { initialValue: new Map<string, string>() });
 
   protected readonly needsSignIn = !this.customerId;
   protected readonly loading = signal(!!this.customerId);

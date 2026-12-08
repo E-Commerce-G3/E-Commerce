@@ -30,7 +30,7 @@ Contracts are marked **Agreed**, **Authorized by Ahmad** for AHM-01, or **Propos
 | Passwords and sign-in | Firebase Authentication (Email/Password), project `eventory-jo` | Abdallah (P3) |
 | Account type and approval status | Firebase Realtime Database `users/{uid}` | Abdallah (P3) writes on registration; Ruaa (P7) changes `status` through Abdallah's auth service |
 | Admin role | RTDB `admins/{uid}: true`, added in the Firebase console only | Team, in the console |
-| Everything else (profiles, products, orders, rentals, bookings, events, ...) | MockAPI, 10 projects / 17 resources (`docs/mockapi-resources.md`) | Each resource's owner |
+| Everything else (profiles, products, orders, rentals, bookings, events, ...) | MockAPI, nine configured projects / sixteen resources (`docs/mockapi-resources.md`) | Each resource's owner |
 
 Firebase is used **only** for login, registration and account type/approval status.
 

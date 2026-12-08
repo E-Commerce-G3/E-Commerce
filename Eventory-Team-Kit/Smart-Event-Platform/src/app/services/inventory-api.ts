@@ -136,7 +136,7 @@ export class InventoryApi {
     return defer(() => {
       const base = environment.api.rentals.trim().replace(/\/+$/, '');
       if (!base) throw new Error('Configure environment.api.rentals to load rental commitments.');
-      return this.http.get<InventoryRental[]>(`${base}/rentals`, { params: { companyId } });
+      return this.http.get<InventoryRental[]>(`${base}/rentals`, { params: { companyId }, cache: 'no-store' });
     }).pipe(
       timeout(12_000),
       catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404

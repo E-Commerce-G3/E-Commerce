@@ -132,6 +132,9 @@
         }
       </div>
 
+      @if (line.product?.companyId; as seller) {
+        <p class="unit-price">{{ sellerNames().get(seller) || 'Seller #' + seller }}</p>
+      }
       @if (line.unitPrice !== null) {
         <p class="unit-price">
           {{ line.unitPrice | number:'1.2-3' }} JOD {{ line.cart.type === 'rent' ? 'per day' : 'each' }}

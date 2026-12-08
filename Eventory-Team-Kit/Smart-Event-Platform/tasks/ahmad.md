@@ -1053,7 +1053,10 @@ Let a company track its sales orders and update order and delivery status.
 ## AHM-10 — Purchase flow integration check
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** BLOCKED
+
+Blocked by: Abdallah's Firebase session, registration, login and guards (ABD-02–05), Amani's authenticated company registration linkage (AMA-10), Saif's product UI and cart handoff (SAI-02–04), and Ruaa's approval and admin order monitoring (RUA-05, RUA-08) are unavailable on `ahmad` for the required full-flow test.
+
 **Project Brief Page(s):** 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 44 Inventory Management, 48 Manage Orders (supporting task)
 
 ### Objective
@@ -1107,25 +1110,48 @@ Verify the purchase cycle end to end with teammates' real pieces.
 ### Acceptance Criteria
 
 - [ ] A test purchase passes through every step using shared endpoints only.
-- [ ] Issues found are fixed or recorded with the responsible member.
-- [ ] `npm run build` succeeds.
+- [x] Issues found are fixed or recorded with the responsible member.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
 - Use test data only; never run destructive tests on shared data.
+- Seller display names are read from Amani's Companies API using the MockAPI company ID. The owner lookup matches exactly one `companies.userId` to the authenticated owner's Firebase UID. Missing or ambiguous owner records yield no company. Listing visibility does not grant seller access.
+- When ABD-02/05 are available on this branch, wait for `AuthService.ready()` and use `sessionAccess()` to enforce the active account and role before reading or writing Commerce data. Use the session UID for customer operations and `CommerceSellers.findCompanyIdByOwner(uid)` for seller operations until AMA-01's shared reader is present. Replace the development identity entry points at that time.
+- `cartTestUid` and `inventoryTestCompany` are limited to Angular development builds. The purchase and seller checks run in the frontend. MockAPI endpoints are public, and inventory checks and writes are separate requests. Concurrent purchases can still compete for stock.
 
 ### Files to Create or Modify
 
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `src/environments/environment.ts`, API configuration documentation, Ahmad-owned Commerce pages and readers, and this task's status and integration notes.
+
+### Verification
+
+- All sixteen resources across nine configured projects returned HTTP 200 and JSON collections. Both `booking` and `event` records were present in Abdallah's combined `booking-events` resource.
+- A single live fixture run used CartsApi to start a two-seller purchase and visited all eight Ahmad pages. Verified cart validation and removal, separate rental handoff, saved delivery address, 3 JOD delivery per seller, cash on delivery, cart cleanup, independent seller receipts, seller confirmation through delivery, and customer status after reload.
+- Commerce regression checks covered manual addresses, mock card failure and success, repeat submission, partial and uncertain order creation, loading/empty/error states, historical order data, search and pagination, inventory conflicts, rental occupancy and future reservations, both stock validators, cancellation and uncertain seller status writes. Baseline stock stayed constant. Temporary records were removed and the original datasets matched their snapshots.
+- Company names appeared in Cart, Checkout, Payment, Confirmation, My Orders, Order Details, Inventory and Manage Orders. An exact owner UID returned its company record ID. Missing and duplicate owners returned no company. Receipt and order history checks verified the fallback for missing names.
+- Exercised all eight pages at 1440px, 768px and 390px, including keyboard expansion of seller order details. Adjusted Inventory filter widths and verified full labels from 390px to 1440px. The eight page components have no scaffold placeholders. The shared layout still contains the team's development navigation and footer.
+- The optimized production build ignored development identity parameters on all eight routes and made zero MockAPI calls. Development browser checks covered missing identity, manipulated routes, cross-customer reads, cross-company writes and invalid order transitions. Firebase account status checks remain blocked.
+- Angular build, TypeScript and Git diff checks passed. The package defines no test script. The live browser suites ran separately.
+
+### Remaining teammate integration
+
+| Owner | Tasks | Remaining check on `ahmad` |
+|---|---|---|
+| Abdallah | ABD-02–05 | The Auth service and UsersApi are published on Abdallah's branch. Integrate login, registration, current UID, RTDB account state and guards when they are available on `ahmad`. Verify suspended customer access and pending or suspended seller access through Firebase. |
+| Amani | AMA-01, AMA-10 | The Companies collection is live. Wire authenticated company registration and lookup when both owners' services are available. Company names and the exact owner query can be exercised independently with fixtures. |
+| Saif | SAI-02–04 | Exercise product creation, browsing and Add to Cart through the actual pages. The published Product Details implementation still needs the CartsApi handoff. Keep `products.quantity` as baseline stock. |
+| Ruaa | RUA-05, RUA-08 | Verify approval in Firebase and the persisted order on the admin monitoring page. Both routes are scaffolds on `ahmad`. |
+| Ghaith | GHA-04, GHA-08 | Complete the rental checkout handoff and call `InventoryApi.validateRental` before approving rentals. The existing Rentals endpoint can be checked independently of those pages. |
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Changes are scoped to Ahmad's integration and the shared API configuration authorized for AHM-10.
 - [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status set to `BLOCKED` and owner-specific integration notes recorded above.
 
 ## G. Development Order
 

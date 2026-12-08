@@ -37,7 +37,7 @@ These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). Th
 |---|---|---|---|---|---|
 | P1 | Ahmad | Purchase, Cart & Inventory | 30–35, 44, 48 | Commerce → `carts`, `orders` | P4, P2, P3, P6 |
 | P2 | Ghaith | Rental Management | 11–15, 43, 47 | Rental → `rentals` | P4, P1, P3, P6 |
-| P3 | Abdallah | Booking, Events & Auth | 18, 19, 22, 25–29, 36, 37, 46 | Booking & Events → `bookings`, `events`; Auth → `users` | P5, P1, P2, P4, P6 |
+| P3 | Abdallah | Booking, Events & Auth | 18, 19, 22, 25–29, 36, 37, 46 | Auth and Booking & Events → `users`, `booking-events` | P5, P1, P2, P4, P6 |
 | P4 | Saif | Products & Public Pages | 1–3, 6–10, 42 | Products → `products`, `reviews`; Engagement → `wishlists`, `comments` | P7, P6, P3, P1, P2, P5 |
 | P5 | Lujain | Services, Venues & Catering | 16, 17, 20, 21, 23, 24, 45 | Services → `services`, `packages`; Venues & Catering → `venues`, `catering` | P6, P7, P4, P3 |
 | P6 | Amani | Profiles & Companies | 4, 5, 38–41, 49, 50 | Companies → `companies` | P3, P4, P1, P2, P5 |
@@ -101,14 +101,16 @@ How the pieces connect:
 |---|---|---|
 | Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
 | Rental | P2 Ghaith | https://6b18246b130972d84bdd0bb0.mockapi.io |
-| Booking & Events | P3 Abdallah | _fill in_ |
+| Booking & Events (`booking-events`) | P3 Abdallah | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
 | Auth (`users`) | P3 Abdallah | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
 | Products | P4 Saif | https://6b18257e130972d84bdd0d83.mockapi.io |
 | Engagement | P4 Saif | https://6b182626130972d84bdd0e1f.mockapi.io |
-| Services | P5 Lujain | _fill in_ |
-| Venues & Catering | P5 Lujain | _fill in_ |
-| Companies | P6 Amani | _fill in_ |
-| Administration | P7 Ruaa | _fill in_ |
+| Services | P5 Lujain | https://6b184561024dcaf4a4c13399.mockapi.io/api/v1 |
+| Venues & Catering | P5 Lujain | https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1 |
+| Companies | P6 Amani | https://6b184949024dcaf4a4c13861.mockapi.io |
+| Administration | P7 Ruaa | https://6b1837b4130972d84bdd260d.mockapi.io |
+
+Abdallah's Auth and Booking & Events keys share the `/auth` base URL. The published Booking & Events resource is `/booking-events`, with `recordType` set to `booking` or `event`. The current configuration covers nine MockAPI projects and sixteen resources.
 
 Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
 

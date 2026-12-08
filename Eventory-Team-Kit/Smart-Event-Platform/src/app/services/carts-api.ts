@@ -13,7 +13,7 @@ export class CartsApi {
   }
 
   getById(id: string) {
-    return defer(() => this.http.get<Cart>(commerceUrl('carts', id))).pipe(map(requireCommerceItems));
+    return defer(() => this.http.get<Cart>(commerceUrl('carts', id), { cache: 'no-store' })).pipe(map(requireCommerceItems));
   }
 
   create(draft: CartDraft) {

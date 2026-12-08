@@ -172,6 +172,10 @@ input {
   gap: var(--space-1) var(--space-3);
 }
 
+.seller-heading h3 {
+  overflow-wrap: anywhere;
+}
+
 .seller ul {
   padding: 0;
   list-style: none;

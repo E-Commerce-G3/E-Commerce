@@ -63,9 +63,9 @@
         <h2 id="summary-heading">Order summary</h2>
         <div class="seller-list">
           @for (seller of order.sellers; track seller.companyId; let index = $index) {
-            <section class="seller" [attr.aria-label]="'Seller ' + (index + 1)">
+            <section class="seller" [attr.aria-labelledby]="'payment-seller-' + index">
               <div class="seller-heading">
-                <h3>Seller {{ index + 1 }}</h3>
+                <h3 [id]="'payment-seller-' + index">{{ sellerNames().get(seller.companyId) || 'Seller #' + seller.companyId }}</h3>
                 @if (currentAttempt?.sellers[index]; as progress) {
                   @switch (progress.progress.status) {
                     @case ('confirmed') {

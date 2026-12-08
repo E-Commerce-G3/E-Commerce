@@ -1,9 +1,12 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 import type { MockPayment } from '../../../models/order';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CheckoutSession } from '../checkout-session';
+import { CommerceSellers } from '../commerce-sellers';
 import { readAttempt } from './payment-attempt';
 import { PaymentFlow } from './payment-flow';
 
@@ -18,12 +21,16 @@ export class Payment {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly checkout = inject(CheckoutSession);
+  private readonly sellers = inject(CommerceSellers);
   private readonly flow = inject(PaymentFlow);
   private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
 
   protected readonly testParams = cartTestParams(this.customerId);
   protected readonly attempt = signal(readAttempt(this.customerId));
   protected readonly summary = computed(() => this.attempt() ?? this.checkout.read(this.customerId));
+  protected readonly sellerNames = toSignal(toObservable(this.summary).pipe(
+    switchMap(summary => this.sellers.readNames(summary?.sellers.map(seller => seller.companyId) ?? [])),
+  ), { initialValue: new Map<string, string>() });
   protected readonly processing = this.flow.processing;
   protected readonly method = signal<MockPayment['method']>(this.attempt()?.method ?? 'mockCard');
   protected readonly simulateFailure = signal(false);

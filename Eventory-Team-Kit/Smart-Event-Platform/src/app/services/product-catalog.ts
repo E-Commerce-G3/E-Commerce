@@ -20,7 +20,7 @@ export class ProductCatalog {
   private readonly http = inject(HttpClient);
 
   getById(id: string) {
-    return defer(() => this.http.get<CatalogProduct>(`${productsUrl()}/${encodeURIComponent(id)}`)).pipe(
+    return defer(() => this.http.get<CatalogProduct>(`${productsUrl()}/${encodeURIComponent(id)}`, { cache: 'no-store' })).pipe(
       timeout(12_000),
       map(product => product?.id === id ? product : null),
       catchError((error: unknown) => isNotFound(error) ? of(null) : throwError(() => error)),
@@ -28,7 +28,7 @@ export class ProductCatalog {
   }
 
   listByCompany(companyId: string) {
-    return defer(() => this.http.get<CatalogProduct[]>(productsUrl(), { params: { companyId } })).pipe(
+    return defer(() => this.http.get<CatalogProduct[]>(productsUrl(), { params: { companyId }, cache: 'no-store' })).pipe(
       timeout(12_000),
       catchError((error: unknown) => isNotFound(error) ? of([]) : throwError(() => error)),
       map(records => records.filter(record => record?.companyId === companyId)),
