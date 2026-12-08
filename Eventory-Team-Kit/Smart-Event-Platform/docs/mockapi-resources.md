@@ -20,7 +20,7 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 | [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
 | [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
 | [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |
-| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | _fill in_ |
+| [x] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | https://6b1837b4130972d84bdd260d.mockapi.io |
 
 A MockAPI base URL normally looks like `https://<project-id>.mockapi.io/<prefix>`; resources are appended as `/<resource>`. Before starting, check that each MockAPI account supports the number of projects assigned to it.
 

@@ -76,16 +76,16 @@ How the pieces connect:
 
 | Project | Owner | Base URL |
 |---|---|---|
-| Commerce | P1 Ahmad | _fill in_ |
-| Rental | P2 Ghaith | _fill in_ |
-| Booking & Events | P3 Abdallah | _fill in_ |
-| Auth (`users`) | P3 Abdallah | _fill in_ |
-| Products | P4 Saif | _fill in_ |
-| Engagement | P4 Saif | _fill in_ |
-| Services | P5 Lujain | _fill in_ |
-| Venues & Catering | P5 Lujain | _fill in_ |
-| Companies | P6 Amani | _fill in_ |
-| Administration | P7 Ruaa | _fill in_ |
+| Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
+| Rental | P2 Ghaith | https://6b18246b130972d84bdd0bb0.mockapi.io |
+| Booking & Events | P3 Abdallah | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
+| Auth (`users`) | P3 Abdallah | https://6b1831ff130972d84bdd1e43.mockapi.io/auth |
+| Products | P4 Saif | https://6b18257e130972d84bdd0d83.mockapi.io |
+| Engagement | P4 Saif | https://6b182626130972d84bdd0e1f.mockapi.io |
+| Services | P5 Lujain | https://6b184561024dcaf4a4c13399.mockapi.io/api/v1 |
+| Venues & Catering | P5 Lujain | https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1 |
+| Companies | P6 Amani | https://6b184949024dcaf4a4c13861.mockapi.io |
+| Administration | P7 Ruaa | https://6b1837b4130972d84bdd260d.mockapi.io |
 
 Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
 

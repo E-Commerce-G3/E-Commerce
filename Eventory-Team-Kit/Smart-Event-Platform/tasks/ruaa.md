@@ -142,7 +142,8 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## RUA-01 — Administration API project, models and data access
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Team agreement on `categories.type` values and the final category seed list.
 **Project Brief Page(s):** 03 Contact Us, 51 Admin Dashboard Home, 56 Manage Categories, 59 Reports & Analytics (supporting task)
 
 ### Objective
@@ -228,7 +229,8 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 ## RUA-02 — Manage Categories page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Team approval of the `categories.type` values and final category seed list. Product and service APIs are configured; do not change category records until the category contract is approved.
 **Project Brief Page(s):** 56 Manage Categories
 
 ### Objective
@@ -313,7 +315,7 @@ Add, edit and delete product and service categories.
 ## RUA-03 — Admin Dashboard Home page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 51 Admin Dashboard Home
 
 ### Objective
@@ -398,7 +400,8 @@ Platform-wide statistics.
 ## RUA-04 — Manage Users page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Abdallah's user model/API service and Firebase auth service for admin-only RTDB account-status reads/updates are not integrated on this branch. The Auth API URL is configured. Admin access also depends on verifying Ruaa's UID in RTDB `admins/`.
 **Project Brief Page(s):** 52 Manage Users
 
 ### Objective
@@ -487,7 +490,8 @@ View and manage customer accounts.
 ## RUA-05 — Manage Companies page (approval)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Amani's company model/API service and Abdallah's ABD-02 admin authorization plus RTDB account-status service are not integrated on this branch. The Companies API URL is configured. Verify Ruaa's UID is listed in RTDB `admins/` before enabling approval actions.
 **Project Brief Page(s):** 53 Manage Companies
 
 ### Objective
@@ -575,7 +579,8 @@ Approve or suspend companies and service providers and manage company records.
 ## RUA-06 — Manage Products page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Saif's product model/API service is not integrated on this branch; use the owner's service after team integration. Confirm the approved listing/visibility contract before enabling admin changes.
 **Project Brief Page(s):** 54 Manage Products
 
 ### Objective
@@ -660,7 +665,8 @@ Review and manage listed products.
 ## RUA-07 — Manage Services & Venues page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Lujain's services, venues, and catering models/API services are not integrated on this branch. Confirm the listing/visibility and category-reference contracts before enabling changes.
 **Project Brief Page(s):** 55 Manage Services & Venues
 
 ### Objective
@@ -745,7 +751,8 @@ Manage listed services, venues and catering.
 ## RUA-08 — Manage Orders & Rentals page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Ahmad's orders model/API service and Ghaith's rentals model/API service are not integrated on this branch. Confirm monitoring-only fields and status/payment/date semantics with the owners.
 **Project Brief Page(s):** 57 Manage Orders & Rentals
 
 ### Objective
@@ -830,7 +837,8 @@ Monitor purchase and rental transactions.
 ## RUA-09 — Manage Bookings page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Abdallah's booking-events model/API service is not integrated on this branch. Integrate the owner's service and filter the shared booking-events response by `recordType=booking`; confirm the supported status and type values with Abdallah.
 **Project Brief Page(s):** 58 Manage Bookings
 
 ### Objective
@@ -915,7 +923,8 @@ Monitor venue, catering and service bookings.
 ## RUA-10 — Reports & Analytics page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** The source services for users, companies, products, services, venues, catering, orders, rentals, and bookings are not integrated on this branch. Confirm approved date ranges, revenue/payment definitions, and metrics with the resource owners before presenting analytics.
 **Project Brief Page(s):** 59 Reports & Analytics
 
 ### Objective

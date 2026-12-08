@@ -1,3 +1,137 @@
-<!-- Page 53 — Manage Companies · Owner: P7 — Ruaa · Task(s): RUA-05 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="companies-page" aria-labelledby="page-title">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Account administration</p>
+      <h1 id="page-title">Manage Companies</h1>
+      <p class="page-description">Review company and service provider accounts and listing visibility.</p>
+    </div>
+    <span class="page-status">Data unavailable</span>
+  </header>
+
+  <div class="dependency-notice" role="status" id="unavailable-note">
+    <div>
+      <h2>Company and account services are not integrated</h2>
+      <p>
+        The Companies API URL is configured, but Amani’s full company model and list service are not
+        integrated in this branch; Abdallah’s Firebase account service is also missing here. Approval
+        status belongs to Firebase RTDB; <code>companies.status</code> controls listing visibility only.
+        No company records or account changes are being simulated.
+      </p>
+    </div>
+  </div>
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Company statistics</h2>
+        <p>Statistics will be calculated from the connected company records and account statuses.</p>
+      </div>
+    </div>
+    <div class="stats-grid">
+      @for (stat of statistics; track stat.label) {
+        <article class="stat-card">
+          <h3>{{ stat.label }}</h3>
+          <p class="stat-value" aria-label="Not available">—</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="queue-panel" aria-labelledby="queue-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Review queue</p>
+        <h2 id="queue-title">Pending applications</h2>
+      </div>
+      <span class="status-badge">Not available</span>
+    </div>
+    <div class="unavailable-state" role="status">
+      <strong>Applications cannot be loaded yet</strong>
+      <span>Pending account status is stored in Firebase RTDB, and the shared account service is not integrated in this branch.</span>
+    </div>
+    <div class="disabled-actions">
+      <button class="button button-secondary" type="button" disabled>Approve application</button>
+      <button class="button button-secondary" type="button" disabled>Suspend / reactivate account</button>
+    </div>
+  </section>
+
+  <section class="companies-panel" aria-labelledby="companies-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Directory</p>
+        <h2 id="companies-title">Companies and service providers</h2>
+      </div>
+      <span class="status-badge">List unavailable</span>
+    </div>
+
+    <fieldset class="filters" disabled aria-describedby="unavailable-note">
+      <label class="search-field">
+        <span>Search companies</span>
+        <input type="search" placeholder="Search by company, owner or email" />
+      </label>
+      <label>
+        <span>Account status</span>
+        <select>
+          <option value="">All account statuses</option>
+          @for (status of accountStatuses; track status.value) {
+            <option [value]="status.value">{{ status.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Listing visibility</span>
+        <select>
+          <option value="">All visibility statuses</option>
+          @for (status of listingStatuses; track status.value) {
+            <option [value]="status.value">{{ status.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Company type</span>
+        <select>
+          <option value="">Not available — team values pending</option>
+        </select>
+      </label>
+      <button class="button button-secondary" type="button">Reset filters</button>
+    </fieldset>
+
+    <div class="table-scroll">
+      <table aria-label="Company profiles and account information">
+        <thead>
+          <tr>
+            <th scope="col">Company</th>
+            <th scope="col">Owner</th>
+            <th scope="col">Company type</th>
+            <th scope="col">Account status</th>
+            <th scope="col">Listing visibility</th>
+            <th scope="col">Registration date</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7">
+              <div class="unavailable-state" role="status">
+                <strong>Company records cannot be loaded yet</strong>
+                <span>This is an unavailable data source, not an empty company list.</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions-notice">
+      <p>
+        <strong>Details and visibility controls are disabled.</strong> They require Amani’s Companies
+        service. Approve or suspend requires Abdallah’s admin-only RTDB status operation and Ruaa’s
+        uid in <code>admins/</code>. Rejection is omitted because no rejected account status is approved.
+      </p>
+      <div class="disabled-actions">
+        <button class="button button-secondary" type="button" disabled>View details</button>
+        <button class="button button-secondary" type="button" disabled>Change listing visibility</button>
+      </div>
+    </div>
+  </section>
+</section>
