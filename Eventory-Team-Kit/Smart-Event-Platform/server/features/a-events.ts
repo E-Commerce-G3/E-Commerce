@@ -5,7 +5,7 @@ import { bad, email, int, money, text } from '../core/feature.ts';
 import * as data from '../core/data.ts';
 import { describeEvent, eventById, linkedToEvent, readEventInput } from '../core/event-context.ts';
 import { alerts, conflicts, linksFor, reportMetrics, snapshot, type CustomerRecords, type EventLinks } from '../core/event-insights.ts';
-import { askJson, MODELS } from '../core/llm.ts';
+import { askJson, MODELS, parseJson } from '../core/llm.ts';
 import { todayIso } from '../core/tools.ts';
 import { JSON_ONLY } from './a-planner-common.ts';
 
@@ -42,6 +42,48 @@ async function recordsOf(id: string): Promise<CustomerRecords> {
 async function productNames(): Promise<Map<string, string>> {
   const products = await data.products().catch(() => []);
   return new Map(products.map((p: any) => [String(p.id), String(p.name)]));
+}
+
+/**
+ * The model sometimes puts its list inside the summary string, e.g.
+ * `... pending.','steps': [{...}]}{` or a whole JSON object. Pull the list out and clean the summary.
+ */
+function unnest<T>(summary: unknown, key: string, list: T[] | undefined): { summary: string; list: T[] } {
+  let text = typeof summary === 'string' ? summary : '';
+  let items = Array.isArray(list) ? list : [];
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const inner = parseJson<Record<string, unknown>>(trimmed);
+      if (!items.length && Array.isArray(inner[key])) items = inner[key] as T[];
+      return { summary: typeof inner['summary'] === 'string' ? (inner['summary'] as string) : '', list: items };
+    } catch {
+      /* fall through to the search below */
+    }
+  }
+  const at = text.search(new RegExp(`["']${key}["']\\s*:`));
+  if (at >= 0) {
+    const open = text.indexOf('[', at);
+    let depth = 0;
+    let close = -1;
+    for (let i = open; open >= 0 && i < text.length; i++) {
+      if (text[i] === '[') depth++;
+      else if (text[i] === ']' && --depth === 0) {
+        close = i;
+        break;
+      }
+    }
+    if (!items.length && open >= 0 && close > open) {
+      try {
+        const parsed = JSON.parse(text.slice(open, close + 1));
+        if (Array.isArray(parsed)) items = parsed as T[];
+      } catch {
+        /* leave the list empty */
+      }
+    }
+    text = text.slice(0, at).replace(/["',\s]+$/, '');
+  }
+  return { summary: text.trim(), list: items };
 }
 
 interface Step {
@@ -82,6 +124,9 @@ const dashboard: Feature = {
       ],
       { model: MODELS.agent, maxTokens: 2500 },
     );
+    const fixed = unnest(advice.summary, 'steps', advice.steps);
+    advice.summary = fixed.summary;
+    advice.steps = fixed.list;
     return {
       events: records.events.map((e) => ({ id: String(e.id), name: String(e.name || 'Untitled event'), date: e.date ?? null })),
       selected: {
@@ -137,6 +182,9 @@ const multiEvent: Feature = {
       ],
       { model: MODELS.agent, maxTokens: 2500 },
     );
+    const fixedM = unnest(advice.summary, 'priorities', advice.priorities);
+    advice.summary = fixedM.summary;
+    advice.priorities = fixedM.list;
     const ids = new Set(snaps.map((s) => s.id));
     return {
       events: snaps,

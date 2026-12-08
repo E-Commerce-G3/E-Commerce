@@ -1,7 +1,17 @@
 // Agent A's AI pages. Agent B: don't edit (use ai-b.routes.ts).
 // Public routes sit under PublicLayout, company routes under /company, admin routes under /admin.
 import { PLANNER_TOOLS } from './a/event-planner/planner-tools';
+import { EVENT_PAGES } from './a/events/events-nav';
 import type { AiRoute } from './ai-route-info';
+
+
+const EVENT_COMPONENTS: Record<string, AiRoute['loadComponent']> = {
+  'ai/events': () => import('./a/events/event-dashboard').then((m) => m.EventDashboardPage),
+  'ai/events/all': () => import('./a/events/event-overview').then((m) => m.EventOverviewPage),
+  'ai/events/alerts': () => import('./a/events/event-alerts').then((m) => m.EventAlertsPage),
+  'ai/events/team': () => import('./a/events/event-team').then((m) => m.EventTeamPage),
+  'ai/events/report': () => import('./a/events/event-report').then((m) => m.EventReportPage),
+};
 
 export const aiAPublicRoutes: AiRoute[] = [
   {
@@ -54,6 +64,15 @@ export const aiAPublicRoutes: AiRoute[] = [
       title: `AI ${t.title} · Eventory`,
       data: { tool: t.tool, ai: { brief: [t.brief], title: t.title, summary: t.summary, audience: 'customer' } },
       loadComponent: () => import('./a/event-planner/event-planner').then((m) => m.EventPlannerPage),
+    }),
+  ),
+  // Brief 25, 26, 27, 28, 30: the signed-in customer's events.
+  ...EVENT_PAGES.map(
+    (p): AiRoute => ({
+      path: p.path,
+      title: `${p.title} · Eventory`,
+      data: { ai: { brief: [p.brief], title: p.title, summary: p.summary, audience: 'customer' } },
+      loadComponent: EVENT_COMPONENTS[p.path],
     }),
   ),
 ];
