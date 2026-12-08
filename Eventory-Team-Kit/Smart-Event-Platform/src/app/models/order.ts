@@ -10,6 +10,20 @@ export const orderStatuses: Record<OrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+export const orderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
+
+export interface PurchaseApproval {
+  companyId: string;
+  orderId: string;
+  demandKey: string;
+}
+
 export interface OrderItem extends CartItem {
   companyId: string;
   productName: string;
@@ -40,4 +54,15 @@ export interface Order extends OrderDraft {
   id: string;
   createdAt: string;
   status: OrderStatus;
+}
+
+export function belongsToCompany(order: Order, companyId: string): boolean {
+  return !!companyId && Array.isArray(order.items) && order.items.length > 0
+    && order.items.every(item => item?.companyId === companyId);
+}
+
+export function purchaseDemandKey(order: Order): string {
+  return JSON.stringify(order.items.map(item =>
+    JSON.stringify([item?.companyId, item?.productId, item?.quantity]),
+  ).sort());
 }

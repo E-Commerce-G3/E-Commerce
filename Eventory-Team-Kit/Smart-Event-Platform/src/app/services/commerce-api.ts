@@ -22,10 +22,10 @@ export function listCommerceRecords<T extends { items: unknown[]; customerId: st
 ) {
   return defer(() => {
     if (!filter) {
-      return http.get<T[]>(commerceUrl(resource));
+      return http.get<T[]>(commerceUrl(resource), { cache: 'no-store' });
     }
 
-    return http.get<T[]>(commerceUrl(resource), { params: { [filter.field]: filter.value } }).pipe(
+    return http.get<T[]>(commerceUrl(resource), { cache: 'no-store', params: { [filter.field]: filter.value } }).pipe(
       catchError((error: unknown) =>
         error instanceof HttpErrorResponse && error.status === 404
           ? of([])

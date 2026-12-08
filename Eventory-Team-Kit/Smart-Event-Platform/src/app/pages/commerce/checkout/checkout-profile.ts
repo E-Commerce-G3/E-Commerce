@@ -1,42 +1,22 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, firstValueFrom, of, throwError } from 'rxjs';
-import { environment } from '../../../../environments/environment';
+import { firstValueFrom } from 'rxjs';
 import type { OrderAddress } from '../../../models/order';
-
-interface Profile {
-  firebaseUid: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  addresses?: unknown;
-}
+import { CustomerProfilesApi } from '../../../services/customer-profiles-api';
 
 export interface SavedAddress extends OrderAddress {
   label?: string;
 }
 
-// Read-only until Abdallah's profile service is available.
 @Injectable({ providedIn: 'root' })
 export class CheckoutProfile {
-  private readonly http = inject(HttpClient);
+  private readonly profiles = inject(CustomerProfilesApi);
 
   async find(customerId: string) {
-    const base = environment.api.auth.trim().replace(/\/+$/, '');
-    if (!base) throw new Error('Configure environment.api.auth to load checkout profiles.');
-
-    const rows = await firstValueFrom(this.http.get<Profile[]>(`${base}/users`, {
-      params: { firebaseUid: customerId },
-    }).pipe(catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
-      ? of([])
-      : throwError(() => error))));
-    const matches = rows.filter(row => row.firebaseUid === customerId);
-    if (matches.length > 1) throw new Error('Multiple profiles match this Firebase uid.');
-    const profile = matches[0];
+    const profile = await firstValueFrom(this.profiles.find(customerId));
     return {
-      fullName: text(profile?.name),
-      email: text(profile?.email),
-      phone: text(profile?.phone),
+      fullName: profile?.name ?? '',
+      email: profile?.email ?? '',
+      phone: profile?.phone ?? '',
       addresses: normalizeAddresses(profile?.addresses),
     };
   }

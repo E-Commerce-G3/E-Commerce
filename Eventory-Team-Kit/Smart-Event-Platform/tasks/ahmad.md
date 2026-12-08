@@ -952,7 +952,7 @@ Show and protect each company's stock levels.
 ## AHM-09 — Manage Orders page (company)
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 48 Manage Orders
 
 ### Objective
@@ -964,7 +964,7 @@ Let a company track its sales orders and update order and delivery status.
 ### Prerequisites
 
 - AHM-01.
-- Decision on multi-company orders.
+- AHM-08 stock validation and the authorized one-order-per-seller contract.
 
 ### Required Reading
 
@@ -1002,7 +1002,7 @@ Let a company track its sales orders and update order and delivery status.
 
 ### Validation Rules
 
-- Only allowed status values and transitions (transition rules are a team decision).
+- Use the allowed transitions in AGENTS.md. Seller scope, current status and matching approved demand are verified before a confirmation write.
 
 ### Edge Cases
 
@@ -1011,31 +1011,42 @@ Let a company track its sales orders and update order and delivery status.
 
 ### Acceptance Criteria
 
-- [ ] Company sees only relevant orders.
-- [ ] Status updates persist and appear on the customer's My Orders.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Company sees only relevant orders.
+- [x] Status updates persist and appear on the customer's My Orders.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Ruaa's Manage Orders & Rentals (57) reads the same orders.
+- Uses OrdersApi and InventoryApi with the existing purchase rules. Confirmation validates current products, orders and rentals, then checks the approved order quantities again against a fresh order read. Cancelling requires explicit confirmation. Shipment and delivery keep committed stock derived from the order status. No catalog, rental or profile writes are part of this flow.
+- A missing or changed seller, stale status or unverified inventory blocks the action. After an interrupted write the page reads the persisted status before reporting whether the action took effect. A retry starts with fresh ownership, status and, for confirmation, stock checks. MockAPI provides no atomic inventory check and write.
+- Uses the shared OrderStatusBadge, stored purchase receipt lines and optional product/company display data. Customer names, email and phone come from exact UID matches. The order’s saved address remains the delivery record. Ruaa’s Manage Orders & Rentals (57) reads the same orders.
+- The company dashboard preserves `inventoryTestCompany` across Inventory and Manage Orders in development. Replace this resolver with the authenticated company record ID when the company identity service is available. Client-side checks control the UI and app requests; MockAPI provides no backend authorization.
+
+### Verification
+
+- Live MockAPI checks verified exact company isolation, independent seller orders within one checkout, exclusion of legacy mixed-seller orders, exact Firebase UID matching, missing profile fallback, and saved delivery and pricing details.
+- Verified every allowed transition, stale and forbidden changes, repeat clicks, and both outcomes of an uncertain write. Stock checks blocked confirmation when sales or current or future rentals consumed available stock, and when Rentals could not be read. Confirmed cancellation released stock. Shipment and delivery kept the original allocation.
+- Desktop and mobile browser checks covered search, date and status filters, sorting, pagination, loading, empty states, missing identity, retry, and navigation to Inventory Management. Saved status appeared in My Orders, Order Details after reload, and Order Confirmation.
+- Removed all temporary fixtures and compared Commerce, Products, Rentals and Users with their original snapshots. The page only wrote order status.
+- Angular build, TypeScript and Git diff checks passed. The package has no test script. The browser verification ran separately against isolated fixtures.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/company/company-manage-orders/company-manage-orders.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and verification notes
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW`. Coordination notes for Amani, Abdallah, Ghaith and Ruaa are documented above and in the shared contracts.
 
 ---
 

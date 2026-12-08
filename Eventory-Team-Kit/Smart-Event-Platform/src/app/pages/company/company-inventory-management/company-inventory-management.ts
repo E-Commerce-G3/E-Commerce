@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
 import { CommerceSellers } from '../../commerce/commerce-sellers';
+import { testCompanyId } from '../../../services/company-development-identity';
 import { InventoryApi } from '../../../services/inventory-api';
 import { lowStockThreshold, type InventoryBalance, type StockStatus } from '../../../services/inventory-stock';
 
@@ -126,8 +127,4 @@ export class CompanyInventoryManagement {
 function productTitle(row: InventoryBalance): string {
   return typeof row.product.name === 'string' && row.product.name.trim()
     ? row.product.name : 'Unnamed product';
-}
-
-function testCompanyId(value: string | null): string {
-  return isDevMode() && value && /^[\w-]{1,80}$/.test(value) ? value : '';
 }

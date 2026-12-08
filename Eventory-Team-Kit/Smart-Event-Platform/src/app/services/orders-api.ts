@@ -1,16 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { defer, map, of, switchMap } from 'rxjs';
-import type { Order, OrderDraft, OrderStatus } from '../models/order';
+import { belongsToCompany, orderTransitions, purchaseDemandKey, type Order, type OrderDraft, type OrderStatus, type PurchaseApproval } from '../models/order';
 import { commerceUrl, listCommerceRecords, requireCommerceItems } from './commerce-api';
 
-const allowedTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
-  delivered: [],
-  cancelled: [],
-};
+export interface CompanyOrderUpdate {
+  companyId: string;
+  expectedStatus: OrderStatus;
+  approval?: PurchaseApproval;
+}
+
+export class OrderStatusChangeError extends Error {}
 
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
@@ -36,29 +36,36 @@ export class OrdersApi {
 
   listByCompany(companyId: string) {
     return this.list().pipe(
-      map(orders => orders.filter(order => order.items.every(item => item.companyId === companyId))),
+      map(orders => orders.filter(order => belongsToCompany(order, companyId))),
     );
   }
 
   getById(id: string) {
-    return defer(() => this.http.get<Order>(commerceUrl('orders', id))).pipe(map(requireCommerceItems));
+    return defer(() => this.http.get<Order>(commerceUrl('orders', id), { cache: 'no-store' })).pipe(map(requireCommerceItems));
   }
 
   create(draft: OrderDraft) {
     return defer(() => this.http.post<Order>(commerceUrl('orders'), orderPayload(draft)));
   }
 
-  updateStatus(id: string, status: OrderStatus) {
+  updateStatus(id: string, status: OrderStatus, context: CompanyOrderUpdate) {
     return this.getById(id).pipe(
       switchMap(order => {
-        if (!Object.hasOwn(allowedTransitions, status) || !Object.hasOwn(allowedTransitions, order.status)) {
-          throw new Error('Invalid order status.');
+        if (order.id !== id || !belongsToCompany(order, context.companyId)) {
+          throw new OrderStatusChangeError('This order is unavailable for the current company.');
         }
-        if (order.status === status) {
-          return of(order);
+        if (!Object.hasOwn(orderTransitions, status) || !Object.hasOwn(orderTransitions, order.status)) {
+          throw new OrderStatusChangeError('The order status is unavailable.');
         }
-        if (!allowedTransitions[order.status].includes(status)) {
-          throw new Error(`Cannot change an order from ${order.status} to ${status}.`);
+        if (order.status === status) return of(order);
+        if (order.status !== context.expectedStatus || !orderTransitions[order.status].includes(status)) {
+          throw new OrderStatusChangeError('The order changed. Refresh it before choosing another action.');
+        }
+
+        const approval = context.approval;
+        if (status === 'confirmed' && (approval?.orderId !== id || approval.companyId !== context.companyId
+          || approval.demandKey !== purchaseDemandKey(order))) {
+          throw new OrderStatusChangeError('The order items changed or stock has not been verified. Check availability again.');
         }
         return this.http.put<Order>(commerceUrl('orders', id), { status });
       }),

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { catchError, defer, firstValueFrom, forkJoin, map, of, throwError, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { RentalDates } from '../models/cart';
+import { purchaseDemandKey, type PurchaseApproval } from '../models/order';
 import { buildInventory, inventoryDay, isQuantity, rentalAvailability, stockDay, type InventoryRental } from './inventory-stock';
 import { OrdersApi } from './orders-api';
 import { ProductCatalog, type CatalogProduct } from './product-catalog';
@@ -10,6 +11,10 @@ import { ProductCatalog, type CatalogProduct } from './product-catalog';
 export interface AvailabilityResult {
   approved: boolean;
   issues: string[];
+}
+
+interface PurchaseAvailabilityResult extends AvailabilityResult {
+  approval?: PurchaseApproval;
 }
 
 export interface RentalDemand extends RentalDates {
@@ -40,7 +45,7 @@ export class InventoryApi {
     );
   }
 
-  async validatePurchase(companyId: string, orderId: string): Promise<AvailabilityResult> {
+  async validatePurchase(companyId: string, orderId: string): Promise<PurchaseAvailabilityResult> {
     try {
       const { products, orders, rentals } = await firstValueFrom(this.readCompanyData(companyId));
       const order = orders.find(candidate => candidate.id === orderId);
@@ -67,7 +72,11 @@ export class InventoryApi {
           issues.push(`${balance.product.name} has ${balance.saleAvailable} units available for sale across current and future rentals.`);
         }
       }
-      return outcome(issues);
+      return issues.length ? outcome(issues) : {
+        approved: true,
+        issues: [],
+        approval: { companyId, orderId, demandKey: purchaseDemandKey(order) },
+      };
     } catch {
       return outcome(['Stock, orders or rentals could not be loaded. Refresh before approving.']);
     }

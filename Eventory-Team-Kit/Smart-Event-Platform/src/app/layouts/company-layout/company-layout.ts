@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { companyTestParams } from '../../services/company-development-identity';
 import { PAGE_DIRECTORY } from '../dev-page-directory/page-directory';
 
 // Wraps the company / service provider dashboard (pages 41–50).
@@ -11,5 +13,7 @@ import { PAGE_DIRECTORY } from '../dev-page-directory/page-directory';
   styleUrl: '../dashboard-layout.css',
 })
 export class CompanyLayout {
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  protected readonly companyParams = computed(() => companyTestParams(this.query().get('inventoryTestCompany') ?? ''));
   protected readonly pages = PAGE_DIRECTORY.find((section) => section.id === 'company')?.pages ?? [];
 }
