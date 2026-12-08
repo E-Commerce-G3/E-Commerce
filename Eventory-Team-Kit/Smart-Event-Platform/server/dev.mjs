@@ -1,5 +1,6 @@
 // `npm run dev`: starts the AI server (port 3100) and `ng serve` together; Ctrl+C stops both.
 // Extra arguments go to ng serve, e.g. `npm run dev -- --port 4310`.
+// Set AI_SERVER_PORT to run a second copy next to the first (both processes read it).
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

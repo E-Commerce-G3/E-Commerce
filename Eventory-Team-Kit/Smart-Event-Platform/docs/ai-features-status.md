@@ -17,7 +17,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | Shared UI: chat panel, result cards, card actions, floating button | `src/app/shared/ai/` | Agent A |
 | AI hub listing every page | `/ai` | Agent A |
 
-**Run it:** `npm run dev` starts the AI server (port 3100) and `ng serve` together. `/api/ai/*` is proxied to the server (`proxy.conf.json`). `npm run build` checks the Angular app.
+**Run it:** `npm run dev` starts the AI server (port 3100) and `ng serve` together. `/api/ai/*` is proxied to the server (`proxy.conf.mjs`, port from `AI_SERVER_PORT`, default 3100). `npm run build` checks the Angular app.
 
 **Models** (NVIDIA, tested 2026-12-09):
 - Agents: `nvidia/nemotron-3-ultra-550b-a55b`, with `stepfun-ai/step-5-preview` as backup.
@@ -65,7 +65,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | File | Owner | Change | By |
 |---|---|---|---|
 | `src/app/app.routes.ts` | shared | Spread the AI route lists into the company, admin and public children | A |
-| `angular.json` | shared | `serve.options.proxyConfig` → `proxy.conf.json` | A |
+| `angular.json` | shared | `serve.options.proxyConfig` → `proxy.conf.mjs` | A |
 | `package.json` | shared | Scripts `ai-server` and `dev` (no new dependencies) | A |
 | `.gitignore` | shared | Ignore `server/.env*` except `.env.example` | A |
 | `src/app/layouts/public-layout/*` | Ghaith (shared UI) | "AI" nav link and the floating assistant button | A |
