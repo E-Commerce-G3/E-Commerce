@@ -84,7 +84,7 @@ How the pieces connect:
 | Engagement | P4 Saif | `https://6b182626130972d84bdd0e1f.mockapi.io` |
 | Services | P5 Lujain | `https://6b184561024dcaf4a4c13399.mockapi.io/api/v1` |
 | Venues & Catering | P5 Lujain | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
-| Companies | P6 Amani | _fill in_ |
+| Companies | P6 Amani | `https://6b184949024dcaf4a4c13861.mockapi.io` |
 | Administration | P7 Ruaa | `https://6b1837b4130972d84bdd260d.mockapi.io` |
 
 Auth API verification: the live `GET /users?firebaseUid=<uid>` filter returned the matching demo profile. The Angular service requires an exact match and detects duplicates.
@@ -92,7 +92,7 @@ Auth API verification: the live `GET /users?firebaseUid=<uid>` filter returned t
 **Registration proposals for Amani (AMA-06 / AMA-10):**
 
 - `users.addresses`: an array of `UserAddress` entries. Required fields: `id` (unique within a profile), `label`, `city`, `addressLine1`. Optional: `addressLine2`, `postalCode`, `country`, `kind` (`delivery` or `event`).
-- Company/provider signup uses the existing `api.companies` endpoint when configured. Proposed initial listing fields: `userId` (Firebase uid), `name`, `type` (`company` or `serviceProvider`), `contactInfo` (email and optional phone), and `status: hidden`. Account approval is still in Firebase.
+- Company/provider signup creates a hidden listing in `api.companies` linked by `userId` (Firebase UID). The listing starts with an empty business category (`type`), `contactInfo` as a JSON string with email and optional phone, and `gallery` as the JSON string `"[]"`. Firebase stores the account type and approval status.
 
 ABD-07 uses the existing Eventory Auth MockAPI project. Bookings and events share `/booking-events` with `recordType: "booking"` or `"event"`. Angular consumers should inject their respective `BookingsApi` or `EventsApi`. Account profiles use `/users`. The other domain fields still follow the documented proposals.
 

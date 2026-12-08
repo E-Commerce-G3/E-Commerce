@@ -4,7 +4,6 @@ import { environment } from '../../environments/environment';
 export interface CompanyRegistration {
   userId: string;
   name: string;
-  type: 'company' | 'serviceProvider';
   email: string;
   phone?: string;
 }
@@ -13,7 +12,7 @@ export interface CompanyRegistration {
 export class CompanyRegistrationApi {
   private readonly baseUrl = environment.api.companies.trim().replace(/\/+$/, '');
 
-  async ensureProfile({ userId, name, type, email, phone }: CompanyRegistration): Promise<boolean> {
+  async ensureProfile({ userId, name, email, phone }: CompanyRegistration): Promise<boolean> {
     if (!this.baseUrl) {
       return false;
     }
@@ -36,16 +35,20 @@ export class CompanyRegistrationApi {
       throw new Error(`Company profile lookup failed (HTTP ${result.status}).`);
     }
 
-    // AMA-10 proposal: the listing starts hidden. Account approval is stored in Firebase.
     const created = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId,
         name,
-        type,
+        type: '',
+        logo: '',
+        coverImage: '',
+        description: '',
+        location: '',
         status: 'hidden',
-        contactInfo: { email, ...(phone ? { phone } : {}) },
+        contactInfo: JSON.stringify({ email, ...(phone ? { phone } : {}) }),
+        gallery: JSON.stringify([]),
       }),
       signal: AbortSignal.timeout(8000),
     });
