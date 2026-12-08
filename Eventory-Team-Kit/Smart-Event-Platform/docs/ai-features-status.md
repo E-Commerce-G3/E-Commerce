@@ -32,7 +32,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 2 | AI Room Scanner | B | TODO | | |
 | 3 | AI Equipment Recommendation | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Same agent as 6. Event description → equipment list → real catalog search |
 | 4 | AI Smart Offer Comparison | A | REVIEW | `/ai/compare` | Tested in the browser 2026-12-09: rent 40 chairs, ranked offers with reasons, stock for every day, rent and cart buttons. Test data has one company per item, so rankings are short |
-| 5 | AI Budget Planner | A | REVIEW | `/ai/plan/budget` | Allocation normalised to the budget, over-budget flag, real items per category. Tested by curl 2026-12-09 |
+| 5 | AI Budget Planner | A | REVIEW | `/ai/plan/budget` | Allocation normalised to the budget, over-budget flag, real items per category. Tested by curl 2026-12-09; browser-tested 2026-12-09 (plan, catalog cards with rent and add-to-cart buttons) |
 | 6 | AI Shopping Assistant | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Tested in the browser 2026-12-09 against live MockAPI. Cards: View product, rent the chosen dates (Rental Checkout), Add to cart (Ahmad's CartsApi) |
 | 7 | AI Rental Advisor | A | REVIEW | `/ai/rent-or-buy?productId=<id>` | Exact math with Ghaith's rental rules and Ahmad's 3 JOD delivery; AI explains. Browser-tested |
 | 8 | AI Availability Assistant | A | REVIEW | `/ai/availability` | Free text → item, quantity, dates; per-day stock with the rental blocking rule; split across companies when one is short. Browser-tested; "Rent these dates" hands off to Rental Checkout (Login for guests) |
