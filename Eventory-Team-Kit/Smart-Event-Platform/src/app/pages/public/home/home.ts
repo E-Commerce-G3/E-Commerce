@@ -1,34 +1,112 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
+import { Product } from '../../../models/product';
+import { Review } from '../../../models/review';
+import { ProductsApi } from '../../../services/products-api';
+import { ReviewsApi } from '../../../services/reviews-api';
+import {
+  MAX_RATING,
+  PRODUCT_TARGET_TYPE,
+  SAMPLE_CATEGORIES,
+  SAMPLE_COMPANIES,
+} from '../../company/company-manage-products/product-options';
 
-// Page 01 — Home Page. Owner: P4 — Saif. Task(s): SAI-09 in tasks/saif.md.
-// TODO(P4 Saif): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+const ROW = 3;
+
+// Page 01 — Home Page. Owner: P4 — Saif. Task: SAI-09 in tasks/saif.md.
+// The navigation bar and footer belong to the app shell (who builds them is a team decision).
+// Categories (Ruaa), companies (Amani) and services/venues/catering/packages (Lujain) are not
+// connected yet. The AI section is deferred.
 @Component({
   selector: 'app-home',
-  imports: [PagePlaceholder],
+  imports: [RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home {
-  protected readonly assignment: PageAssignment = {
-    number: '01',
-    title: 'Home Page',
-    owner: 'P4 — Saif',
-    area: 'Products & Public Pages',
-    briefSection: 'Public Pages (brief pages 1–5)',
-    intendedUser: 'Visitor / Customer',
-    route: '/',
-    responsibilities: [
-      'Navbar with logo, section links, Login and Register buttons and global search (links to pages 36, 37 and 10).',
-      'Platform overview and equipment categories (categories from Ruaa\'s Administration API).',
-      'Products for sale and for rent, most requested products, offers and reviews.',
-      'Highlights of venues, services, catering and packages (Lujain) and featured companies (Amani).',
-      'Contact links. The brief\'s AI section is deferred — do not build it now.',
-    ],
-    ownResources: 'products, reviews (Products API — Saif)',
-    sharedResources: 'categories (Ruaa), companies (Amani), services, venues, catering, packages (Lujain)',
-    relatedPages: 'Products Listing (Saif), Advanced Search (Saif), Companies Listing (Amani), Login and Register (Abdallah)',
-    tasks: 'SAI-09',
-    taskFile: 'tasks/saif.md',
-  };
+  private readonly productsApi = inject(ProductsApi);
+  private readonly reviewsApi = inject(ReviewsApi);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+
+  protected readonly categories = SAMPLE_CATEGORIES;
+  protected readonly companies = SAMPLE_COMPANIES;
+  protected readonly maxRating = MAX_RATING;
+  protected readonly serviceSections = [
+    { title: 'Venues', text: 'Halls and outdoor spaces for your event.', link: '/venues' },
+    { title: 'Services', text: 'Photography, sound, decoration and more.', link: '/services' },
+    { title: 'Food and catering', text: 'Menus and catering teams.', link: '/catering' },
+    { title: 'Packages', text: 'Services bundled for one event.', link: '/services' },
+  ];
+
+  protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  private readonly products = signal<Product[]>([]);
+  private readonly reviews = signal<Review[]>([]);
+
+  protected readonly productRows = computed(() => {
+    const products = this.products();
+    const counts = new Map<string, number>();
+    for (const r of this.reviews()) counts.set(r.targetId, (counts.get(r.targetId) ?? 0) + 1);
+    return [
+      {
+        title: 'Products for sale',
+        empty: 'No products for sale yet.',
+        items: products.filter((p) => p.offerType !== 'rent').slice(0, ROW),
+      },
+      {
+        title: 'Products for rent',
+        empty: 'No products for rent yet.',
+        items: products.filter((p) => p.offerType !== 'sale').slice(0, ROW),
+      },
+      {
+        // TBD: real demand needs orders and rentals; the number of reviews stands in for it.
+        title: 'Most requested',
+        empty: 'Popular products will appear here.',
+        items: products
+          .filter((p) => counts.has(p.id))
+          .sort((a, b) => counts.get(b.id)! - counts.get(a.id)!)
+          .slice(0, ROW),
+      },
+    ];
+  });
+
+  protected readonly latestReviews = computed(() =>
+    this.reviews()
+      .slice(-ROW)
+      .reverse()
+      .map((r) => ({ ...r, product: this.products().find((p) => p.id === r.targetId) }))
+      .filter((r) => r.product),
+  );
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    forkJoin({
+      products: this.productsApi.list(),
+      // Reviews are extra information: the products still show when they fail.
+      reviews: this.reviewsApi
+        .list({ targetType: PRODUCT_TARGET_TYPE })
+        .pipe(catchError(() => of<Review[]>([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ products, reviews }) => {
+          this.products.set(products);
+          this.reviews.set(reviews);
+          this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  protected search(event: Event, input: HTMLInputElement): void {
+    event.preventDefault();
+    // An empty search opens the search page with everything listed.
+    this.router.navigate(['/search'], { queryParams: { q: input.value.trim() || null } });
+  }
 }

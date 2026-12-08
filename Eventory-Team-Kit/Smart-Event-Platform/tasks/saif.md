@@ -908,7 +908,8 @@ Search products, services and companies with filters and sorting.
 ## SAI-09 — Home Page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: categories (Ruaa), featured companies (Amani) and venue/service/catering/package rows (Lujain) are not connected; shared header/footer and "most requested" are team decisions.
 **Project Brief Page(s):** 01 Home Page
 
 ### Objective
