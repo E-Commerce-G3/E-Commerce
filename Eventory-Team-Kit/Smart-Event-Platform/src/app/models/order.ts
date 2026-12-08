@@ -2,6 +2,14 @@ import type { CartItem } from './cart';
 
 export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
+export const orderStatuses: Record<OrderStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
 export interface OrderItem extends CartItem {
   companyId: string;
   productName: string;

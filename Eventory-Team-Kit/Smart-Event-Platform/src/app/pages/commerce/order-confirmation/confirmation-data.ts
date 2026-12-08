@@ -1,11 +1,11 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, concat, forkJoin, map, type Observable, of, startWith, switchMap, timeout } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import type { Order } from '../../../models/order';
 import { EmptyCommerceRecordError } from '../../../services/commerce-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { CommerceCatalog } from '../commerce-catalog';
+import { CommerceSellers } from '../commerce-sellers';
 import { receiptFor, receiptTotals, type ReceiptOrder } from './confirmation-receipt';
 
 interface ConfirmationView {
@@ -27,7 +27,7 @@ export type ConfirmationState = ConfirmationView | {
 export class ConfirmationData {
   private readonly api = inject(OrdersApi);
   private readonly catalog = inject(CommerceCatalog);
-  private readonly http = inject(HttpClient);
+  private readonly companies = inject(CommerceSellers);
 
   load(id: string | null, customerId: string, requested: string[]): Observable<ConfirmationState> {
     if (!customerId) return of({ kind: 'signed-out' });
@@ -96,18 +96,13 @@ export class ConfirmationData {
   private enrich(view: ConfirmationView): Observable<ConfirmationView> {
     const productIds = new Set(view.orders.flatMap(receipt => receipt.lines.map(line => line.item.productId)));
     const companyIds = new Set(view.orders.map(receipt => receipt.companyId));
-    const companyBase = environment.api.companies.trim().replace(/\/+$/, '');
 
     const images = optionalMap(productIds, id => this.catalog.getProduct(id).pipe(
       map(product => product?.id === id && Array.isArray(product.images)
         ? product.images.find(url => typeof url === 'string' && /^https?:\/\//i.test(url))
         : undefined),
     ));
-    const sellers = optionalMap(companyBase ? companyIds : [], id =>
-      this.http.get<{ id: string; name?: string }>(`${companyBase}/companies/${encodeURIComponent(id)}`).pipe(
-        map(company => company?.id === id && typeof company.name === 'string' ? company.name.trim() : undefined),
-      ),
-    );
+    const sellers = this.companies.readNames(companyIds);
 
     return forkJoin({ images, sellers }).pipe(map(maps => ({ ...view, ...maps })));
   }

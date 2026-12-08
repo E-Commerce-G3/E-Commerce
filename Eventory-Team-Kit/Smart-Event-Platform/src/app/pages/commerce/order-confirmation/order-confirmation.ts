@@ -5,11 +5,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, combineLatest, startWith, Subject, switchMap } from 'rxjs';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { ConfirmationData, type ConfirmationState } from './confirmation-data';
-import { orderStatuses } from './confirmation-receipt';
+import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 
 @Component({
   selector: 'app-order-confirmation',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge],
   templateUrl: './order-confirmation.html',
   styleUrl: './order-confirmation.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,7 +22,6 @@ export class OrderConfirmation {
 
   protected readonly testParams = computed(() => cartTestParams(getCartTestUid(this.query().get('cartTestUid'))));
   protected readonly cartNeedsReview = computed(() => this.query().get('cartReview') === '1');
-  protected readonly statuses = orderStatuses;
   protected readonly failedImages = signal(new Set<string>());
   protected readonly state = toSignal(
     combineLatest([this.route.paramMap, this.route.queryParamMap, this.retryRequested.pipe(startWith(undefined))]).pipe(

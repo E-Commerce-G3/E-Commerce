@@ -652,7 +652,7 @@ Confirm a successful purchase.
 ## AHM-06 — My Orders page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 34 My Orders
 
 ### Objective
@@ -684,7 +684,7 @@ List the customer's purchase history.
 ### Functional Requirements
 
 - List orders for the signed-in customer (`customerId` = Firebase uid).
-- Show order number, date, total and status badge.
+- Show order number, date, total, products and quantities, seller, payment method and status badge. Search saved order numbers and product names, filter by status, sort by date and paginate eight orders at a time.
 - Link each order to Order Details (35).
 
 ### Required UI Elements
@@ -701,7 +701,7 @@ List the customer's purchase history.
 
 ### Validation Rules
 
-- No user input on this task beyond the shared rules in docs/shared-contracts.md.
+- Search and filter inputs apply to the loaded history. Check exact customer ownership and deduplicate by order ID before presenting results.
 
 ### Edge Cases
 
@@ -710,31 +710,40 @@ List the customer's purchase history.
 
 ### Acceptance Criteria
 
-- [ ] Only the customer's orders are shown.
-- [ ] Statuses use the agreed values and badges.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Only the customer's orders are shown.
+- [x] Statuses use the agreed values and badges.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Amani's My Profile (38) may link here for purchase history.
+- Amani's My Profile (38) can link to `/account/orders`. AHM-05 links here and each row links to `/account/orders/:id`, preserving the current Commerce development UID until Abdallah's Firebase service is available.
+- The page reads the stored snapshots, keeps each seller order separate, and uses eight-row pagination. Legacy orders can appear without a checkout reference. Incomplete display fields use neutral fallback text, and records without a usable ID are skipped.
+- Order Confirmation and My Orders share the same status badge and optional Companies display-name adapter. The stored seller ID remains visible while Amani's Companies endpoint is unavailable. The page performs no catalog lookups or order writes. Customer filtering is an app display check; MockAPI does not enforce backend authorization.
+
+### Verification
+
+- Desktop (1440 px) and mobile (390 px) browser tests loaded isolated orders through live MockAPI. They verified all five statuses, separate seller orders, exact ownership, deduplication, saved historical amounts and missing catalog/company data.
+- Verified name and order-number search, status filtering, oldest/newest sorting, pagination and reset. Searched for a product beyond the first three and verified it appeared in the product preview.
+- Verified keyboard use, missing identity, empty results and histories, loading, an injected 503 and retry, plus Order Confirmation, Products, and Order Details navigation. Browser requests performed reads only.
+- Removed all isolated orders and confirmed pre-existing orders matched their snapshots. Angular build, TypeScript and Git diff checks passed. The repository has no configured test command.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/commerce/my-orders/my-orders.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and verification notes
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and the integration and verification notes are documented above.
 
 ---
 

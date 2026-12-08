@@ -1,12 +1,4 @@
-import type { Order, OrderItem, OrderStatus } from '../../../models/order';
-
-export const orderStatuses: Record<OrderStatus, string> = {
-  pending: 'Pending',
-  confirmed: 'Confirmed',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
-};
+import { orderStatuses, type Order, type OrderItem } from '../../../models/order';
 
 export interface ReceiptOrder {
   order: Order;

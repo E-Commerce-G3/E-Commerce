@@ -31,7 +31,7 @@ export function listCommerceRecords<T extends { items: unknown[]; customerId: st
           ? of([])
           : throwError(() => error),
       ),
-      map(records => records.filter(record => record[filter.field] === filter.value)),
+      map(records => records.filter(record => record?.[filter.field] === filter.value)),
     );
   }).pipe(map(records => records.filter(hasCommerceItems)));
 }

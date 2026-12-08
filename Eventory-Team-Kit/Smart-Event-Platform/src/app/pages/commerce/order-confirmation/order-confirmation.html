@@ -53,11 +53,7 @@
                   <time [attr.datetime]="receipt.order.createdAt">{{ receipt.order.createdAt | date:'mediumDate' }}</time>
                 </p>
               </div>
-              <span
-                class="badge"
-                [class.badge-active]="receipt.order.status === 'confirmed' || receipt.order.status === 'delivered'"
-                [class.badge-cancelled]="receipt.order.status === 'cancelled'"
-              >{{ statuses[receipt.order.status] }}</span>
+              <app-order-status-badge [status]="receipt.order.status" />
             </header>
 
             <ul class="products" aria-label="Purchased products">
