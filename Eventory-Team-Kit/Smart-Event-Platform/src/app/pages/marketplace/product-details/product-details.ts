@@ -97,7 +97,7 @@ export class ProductDetails {
     const product = this.product();
     const quantity = this.quantity();
     if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
-    const uid = await this.signedInUid();
+    const uid = await this.signedInUid('cart');
     if (!uid) return;
     this.cartBusy.set(true);
     this.cartError.set('');
@@ -130,19 +130,28 @@ export class ProductDetails {
     }
   }
 
-  /** The signed-in uid, or null after sending a guest to Login (and back here afterwards). */
-  private async signedInUid(): Promise<string | null> {
-    const uid = (await this.auth.ready())?.uid ?? null;
-    if (!uid) {
+  /**
+   * The signed-in customer's uid. A guest is sent to Login (and back here afterwards); a company,
+   * provider or admin account gets a message instead, so no cart or wishlist record is written.
+   */
+  private async signedInUid(action: 'cart' | 'wishlist'): Promise<string | null> {
+    const access = await this.auth.sessionAccess().catch(() => undefined);
+    if (access === null) {
       await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return null;
     }
-    return uid;
+    if (!access || access.isAdmin || access.account?.accountType !== 'customer') {
+      const message = 'Buying and wishlists are for customer accounts.';
+      (action === 'cart' ? this.cartError : this.wishlistError).set(message);
+      return null;
+    }
+    return access.user.uid;
   }
 
   protected async toggleWishlist(): Promise<void> {
     const product = this.product();
     if (!product || this.wishlistBusy()) return;
-    const customerId = await this.signedInUid();
+    const customerId = await this.signedInUid('wishlist');
     if (!customerId) return;
     const saved = this.saved();
     const request: Observable<WishlistItem | null> = saved
