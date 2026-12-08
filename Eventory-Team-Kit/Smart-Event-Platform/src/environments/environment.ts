@@ -9,7 +9,7 @@
 export const environment = {
   production: false,
   api: {
-    commerce: '', // P1 Ahmad — Commerce API: carts, orders
+    commerce: 'https://6b183053130972d84bdd1bcd.mockapi.io', // P1 Ahmad — Commerce API: carts, orders
     rentals: '', // P2 Ghaith — Rental API: rentals
     events: '', // P3 Abdallah — Booking & Events API: bookings, events
     auth: '', // P3 Abdallah — Auth API (profiles only): users
