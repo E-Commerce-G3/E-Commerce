@@ -22,8 +22,7 @@ Inject `AuthService` from `services/auth` in your Angular component or service.
 
 Registration writes Firebase Auth and RTDB first. The MockAPI user profile syncs
 when `environment.api.auth` is configured. The same user can resubmit the form
-with their original account type and credentials to retry profile sync. Creating
-a MockAPI company listing remains dependent on Amani's AMA-10 contract.
+with their original account type and credentials to retry profile sync. For a company or provider, registration also attempts to create a listing on Amani’s configured Companies API after syncing the user profile.
 
 ## MockAPI user profiles
 
@@ -31,5 +30,9 @@ Inject `UsersApi` from `services/users-api`. Use `findByFirebaseUid(uid)` for
 lookup, `create(profile)` for registration, and `update(profile.id, updates)`
 for profile and address changes. `profile.id` is the MockAPI record ID. Lookup
 returns `null` for no match and raises an error if a uid has multiple profiles.
-The service uses `environment.api.auth`; address entries are preserved as supplied
-until the team agrees the address fields.
+The service uses `environment.api.auth`; address entries use the provisional `UserAddress` shape in `models/user-profile.ts` pending AMA-06 review.
+
+For company and provider registration, `CompanyRegistrationApi` looks up the listing
+by Firebase uid before creating it. If the API is unavailable, the same registration
+can be retried with the same credentials once `environment.api.companies` is set.
+The initial hidden listing and contact fields follow the proposal in AGENTS.md.

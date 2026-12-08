@@ -1,6 +1,6 @@
 # MockAPI projects and resources
 
-**10 projects, 17 resources.** Each member owns at most two projects. Owners create their projects on mockapi.io themselves; nothing has been created yet and no URLs are invented here.
+**MockAPI resource registry.** Eventory Auth hosts the shared `booking-events` resource alongside `users`. Base URLs below record the teammate endpoints verified by read-only requests.
 
 - **Field names** come from the PDF (pages 2–4) with the `AGENTS.md` overrides applied (notably: `users` has no `password`, `role` or `status`). They are **approved**.
 - **Field types** are **proposed** (the source documents don't define them). Confirm them as a team and record changes in `AGENTS.md`; values marked "TBD (team decision)" are open (`docs/shared-contracts.md`).
@@ -11,16 +11,16 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 
 | Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
 |:---:|---|---|---|---|---|---|
-| [ ] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | _fill in_ |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | _fill in_ |
-| [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
-| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | _fill in_ |
-| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | _fill in_ |
-| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | _fill in_ |
-| [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
-| [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
+| [ ] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | `https://6b183053130972d84bdd1bcd.mockapi.io` |
+| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | `https://6b18246b130972d84bdd0bb0.mockapi.io` |
+| [x] | P3 Abdallah | Booking & Events API (shared project) | `events` | `booking-events` | ABD-07 | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
+| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
+| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | `https://6b18257e130972d84bdd0d83.mockapi.io` |
+| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | `https://6b182626130972d84bdd0e1f.mockapi.io` |
+| [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | `https://6b184561024dcaf4a4c13399.mockapi.io/api/v1` |
+| [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
 | [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |
-| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | _fill in_ |
+| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | `https://6b1837b4130972d84bdd260d.mockapi.io` |
 
 A MockAPI base URL normally looks like `https://<project-id>.mockapi.io/<prefix>`; resources are appended as `/<resource>`. Before starting, check that each MockAPI account supports the number of projects assigned to it.
 
@@ -34,7 +34,7 @@ Dependency order, not a requirement to work one after another (agree on field na
 4. Lujain — Services (`services`, `packages`) and Venues & Catering (`venues`, `catering`)
 5. Ahmad — Commerce (`carts`, `orders`)
 6. Ghaith — Rentals (`rentals`)
-7. Abdallah — Booking & Events (`bookings`, `events`)
+7. Abdallah — Booking & Events (`booking-events` in the Auth project)
 
 ## Resources
 
@@ -113,11 +113,16 @@ Equipment rental transactions from request to return.
 
 ### Booking & Events API — P3 Abdallah (`api.events`)
 
+Both record types use `booking-events` in the existing Eventory Auth project. Include
+`recordType=booking` or `recordType=event` when listing records. Each record has a
+MockAPI-generated ID. `BookingsApi` and `EventsApi` apply the discriminator and the
+respective filters for Angular callers.
+
 #### `bookings`
 
 Service, venue and catering booking requests.
 
-- **Endpoints:** `{environment.api.events}/bookings` and `{environment.api.events}/bookings/:id`
+- **Endpoints:** `{environment.api.events}/booking-events?recordType=booking` and `{environment.api.events}/booking-events/:id`
 - **Relationships:** `providerId` → `companies`; `itemId` → `services`, `venues` or `catering` (per `bookingType`); `packageId` → `packages`; `eventId` → `events`.
 - **CRUD:** Create: 18, 22, 25. Read: 19, 28, 46 (Abdallah), 47 (Ghaith), 38, 41, 49 (Amani), 51, 58, 59 (Ruaa). Update status: Manage Bookings (46). Delete: none (cancel through status).
 - **Validation:** Date not in the past and within the item's available dates; guests ≥ 1, ≤ venue capacity, ≥ catering minimum order; price non-negative.
@@ -138,12 +143,13 @@ Service, venue and catering booking requests.
 | `price` | number — JOD |
 | `status` | string — proposed booking status |
 | `eventId` | string — `events` MockAPI id, optional |
+| `details` | optional booking form metadata: `eventType`, `location`, `notes`, and `menuItems` |
 
 #### `events`
 
 Customer events that group requirements, orders, rentals and bookings.
 
-- **Endpoints:** `{environment.api.events}/events` and `{environment.api.events}/events/:id`
+- **Endpoints:** `{environment.api.events}/booking-events?recordType=event` and `{environment.api.events}/booking-events/:id`
 - **Relationships:** `customerId` → Firebase uid; referenced by `orders.eventId`, `rentals.eventId`, `bookings.eventId`.
 - **CRUD:** Create: 26. Read: 27, 28, 29. Update: 27/28 (edit), 29 (requirements). Delete: 27.
 - **Validation:** Name required; date valid; attendees positive integer; budget non-negative number.
@@ -162,7 +168,7 @@ Customer events that group requirements, orders, rentals and bookings.
 | `budget` | number — JOD |
 | `description` | string |
 | `image` | string — image URL, optional |
-| `requirements` | array — checklist shape TBD (team decision) |
+| `requirements` | array — checklist entries with `id`, `label`, `quantity`, `fulfilled`, and optional catalog links in the provisional shape documented in AGENTS.md |
 
 ### Auth API (profiles only) — P3 Abdallah (`api.auth`)
 
@@ -184,7 +190,7 @@ MockAPI profile data linked to a Firebase account. **No `password`, `role` or `s
 | `name` | string |
 | `email` | string — email |
 | `phone` | string — phone (RTDB rule pattern: optional `+`, 7–15 digits) |
-| `addresses` | array — address shape TBD (team decision) |
+| `addresses` | `UserAddress[]` — provisional shape documented in AGENTS.md for AMA-06 review |
 
 ### Products API — P4 Saif (`api.products`)
 

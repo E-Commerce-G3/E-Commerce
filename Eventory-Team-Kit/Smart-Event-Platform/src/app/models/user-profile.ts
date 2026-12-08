@@ -1,9 +1,20 @@
+// Proposed for ABD-01 and AMA-06. Each profile keeps its own address IDs.
+export interface UserAddress {
+  id: string;
+  label: string;
+  city: string;
+  addressLine1: string;
+  addressLine2?: string;
+  postalCode?: string;
+  country?: string;
+  kind?: 'delivery' | 'event';
+}
+
 export interface UserProfileDetails {
   name: string;
   email: string;
   phone?: string;
-  // Amani owns the address fields. Preserve entries until the team agrees their shape.
-  addresses: readonly unknown[];
+  addresses: readonly UserAddress[];
 }
 
 export interface NewUserProfile extends UserProfileDetails {

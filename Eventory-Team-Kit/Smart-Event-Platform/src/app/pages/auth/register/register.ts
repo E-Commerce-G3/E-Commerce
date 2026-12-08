@@ -57,7 +57,7 @@ export class Register {
     const value = this.form.getRawValue();
 
     try {
-      const { status, profileSynced } = await this.auth.register({
+      const { status, profileSynced, companyProfile } = await this.auth.register({
         accountType: value.accountType,
         fullName: value.fullName.trim(),
         email: value.email.trim(),
@@ -68,8 +68,16 @@ export class Register {
       const accountMessage = status === 'pending'
         ? 'Account created. You can log in after an administrator approves it.'
         : 'Your account is ready. You can log in now.';
-      const profileMessage = profileSynced ? '' : ' Your profile sync is pending.';
-      this.success.set(accountMessage + profileMessage);
+      if (!profileSynced || companyProfile === 'pending') {
+        const pending = !profileSynced ? 'profile' : 'company listing';
+        this.error.set(
+          `Your account was saved. The ${pending} hasn’t synced yet. Enter your password again to retry.`,
+        );
+        this.form.controls.password.reset();
+        this.form.controls.confirmPassword.reset();
+        return;
+      }
+      this.success.set(accountMessage);
       this.form.reset();
     } catch (error) {
       if (error instanceof AccountAccessError) {

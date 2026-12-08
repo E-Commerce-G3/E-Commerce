@@ -1,3 +1,29 @@
-<!-- Page 19 — My Bookings · Owner: P3 — Abdallah · Task(s): ABD-11 (tasks/abdallah.md) -->
-<!-- TODO(P3 Abdallah): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="flow-page flow-narrow" aria-labelledby="my-bookings-heading">
+  <header class="flow-heading">
+    <h1 id="my-bookings-heading">My bookings</h1>
+    <a class="flow-button secondary" routerLink="/services">Browse services</a>
+  </header>
+  @if (loading()) {
+    <p class="flow-message" role="status">Loading your bookings…</p>
+  } @else if (error()) {
+    <p class="flow-message flow-error" role="alert">{{ error() }}</p>
+    <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
+  } @else if (!rows().length) {
+    <p class="flow-message">You haven’t requested any bookings yet.</p>
+  } @else {
+    <div class="flow-field">
+      <label for="booking-type-filter">Booking type</label>
+      <select id="booking-type-filter" [value]="filter()" (change)="filter.set($any($event.target).value)">
+        <option value="">All types</option><option value="service">Service</option>
+        <option value="venue">Venue</option><option value="catering">Catering</option>
+      </select>
+    </div>
+    <ul class="flow-list">
+      @for (booking of visibleRows(); track booking.id) {
+        <li><app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" [showEventLink]="true" /></li>
+      } @empty {
+        <li class="flow-message">No bookings of this type.</li>
+      }
+    </ul>
+  }
+</section>
