@@ -15,8 +15,8 @@ export const environment = {
     auth: '', // P3 Abdallah — Auth API (profiles only): users
     products: '', // P4 Saif — Products API: products, reviews
     engagement: '', // P4 Saif — Engagement API: wishlists, comments
-    services: '', // P5 Lujain — Services API: services, packages
-    venuesCatering: '', // P5 Lujain — Venues & Catering API: venues, catering
+    services: 'https://6b184561024dcaf4a4c13399.mockapi.io/api/v1', // P5 Lujain — Services API: services, packages
+    venuesCatering: 'https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1', // P5 Lujain — Venues & Catering API: venues, catering
     companies: '', // P6 Amani — Companies API: companies
     admin: '', // P7 Ruaa — Administration API: categories, contactMessages
   },

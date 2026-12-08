@@ -82,8 +82,8 @@ How the pieces connect:
 | Auth (`users`) | P3 Abdallah | _fill in_ |
 | Products | P4 Saif | _fill in_ |
 | Engagement | P4 Saif | _fill in_ |
-| Services | P5 Lujain | _fill in_ |
-| Venues & Catering | P5 Lujain | _fill in_ |
+| Services | P5 Lujain | https://6b184561024dcaf4a4c13399.mockapi.io/api/v1 |
+| Venues & Catering | P5 Lujain | https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1 |
 | Companies | P6 Amani | _fill in_ |
 | Administration | P7 Ruaa | _fill in_ |
 
