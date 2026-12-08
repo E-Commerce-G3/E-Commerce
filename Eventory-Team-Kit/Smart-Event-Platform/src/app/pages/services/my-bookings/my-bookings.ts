@@ -1,32 +1,45 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { Booking, BookingType } from '../../../models/booking';
+import { AuthService } from '../../../services/auth';
+import { BookingCatalog } from '../../../services/booking-catalog';
+import { BookingsApi } from '../../../services/bookings-api';
+import { BookingSummary } from '../../booking-flow/booking-summary';
 
-// Page 19 — My Bookings. Owner: P3 — Abdallah. Task(s): ABD-11 in tasks/abdallah.md.
-// TODO(P3 Abdallah): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-my-bookings',
-  imports: [PagePlaceholder],
+  imports: [RouterLink, BookingSummary],
   templateUrl: './my-bookings.html',
-  styleUrl: './my-bookings.css',
+  styleUrl: '../../booking-flow/eventory-flow.css',
 })
-export class MyBookings {
-  protected readonly assignment: PageAssignment = {
-    number: '19',
-    title: 'My Bookings',
-    owner: 'P3 — Abdallah',
-    area: 'Booking, Events & Authentication',
-    briefSection: 'Services Marketplace (brief pages 16–19)',
-    intendedUser: 'Customer (signed in)',
-    route: '/account/bookings',
-    responsibilities: [
-      'List the signed-in customer\'s service, venue and catering bookings.',
-      'Show the current status of each booking.',
-      'Show the details of each booking.',
-    ],
-    ownResources: 'bookings (Booking & Events API — Abdallah)',
-    sharedResources: 'services, venues, catering, packages (Lujain), companies (Amani)',
-    relatedPages: 'Service Booking, Venue Booking, Catering Booking (Abdallah)',
-    tasks: 'ABD-11',
-    taskFile: 'tasks/abdallah.md',
-  };
+export class MyBookings implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly bookings = inject(BookingsApi);
+  private readonly catalog = inject(BookingCatalog);
+  protected readonly rows = signal<Booking[]>([]);
+  protected readonly names = signal<Record<string, string>>({});
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected readonly filter = signal<BookingType | ''>('');
+  protected readonly visibleRows = computed(() => this.rows().filter((booking) =>
+    !this.filter() || booking.bookingType === this.filter(),
+  ));
+
+  ngOnInit(): void { void this.reload(); }
+
+  protected async reload(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.ready();
+      if (!user) throw new Error('Log in to view your bookings.');
+      const rows = await this.bookings.list({ customerId: user.uid });
+      this.rows.set([...rows].sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)));
+      this.names.set(await this.catalog.labels(rows));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Could not load your bookings.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
 }

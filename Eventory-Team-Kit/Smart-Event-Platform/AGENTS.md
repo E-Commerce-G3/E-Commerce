@@ -37,7 +37,7 @@ These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). Th
 |---|---|---|---|---|---|
 | P1 | Ahmad | Purchase, Cart & Inventory | 30–35, 44, 48 | Commerce → `carts`, `orders` | P4, P2, P3, P6 |
 | P2 | Ghaith | Rental Management | 11–15, 43, 47 | Rental → `rentals` | P4, P1, P3, P6 |
-| P3 | Abdallah | Booking, Events & Auth | 18, 19, 22, 25–29, 36, 37, 46 | Booking & Events → `bookings`, `events`; Auth → `users` | P5, P1, P2, P4, P6 |
+| P3 | Abdallah | Booking, Events & Auth | 18, 19, 22, 25–29, 36, 37, 46 | Eventory Auth → `users`, `booking-events` (bookings and events) | P5, P1, P2, P4, P6 |
 | P4 | Saif | Products & Public Pages | 1–3, 6–10, 42 | Products → `products`, `reviews`; Engagement → `wishlists`, `comments` | P7, P6, P3, P1, P2, P5 |
 | P5 | Lujain | Services, Venues & Catering | 16, 17, 20, 21, 23, 24, 45 | Services → `services`, `packages`; Venues & Catering → `venues`, `catering` | P6, P7, P4, P3 |
 | P6 | Amani | Profiles & Companies | 4, 5, 38–41, 49, 50 | Companies → `companies` | P3, P4, P1, P2, P5 |
@@ -76,18 +76,32 @@ How the pieces connect:
 
 | Project | Owner | Base URL |
 |---|---|---|
-| Commerce | P1 Ahmad | _fill in_ |
-| Rental | P2 Ghaith | _fill in_ |
-| Booking & Events | P3 Abdallah | _fill in_ |
+| Commerce | P1 Ahmad | `https://6b183053130972d84bdd1bcd.mockapi.io` |
+| Rental | P2 Ghaith | `https://6b18246b130972d84bdd0bb0.mockapi.io` |
+| Booking & Events (`booking-events`) | P3 Abdallah | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
 | Auth (`users`) | P3 Abdallah | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
-| Products | P4 Saif | _fill in_ |
-| Engagement | P4 Saif | _fill in_ |
-| Services | P5 Lujain | _fill in_ |
-| Venues & Catering | P5 Lujain | _fill in_ |
+| Products | P4 Saif | `https://6b18257e130972d84bdd0d83.mockapi.io` |
+| Engagement | P4 Saif | `https://6b182626130972d84bdd0e1f.mockapi.io` |
+| Services | P5 Lujain | `https://6b184561024dcaf4a4c13399.mockapi.io/api/v1` |
+| Venues & Catering | P5 Lujain | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
 | Companies | P6 Amani | _fill in_ |
-| Administration | P7 Ruaa | _fill in_ |
+| Administration | P7 Ruaa | `https://6b1837b4130972d84bdd260d.mockapi.io` |
 
-Auth API verification: `GET /users` and `GET /users?firebaseUid=<unknown>` returned HTTP 200 and an empty list on the new resource. Exact matching and duplicate detection are checked in the Angular service. A matching live record was not available during verification.
+Auth API verification: the live `GET /users?firebaseUid=<uid>` filter returned the matching demo profile. The Angular service requires an exact match and detects duplicates.
+
+**Registration proposals for Amani (AMA-06 / AMA-10):**
+
+- `users.addresses`: an array of `UserAddress` entries. Required fields: `id` (unique within a profile), `label`, `city`, `addressLine1`. Optional: `addressLine2`, `postalCode`, `country`, `kind` (`delivery` or `event`).
+- Company/provider signup uses the existing `api.companies` endpoint when configured. Proposed initial listing fields: `userId` (Firebase uid), `name`, `type` (`company` or `serviceProvider`), `contactInfo` (email and optional phone), and `status: hidden`. Account approval is still in Firebase.
+
+ABD-07 uses the existing Eventory Auth MockAPI project. Bookings and events share `/booking-events` with `recordType: "booking"` or `"event"`. Angular consumers should inject their respective `BookingsApi` or `EventsApi`. Account profiles use `/users`. The other domain fields still follow the documented proposals.
+
+Booking and event page integration (provisional until the team reviews shared field shapes):
+
+- Existing booking fields stay usable by consumers. Optional `details` stores form-specific `eventType`, `location`, `notes`, and selected `menuItems`.
+- `events.requirements` checklist entries use `id`, `label`, `quantity`, `fulfilled`, and `links` (catalog `resource`, `id`, `name`). Entries from an older format are preserved on save.
+- Booking forms consume Lujain’s existing routes at `/services/:id/book`, `/venues/:id/book`, and `/catering/:id/book`. The booking forms use ISO dates and check venue conflicts by day, other booking conflicts by time, pending requests, and provider approval conflicts. Configure the provider and catalog URLs through the team-owned environment keys.
+- Use `/events/create?edit=<eventId>` to open the same form in edit mode. Event budget commitments use the confirmed or approved transactions available from the configured APIs.
 
 Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
 
