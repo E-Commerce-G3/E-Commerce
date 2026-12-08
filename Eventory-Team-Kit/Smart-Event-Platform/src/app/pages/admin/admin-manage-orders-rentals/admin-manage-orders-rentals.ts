@@ -1,31 +1,45 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, signal } from '@angular/core';
 
-// Page 57 — Manage Orders & Rentals. Owner: P7 — Ruaa. Task(s): RUA-08 in tasks/ruaa.md.
-// TODO(P7 Ruaa): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+type TransactionType = 'orders' | 'rentals';
+
 @Component({
   selector: 'app-admin-manage-orders-rentals',
-  imports: [PagePlaceholder],
   templateUrl: './admin-manage-orders-rentals.html',
   styleUrl: './admin-manage-orders-rentals.css',
 })
 export class AdminManageOrdersRentals {
-  protected readonly assignment: PageAssignment = {
-    number: '57',
-    title: 'Manage Orders & Rentals',
-    owner: 'P7 — Ruaa',
-    area: 'Admin Dashboard',
-    briefSection: 'Admin Dashboard (brief pages 51–59)',
-    intendedUser: 'Admin',
-    route: '/admin/orders-rentals',
-    responsibilities: [
-      'Monitor purchase transactions (Ahmad\'s orders) platform-wide.',
-      'Monitor rental transactions (Ghaith\'s rentals) platform-wide.',
-    ],
-    ownResources: 'None of your own — reads orders and rentals',
-    sharedResources: 'orders (Ahmad), rentals (Ghaith), companies (Amani), users (Abdallah)',
-    relatedPages: 'Manage Orders (Ahmad), Manage Rentals (Ghaith)',
-    tasks: 'RUA-08',
-    taskFile: 'tasks/ruaa.md',
-  };
+  protected readonly transactionTypes = [
+    {
+      key: 'orders',
+      label: 'Orders',
+      resource: 'orders',
+      description: 'Monitor purchase transactions across the marketplace.',
+      columns: ['Order ID', 'Customer ID', 'Items', 'Total (JOD)', 'Status', 'Event ID'],
+    },
+    {
+      key: 'rentals',
+      label: 'Rentals',
+      resource: 'rentals',
+      description: 'Monitor equipment rental transactions and their agreed dates.',
+      columns: [
+        'Rental ID',
+        'Customer ID',
+        'Company ID',
+        'Product ID',
+        'Quantity',
+        'Rental dates',
+        'Total (JOD)',
+        'Status',
+      ],
+    },
+  ] as const;
+
+  protected readonly activeType = signal<TransactionType>('orders');
+  protected readonly activeTransaction = computed(
+    () => this.transactionTypes.find((type) => type.key === this.activeType()) ?? this.transactionTypes[0],
+  );
+
+  protected selectType(type: TransactionType): void {
+    this.activeType.set(type);
+  }
 }

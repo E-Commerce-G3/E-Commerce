@@ -1,3 +1,113 @@
-<!-- Page 54 — Manage Products · Owner: P7 — Ruaa · Task(s): RUA-06 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="products-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Products</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Catalog administration</p>
+      <h1 id="page-title">Manage Products</h1>
+      <p class="page-description">Review product listings offered for sale and rent.</p>
+    </div>
+    <span class="page-status">Product data unavailable</span>
+  </header>
+
+  <div class="dependency-notice" role="status" id="unavailable-note">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <div>
+        <h2>The product service is not integrated</h2>
+      <p>
+        The Products API URL is configured, but Saif’s product model and data service are not
+        integrated in this branch. Product counts and records cannot be loaded. No sample products
+        or statistics are being shown.
+      </p>
+    </div>
+  </div>
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Product statistics</h2>
+        <p>Counts will be calculated from the shared product records when the API is connected.</p>
+      </div>
+    </div>
+    <div class="stats-grid">
+      @for (stat of statistics; track stat.label) {
+        <article class="stat-card">
+          <div class="stat-card-top">
+            <span class="stat-icon" aria-hidden="true">{{ stat.initials }}</span>
+            <span class="status-badge">Not available</span>
+          </div>
+          <h3>{{ stat.label }}</h3>
+          <p class="stat-value" aria-label="Not available">—</p>
+          <p class="stat-caption">Requires Saif’s product data and an approved listing visibility field.</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="products-panel" aria-labelledby="products-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Marketplace catalog</p>
+        <h2 id="products-title">Products</h2>
+      </div>
+      <span class="status-badge">List unavailable</span>
+    </div>
+
+    <fieldset class="filters" disabled aria-describedby="unavailable-note">
+      <label class="search-field">
+        <span>Search products</span>
+        <input type="search" placeholder="Search by product name" />
+      </label>
+      <label>
+        <span>Category</span>
+        <select>
+          <option value="">All categories</option>
+        </select>
+      </label>
+      <label>
+        <span>Company</span>
+        <select>
+          <option value="">All companies</option>
+        </select>
+      </label>
+      <label>
+        <span>Product status (contract pending)</span>
+        <select>
+          <option value="">Status filter unavailable</option>
+        </select>
+      </label>
+      <button class="button button-secondary" type="button">Reset filters</button>
+    </fieldset>
+
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Product listings and their company, category, offer, pricing, quantity, and actions</caption>
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Company</th>
+            <th scope="col">Category</th>
+            <th scope="col">Offer type</th>
+            <th scope="col">Price (JOD)</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7">
+              <div class="table-unavailable" role="status">
+                <strong>Products cannot be loaded yet</strong>
+                <span>This is an unavailable data source, not an empty product list.</span>
+                <span>Category and company names also need their owners’ approved models and services.</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="panel-footnote">
+      Product visibility and its allowed values are not defined in the shared contract. Details and moderation actions stay unavailable until the team confirms the contract and administrator authorization.
+    </p>
+  </section>
+</section>

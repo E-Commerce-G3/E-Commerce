@@ -1,3 +1,104 @@
-<!-- Page 58 — Manage Bookings · Owner: P7 — Ruaa · Task(s): RUA-09 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="bookings-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Bookings</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Booking monitoring</p>
+      <h1 id="page-title">Manage Bookings</h1>
+      <p class="page-description">Monitor service, venue, and catering bookings across the marketplace.</p>
+    </div>
+    <span class="page-status">Booking data unavailable</span>
+  </header>
+
+  <div class="dependency-notice" role="status" id="unavailable-note">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <div>
+      <h2>Booking data service is not integrated</h2>
+      <p>
+        The configured <code>/auth/booking-events</code> resource contains both booking and event
+        records. The owner model and service are not integrated in this branch; this page must show
+        only records whose <code>recordType</code> is <code>booking</code>. No records or counts are simulated.
+      </p>
+    </div>
+  </div>
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Booking overview</h2>
+        <p>Total bookings will be calculated from the shared resource after filtering <code>recordType=booking</code>.</p>
+      </div>
+    </div>
+    <article class="stat-card">
+      <span class="status-badge">Not available</span>
+      <h3>Total bookings</h3>
+      <p class="stat-value" aria-label="Not available">—</p>
+      <p class="stat-caption">Requires Abdallah’s Booking &amp; Events service and the booking recordType filter.</p>
+    </article>
+    <p class="status-note">
+      Status-based totals are omitted because booking status values are still proposed and need team confirmation.
+    </p>
+  </section>
+
+  <section class="bookings-panel" aria-labelledby="bookings-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Marketplace bookings</p>
+        <h2 id="bookings-title">All bookings</h2>
+      </div>
+      <span class="status-badge">List unavailable</span>
+    </div>
+
+    <fieldset class="filters" disabled aria-describedby="unavailable-note">
+      <label class="search-field">
+        <span>Search bookings</span>
+        <input type="search" placeholder="Search by booking ID" />
+      </label>
+      <label>
+        <span>Booking type</span>
+        <select><option value="">Type values need approval</option></select>
+      </label>
+      <label>
+        <span>Booking status</span>
+        <select><option value="">Status values need approval</option></select>
+      </label>
+      <label>
+        <span>Provider</span>
+        <select><option value="">Provider data unavailable</option></select>
+      </label>
+      <label>
+        <span>Scheduled date</span>
+        <input type="date" />
+      </label>
+      <button class="button button-secondary" type="button">Reset filters</button>
+    </fieldset>
+
+    <div class="table-scroll">
+      <table>
+        <caption>Booking records and documented booking fields</caption>
+        <thead>
+          <tr>
+            @for (column of columns; track column) {
+              <th scope="col">{{ column }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td [attr.colspan]="columns.length">
+              <div class="table-unavailable" role="status">
+                <strong>Bookings cannot be loaded yet</strong>
+                <span>This is an unavailable data source, not an empty booking list.</span>
+                <span>Related customer, provider, and listing names also require their owners’ APIs.</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="panel-footnote">
+      Booking type and status values are not approved yet. Details and administrative actions require actual records, owner services, and verified administrator authorization. This page does not create, change, cancel, or delete bookings.
+    </p>
+  </section>
+</section>
