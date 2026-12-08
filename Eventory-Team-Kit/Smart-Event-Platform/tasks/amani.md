@@ -126,7 +126,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## AMA-01 — Companies API project, model and data access
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 04 Companies Listing, 05 Company Profile, 41 Dashboard Home (Company), 49 Financial Reports, 50 Company Profile Management (supporting task)
 
 ### Objective
@@ -213,7 +213,7 @@ Create the Companies MockAPI project (`companies`) and its shared data access.
 ## AMA-02 — Company Profile Management page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
 **Project Brief Page(s):** 50 Company Profile Management
 
 ### Objective
@@ -299,7 +299,7 @@ Let a company edit its public profile.
 ## AMA-03 — Companies Listing page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
 **Project Brief Page(s):** 04 Companies Listing
 
 ### Objective
@@ -387,7 +387,7 @@ List visible companies and providers.
 ## AMA-04 — Company Profile page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
 **Project Brief Page(s):** 05 Company Profile
 
 ### Objective
@@ -475,7 +475,8 @@ Public profile of one company.
 ## AMA-05 — My Profile page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** P3 ABD-02 current Firebase UID service; the two observed user profiles match 0/5 P6 companies. Activity APIs do not yet provide a safe current-user integration.
 **Project Brief Page(s):** 38 My Profile
 
 ### Objective
@@ -564,7 +565,8 @@ Let users view and edit their profile and see related activity.
 ## AMA-06 — My Addresses page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** P3 current Firebase UID integration and team approval of `users.addresses` item shape (the two observed arrays are empty); P1/P2 need the agreed shape for Checkout.
 **Project Brief Page(s):** 39 My Addresses
 
 ### Objective
@@ -650,7 +652,8 @@ Manage delivery addresses and event locations.
 ## AMA-07 — My Reviews page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** P3 current Firebase UID integration; P4/team confirmation of `targetType` and rating rules. Reviews API is reachable but currently empty; writes to team APIs were excluded in this phase.
 **Project Brief Page(s):** 40 My Reviews
 
 ### Objective
@@ -736,7 +739,8 @@ Let users manage their reviews.
 ## AMA-08 — Dashboard Home (Company) page
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** P3 current company identity and a supplied Booking & Events API URL; P1 order-to-company relationship; catalog records currently reference no P6 company IDs; P1/P2/P3 must approve report meanings.
 **Project Brief Page(s):** 41 Dashboard Home (Company)
 
 ### Objective
@@ -822,7 +826,8 @@ Company statistics overview.
 ## AMA-09 — Financial Reports page (company)
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** AMA-08 relationships; P1 Orders schema has no top-level `companyId` and the observed `items` array is empty; P3 Bookings URL is missing; team must approve revenue and status inclusion rules.
 **Project Brief Page(s):** 49 Financial Reports
 
 ### Objective
@@ -907,7 +912,8 @@ Company financial reports.
 ## AMA-10 — Company record contract for registration
 
 **Owner:** Amani (P6)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** P3 ABD-03 registration integration; company owner UID links currently match 0/5 records; team decisions on required fields, type values, initial visibility, and partial-failure recovery.
 **Project Brief Page(s):** 37 Register, 50 Company Profile Management, 53 Manage Companies (supporting task)
 
 ### Objective
