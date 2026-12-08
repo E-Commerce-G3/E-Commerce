@@ -36,6 +36,9 @@
               <td></td>
               @for (p of selected(); track p.id) {
                 <th scope="col">
+                  @if (p.images?.[0]) {
+                    <img [src]="p.images[0]" alt="" />
+                  }
                   <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
                   <button
                     type="button"

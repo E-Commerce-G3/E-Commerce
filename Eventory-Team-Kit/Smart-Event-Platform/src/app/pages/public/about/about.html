@@ -1,5 +1,6 @@
 <!-- Page 02 — About Us · Owner: P4 — Saif · Task: SAI-10 (tasks/saif.md) -->
-<section>
+<section class="intro">
+  <img src="/images/conference.jpg" alt="" />
   <h1>About Eventory</h1>
   <p class="lead">
     Eventory is a marketplace for events. It connects companies that own equipment, service
@@ -7,7 +8,7 @@
   </p>
 </section>
 
-<section>
+<section appReveal>
   <h2>Our goals</h2>
   <ul>
     <li>Let companies earn from equipment they are not using, by selling or renting it.</li>
@@ -16,29 +17,33 @@
   </ul>
 </section>
 
-<section>
+<section appReveal>
   <h2>Who uses Eventory</h2>
   <ul class="grid">
-    <li>
+    <li appReveal="0">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" /></svg>
       <h3>Customers</h3>
       <p>Browse and compare, buy or rent, book services and venues, and plan an event.</p>
     </li>
-    <li>
+    <li appReveal="1">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V7l8-4 8 4v13M9 20v-6h6v6M8 10h.01M12 10h.01M16 10h.01" /></svg>
       <h3>Equipment companies</h3>
       <p>List products with prices, quantities and rental terms, and manage their orders.</p>
     </li>
-    <li>
+    <li appReveal="2">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg>
       <h3>Service providers</h3>
       <p>Show their services and previous work, and accept or reject booking requests.</p>
     </li>
-    <li>
+    <li appReveal="3">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Zm-3 9 2 2 4-4" /></svg>
       <h3>Administrators</h3>
       <p>Approve accounts, manage categories and listings, and monitor activity.</p>
     </li>
   </ul>
 </section>
 
-<section>
+<section appReveal>
   <h2>Products and services</h2>
   <p>
     Equipment such as tables, chairs, sound and lighting, screens, stages, booths and decoration,
@@ -52,18 +57,18 @@
   </p>
 </section>
 
-<section>
+<section appReveal>
   <h2>How it works</h2>
-  <ul class="grid">
-    <li>
+  <ul class="grid steps">
+    <li appReveal="0">
       <h3>Buying</h3>
       <p>Choose a product and a quantity, add it to your cart and check out.</p>
     </li>
-    <li>
+    <li appReveal="1">
       <h3>Renting</h3>
       <p>Pick the rental period and quantity, check availability, then return the equipment.</p>
     </li>
-    <li>
+    <li appReveal="2">
       <h3>Booking</h3>
       <p>Request a venue or service. The provider accepts or rejects the request.</p>
     </li>

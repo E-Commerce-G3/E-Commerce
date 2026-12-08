@@ -6,8 +6,10 @@ import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
+import { Reveal } from '../../saif-reveal';
 import {
   MAX_RATING,
+  offerLabel,
   PRODUCT_TARGET_TYPE,
   SAMPLE_CATEGORIES,
   SAMPLE_COMPANIES,
@@ -25,15 +27,16 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [RouterLink],
+  imports: [RouterLink, Reveal],
   templateUrl: './products-listing.html',
-  styleUrls: ['../../saif-ui.css', './products-listing.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './products-listing.css'],
 })
 export class ProductsListing {
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly offerLabel = offerLabel;
   protected readonly categories = SAMPLE_CATEGORIES;
   protected readonly companies = SAMPLE_COMPANIES;
   protected readonly locations = [...new Set(SAMPLE_COMPANIES.map((c) => c.location))];

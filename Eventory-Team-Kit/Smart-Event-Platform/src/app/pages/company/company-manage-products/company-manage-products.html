@@ -53,7 +53,12 @@
           <tbody>
             @for (p of products(); track p.id) {
               <tr>
-                <th scope="row">{{ p.name }}</th>
+                <th scope="row">
+                  @if (p.images?.[0]) {
+                    <img class="thumb" [src]="p.images[0]" alt="" />
+                  }
+                  {{ p.name }}
+                </th>
                 <td>{{ offerLabel(p.offerType) }}</td>
                 <td>{{ p.offerType === 'rent' ? '—' : p.salePrice }}</td>
                 <td>

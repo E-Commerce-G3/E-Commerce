@@ -87,7 +87,13 @@ textarea:focus {
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--motion-base) var(--ease-standard);
+  transition:
+    background var(--motion-base) var(--ease-standard),
+    scale var(--motion-fast) var(--ease-standard);
+}
+
+.btn:active:not(:disabled) {
+  scale: 0.97;
 }
 
 .btn:hover {
@@ -160,17 +166,13 @@ textarea:focus {
 
 .skeleton {
   min-block-size: 240px;
-  animation: pulse 1s ease-in-out infinite alternate;
+  background: linear-gradient(100deg, var(--surface) 30%, var(--border-soft) 50%, var(--surface) 70%)
+    0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
 }
 
-@keyframes pulse {
+@keyframes shimmer {
   to {
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
+    background-position: -200% 0;
   }
 }

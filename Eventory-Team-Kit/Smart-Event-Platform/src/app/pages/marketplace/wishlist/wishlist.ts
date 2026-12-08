@@ -6,6 +6,7 @@ import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
 import { WishlistsApi } from '../../../services/wishlists-api';
+import { Reveal } from '../../saif-reveal';
 import {
   PRODUCT_ITEM_TYPE,
   TEST_CUSTOMER_ID,
@@ -31,9 +32,9 @@ interface SavedCard {
 // Page 09 — Wishlist. Owner: P4 — Saif. Task: SAI-07 in tasks/saif.md.
 @Component({
   selector: 'app-wishlist',
-  imports: [RouterLink],
+  imports: [RouterLink, Reveal],
   templateUrl: './wishlist.html',
-  styleUrls: ['../../saif-ui.css', './wishlist.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './wishlist.css'],
 })
 export class Wishlist {
   private readonly wishlistsApi = inject(WishlistsApi);

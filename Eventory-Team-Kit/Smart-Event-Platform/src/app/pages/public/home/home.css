@@ -2,36 +2,150 @@ section {
   margin-block-end: var(--section-y-phone);
 }
 
-.hero {
+.hero,
+.cta {
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
   padding: var(--section-y-phone) var(--space-5);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  color: var(--bg);
   text-align: center;
 }
 
+.hero {
+  min-block-size: 520px;
+  margin-block-end: var(--space-8);
+}
+
+.backdrop,
+.tile img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Scrim, so text never sits directly on a photo (DESIGN.md). */
+.hero::before,
+.cta::before,
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--fg) 35%, transparent),
+    color-mix(in srgb, var(--fg) 82%, transparent)
+  );
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--bg) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 15%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Slow zoom-out on the hero photo, then the text rises in order. */
+.hero .backdrop {
+  animation: drift 20s var(--ease-standard) both;
+}
+
+.hero > :not(.backdrop) {
+  animation: rise 900ms var(--ease-standard) both;
+}
+
+.hero > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.hero > :nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.hero > :nth-child(5) {
+  animation-delay: 360ms;
+}
+
 .hero h1 {
-  max-inline-size: 16ch;
+  max-inline-size: 15ch;
   font-size: clamp(var(--text-2xl), 7vw, var(--text-4xl));
+}
+
+.hero p {
+  font-size: var(--text-lg);
 }
 
 .hero form {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  inline-size: min(100%, 600px);
-  margin-block-start: var(--space-4);
+  inline-size: min(100%, 640px);
+  margin-block-start: var(--space-5);
+  padding: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 40px color-mix(in srgb, var(--fg) 30%, transparent);
 }
 
 .hero input {
-  flex: 1 1 200px;
+  flex: 1;
+  border: 0;
+  background: transparent;
   border-radius: var(--radius-pill);
   padding-inline: var(--space-5);
 }
 
-.hero .btn {
-  flex-grow: 0;
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-6);
+  margin: 0 0 var(--section-y-phone);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.steps svg {
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--elev-ring);
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.steps h3 {
+  margin-block-end: var(--space-1);
+}
+
+.steps p,
+.body p,
+.body h3 {
+  margin: 0;
 }
 
 .heading,
@@ -44,27 +158,23 @@ section {
 }
 
 .links {
-  justify-content: start;
+  justify-content: center;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-6);
   padding: 0;
   list-style: none;
 }
 
-.card {
-  padding: var(--space-6);
-}
-
-.card:has(a):hover {
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--fg) 12%, transparent);
+.four {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 
 .card h3 a {
-  color: var(--fg);
+  color: inherit;
   text-decoration: none;
 }
 
@@ -74,17 +184,63 @@ section {
   inset: 0;
 }
 
-.card p {
+.tile {
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  min-block-size: 260px;
+  padding: var(--space-6);
+  border: 0;
+  color: var(--bg);
+}
+
+.tile h3,
+.tile p {
   margin: 0;
+}
+
+.tile::before {
+  transition: opacity 300ms var(--ease-standard);
+}
+
+.tile:hover::before {
+  opacity: 0.85;
 }
 
 .photo {
   display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
-  margin-block-end: var(--space-4);
-  border-radius: var(--radius-sm);
   object-fit: cover;
+}
+
+.no-photo {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.body {
+  padding: var(--space-5);
+}
+
+.body .price {
+  margin-block-start: var(--space-2);
+  font-weight: 700;
+}
+
+.card:not(.tile) > p {
+  padding-inline: var(--space-5);
+}
+
+/* Product-style cards without a photo (reviews). */
+.card:not(.tile, .product) {
+  padding-block: var(--space-5);
+}
+
+.card:not(.tile, .product) h3 {
+  padding-inline: var(--space-5);
 }
 
 /* Dark surfaces are reserved for featured highlights (DESIGN.md). */
@@ -96,12 +252,9 @@ section {
 }
 
 .featured .card {
+  padding: var(--space-6);
   border-color: var(--fg-2);
   background: transparent;
-  color: var(--bg);
-}
-
-.featured h3 a {
   color: var(--bg);
 }
 
@@ -110,22 +263,13 @@ section {
   margin-block-end: var(--section-y-phone);
 }
 
-@media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  section {
+  section,
+  .steps {
     margin-block-end: var(--section-y-tablet);
   }
 
   .hero {
-    padding-block: var(--section-y-desktop);
+    margin-block-end: var(--space-8);
   }
 }

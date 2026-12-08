@@ -47,3 +47,13 @@ tbody th {
   font-size: var(--text-sm);
   font-weight: 500;
 }
+
+thead img {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 240px;
+  aspect-ratio: 4 / 3;
+  margin-block-end: var(--space-3);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}

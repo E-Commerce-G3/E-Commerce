@@ -118,7 +118,8 @@
         } @else {
           <ul class="grid">
             @for (p of results(); track p.id) {
-              <li class="card">
+              <li class="card" [appReveal]="$index">
+                <span class="tag">{{ offerLabel(p.offerType) }}</span>
                 @if (p.images?.[0] && !brokenImages().has(p.id)) {
                   <img
                     class="photo"

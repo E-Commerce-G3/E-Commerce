@@ -7,6 +7,7 @@ import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
 import { WishlistsApi } from '../../../services/wishlists-api';
+import { Reveal } from '../../saif-reveal';
 import {
   PRODUCT_ITEM_TYPE,
   SAMPLE_COMPANIES,
@@ -19,9 +20,9 @@ import { ProductReviews } from './product-reviews';
 // "Add to cart" waits for Ahmad's cart service (AHM-01). Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink, ProductReviews, ProductComments],
+  imports: [RouterLink, ProductReviews, ProductComments, Reveal],
   templateUrl: './product-details.html',
-  styleUrls: ['../../saif-ui.css', './product-details.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './product-details.css'],
 })
 export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);

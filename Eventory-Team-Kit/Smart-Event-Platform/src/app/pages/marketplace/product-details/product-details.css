@@ -26,6 +26,14 @@
   margin-block-start: var(--space-3);
 }
 
+.layout > * {
+  animation: rise 700ms var(--ease-standard) both;
+}
+
+.layout > .info {
+  animation-delay: 120ms;
+}
+
 .thumbs button {
   inline-size: 72px;
   block-size: 56px;
@@ -34,6 +42,11 @@
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: scale var(--motion-base) var(--ease-standard);
+}
+
+.thumbs button:hover {
+  scale: 1.05;
 }
 
 .thumbs button[aria-pressed='true'] {
@@ -103,13 +116,26 @@ dd {
 .similar li {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-5);
+  align-content: start;
+  padding: var(--space-4);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
+}
+
+.similar img {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
 }
 
 @media (min-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .info {
+    position: sticky;
+    inset-block-start: var(--space-6);
   }
 }

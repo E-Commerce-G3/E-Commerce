@@ -132,7 +132,7 @@
         <p class="count" role="status">{{ companyResults().length }} found</p>
         <ul class="grid">
           @for (c of companyResults(); track c.id) {
-            <li class="card">
+            <li class="card" [appReveal]="$index">
               <div class="body">
                 <h2><a [routerLink]="['/companies', c.id]">{{ c.name }}</a></h2>
                 <p class="muted">{{ c.location }}</p>
@@ -163,7 +163,13 @@
         </p>
         <ul class="grid">
           @for (p of productResults().slice(0, limit()); track p.id) {
-            <li class="card">
+            <li class="card" [appReveal]="$index">
+              <span class="tag">{{ offerLabel(p.offerType) }}</span>
+              @if (p.images?.[0]) {
+                <img class="photo" [src]="p.images[0]" alt="" loading="lazy" />
+              } @else {
+                <div class="photo no-photo">No photo</div>
+              }
               <div class="body">
                 <h2><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h2>
                 <p class="muted">{{ p.companyName }}</p>

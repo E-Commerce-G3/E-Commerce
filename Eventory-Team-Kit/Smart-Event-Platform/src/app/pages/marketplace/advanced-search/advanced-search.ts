@@ -6,8 +6,10 @@ import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
+import { Reveal } from '../../saif-reveal';
 import {
   MAX_RATING,
+  offerLabel,
   PRODUCT_TARGET_TYPE,
   SAMPLE_CATEGORIES,
   SAMPLE_COMPANIES,
@@ -47,9 +49,9 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 // Services, venues and catering results wait for Lujain's data (LUJ-01).
 @Component({
   selector: 'app-advanced-search',
-  imports: [RouterLink],
+  imports: [RouterLink, Reveal],
   templateUrl: './advanced-search.html',
-  styleUrls: ['../../saif-ui.css', '../products-listing/products-listing.css', './advanced-search.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../products-listing/products-listing.css', './advanced-search.css'],
 })
 export class AdvancedSearch {
   private readonly productsApi = inject(ProductsApi);
@@ -58,6 +60,7 @@ export class AdvancedSearch {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  protected readonly offerLabel = offerLabel;
   protected readonly categories = SAMPLE_CATEGORIES;
   protected readonly companies = SAMPLE_COMPANIES;
   protected readonly locations = [...new Set(SAMPLE_COMPANIES.map((c) => c.location))];

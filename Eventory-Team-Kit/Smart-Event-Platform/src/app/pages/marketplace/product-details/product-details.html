@@ -132,7 +132,7 @@
       </article>
 
       @if (specs().length) {
-        <section>
+        <section appReveal>
           <h2>Specifications</h2>
           <dl>
             @for (s of specs(); track s[0]) {
@@ -143,7 +143,7 @@
         </section>
       }
       @if (p.offerType !== 'sale' && p.rentalTerms) {
-        <section>
+        <section appReveal>
           <h2>Rental terms</h2>
           <p>{{ p.rentalTerms }}</p>
         </section>
@@ -152,11 +152,14 @@
       <app-product-comments [productId]="p.id" />
 
       @if (similar().length) {
-        <section>
+        <section appReveal>
           <h2>Similar products</h2>
           <ul class="similar">
             @for (s of similar(); track s.id) {
-              <li>
+              <li [appReveal]="$index">
+                @if (s.images?.[0]) {
+                  <img [src]="s.images[0]" alt="" loading="lazy" />
+                }
                 <a [routerLink]="['/products', s.id]">{{ s.name }}</a>
                 <span class="muted">
                   {{

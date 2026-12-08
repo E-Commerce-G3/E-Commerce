@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Observable } from 'rxjs';
 import { ApiNotConfiguredError, notConfigured } from '../../../services/mockapi';
 import { MAX_TEXT } from '../../company/company-manage-products/product-options';
+import { Reveal } from '../../saif-reveal';
 
 interface ContactMessage {
   name: string;
@@ -18,9 +19,9 @@ interface ContactMessage {
 // with "not configured". Replace its body with a call to Ruaa's service.
 @Component({
   selector: 'app-contact',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Reveal],
   templateUrl: './contact.html',
-  styleUrls: ['../../saif-ui.css', './contact.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './contact.css'],
 })
 export class Contact {
   private readonly fb = inject(NonNullableFormBuilder);

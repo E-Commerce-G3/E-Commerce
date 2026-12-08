@@ -10,7 +10,7 @@ import { CURRENT_COMPANY_ID, offerLabel } from './product-options';
   selector: 'app-company-manage-products',
   imports: [ProductForm],
   templateUrl: './company-manage-products.html',
-  styleUrls: ['../../saif-ui.css', './company-manage-products.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './company-manage-products.css'],
 })
 export class CompanyManageProducts {
   private readonly api = inject(ProductsApi);

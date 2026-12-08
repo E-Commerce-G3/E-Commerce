@@ -23,7 +23,7 @@
     } @else {
       <ul class="grid">
         @for (card of cards(); track card.key) {
-          <li class="card">
+          <li class="card" [appReveal]="$index">
             @if (card.image && !brokenImages().has(card.image)) {
               <img
                 class="photo"

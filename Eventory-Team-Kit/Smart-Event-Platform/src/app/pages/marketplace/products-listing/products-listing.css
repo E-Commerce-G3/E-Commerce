@@ -37,10 +37,6 @@ label {
   list-style: none;
 }
 
-.card:has(a):hover {
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--fg) 12%, transparent);
-}
-
 .card:focus-within {
   box-shadow: var(--focus-ring);
 }
@@ -126,6 +122,8 @@ h2 a::after {
   }
 
   .filters {
+    position: sticky;
+    inset-block-start: var(--space-6);
     display: grid;
   }
 

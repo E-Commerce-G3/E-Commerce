@@ -2,7 +2,7 @@
 <h1>Contact us</h1>
 
 <div class="layout">
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form appReveal [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label [class.has-error]="invalid('name')">
       Name
       <input formControlName="name" autocomplete="name" [attr.aria-invalid]="invalid('name')" />
@@ -52,7 +52,8 @@
     </button>
   </form>
 
-  <section>
+  <section appReveal="1">
+    <img class="side" src="/images/service.jpg" alt="" />
     <h2>Contact details</h2>
     <p>Our email and phone number will be published here.</p>
 
