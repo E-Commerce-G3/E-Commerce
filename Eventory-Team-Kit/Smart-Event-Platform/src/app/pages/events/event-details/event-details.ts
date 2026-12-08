@@ -8,6 +8,9 @@ import { AuthService } from '../../../services/auth';
 import { BookingCatalog, type LinkedTransaction } from '../../../services/booking-catalog';
 import { BookingsApi } from '../../../services/bookings-api';
 import { EventsApi } from '../../../services/events-api';
+import { OrdersApi } from '../../../services/orders-api';
+import { RentalsApi } from '../../../services/rentals-api';
+import { firstValueFrom } from 'rxjs';
 import { locationLabel } from '../../booking-flow/booking-rules';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
@@ -22,6 +25,8 @@ export class EventDetails implements OnInit {
   private readonly events = inject(EventsApi);
   private readonly bookings = inject(BookingsApi);
   private readonly catalog = inject(BookingCatalog);
+  private readonly ordersApi = inject(OrdersApi);
+  private readonly rentalsApi = inject(RentalsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private version = 0;
@@ -81,8 +86,9 @@ export class EventDetails implements OnInit {
       this.loading.set(false);
       const results = await Promise.allSettled([
         this.bookings.list({ eventId: id, customerId: user.uid }),
-        this.catalog.transactions('orders', id, user.uid),
-        this.catalog.transactions('rentals', id, user.uid),
+        // Linked purchases and rentals through Ahmad's OrdersApi and Ghaith's RentalsApi.
+        firstValueFrom(this.ordersApi.listByEvent(id)).then((rows) => ownLinks(rows, id, user.uid)),
+        firstValueFrom(this.rentalsApi.listByEvent(id)).then((rows) => ownLinks(rows, id, user.uid)),
       ]);
       if (version !== this.version) return;
       const [bookings, orders, rentals] = results;
@@ -105,4 +111,15 @@ export class EventDetails implements OnInit {
       }
     }
   }
+}
+
+/** The signed-in customer's records for this event, in the shape the page lists. */
+function ownLinks(
+  rows: readonly { id: string; customerId: string; status: string; totalPrice: number; eventId?: string | null }[],
+  eventId: string,
+  customerId: string,
+): LinkedTransaction[] {
+  return rows
+    .filter((row) => row.customerId === customerId && row.eventId === eventId)
+    .map((row) => ({ id: row.id, customerId, eventId, status: row.status, totalPrice: Number(row.totalPrice) }));
 }
