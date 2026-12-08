@@ -101,8 +101,13 @@
 
           <div class="actions">
             @if (p.offerType !== 'rent') {
-              <button type="button" class="btn btn-primary" disabled aria-describedby="cart-note">
-                Buy
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="!available() || !!quantityError() || cartBusy()"
+                (click)="buy()"
+              >
+                {{ cartBusy() ? 'Adding…' : 'Buy' }}
               </button>
             }
             @if (p.offerType !== 'sale') {
@@ -122,8 +127,8 @@
               {{ saved() ? 'Saved to wishlist' : 'Add to wishlist' }}
             </button>
           </div>
-          @if (p.offerType !== 'rent') {
-            <p id="cart-note" class="muted">Buying opens when the cart is ready.</p>
+          @if (cartError()) {
+            <p class="error" role="alert">{{ cartError() }}</p>
           }
           @if (wishlistError()) {
             <p class="error" role="alert">{{ wishlistError() }}</p>

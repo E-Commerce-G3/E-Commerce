@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Component, ElementRef, OnChanges, inject, input, output, viewChild } from '@angular/core';
 import {
   AbstractControl,
@@ -7,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { NewProduct, Product } from '../../../../models/product';
-import { CONDITIONS, CURRENT_COMPANY_ID, OFFER_TYPES, SAMPLE_CATEGORIES } from '../product-options';
+import { CONDITIONS, OFFER_TYPES } from '../product-options';
+import { MarketplaceDirectory } from '../../../marketplace/marketplace-directory';
 
 const lines = (text: string) =>
   text
@@ -38,12 +40,15 @@ export class ProductForm implements OnChanges {
   /** The product being edited, or null to create one. */
   readonly product = input<Product | null>(null);
   readonly saving = input(false);
+  /** The signed-in company's id, given by the page; saving a new product needs it. */
+  readonly companyId = input('');
   readonly saved = output<NewProduct>();
   readonly cancelled = output<void>();
 
   protected readonly offerTypes = OFFER_TYPES;
   protected readonly conditions = CONDITIONS;
-  protected readonly categories = SAMPLE_CATEGORIES;
+  // Ruaa's categories (RUA-02); empty while loading or when the API fails.
+  protected readonly categories = toSignal(inject(MarketplaceDirectory).categories$, { initialValue: [] });
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   private readonly fb = inject(NonNullableFormBuilder);
@@ -110,6 +115,8 @@ export class ProductForm implements OnChanges {
     }
     const { images, specifications, available, name, ...rest } = this.form.getRawValue();
     const original = this.product();
+    const companyId = original?.companyId ?? this.companyId();
+    if (!companyId) return; // the page doesn't open the form without a linked company
     const specs = Object.fromEntries(
       lines(specifications).map((line) => {
         const [key, ...value] = line.split(':');
@@ -119,7 +126,7 @@ export class ProductForm implements OnChanges {
     this.saved.emit({
       ...rest,
       name: name.trim(),
-      companyId: original?.companyId ?? CURRENT_COMPANY_ID,
+      companyId,
       images: lines(images),
       specifications: specs,
       availability: { available },

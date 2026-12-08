@@ -1,8 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, catchError, firstValueFrom, forkJoin, from, map, of, switchMap, tap } from 'rxjs';
+import type { Cart } from '../../../models/cart';
+import { AuthService } from '../../../services/auth';
+import { CartsApi } from '../../../services/carts-api';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
@@ -10,14 +13,14 @@ import { WishlistsApi } from '../../../services/wishlists-api';
 import { Reveal } from '../../saif-reveal';
 import {
   PRODUCT_ITEM_TYPE,
-  SAMPLE_COMPANIES,
-  TEST_CUSTOMER_ID,
 } from '../../company/company-manage-products/product-options';
+import { MarketplaceDirectory } from '../marketplace-directory';
 import { ProductComments } from './product-comments';
 import { ProductReviews } from './product-reviews';
 
 // Page 07 — Product Details. Owner: P4 — Saif. Task: SAI-04 in tasks/saif.md.
-// "Add to cart" waits for Ahmad's cart service (AHM-01). Reviews and comments (SAI-05) are child components.
+// Buy adds the product to Ahmad's sale cart (CartsApi, AHM-01); Rent opens Ghaith's rental details.
+// The signed-in uid comes from Abdallah's AuthService. Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
   imports: [RouterLink, ProductReviews, ProductComments, Reveal],
@@ -28,6 +31,10 @@ export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);
   private readonly wishlistsApi = inject(WishlistsApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly cartsApi = inject(CartsApi);
+  private readonly router = inject(Router);
+  private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
 
   protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
   protected readonly product = signal<Product | null>(null);
@@ -37,12 +44,13 @@ export class ProductDetails {
   protected readonly saved = signal<WishlistItem | null>(null);
   protected readonly wishlistBusy = signal(false);
   protected readonly wishlistError = signal('');
-  // Sent to the cart with the product once AHM-01 exists.
   protected readonly quantity = signal<number | null>(1);
+  protected readonly cartBusy = signal(false);
+  protected readonly cartError = signal('');
   private id = '';
 
   protected readonly company = computed(() =>
-    SAMPLE_COMPANIES.find((c) => c.id === this.product()?.companyId),
+    this.companies().find((c) => c.id === this.product()?.companyId),
   );
   // TBD (team decision): `specifications` is read as { name: value }, `availability` as { available }.
   protected readonly specs = computed(() => {
@@ -84,14 +92,63 @@ export class ProductDetails {
     this.brokenImages.update((urls) => new Set(urls).add(url));
   }
 
-  protected toggleWishlist(): void {
+  /** Adds the chosen quantity to the customer's sale cart (one sale cart, one line per product). */
+  protected async buy(): Promise<void> {
+    const product = this.product();
+    const quantity = this.quantity();
+    if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
+    const uid = await this.signedInUid();
+    if (!uid) return;
+    this.cartBusy.set(true);
+    this.cartError.set('');
+    try {
+      const carts = await firstValueFrom(this.cartsApi.listByCustomer(uid));
+      const cart = carts.find((c): c is Cart & { type: 'sale' } => c.type === 'sale');
+      if (cart) {
+        const line = cart.items.find((item) => item.productId === product.id);
+        const items = line
+          ? cart.items.map((item) =>
+              item.productId === product.id ? { ...item, quantity: item.quantity + quantity } : item,
+            )
+          : [...cart.items, { productId: product.id, quantity }];
+        await firstValueFrom(this.cartsApi.update(cart.id, { type: 'sale', rentalDates: null, items }));
+      } else {
+        await firstValueFrom(
+          this.cartsApi.create({
+            customerId: uid,
+            type: 'sale',
+            rentalDates: null,
+            items: [{ productId: product.id, quantity }],
+          }),
+        );
+      }
+      await this.router.navigateByUrl('/cart');
+    } catch {
+      this.cartError.set('The product was not added to your cart. Try again.');
+    } finally {
+      this.cartBusy.set(false);
+    }
+  }
+
+  /** The signed-in uid, or null after sending a guest to Login (and back here afterwards). */
+  private async signedInUid(): Promise<string | null> {
+    const uid = (await this.auth.ready())?.uid ?? null;
+    if (!uid) {
+      await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+    }
+    return uid;
+  }
+
+  protected async toggleWishlist(): Promise<void> {
     const product = this.product();
     if (!product || this.wishlistBusy()) return;
+    const customerId = await this.signedInUid();
+    if (!customerId) return;
     const saved = this.saved();
     const request: Observable<WishlistItem | null> = saved
       ? this.wishlistsApi.remove(saved.id).pipe(map(() => null))
       : this.wishlistsApi.add({
-          customerId: TEST_CUSTOMER_ID,
+          customerId,
           itemId: product.id,
           itemType: PRODUCT_ITEM_TYPE,
         });
@@ -119,6 +176,7 @@ export class ProductDetails {
     this.selectedImage.set(0);
     this.quantity.set(1);
     this.wishlistError.set('');
+    this.cartError.set('');
   }
 
   private fetch(id: string) {
@@ -130,9 +188,12 @@ export class ProductDetails {
           similar: this.productsApi
             .list({ categoryId: product.categoryId })
             .pipe(catchError(() => of<Product[]>([]))),
-          saved: this.wishlistsApi
-            .find(TEST_CUSTOMER_ID, product.id, PRODUCT_ITEM_TYPE)
-            .pipe(catchError(() => of(null))),
+          saved: from(this.auth.ready()).pipe(
+            switchMap((user) =>
+              user ? this.wishlistsApi.find(user.uid, product.id, PRODUCT_ITEM_TYPE) : of(null),
+            ),
+            catchError(() => of(null)),
+          ),
         }),
       ),
       catchError((error: unknown) =>

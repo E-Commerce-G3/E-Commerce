@@ -1,7 +1,11 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { concat, forkJoin, toArray } from 'rxjs';
+import { Observable, catchError, concat, forkJoin, from, of, switchMap, toArray } from 'rxjs';
+import { AuthService } from '../../../services/auth';
+import { CateringApi } from '../../../services/catering-api';
+import { ServicesApi } from '../../../services/services-api';
+import { VenuesApi } from '../../../services/venues-api';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
@@ -9,10 +13,9 @@ import { WishlistsApi } from '../../../services/wishlists-api';
 import { Reveal } from '../../saif-reveal';
 import {
   PRODUCT_ITEM_TYPE,
-  TEST_CUSTOMER_ID,
 } from '../../company/company-manage-products/product-options';
 
-// TBD (team decision): Lujain's `itemType` values. Their names, photos and prices need Lujain's services.
+// TBD (team decision): Lujain's `itemType` values. Names, photos and prices come from her services.
 const OTHER_TYPES: Record<string, { label: string; path: string }> = {
   service: { label: 'Service', path: '/services' },
   venue: { label: 'Venue', path: '/venues' },
@@ -41,8 +44,14 @@ export class Wishlist {
   private readonly productsApi = inject(ProductsApi);
   private readonly destroyRef = inject(DestroyRef);
 
-  // TBD: the signed-in uid comes from Abdallah's auth service.
-  private readonly customerId = TEST_CUSTOMER_ID;
+  private readonly auth = inject(AuthService);
+  private readonly servicesApi = inject(ServicesApi);
+  private readonly venuesApi = inject(VenuesApi);
+  private readonly cateringApi = inject(CateringApi);
+  /** Lujain's saved items by `itemType:itemId` (missing when deleted or unreadable). */
+  private readonly others = signal<ReadonlyMap<string, { name: string; note: string; image: string }>>(
+    new Map(),
+  );
 
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   private readonly items = signal<WishlistItem[]>([]);
@@ -67,14 +76,23 @@ export class Wishlist {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      items: this.wishlistsApi.listForCustomer(this.customerId),
+      // The route is customer-only, so Firebase has a signed-in uid once the session is restored.
+      items: from(this.auth.ready()).pipe(
+        switchMap((user) => (user ? this.wishlistsApi.listForCustomer(user.uid) : of([]))),
+      ),
       products: this.productsApi.list(),
     })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap(({ items, products }) =>
+          this.readOthers(items).pipe(switchMap((others) => of({ items, products, others }))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: ({ items, products }) => {
+        next: ({ items, products, others }) => {
           this.items.set(items);
           this.products.set(products);
+          this.others.set(others);
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
@@ -104,6 +122,33 @@ export class Wishlist {
     this.brokenImages.update((urls) => new Set(urls).add(url));
   }
 
+  /** Reads Lujain's saved services, venues and catering one by one; a failed read is skipped. */
+  private readOthers(items: WishlistItem[]) {
+    type Info = { name: string; note: string; image: string };
+    const read = (item: WishlistItem): Observable<[string, Info] | null> => {
+      const key = `${item.itemType}:${item.itemId}`;
+      const pick = (record: { name: string; images: string[] } | undefined, note: string) =>
+        record ? ([key, { name: record.name, note, image: record.images?.[0] ?? '' }] as [string, Info]) : null;
+      switch (item.itemType) {
+        case 'service':
+          return this.servicesApi.get(item.itemId).pipe(switchMap((r) => of(pick(r, r ? `${r.price} JOD` : ''))));
+        case 'venue':
+          return this.venuesApi.get(item.itemId).pipe(switchMap((r) => of(pick(r, r ? `${r.price} JOD` : ''))));
+        case 'catering':
+          return this.cateringApi
+            .get(item.itemId)
+            .pipe(switchMap((r) => of(pick(r, r ? `${r.pricePerPerson} JOD / person` : ''))));
+        default:
+          return of(null);
+      }
+    };
+    const unique = [...new Map(items.filter((i) => i.itemType in OTHER_TYPES).map((i) => [`${i.itemType}:${i.itemId}`, i])).values()];
+    if (!unique.length) return of(new Map<string, Info>());
+    return forkJoin(unique.map((i) => read(i).pipe(catchError(() => of(null))))).pipe(
+      switchMap((entries) => of(new Map(entries.filter((e): e is [string, Info] => !!e)))),
+    );
+  }
+
   private toCard(key: string, records: WishlistItem[]): SavedCard {
     const { itemType, itemId } = records[0];
     const base = { key, records, image: '' };
@@ -131,6 +176,10 @@ export class Wishlist {
       };
     }
     const other = OTHER_TYPES[itemType];
+    const found = this.others().get(`${itemType}:${itemId}`);
+    if (other && found) {
+      return { ...base, type: other.label, title: found.name, note: found.note, link: [other.path, itemId], image: found.image };
+    }
     return {
       ...base,
       type: other?.label ?? 'Item',

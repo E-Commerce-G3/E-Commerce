@@ -9,8 +9,8 @@ import { ReviewsApi, averageRating } from '../../../services/reviews-api';
 import {
   MAX_COMPARE,
   PRODUCT_TARGET_TYPE,
-  SAMPLE_COMPANIES,
 } from '../../company/company-manage-products/product-options';
+import { MarketplaceDirectory } from '../marketplace-directory';
 
 // TBD (team decision): `specifications` is read as { name: value }.
 function specsOf(p: Product): Record<string, unknown> {
@@ -37,6 +37,8 @@ export class CompareProducts {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  // Seller names from Amani's companies (hidden listings too); empty while loading or on error.
+  private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
 
   protected readonly max = MAX_COMPARE;
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
@@ -76,7 +78,7 @@ export class CompareProducts {
     return [
       row(
         'Company',
-        (p) => SAMPLE_COMPANIES.find((c) => c.id === p.companyId)?.name ?? 'Unknown company',
+        (p) => this.companies().find((c) => c.id === p.companyId)?.name ?? 'Unknown company',
       ),
       row('Sale price', (p) => price(p.salePrice, p.offerType !== 'rent')),
       row('Daily rental', (p) => price(p.dailyRentalPrice, p.offerType !== 'sale')),

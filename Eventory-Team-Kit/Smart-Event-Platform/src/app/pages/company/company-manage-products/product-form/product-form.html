@@ -24,7 +24,7 @@
         [attr.aria-invalid]="invalid('categoryId')"
       >
         <option value="" disabled>Choose a category</option>
-        @for (c of categories; track c.id) {
+        @for (c of categories(); track c.id) {
           <option [value]="c.id">{{ c.name }}</option>
         }
       </select>

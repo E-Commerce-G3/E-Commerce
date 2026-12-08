@@ -47,7 +47,7 @@
         Location
         <select [value]="filters().location" (change)="set('location', value($event))">
           <option value="">All locations</option>
-          @for (l of locations; track l) {
+          @for (l of locations(); track l) {
             <option [value]="l">{{ l }}</option>
           }
         </select>
@@ -57,7 +57,7 @@
           Category
           <select [value]="filters().categoryId" (change)="set('categoryId', value($event))">
             <option value="">All categories</option>
-            @for (c of categories; track c.id) {
+            @for (c of categories(); track c.id) {
               <option [value]="c.id">{{ c.name }}</option>
             }
           </select>
@@ -66,7 +66,7 @@
           Company
           <select [value]="filters().companyId" (change)="set('companyId', value($event))">
             <option value="">All companies</option>
-            @for (c of companies; track c.id) {
+            @for (c of companies(); track c.id) {
               <option [value]="c.id">{{ c.name }}</option>
             }
           </select>

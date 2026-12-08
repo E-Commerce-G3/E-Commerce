@@ -1,9 +1,11 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { from, of, switchMap } from 'rxjs';
 import { NewProduct, Product } from '../../../models/product';
 import { ProductsApi } from '../../../services/products-api';
 import { ProductForm } from './product-form/product-form';
-import { CURRENT_COMPANY_ID, offerLabel } from './product-options';
+import { CurrentCompany } from '../../../shared/current-company';
+import { offerLabel } from './product-options';
 
 // Page 42 — Manage Products. Owner: P4 — Saif. Task: SAI-02 in tasks/saif.md.
 @Component({
@@ -15,10 +17,13 @@ import { CURRENT_COMPANY_ID, offerLabel } from './product-options';
 export class CompanyManageProducts {
   private readonly api = inject(ProductsApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly currentCompany = inject(CurrentCompany);
+  /** The signed-in company's id (Amani's `companies` record with userId = Firebase uid). */
+  protected readonly companyId = signal<string | null>(null);
 
   protected readonly offerLabel = offerLabel;
   protected readonly products = signal<Product[]>([]);
-  protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  protected readonly state = signal<'loading' | 'error' | 'no-company' | 'ready'>('loading');
   /** 'new' while creating, the product while editing, null when the form is closed. */
   protected readonly editing = signal<Product | 'new' | null>(null);
   protected readonly saving = signal(false);
@@ -33,11 +38,20 @@ export class CompanyManageProducts {
 
   protected load(): void {
     this.state.set('loading');
-    this.api
-      .list({ companyId: CURRENT_COMPANY_ID })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    from(this.currentCompany.id())
+      .pipe(
+        switchMap((companyId) => {
+          this.companyId.set(companyId);
+          return companyId ? this.api.list({ companyId }) : of(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (products) => {
+          if (products === null) {
+            this.state.set('no-company');
+            return;
+          }
           this.products.set(products);
           this.state.set('ready');
         },

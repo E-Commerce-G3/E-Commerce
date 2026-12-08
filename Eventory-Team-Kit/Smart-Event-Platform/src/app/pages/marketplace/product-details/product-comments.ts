@@ -1,10 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../services/auth';
 import { Observable, switchMap, tap } from 'rxjs';
 import { ProductComment } from '../../../models/comment';
 import { CommentsApi } from '../../../services/comments-api';
-import { MAX_TEXT, TEST_CUSTOMER_ID } from '../../company/company-manage-products/product-options';
+import { MAX_TEXT } from '../../company/company-manage-products/product-options';
 
 // TBD (team decision): `reactions` is read as the list of uids who liked the comment.
 function likes(comment: ProductComment): string[] {
@@ -25,7 +26,11 @@ export class ProductComments implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   // TBD: the signed-in uid comes from Abdallah's auth service; null means guest.
-  protected readonly customerId: string | null = TEST_CUSTOMER_ID;
+  private readonly auth = inject(AuthService);
+  /** The signed-in uid from Abdallah's AuthService; null for a guest (actions then ask to sign in). */
+  protected get customerId(): string | null {
+    return this.auth.currentUid();
+  }
   protected readonly maxText = MAX_TEXT;
   protected readonly likes = likes;
 

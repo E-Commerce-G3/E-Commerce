@@ -11,9 +11,10 @@ import {
   MAX_RATING,
   offerLabel,
   PRODUCT_TARGET_TYPE,
-  SAMPLE_CATEGORIES,
-  SAMPLE_COMPANIES,
 } from '../../company/company-manage-products/product-options';
+import type { Category } from '../../../models/category';
+import type { Company } from '../../../models/company';
+import { MarketplaceDirectory, locationsOf, visibleCompanies } from '../marketplace-directory';
 import {
   Filters,
   ListingProduct,
@@ -59,11 +60,13 @@ export class AdvancedSearch {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
-  protected readonly categories = SAMPLE_CATEGORIES;
-  protected readonly companies = SAMPLE_COMPANIES;
-  protected readonly locations = [...new Set(SAMPLE_COMPANIES.map((c) => c.location))];
+  protected readonly categories = signal<Category[]>([]);
+  private readonly allCompanies = signal<Company[]>([]);
+  protected readonly companies = computed(() => visibleCompanies(this.allCompanies()));
+  protected readonly locations = computed(() => locationsOf(this.companies()));
   protected readonly ratings = Array.from({ length: MAX_RATING - 1 }, (_, i) => MAX_RATING - 1 - i);
   protected readonly types: { id: ResultType; label: string }[] = [
     { id: 'products', label: 'Products' },
@@ -107,7 +110,7 @@ export class AdvancedSearch {
 
   protected readonly companyResults = computed(() => {
     const { location } = this.filters();
-    return this.companies.filter(
+    return this.companies().filter(
       (c) => matches(this.query(), c.name) && (!location || c.location === location),
     );
   });
@@ -124,11 +127,16 @@ export class AdvancedSearch {
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })
         .pipe(catchError(() => of<Review[]>([]))),
+      // Amani's companies and Ruaa's categories (empty lists when they fail).
+      companies: this.directory.companies$,
+      categories: this.directory.categories$,
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ products, reviews }) => {
-          this.products.set(products.map((p) => this.toResult(p, reviews)));
+        next: ({ products, reviews, companies, categories }) => {
+          this.allCompanies.set(companies);
+          this.categories.set(categories);
+          this.products.set(products.map((p) => this.toResult(p, reviews, companies)));
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
@@ -176,8 +184,8 @@ export class AdvancedSearch {
     this.limit.set(PAGE);
   }
 
-  private toResult(p: Product, reviews: Review[]): Result {
-    const company = SAMPLE_COMPANIES.find((c) => c.id === p.companyId);
+  private toResult(p: Product, reviews: Review[], companies: readonly Company[]): Result {
+    const company = companies.find((c) => c.id === p.companyId);
     const own = reviews.filter((r) => r.targetId === p.id);
     // TBD (team decision): `availability` is read as { available: boolean }.
     const flag = (p.availability as { available?: boolean } | null)?.available;

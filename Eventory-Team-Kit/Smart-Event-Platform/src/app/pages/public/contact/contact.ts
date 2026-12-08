@@ -2,21 +2,13 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { ApiNotConfiguredError, notConfigured } from '../../../services/mockapi';
+import type { ContactMessage } from '../../../models/contact-message';
+import { ContactMessageService } from '../../../services/contact-messages-api';
 import { MAX_TEXT } from '../../company/company-manage-products/product-options';
 import { Reveal } from '../../saif-reveal';
 
-interface ContactMessage {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  date: string; // ISO
-}
-
 // Page 03 — Contact Us. Owner: P4 — Saif. Task: SAI-11 in tasks/saif.md.
-// `contactMessages` is Ruaa's resource and its service does not exist yet (RUA-01), so `send` fails
-// with "not configured". Replace its body with a call to Ruaa's service.
+// Messages are saved in Ruaa's `contactMessages` through her ContactMessageService (RUA-01).
 @Component({
   selector: 'app-contact',
   imports: [ReactiveFormsModule, Reveal],
@@ -26,6 +18,7 @@ interface ContactMessage {
 export class Contact {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly contactMessages = inject(ContactMessageService);
 
   protected readonly maxText = MAX_TEXT;
   private text = (max: number) =>
@@ -85,18 +78,14 @@ export class Contact {
           this.form.reset();
           this.status.set('sent');
         },
-        error: (error: unknown) => {
-          this.error.set(
-            error instanceof ApiNotConfiguredError
-              ? 'Messages cannot be sent yet. Your text is still here.'
-              : 'Your message was not sent. Try again.',
-          );
+        error: () => {
+          this.error.set('Your message was not sent. Your text is still here; try again.');
           this.status.set('idle');
         },
       });
   }
 
-  private send(_message: ContactMessage): Observable<unknown> {
-    return notConfigured('admin');
+  private send(message: Omit<ContactMessage, 'id'>): Observable<unknown> {
+    return this.contactMessages.addContactMessage(message);
   }
 }

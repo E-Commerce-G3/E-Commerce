@@ -11,9 +11,10 @@ import {
   MAX_RATING,
   offerLabel,
   PRODUCT_TARGET_TYPE,
-  SAMPLE_CATEGORIES,
-  SAMPLE_COMPANIES,
 } from '../../company/company-manage-products/product-options';
+import type { Category } from '../../../models/category';
+import type { Company } from '../../../models/company';
+import { MarketplaceDirectory, locationsOf, visibleCompanies } from '../marketplace-directory';
 import {
   Filters,
   ListingProduct,
@@ -35,11 +36,13 @@ export class ProductsListing {
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
-  protected readonly categories = SAMPLE_CATEGORIES;
-  protected readonly companies = SAMPLE_COMPANIES;
-  protected readonly locations = [...new Set(SAMPLE_COMPANIES.map((c) => c.location))];
+  protected readonly categories = signal<Category[]>([]);
+  private readonly allCompanies = signal<Company[]>([]);
+  protected readonly companies = computed(() => visibleCompanies(this.allCompanies()));
+  protected readonly locations = computed(() => locationsOf(this.companies()));
   protected readonly ratings = Array.from({ length: MAX_RATING - 1 }, (_, i) => MAX_RATING - 1 - i);
 
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
@@ -62,11 +65,16 @@ export class ProductsListing {
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })
         .pipe(catchError(() => of<Review[]>([]))),
+      // Amani's companies and Ruaa's categories (empty lists when they fail).
+      companies: this.directory.companies$,
+      categories: this.directory.categories$,
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ products, reviews }) => {
-          this.products.set(products.map((p) => this.toListing(p, reviews)));
+        next: ({ products, reviews, companies, categories }) => {
+          this.allCompanies.set(companies);
+          this.categories.set(categories);
+          this.products.set(products.map((p) => this.toListing(p, reviews, companies)));
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
@@ -98,8 +106,8 @@ export class ProductsListing {
     this.brokenImages.update((ids) => new Set(ids).add(id));
   }
 
-  private toListing(p: Product, reviews: Review[]): ListingProduct {
-    const company = SAMPLE_COMPANIES.find((c) => c.id === p.companyId);
+  private toListing(p: Product, reviews: Review[], companies: readonly Company[]): ListingProduct {
+    const company = companies.find((c) => c.id === p.companyId);
     // TBD (team decision): `availability` is read as { available: boolean }.
     const flag = (p.availability as { available?: boolean } | null)?.available;
     return {

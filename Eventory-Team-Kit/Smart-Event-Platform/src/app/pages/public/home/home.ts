@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { Product } from '../../../models/product';
@@ -11,16 +11,15 @@ import {
   MAX_RATING,
   offerLabel,
   PRODUCT_TARGET_TYPE,
-  SAMPLE_CATEGORIES,
-  SAMPLE_COMPANIES,
 } from '../../company/company-manage-products/product-options';
+import { MarketplaceDirectory, visibleCompanies } from '../../marketplace/marketplace-directory';
 
 const ROW = 3;
 
 // Page 01 — Home Page. Owner: P4 — Saif. Task: SAI-09 in tasks/saif.md.
 // The navigation bar and footer belong to the app shell (who builds them is a team decision).
-// Categories (Ruaa), companies (Amani) and services/venues/catering/packages (Lujain) are not
-// connected yet. The AI section is deferred.
+// Categories come from Ruaa's CategoryService and featured companies from Amani's CompaniesApi
+// (visible listings only). The AI section is deferred.
 @Component({
   selector: 'app-home',
   imports: [RouterLink, Reveal],
@@ -32,18 +31,24 @@ export class Home {
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
-  protected readonly categories = SAMPLE_CATEGORIES.map((c, i) => ({
-    ...c,
-    image: `/images/${['chair', 'speaker', 'balloons'][i % 3]}.jpg`,
-  }));
+  private readonly allCategories = toSignal(this.directory.categories$, { initialValue: [] });
+  // A category without its own image gets one of the local equipment photos.
+  protected readonly categories = computed(() =>
+    this.allCategories().map((c, i) => ({
+      ...c,
+      image: c.image || `/images/${['chair', 'speaker', 'balloons'][i % 3]}.jpg`,
+    })),
+  );
   protected readonly steps = [
     { title: 'Search and compare', text: 'Find equipment and compare prices side by side.', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4' },
     { title: 'Buy or rent', text: 'Choose to own it, or rent it for your event days.', icon: 'M4 7h16l-1.5 12h-13L4 7Zm4 0a4 4 0 0 1 8 0' },
     { title: 'Run your event', text: 'Add venues, services and catering to the same plan.', icon: 'M5 5h14v15H5V5Zm0 5h14M9 3v4m6-4v4' },
   ];
-  protected readonly companies = SAMPLE_COMPANIES;
+  private readonly allCompanies = toSignal(this.directory.companies$, { initialValue: [] });
+  protected readonly companies = computed(() => visibleCompanies(this.allCompanies()).slice(0, ROW));
   protected readonly maxRating = MAX_RATING;
   protected readonly serviceSections = [
     { title: 'Venues', text: 'Halls and outdoor spaces for your event.', link: '/venues', image: '/images/venue.jpg' },

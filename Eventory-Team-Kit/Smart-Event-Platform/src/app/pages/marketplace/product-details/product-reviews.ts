@@ -1,12 +1,12 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../services/auth';
 import { Review } from '../../../models/review';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
 import {
   MAX_RATING,
   MAX_TEXT,
   PRODUCT_TARGET_TYPE,
-  TEST_CUSTOMER_ID,
 } from '../../company/company-manage-products/product-options';
 
 // SAI-05 — rating summary, written reviews and the review form.
@@ -22,7 +22,11 @@ export class ProductReviews implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   // TBD: the signed-in uid comes from Abdallah's auth service; null means guest.
-  protected readonly customerId: string | null = TEST_CUSTOMER_ID;
+  private readonly auth = inject(AuthService);
+  /** The signed-in uid from Abdallah's AuthService; null for a guest (actions then ask to sign in). */
+  protected get customerId(): string | null {
+    return this.auth.currentUid();
+  }
   protected readonly maxText = MAX_TEXT;
   protected readonly ratings = Array.from({ length: MAX_RATING }, (_, i) => MAX_RATING - i);
 
