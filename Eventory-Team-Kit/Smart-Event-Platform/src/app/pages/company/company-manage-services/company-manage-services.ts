@@ -10,6 +10,7 @@ import { CateringApi } from '../../../services/catering-api';
 import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
+import { CurrentCompany } from '../../../shared/current-company';
 
 type Kind = 'services' | 'venues' | 'catering' | 'packages';
 type Entry = Service | Venue | Catering | Package;
@@ -80,6 +81,14 @@ export class CompanyManageServices {
   ];
   protected readonly kind = signal<Kind>('services');
   protected readonly api = computed(() => this.resources[this.kind()] as CatalogResource<Entry>);
+  private readonly currentCompany = inject(CurrentCompany);
+  /** The signed-in provider's company id (Amani's `companies.userId` = Firebase uid), live API only. */
+  protected readonly providerId = signal<string | null>(null);
+  /** Demo mode edits the browser catalog; the live API needs a linked company. */
+  protected readonly editable = computed(() => this.api().isDemo || !!this.providerId());
+  private ownerId(): string {
+    return this.api().isDemo ? demoCompanyId : (this.providerId() ?? '');
+  }
   protected readonly rows = signal<Entry[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -110,13 +119,11 @@ export class CompanyManageServices {
     const api = this.api();
     this.rows.set([]);
     this.loadError.set(false);
-    if (!api.isDemo) {
-      this.loading.set(false);
-      return;
-    }
     this.loading.set(true);
     try {
-      const rows = await firstValueFrom(api.list({ companyId: demoCompanyId }));
+      if (!api.isDemo) this.providerId.set(await this.currentCompany.id());
+      if (!this.editable()) return;
+      const rows = await firstValueFrom(api.list({ companyId: this.ownerId() }));
       if (sequence === this.loadSequence) this.rows.set(rows);
     } catch {
       if (sequence === this.loadSequence) this.loadError.set(true);
@@ -171,7 +178,7 @@ export class CompanyManageServices {
   }
 
   protected async save(form: NgForm): Promise<void> {
-    if (!this.api().isDemo || this.saving()) return;
+    if (!this.editable() || this.saving()) return;
     const draft = this.draft;
     const name = draft.name.trim();
     const price = draft.price;
@@ -199,7 +206,7 @@ export class CompanyManageServices {
       this.error.set('Add at least one package item.');
       return;
     }
-    const common = { name, companyId: demoCompanyId };
+    const common = { name, companyId: this.ownerId() };
     const availability = { images, availableDates: [...new Set(dates)].sort() };
     const value = {
       services: {
@@ -250,7 +257,7 @@ export class CompanyManageServices {
   }
 
   protected async remove(entry: Entry): Promise<void> {
-    if (!this.api().isDemo || entry.companyId !== demoCompanyId || this.saving()) return;
+    if (!this.editable() || entry.companyId !== this.ownerId() || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
     this.message.set('');

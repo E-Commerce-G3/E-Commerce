@@ -15,12 +15,18 @@
       </button>
     }
   </nav>
-  @if (!api().isDemo) {
+  @if (!editable()) {
     <p role="status">
-      Provider management requires a signed-in company account. The account integration is pending.
+      @if (loading()) {
+        Loading your listings…
+      } @else {
+        No company profile is linked to this account yet, so listings can't be managed.
+      }
     </p>
   } @else {
-    <p class="demo">Demo workspace · Changes are saved in this browser only.</p>
+    @if (api().isDemo) {
+      <p class="demo">Demo workspace · Changes are saved in this browser only.</p>
+    }
     @if (message()) {
       <p role="status">{{ message() }}</p>
     }

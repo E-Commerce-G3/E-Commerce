@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { CompaniesApi } from '../../../services/companies-api';
 import { Service } from '../../../models/service';
 import { Venue } from '../../../models/venue';
 import { Catering } from '../../../models/catering';
@@ -24,12 +25,6 @@ interface CatalogReview {
   targetType: string;
   rating: number;
   review: string;
-}
-
-interface CatalogCompany {
-  id: string;
-  name: string;
-  status: string;
 }
 
 interface ServiceCategory {
@@ -148,20 +143,19 @@ export class ProviderCatalog {
       .filter(Boolean)
       .sort(),
   );
+  // Provider names from Amani's CompaniesApi (the only source of companies), visible listings only.
   private readonly companies = toSignal(
-    environment.api.companies
-      ? this.http.get<CatalogCompany[]>(environment.api.companies + '/companies').pipe(
-          map(
-            (items) =>
-              new Map(
-                items
-                  .filter((item) => item.status === 'visible' && item.name?.trim())
-                  .map((item) => [String(item.id), item.name]),
-              ),
+    inject(CompaniesApi).getCompanies().pipe(
+      map(
+        (items) =>
+          new Map(
+            items
+              .filter((item) => item.status === 'visible' && item.name.trim())
+              .map((item) => [item.id, item.name]),
           ),
-          catchError(() => of(new Map<string, string>())),
-        )
-      : of(new Map<string, string>()),
+      ),
+      catchError(() => of(new Map<string, string>())),
+    ),
     { initialValue: new Map<string, string>() },
   );
 
