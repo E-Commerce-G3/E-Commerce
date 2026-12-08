@@ -1,11 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, defer, firstValueFrom, forkJoin, map, of, throwError, timeout } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { defer, firstValueFrom, forkJoin, map, of, timeout } from 'rxjs';
 import type { RentalDates } from '../models/cart';
 import { purchaseDemandKey, type PurchaseApproval } from '../models/order';
-import { buildInventory, inventoryDay, isQuantity, rentalAvailability, stockDay, type InventoryRental } from './inventory-stock';
+import { buildInventory, inventoryDay, isQuantity, rentalAvailability, stockDay } from './inventory-stock';
 import { OrdersApi } from './orders-api';
+import { RentalsApi } from './rentals-api';
 import { ProductCatalog, type CatalogProduct } from './product-catalog';
 
 export interface AvailabilityResult {
@@ -26,9 +25,9 @@ export interface RentalDemand extends RentalDates {
 
 @Injectable({ providedIn: 'root' })
 export class InventoryApi {
-  private readonly http = inject(HttpClient);
   private readonly products = inject(ProductCatalog);
   private readonly orders = inject(OrdersApi);
+  private readonly rentals = inject(RentalsApi);
 
   readCompany(companyId: string) {
     return this.readCompanyData(companyId).pipe(map(({ products, orders, rentals }) => {
@@ -131,18 +130,9 @@ export class InventoryApi {
     });
   }
 
-  // Read-only Rentals integration until Ghaith's service is on this branch.
+  // Rentals are read through Ghaith's RentalsApi (exact companyId match, [] when none).
   private listRentals(companyId: string) {
-    return defer(() => {
-      const base = environment.api.rentals.trim().replace(/\/+$/, '');
-      if (!base) throw new Error('Configure environment.api.rentals to load rental commitments.');
-      return this.http.get<InventoryRental[]>(`${base}/rentals`, { params: { companyId }, cache: 'no-store' });
-    }).pipe(
-      timeout(12_000),
-      catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
-        ? of([]) : throwError(() => error)),
-      map(records => records.filter(record => record?.companyId === companyId)),
-    );
+    return this.rentals.listByCompany(companyId).pipe(timeout(12_000));
   }
 }
 
