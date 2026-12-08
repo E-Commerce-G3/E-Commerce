@@ -65,18 +65,28 @@ How the pieces connect:
 - `companyId` and `providerId` hold the `companies` record's MockAPI `id`.
 - Every other reference (`productId`, `eventId`, `packageId`, `categoryId`, ...) holds the target resource's MockAPI `id`.
 
-**Status values** (proposed; confirm as a team, then don't invent new ones)
+**Status values** (Commerce authorized below; rental and booking values remain proposed)
 
 - Orders: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`
 - Rentals: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`
 - Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
 - Accounts: see Firebase below (`active`, `pending`, `suspended`).
 
+### Commerce contract (AHM-01, authorized by Ahmad on 2026-12-08)
+
+- Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid.
+- A cart record has one `type` (`sale` or `rent`), non-empty `items` with `productId` and positive integer `quantity`, and a top-level `quantity` equal to the sum. One line per product. `rentalDates` is null for sales and `{ startDate, endDate }` for rentals, with valid `YYYY-MM-DD` dates and the end after the start. A rental record uses one date range for its items and hands off to Ghaith's rental flow. Purchase orders contain sale items only.
+- An order contains items from one seller. For multi-seller checkout, create one order per seller. Each line snapshots `productId`, `companyId`, `productName`, `quantity` and `unitPrice` (JOD). Filter by the nested company ID through `OrdersApi.listByCompany`; no top-level company field is needed.
+- Order `address` snapshots `{ line1, city, line2? }`. Order `payment` is limited to `{ method }` with `mockCard` or `cashOnDelivery`. Create the order after simulated success. `totalPrice` is a non-negative JOD amount and `eventId` is a MockAPI ID or null when absent.
+- Orders start at `pending`; transitions are `pending → confirmed → shipped → delivered` or `pending/confirmed → cancelled`. Reapplying the current status is a no-op. Re-fetch before changing status. Orders are cancelled through status; deletion is for isolated API tests only.
+- Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic. Delivery fees, stock mutations and rental fulfillment are outside AHM-01.
+- Use the shared `CartsApi` and `OrdersApi` services. AHM-01 registers Angular's `provideHttpClient()` once. The [Commerce data access reference](docs/mockapi-resources.md#commerce-api--p1-ahmad-apicommerce) lists service methods and handling of empty results.
+
 **MockAPI base URLs**: all of them go in one Angular `src/environments/environment.ts`. Each owner fills in their row and shares it.
 
 | Project | Owner | Base URL |
 |---|---|---|
-| Commerce | P1 Ahmad | _fill in_ |
+| Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
 | Rental | P2 Ghaith | _fill in_ |
 | Booking & Events | P3 Abdallah | _fill in_ |
 | Auth (`users`) | P3 Abdallah | _fill in_ |
