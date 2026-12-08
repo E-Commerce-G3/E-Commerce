@@ -85,6 +85,14 @@ How the pieces connect:
 - Checkout copies a selected address from `users.addresses` when it has the existing `OrderAddress` fields (`line1`, `city`, optional `line2`). An optional `label` is for display only. Other or empty entries fall back to manual entry. Amani and Abdallah still own the profile address schema.
 - Use the shared `CartsApi` and `OrdersApi` services. AHM-01 registers Angular's `provideHttpClient()` once. The [Commerce data access reference](docs/mockapi-resources.md#commerce-api--p1-ahmad-apicommerce) lists service methods and handling of empty results.
 
+### Inventory contract (AHM-08, authorized by Ahmad on 2026-12-08)
+
+- Saif owns edits to `products.quantity`. It is the non-negative whole baseline stock across sale and rental offers, before allocations. Update the baseline for actual stock changes. Sales and rental approval, fulfillment and return flows must leave this baseline intact. The application derives availability and does not store separate inventory counts.
+- Orders consume stock in `confirmed`, `shipped` and `delivered`. Pending sales are visible for review and consume zero. Cancelling an order releases any commitment. Count only positive whole quantities with matching product and company IDs.
+- Approved rentals reserve stock on `[startDate, endDate)` calendar days in Asia/Amman. Delivered rentals occupy stock until a terminal return status, including when past the booked end date. Pending, rejected, cancelled, returned and early-returned rentals consume zero. A change to returned or returned early releases rental occupancy when the status is saved.
+- Available now subtracts committed sales, delivered rentals and today's approved reservations from baseline. Permanent sale availability subtracts the peak concurrent rental load from today onward. Rental availability subtracts the peak concurrent rental load within the requested interval. The dashboard shows the peak of approved reservations starting after today as future reservations. Available quantities floor at zero. Low stock means 1–5 units available now.
+- AHM-09 should await `InventoryApi.validatePurchase(companyId, orderId)` immediately before confirming. Ghaith's approval flow should await `InventoryApi.validateRental({ companyId, productId, quantity, startDate, endDate, rentalId })` with the exact values that will be saved. Both read fresh Products, Orders and Rentals data and exclude the matching candidate where applicable. Persist a status only after an approved result. Missing data and invalid stock reject approval. MockAPI cannot make the separate read and status write atomic, so simultaneous approvals can still conflict.
+
 **MockAPI base URLs**: all of them go in one Angular `src/environments/environment.ts`. Each owner fills in their row and shares it.
 
 | Project | Owner | Base URL |

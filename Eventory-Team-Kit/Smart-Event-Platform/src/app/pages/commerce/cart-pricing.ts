@@ -1,21 +1,12 @@
 import type { Cart, CartItem, RentalDates } from '../../models/cart';
 
-export interface CartProduct {
-  id: string;
-  companyId?: string;
-  name: string;
-  images?: string[];
-  offerType: string;
-  salePrice: number;
-  dailyRentalPrice: number;
-  quantity: number;
-}
+import type { CatalogProduct } from '../../services/product-catalog';
 
 export interface CartLine {
   key: string;
   cart: Cart;
   item: CartItem;
-  product: CartProduct | null;
+  product: CatalogProduct | null;
   stock: number;
   unitPrice: number | null;
   days: number | null;
@@ -37,7 +28,7 @@ function parseDate(value: string): number {
 }
 
 export function buildLine(
-  cart: Cart, item: CartItem, carts: Cart[], product: CartProduct | null | undefined,
+  cart: Cart, item: CartItem, carts: Cart[], product: CatalogProduct | null | undefined, available: number | null,
 ): CartLine {
   const days = cart.type === 'rent' ? rentalDays(cart.rentalDates) : 1;
   const offered = product?.offerType === cart.type || product?.offerType === 'both';
@@ -48,16 +39,16 @@ export function buildLine(
     .flatMap(other => other.items)
     .filter(other => other.productId === item.productId)
     .reduce((quantity, other) => quantity + other.quantity, 0) : 0;
-  const catalogStock = product && Number.isSafeInteger(product.quantity) ? product.quantity : 0;
-  const stock = Math.max(0, catalogStock - reservedInCart);
+  const stock = Math.max(0, (available ?? 0) - reservedInCart);
 
   let issue: string | null = null;
   if (!product) issue = 'This product is no longer listed.';
   else if (unitPrice === null) issue = 'This product is unavailable for this option.';
   else if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) issue = 'This item has an invalid quantity.';
+  else if (days === null) issue = 'This rental date range is invalid. Remove it and choose new dates.';
+  else if (available === null) issue = 'Stock is unverified or the rental dates are no longer available.';
   else if (!stock) issue = 'Out of stock.';
   else if (item.quantity > stock) issue = `Only ${stock} available. Update the quantity or remove this item.`;
-  else if (days === null) issue = 'This rental date range is invalid. Remove it and choose new dates.';
 
   const totalFils = unitPrice === null || days === null ? null : Math.round(unitPrice * 1000) * item.quantity * days;
   if (!issue && !Number.isSafeInteger(totalFils)) issue = 'This item total is unavailable.';

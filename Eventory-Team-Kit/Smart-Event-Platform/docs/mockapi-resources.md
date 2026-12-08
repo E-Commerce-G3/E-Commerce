@@ -82,6 +82,8 @@ My Orders (34) reads `OrdersApi.listByCustomer(customerId)` and keeps each persi
 
 Order Details (35) reads one customer-owned order by ID with `OrdersApi.getById`. It uses the same receipt calculation and optional product/seller enrichment as Order Confirmation. The order ID determines the page contents even when the order has a `checkoutRef`. Progress represents the saved current status and cancelled orders show a separate state. A linked event, when stored, is displayed by its reference.
 
+Inventory Management (44) derives availability through the read-only `InventoryApi`. It reads catalog stock from Products, filters seller references within Orders, and reads Rentals by the exact company ID. Cart, Checkout and Payment use this same inventory calculation. See the [Inventory contract](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08) for status, date and approval rules.
+
 Both services return observables. Customer and event lookups check exact IDs and convert MockAPI's no-match 404 to an empty list. Missing record IDs keep their HTTP 404. Lists skip the existing empty-item test fixtures, and loading one by ID reports that it has no items. An empty Commerce URL raises a configuration error on subscription.
 
 ### Rental API — P2 Ghaith (`api.rentals`)
@@ -95,7 +97,7 @@ Equipment rental transactions from request to return.
 - **CRUD:** Create: Rental Checkout (12). Read: 13, 14, 15, 43, 47 (Ghaith), 44 (Ahmad), 28 (Abdallah), 38, 41, 49 (Amani), 51, 57, 59 (Ruaa). Update status/dates: Manage Rentals (43). Delete: none (cancel through status).
 - **Validation:** Dates valid, end after start, not in the past; quantity ≤ available quantity for the whole period (no overlap beyond stock); totals non-negative.
 - **Used by:** Ahmad, Abdallah, Saif, Amani, Ruaa
-- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`.
+- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`. AHM-08 uses these existing values for stock calculations. Approved reservations use a half-open date range. Delivered rentals keep occupying stock until their status is changed to a return or cancellation. No rental writes are made by Inventory Management.
 
 | Field | Proposed type |
 |---|---|

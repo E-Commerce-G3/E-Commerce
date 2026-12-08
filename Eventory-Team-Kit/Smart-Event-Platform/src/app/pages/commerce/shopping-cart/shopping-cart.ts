@@ -5,8 +5,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Cart, CartItem, CartSelection } from '../../../models/cart';
 import { CartsApi } from '../../../services/carts-api';
+import type { CatalogProduct } from '../../../services/product-catalog';
 
-import { buildLine, rentalDays, totalJod, type CartLine, type CartProduct } from '../cart-pricing';
+import { buildLine, rentalDays, totalJod, type CartLine } from '../cart-pricing';
 import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 
@@ -26,7 +27,8 @@ export class ShoppingCart {
   // Replace this development entry point with Abdallah's authenticated Firebase uid.
   private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
   private readonly carts = signal<Cart[]>([]);
-  private readonly products = signal(new Map<string, CartProduct | null>());
+  private readonly products = signal(new Map<string, CatalogProduct | null>());
+  private readonly stock = signal(new Map<string, Map<string, number | null>>());
 
   protected readonly needsSignIn = !this.customerId;
   protected readonly loading = signal(!!this.customerId);
@@ -39,7 +41,8 @@ export class ShoppingCart {
 
   protected readonly lines = computed(() =>
     this.carts().flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, this.carts(), this.products().get(item.productId))),
+      cart.items.map(item => buildLine(cart, item, this.carts(), this.products().get(item.productId),
+        this.stock().get(cart.id)?.get(item.productId) ?? null)),
     ),
   );
   protected readonly purchaseLines = computed(() => this.lines().filter(line => line.cart.type === 'sale'));
@@ -157,7 +160,9 @@ export class ShoppingCart {
 
   private async refresh(): Promise<void> {
     const carts = await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
-    this.products.set(await this.catalog.readFor(carts));
+    const { products, stock } = await this.catalog.readCart(carts);
+    this.products.set(products);
+    this.stock.set(stock);
     this.carts.set(carts);
   }
 

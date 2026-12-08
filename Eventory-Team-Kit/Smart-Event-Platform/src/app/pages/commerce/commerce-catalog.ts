@@ -1,41 +1,45 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, defer, firstValueFrom, of, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { firstValueFrom } from 'rxjs';
 import type { Cart } from '../../models/cart';
-import { buildLine, type CartProduct } from './cart-pricing';
 import { CartsApi } from '../../services/carts-api';
+import { InventoryApi } from '../../services/inventory-api';
+import { rentalAvailability } from '../../services/inventory-stock';
+import { ProductCatalog, type CatalogProduct } from '../../services/product-catalog';
+import { buildLine } from './cart-pricing';
 
-// Temporary read-only adapter for the cart and checkout until Saif's ProductsApi is available.
 @Injectable({ providedIn: 'root' })
 export class CommerceCatalog {
-  private readonly http = inject(HttpClient);
+  private readonly products = inject(ProductCatalog);
+  private readonly inventory = inject(InventoryApi);
   private readonly cartsApi = inject(CartsApi);
 
   async readPurchase(customerId: string) {
     const carts = (await firstValueFrom(this.cartsApi.listByCustomer(customerId)))
       .filter(cart => cart.type === 'sale');
-    const products = await this.readFor(carts);
+    const { products, stock } = await this.readCart(carts);
     return carts.flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId))),
+      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId),
+        stock.get(cart.id)?.get(item.productId) ?? null)),
     );
   }
 
-  async readFor(carts: Cart[]): Promise<Map<string, CartProduct | null>> {
+  async readCart(carts: Cart[]) {
     const productIds = new Set(carts.flatMap(cart => cart.items.map(item => item.productId)));
-    return new Map(await Promise.all([...productIds].map(async id => [id, await firstValueFrom(this.getProduct(id))] as const)));
+    const products = new Map(await Promise.all([...productIds]
+      .map(async id => [id, await firstValueFrom(this.getProduct(id))] as const)));
+    const catalog = [...products.values()].filter((product): product is CatalogProduct => !!product);
+    const inventory = await firstValueFrom(this.inventory.readForProducts(catalog));
+    const stock = new Map(carts.map(cart => [cart.id, new Map(cart.items.map(item => {
+      const balance = inventory.get(item.productId);
+      const available = !balance ? null : cart.type === 'sale'
+        ? balance.saleAvailable : rentalAvailability(balance, cart.rentalDates);
+      return [item.productId, available];
+    }))]));
+
+    return { products, stock };
   }
 
   getProduct(id: string) {
-    return defer(() => {
-      const base = environment.api.products.trim().replace(/\/+$/, '');
-      if (!base) throw new Error('Configure environment.api.products to load cart products.');
-
-      return this.http.get<CartProduct>(`${base}/products/${encodeURIComponent(id)}`).pipe(
-        catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
-          ? of(null)
-          : throwError(() => error)),
-      );
-    });
+    return this.products.getById(id);
   }
 }

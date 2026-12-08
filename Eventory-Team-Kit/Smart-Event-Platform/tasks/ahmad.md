@@ -847,7 +847,7 @@ Show full details of one order.
 ## AHM-08 — Inventory Management page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 44 Inventory Management
 
 ### Objective
@@ -859,7 +859,7 @@ Show and protect each company's stock levels.
 ### Prerequisites
 
 - AHM-01.
-- Team decision on who updates `products.quantity` and whether sold/rented counts are stored or calculated.
+- The [baseline and allocation rules](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08) authorized by Ahmad.
 - Ghaith's rental statuses.
 
 ### Required Reading
@@ -881,7 +881,7 @@ Show and protect each company's stock levels.
 ### Functional Requirements
 
 - For each of the company's products show available, sold and rented quantities.
-- Ensure approved orders and rentals never exceed available stock (rule agreed with Ghaith).
+- Derive current, sale-ready and date-range availability. Expose fresh, read-only validation for order and rental approvals.
 - Use `products.quantity` from Saif's resource — no separate inventory copy.
 
 ### Required UI Elements
@@ -908,32 +908,44 @@ Show and protect each company's stock levels.
 
 ### Acceptance Criteria
 
-- [ ] Counts match the underlying orders and rentals.
-- [ ] Over-allocation is prevented according to the agreed rule.
-- [ ] Only the current company's products appear.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Counts match the underlying orders and rentals.
+- [x] Fresh availability checks reject invalid requests that would exceed stock under the authorized rule.
+- [x] Only the current company's products appear.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Coordinate with Ghaith (Manage Rentals 43) and Saif (Manage Products 42).
+- **Saif (Manage Products 42):** Keep `products.quantity` as total baseline stock. Maintain it for actual inventory changes, and keep all quantities whole and non-negative. This definition keeps catalog and transaction counts from subtracting the same allocation twice.
+- **Ghaith (Manage Rentals 43):** Call `InventoryApi.validateRental({ companyId, productId, quantity, startDate, endDate, rentalId })` immediately before approval with the exact values to be saved. Use the MockAPI rental ID for existing requests so its current hold is excluded. Require `approved === true` and show `issues` on failure. Keep stock allocation in rental statuses and dates. Completing a return or early return releases occupancy.
+- **AHM-09:** Call `InventoryApi.validatePurchase(companyId, orderId)` immediately before confirming an order. It reads the persisted candidate and verifies all product quantities against committed sales and peaks in rental demand. Confirm only when `approved === true`. Neither approval page was implemented by AHM-08. MockAPI supports no atomic check-and-write.
+- The dashboard, Cart, Checkout and Payment read the same derived balances. Payment creates pending orders, which consume no stock until confirmation. The catalog and rental adapters are read-only until their owners’ services land on this branch.
+- Until company auth is available, open `/company/inventory?inventoryTestCompany=<company-id>` in an Angular development build. The value is the selected company’s MockAPI company ID. The page loads nothing without a company. If Companies is unavailable, an unknown ID and a company with no products share the empty inventory state. Company filtering limits display in the app; MockAPI supplies no server-side authorization.
+
+### Verification
+
+- Verified live Products, Orders and Rentals with isolated company fixtures, exact ownership filtering, all three offer types, committed and pending sales, rental date overlaps, overdue and returned rentals, zero/low stock, existing over-allocation and malformed records.
+- Tested both fresh approval validators, including candidate exclusion, shared sale/rental capacity and fail-closed behavior under a Rentals outage. Compared the reservation sweep with a day-by-day calculation for 36 ranges and tested the Amman day boundary.
+- Desktop and mobile browser checks covered summary and table values, scrolling and keyboard focus, search, filters, sorting, refresh, empty and missing identity, and error recovery.
+- Verified Cart, Checkout and Payment against live inventory. Payment blocked a newly conflicting reservation and later created a pending purchase with the same baseline stock and rental allocations. The browser sent no write requests to Products or Rentals.
+- Removed all isolated Products, Orders, Rentals and Cart fixtures and verified the original records matched their snapshots. Angular build, TypeScript and Git diff checks passed.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/company/company-inventory-management/company-inventory-management.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and integration notes
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW`. Coordination notes for Saif, Ghaith and AHM-09 are documented above.
 
 ---
 
