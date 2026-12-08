@@ -1,3 +1,144 @@
-<!-- Page 43 — Manage Rentals · Owner: P2 — Ghaith · Task(s): GHA-08 (tasks/ghaith.md) -->
-<!-- TODO(P2 Ghaith): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 43 — Manage Rentals · Owner: P2 — Ghaith · Task: GHA-08 (tasks/ghaith.md) -->
+<header class="page-head">
+  <h1>Rentals</h1>
+  <p class="body-muted">Approve requests, then track delivery and return.</p>
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Loading rentals…</p>
+  }
+  @case ('error') {
+    <div class="alert alert-danger" role="alert">
+      <p>We couldn't load your rentals.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('noCompany') {
+    <div class="card empty">
+      <h2>No company profile linked</h2>
+      <p class="body-muted">This account has no company profile yet. Create it in Company Profile Management.</p>
+    </div>
+  }
+  @case ('ready') {
+    <div class="filters" role="group" aria-label="Filter by status">
+      @for (f of filters(); track f.id) {
+        <button type="button" class="filter" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+          {{ f.label }} <span class="count">{{ f.count }}</span>
+        </button>
+      }
+    </div>
+
+    <p class="notice" role="status" aria-live="polite">{{ notice() }}</p>
+
+    @if (shown().length) {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Rental</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Period</th>
+            <th scope="col" class="num">Qty</th>
+            <th scope="col" class="num">Total</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of shown(); track r.id) {
+            @let busy = busyId() === r.id;
+            <tr [class.is-open]="expandedId() === r.id">
+              <td data-label="Rental">
+                <button
+                  type="button"
+                  class="row-toggle"
+                  [attr.aria-expanded]="expandedId() === r.id"
+                  [attr.aria-controls]="'rental-details-' + r.id"
+                  (click)="toggle(r.id)"
+                >
+                  <strong>#{{ r.id }}</strong> {{ productName(r) }}
+                </button>
+              </td>
+              <td data-label="Customer">{{ customerName(r) }}</td>
+              <td data-label="Period" [class.late]="overdue(r)">
+                {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
+                @if (overdue(r)) {
+                  <span class="late-tag">Overdue</span>
+                }
+              </td>
+              <td data-label="Qty" class="num">{{ r.quantity }}</td>
+              <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
+              <td data-label="Status"><app-status-badge [status]="r.status" kind="rental" /></td>
+              <td class="actions">
+                @switch (r.status) {
+                  @case ('pending') {
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="approve(r)">Approve</button>
+                    <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy" (click)="reject(r)">Reject</button>
+                  }
+                  @case ('approved') {
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
+                    <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="cancel(r)">Cancel</button>
+                  }
+                  @case ('delivered') {
+                    @if (returningId() !== r.id) {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="startReturn(r)">Record return</button>
+                    }
+                  }
+                }
+              </td>
+            </tr>
+
+            @if (returningId() === r.id) {
+              <tr class="sub">
+                <td colspan="7">
+                  <form class="return-form" novalidate (submit)="$event.preventDefault(); confirmReturn(r)">
+                    <div class="field">
+                      <label [for]="'return-' + r.id">Return date for #{{ r.id }}</label>
+                      <input
+                        [id]="'return-' + r.id"
+                        type="date"
+                        [min]="r.startDate"
+                        [max]="today"
+                        [value]="returnDate()"
+                        (input)="returnDate.set($any($event.target).value)"
+                      />
+                      <p class="field-help">Before {{ dateLabel(r.endDate) }} counts as an early return: the price drops to the days used.</p>
+                    </div>
+                    <div class="row-buttons">
+                      <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy">Save return</button>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReturn()">Cancel</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            }
+
+            @if (rowError()[r.id]; as message) {
+              <tr class="sub">
+                <td colspan="7"><p class="alert alert-danger" role="alert">{{ message }}</p></td>
+              </tr>
+            }
+
+            @if (expandedId() === r.id) {
+              <tr class="sub" [id]="'rental-details-' + r.id">
+                <td colspan="7">
+                  <dl class="details">
+                    <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
+                    <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
+                    <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>
+                    <div><dt>Customer id</dt><dd class="mono">{{ r.customerId }}</dd></div>
+                  </dl>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="card empty">
+        <h2>Nothing here</h2>
+        <p class="body-muted">No rentals with this status.</p>
+      </div>
+    }
+  }
+}

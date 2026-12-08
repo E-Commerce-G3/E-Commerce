@@ -159,27 +159,6 @@ export const routes: Routes = [
   },
   {
     path: '',
-    data: { hideDevelopmentDirectory: true },
-    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
-    children: [
-      // 36 · Login · P3 Abdallah
-      {
-        path: 'login',
-        title: 'Login · Eventory',
-        loadComponent: () =>
-          import('./pages/auth/login/login').then((m) => m.Login),
-      },
-      // 37 · Register · P3 Abdallah
-      {
-        path: 'register',
-        title: 'Register · Eventory',
-        loadComponent: () =>
-          import('./pages/auth/register/register').then((m) => m.Register),
-      },
-    ],
-  },
-  {
-    path: '',
     component: PublicLayout,
     children: [
       // 01 · Home Page · P4 Saif
@@ -469,6 +448,29 @@ export const routes: Routes = [
         title: 'My Reviews · Eventory',
         loadComponent: () =>
           import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
+      },
+    ],
+  },
+  // Login and Register (Abdallah) come after PublicLayout: an empty-path parent placed first
+  // would also match '/' and show an empty AuthLayout instead of the Home page.
+  {
+    path: '',
+    data: { hideDevelopmentDirectory: true },
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      // 36 · Login · P3 Abdallah
+      {
+        path: 'login',
+        title: 'Login · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/login/login').then((m) => m.Login),
+      },
+      // 37 · Register · P3 Abdallah
+      {
+        path: 'register',
+        title: 'Register · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/register/register').then((m) => m.Register),
       },
     ],
   },

@@ -12,7 +12,7 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 | Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
 |:---:|---|---|---|---|---|---|
 | [x] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | [`environment.api.commerce`](../src/environments/environment.ts) |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | [`environment.api.rentals`](../src/environments/environment.ts) |
+| [x] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | [`environment.api.rentals`](../src/environments/environment.ts) |
 | [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
 | [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | [`environment.api.auth`](../src/environments/environment.ts) |
 | [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | [`environment.api.products`](../src/environments/environment.ts) |

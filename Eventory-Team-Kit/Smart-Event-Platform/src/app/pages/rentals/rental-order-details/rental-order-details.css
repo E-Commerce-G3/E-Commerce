@@ -1,0 +1,41 @@
+/* Page 15 — Rental Order Details (GHA-07). Page layout only; shared classes in src/app/shared/styles/ui.css. */
+
+:host { display: flex; flex-direction: column; gap: var(--space-6); max-inline-size: 960px; margin-inline: auto; }
+
+h1 { margin: 0; font-size: var(--text-2xl); font-weight: 500; line-height: var(--leading-tight); }
+h2 { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+p { margin: 0; }
+
+.back { align-self: flex-start; font-size: var(--text-sm); }
+
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+
+.state { align-items: flex-start; max-inline-size: 560px; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+.grid .card { padding: var(--space-6); }
+.payment { grid-column: 1 / -1; }
+
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.facts .wide { grid-column: 1 / -1; }
+.facts dt { font-size: var(--text-xs); color: var(--muted); }
+.facts dd { margin: 0; font-weight: 500; overflow-wrap: break-word; }
+.facts .late { color: var(--danger); }
+
+.summary { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
+.summary div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.summary dt { color: var(--fg-2); }
+.summary dd { margin: 0; white-space: nowrap; }
+.summary .total {
+  padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-soft);
+  font-size: var(--text-base); font-weight: 700;
+}
+.summary .total dt { color: var(--fg); }
+
+.sample-note { font-size: var(--text-xs); }
+
+@media (max-width: 767px) {
+  h1 { font-size: var(--text-xl); }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .page-head { flex-direction: column; }
+}

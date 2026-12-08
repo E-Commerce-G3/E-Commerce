@@ -4,6 +4,9 @@
  * Do not copy tokens into pages; use the CSS variables. No raw hex values outside tokens.css.
  */
 
+/* Shared UI classes (buttons, fields, cards, badges, alerts) — owner: Ghaith (P2). */
+@import './app/shared/styles/ui.css';
+
 /* Eventory adaptation (AGENTS.md › Project adaptations): Optimistic VF is proprietary and not
    shipped, so the font tokens use the agreed Montserrat → Helvetica → Arial stack. */
 :root {

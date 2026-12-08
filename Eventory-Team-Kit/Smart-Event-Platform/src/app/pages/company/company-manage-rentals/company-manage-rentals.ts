@@ -1,33 +1,276 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { NewRental, Rental, RentalStatus } from '../../../models/rental';
+import { RentalsApi } from '../../../services/rentals-api';
+import {
+  availableQuantity,
+  earlyReturnTotalPrice,
+  parseIsoDate,
+  todayIso,
+} from '../../../services/rental-rules';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { isOverdue, money, shortDateLabel } from '../../rentals/rental-format';
+import { RentalProduct, RentalProducts } from '../../rentals/rental-products';
+import { RentalCompanies } from '../../rentals/rental-companies';
 
-// Page 43 — Manage Rentals. Owner: P2 — Ghaith. Task(s): GHA-08 in tasks/ghaith.md.
-// TODO(P2 Ghaith): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 43 — Manage Rentals (company). Owner: P2 — Ghaith. Task: GHA-08 in tasks/ghaith.md.
+// Brief: view rental requests, accept or reject them, track duration, delivery and return,
+// and update equipment status.
+//
+// Flow: pending → approved | rejected; approved → delivered | cancelled;
+//       delivered → returned | returnedEarly (early return re-prices to the days used, GHA-02).
+// Only approved and delivered rentals hold stock (BLOCKING_STATUSES), so approving re-checks
+// availability with fresh data. Equipment stock itself is Saif's `products` / Ahmad's
+// inventory (44): they count rented units with the same rule; this page doesn't edit products.
+// The company is sample data until Abdallah's auth service exists; customer names and products
+// are sample data until his `users` and Saif's `products` services exist.
+
+type LoadState = 'loading' | 'ready' | 'noCompany' | 'error';
+type Filter = 'pending' | 'approved' | 'delivered' | 'closed' | 'all';
+
+const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | null }[] = [
+  { id: 'pending', label: 'Requests', statuses: ['pending'] },
+  { id: 'approved', label: 'Approved', statuses: ['approved'] },
+  { id: 'delivered', label: 'Out on rent', statuses: ['delivered'] },
+  {
+    id: 'closed',
+    label: 'Closed',
+    statuses: ['returned', 'returnedEarly', 'rejected', 'cancelled'],
+  },
+  { id: 'all', label: 'All', statuses: null },
+];
+
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [PagePlaceholder],
+  imports: [StatusBadge],
   templateUrl: './company-manage-rentals.html',
   styleUrl: './company-manage-rentals.css',
 })
 export class CompanyManageRentals {
-  protected readonly assignment: PageAssignment = {
-    number: '43',
-    title: 'Manage Rentals',
-    owner: 'P2 — Ghaith',
-    area: 'Rental Management',
-    briefSection: 'Company / Seller Dashboard (brief pages 41–50)',
-    intendedUser: 'Company / Service provider',
-    route: '/company/rentals',
-    responsibilities: [
-      'View rental requests for the company (filter by companyId).',
-      'Approve or reject requests.',
-      'Track duration, delivery and return — including early returns — and update equipment status.',
-      'Coordinate stock changes with Ahmad\'s Inventory Management (page 44).',
-    ],
-    ownResources: 'rentals (Rental API — Ghaith)',
-    sharedResources: 'products (Saif), users (Abdallah), companies (Amani)',
-    relatedPages: 'Availability Calendar (Ghaith), Inventory Management (Ahmad)',
-    tasks: 'GHA-08',
-    taskFile: 'tasks/ghaith.md',
-  };
+  private readonly rentalsApi = inject(RentalsApi);
+  private readonly rentalProducts = inject(RentalProducts);
+  private readonly companies = inject(RentalCompanies);
+  protected readonly today = todayIso();
+
+  protected readonly state = signal<LoadState>('loading');
+  private readonly rentals = signal<Rental[]>([]);
+  /** Saif's products by id. Empty when the Products API can't be reached. */
+  private readonly products = signal<Record<string, RentalProduct>>({});
+  protected readonly filter = signal<Filter>('pending');
+  protected readonly expandedId = signal<string | null>(null);
+  protected readonly busyId = signal<string | null>(null);
+  protected readonly rowError = signal<Record<string, string>>({});
+  /** Rental whose return date is being entered, and the value typed. */
+  protected readonly returningId = signal<string | null>(null);
+  protected readonly returnDate = signal('');
+  protected readonly notice = signal('');
+
+  protected readonly filters = computed(() =>
+    FILTERS.map((f) => ({
+      ...f,
+      count: f.statuses
+        ? this.rentals().filter((r) => f.statuses!.includes(r.status)).length
+        : this.rentals().length,
+    })),
+  );
+
+  protected readonly shown = computed(() => {
+    const statuses = FILTERS.find((f) => f.id === this.filter())!.statuses;
+    return this.rentals()
+      .filter((r) => !statuses || statuses.includes(r.status))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  });
+
+  protected readonly money = money;
+  protected readonly dateLabel = shortDateLabel;
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    // The signed-in company's id (`companies.userId` = Firebase uid, see rental-companies.ts).
+    from(this.companies.currentId())
+      .pipe(
+        switchMap((companyId) =>
+          companyId
+            ? forkJoin({
+                rentals: this.rentalsApi.listByCompany(companyId),
+                products: this.rentalProducts.byId().pipe(catchError(() => of({}))),
+              })
+            : of(null),
+        ),
+      )
+      .subscribe({
+        next: (result) => {
+          if (!result) {
+            this.state.set('noCompany');
+            return;
+          }
+          this.products.set(result.products);
+          this.rentals.set(result.rentals);
+          this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  protected productName(r: Rental): string {
+    return this.products()[r.productId]?.name ?? `Product ${r.productId}`;
+  }
+
+  /** Customer names need Abdallah's UsersApi per customer; the Firebase uid is shown for now. */
+  protected customerName(r: Rental): string {
+    return r.customerId;
+  }
+
+  protected overdue(r: Rental): boolean {
+    return isOverdue(r, this.today);
+  }
+
+  protected toggle(id: string): void {
+    this.expandedId.update((current) => (current === id ? null : id));
+  }
+
+  /**
+   * Approves only if the request is still pending and the units are free on every day.
+   * Stock and rentals are both read fresh, since the company may have changed the quantity.
+   */
+  protected approve(r: Rental): void {
+    this.begin(r.id);
+    forkJoin({
+      fresh: this.rentalsApi.listByProduct(r.productId),
+      product: this.rentalProducts.get(r.productId),
+    }).subscribe({
+      next: ({ fresh, product }) => {
+        if (!product) {
+          this.busyId.set(null);
+          return this.setError(
+            r.id,
+            'This product no longer exists, so stock can’t be checked. Reject the request.',
+          );
+        }
+        const current = fresh.find((x) => x.id === r.id);
+        if (!current || current.status !== 'pending') {
+          this.busyId.set(null);
+          if (current) this.replace(current);
+          return this.setError(
+            r.id,
+            `This request changed: it is now ${current?.status ?? 'gone'}.`,
+          );
+        }
+        const free = availableQuantity(product.quantity, fresh, r.startDate, r.endDate, r.id);
+        if (free < r.quantity) {
+          this.busyId.set(null);
+          return this.setError(
+            r.id,
+            free === 0
+              ? 'No units are free for these dates any more. Reject it or ask the customer for other dates.'
+              : `Only ${free} of ${r.quantity} units are free for these dates. Reject it or ask the customer for fewer.`,
+          );
+        }
+        this.save(r, { status: 'approved' }, `Rental #${r.id} approved.`);
+      },
+      error: () => this.fail(r.id),
+    });
+  }
+
+  protected reject(r: Rental): void {
+    this.begin(r.id);
+    this.save(r, { status: 'rejected' }, `Rental #${r.id} rejected.`);
+  }
+
+  /** The customer cancelled an approved rental before delivery. */
+  protected cancel(r: Rental): void {
+    this.begin(r.id);
+    this.save(r, { status: 'cancelled' }, `Rental #${r.id} cancelled.`);
+  }
+
+  protected markDelivered(r: Rental): void {
+    this.begin(r.id);
+    this.save(
+      r,
+      { status: 'delivered', deliveryDate: this.today },
+      `Rental #${r.id} marked as delivered.`,
+    );
+  }
+
+  protected startReturn(r: Rental): void {
+    this.returningId.set(r.id);
+    this.returnDate.set(this.today < r.endDate ? this.today : r.endDate);
+    this.clearError(r.id);
+  }
+
+  protected cancelReturn(): void {
+    this.returningId.set(null);
+  }
+
+  /** Before the end date → returnedEarly, re-priced to the days used; otherwise returned. */
+  protected confirmReturn(r: Rental): void {
+    const date = this.returnDate();
+    if (!parseIsoDate(date)) return this.setError(r.id, 'Choose the return date.');
+    if (date < r.startDate)
+      return this.setError(r.id, 'The return date can’t be before the start date.');
+    if (date > this.today) return this.setError(r.id, 'The return date can’t be in the future.');
+
+    const changes: Partial<NewRental> = { returnDate: date, status: 'returned' };
+    if (date < r.endDate) {
+      const product = this.products()[r.productId];
+      if (!product)
+        return this.setError(
+          r.id,
+          'The product couldn’t be loaded, so the early-return price can’t be worked out. Reload and try again.',
+        );
+      changes.status = 'returnedEarly';
+      changes.totalPrice = earlyReturnTotalPrice(product, r, date);
+    }
+    this.begin(r.id);
+    this.save(
+      r,
+      changes,
+      `Rental #${r.id} returned${changes.status === 'returnedEarly' ? ' early' : ''}.`,
+    );
+  }
+
+  private save(r: Rental, changes: Partial<NewRental>, message: string): void {
+    this.run(this.rentalsApi.update(r.id, changes), r.id, (updated) => {
+      this.replace(updated);
+      this.returningId.set(null);
+      this.notice.set(message);
+    });
+  }
+
+  private run(request: Observable<Rental>, id: string, done: (rental: Rental) => void): void {
+    request.subscribe({
+      next: (rental) => {
+        this.busyId.set(null);
+        done(rental);
+      },
+      error: () => this.fail(id),
+    });
+  }
+
+  private begin(id: string): void {
+    this.busyId.set(id);
+    this.notice.set('');
+    this.clearError(id);
+  }
+
+  private replace(updated: Rental): void {
+    this.rentals.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+  }
+
+  private fail(id: string): void {
+    this.busyId.set(null);
+    this.setError(id, 'The change wasn’t saved. Check your connection and try again.');
+  }
+
+  private setError(id: string, message: string): void {
+    this.rowError.update((errors) => ({ ...errors, [id]: message }));
+  }
+
+  private clearError(id: string): void {
+    this.rowError.update(({ [id]: _removed, ...rest }) => rest);
+  }
 }
