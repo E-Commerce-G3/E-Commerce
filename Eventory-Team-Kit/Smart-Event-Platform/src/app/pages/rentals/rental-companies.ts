@@ -1,22 +1,18 @@
 // Rental view of Amani's `companies` (owner P6). Owner of this adapter: P2 Ghaith.
-// Read-only: it never writes companies. Amani's notes (2026-12-08):
-//  - `id` is the company id used as `companyId`/`providerId`; `userId` is the owner's Firebase uid;
-//    `status` is listing visibility (visible | hidden).
-//  - `contactInfo` and `gallery` are stored as JSON strings, so they are parsed here safely.
-// Saif's test products and the existing rentals still use `test-company-*` ids, and the demo
-// companies have placeholder `userId`s; until the team agrees on shared test ids (tasks/ghaith.md,
-// GHA-10), unknown ids show as "Company <id>" and the company pages show no linked company.
-import { HttpClient } from '@angular/common/http';
+// Read-only: it reads through Amani's CompaniesApi (the only source of companies), which
+// parses `contactInfo` and `gallery` safely. `id` is the `companyId`/`providerId`; `userId`
+// is the owner's Firebase uid; `status` is listing visibility (visible | hidden).
+// Records whose ids aren't in Amani's API (old test ids) show as "Company <id>".
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, firstValueFrom, map, of, shareReplay } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { emptyListOn404, notConfigured, resourceUrl } from '../../services/mockapi';
-import { RentalCustomers } from './rental-customer';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
+import type { Company } from '../../models/company';
+import { CompaniesApi } from '../../services/companies-api';
+import { CurrentCompany } from '../../shared/current-company';
 
 /** What the rental pages show about a company. */
 export interface RentalCompany {
   id: string;
-  /** Firebase uid of the company account; empty for the stand-ins. */
+  /** Firebase uid of the company account. */
   userId: string;
   name: string;
   /** City or full location, as Amani stores it. */
@@ -25,38 +21,21 @@ export interface RentalCompany {
   phone: string;
 }
 
-/** Parses a JSON string (or passes an object through); bad values become null. */
-function parseJson(value: unknown): unknown {
-  if (typeof value !== 'string') return value ?? null;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function toCompany(record: Record<string, unknown>): RentalCompany {
-  const contact = parseJson(record['contactInfo']);
-  const info = contact && typeof contact === 'object' ? (contact as Record<string, unknown>) : {};
-  const id = String(record['id'] ?? '');
+function toCompany(company: Company): RentalCompany {
   return {
-    id,
-    userId: text(record['userId']),
-    name: text(record['name']) || `Company ${id}`,
-    location: text(record['location']),
-    email: text(info['email']),
-    phone: text(info['phone']),
+    id: company.id,
+    userId: company.userId.trim(),
+    name: company.name.trim() || `Company ${company.id}`,
+    location: company.location.trim(),
+    email: company.contactInfo.email.trim(),
+    phone: company.contactInfo.phone.trim(),
   };
 }
 
 @Injectable({ providedIn: 'root' })
 export class RentalCompanies {
-  private readonly http = inject(HttpClient);
-  private readonly customers = inject(RentalCustomers);
+  private readonly companiesApi = inject(CompaniesApi);
+  private readonly currentCompany = inject(CurrentCompany);
 
   /** Every company by id, loaded once per visit; empty if the API fails. */
   private readonly all$: Observable<Record<string, RentalCompany>> = this.load().pipe(
@@ -77,19 +56,13 @@ export class RentalCompanies {
    * or null when no company record belongs to it.
    */
   async currentId(): Promise<string | null> {
-    const uid = await this.customers.currentUid();
-    if (!uid) return null;
-    const all = await firstValueFrom(this.all$);
-    return Object.values(all).find((c) => c.userId === uid)?.id ?? null;
+    return this.currentCompany.id();
   }
 
   private load(): Observable<Record<string, RentalCompany>> {
-    const url = resourceUrl(environment.api.companies, 'companies');
-    if (!url) return notConfigured('companies');
-    return this.http.get<Record<string, unknown>[]>(url).pipe(
-      emptyListOn404(),
-      map((records) => Object.fromEntries(records.map(toCompany).map((c) => [c.id, c]))),
-    );
+    return this.companiesApi
+      .getCompanies()
+      .pipe(map((companies) => Object.fromEntries(companies.map(toCompany).map((c) => [c.id, c]))));
   }
 }
 
