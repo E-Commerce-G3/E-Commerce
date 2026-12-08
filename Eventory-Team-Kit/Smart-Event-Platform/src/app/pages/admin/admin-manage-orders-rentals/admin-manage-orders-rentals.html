@@ -7,35 +7,32 @@
       <h1 id="page-title">Manage Orders &amp; Rentals</h1>
       <p class="page-description">Monitor purchase and rental transactions without changing customer records.</p>
     </div>
-    <span class="page-status">Transaction data unavailable</span>
+    <span class="page-status">Read-only</span>
   </header>
-
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Transaction services are not integrated</h2>
-      <p>
-        Ahmad’s Commerce API and Ghaith’s Rentals API URLs are configured, but their owner models and
-        services are not integrated in this branch. Orders and rentals are kept in separate tabs, and
-        no transaction data is simulated.
-      </p>
-    </div>
-  </div>
 
   <section class="statistics" aria-labelledby="statistics-title">
     <div class="section-heading">
       <div>
         <h2 id="statistics-title">Transaction overview</h2>
-        <p>Counts will be calculated separately from the connected Orders and Rentals APIs.</p>
+        <p>Orders from Ahmad’s Commerce API, rentals from Ghaith’s Rentals API.</p>
       </div>
     </div>
     <div class="stats-grid">
       @for (type of transactionTypes; track type.key) {
         <article class="stat-card">
-          <span class="status-badge">Not available</span>
           <h3>Total {{ type.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">{{ type.resource }} data service is not integrated.</p>
+          @switch (state()[type.key]) {
+            @case ('ready') {
+              <p class="stat-value">{{ counts()[type.key] }}</p>
+            }
+            @case ('error') {
+              <p class="stat-value" aria-label="Not available">—</p>
+              <p class="stat-caption">{{ type.resource }} could not be loaded.</p>
+            }
+            @default {
+              <p class="stat-value" aria-label="Loading">…</p>
+            }
+          }
         </article>
       }
     </div>
@@ -50,7 +47,7 @@
         <p class="eyebrow">Marketplace transactions</p>
         <h2 id="transactions-title">Transactions</h2>
       </div>
-      <span class="status-badge">{{ activeTransaction().label }} unavailable</span>
+      <span class="status-badge">{{ shown().length }} shown</span>
     </div>
 
     <div class="tabs" role="group" aria-label="Transaction type">
@@ -69,32 +66,40 @@
     <div class="transaction-content" aria-live="polite">
       <p class="listing-description">{{ activeTransaction().description }}</p>
 
-      <fieldset class="filters" disabled aria-describedby="unavailable-note">
+      <fieldset class="filters" [disabled]="state()[activeType()] !== 'ready'">
         <label class="search-field">
           <span>Search {{ activeTransaction().label.toLowerCase() }}</span>
-          <input type="search" placeholder="Search by transaction ID" />
+          <input type="search" placeholder="Transaction or customer ID" [value]="search()" (input)="search.set(value($event))" />
         </label>
         <label>
           <span>Status</span>
-          <select><option value="">Status values need approval</option></select>
+          <select [value]="status()" (change)="status.set(value($event))">
+            <option value="">All statuses</option>
+            @for (s of statuses(); track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
         </label>
         <label>
           <span>Company</span>
-          <select><option value="">Company data unavailable</option></select>
+          <select [value]="company()" (change)="company.set(value($event))">
+            <option value="">All companies</option>
+            @for (c of companies(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
         </label>
         @if (activeType() === 'rentals') {
           <label>
-            <span>Start date</span>
-            <input type="date" />
+            <span>From</span>
+            <input type="date" [value]="from()" (change)="from.set(value($event))" />
           </label>
           <label>
-            <span>End date</span>
-            <input type="date" />
+            <span>To</span>
+            <input type="date" [value]="to()" (change)="to.set(value($event))" />
           </label>
-        } @else {
-          <p class="filter-note">A sample Order response includes `createdAt`; the owner model and service are not integrated yet.</p>
         }
-        <button class="button button-secondary" type="button">Reset filters</button>
+        <button class="button button-secondary" type="button" (click)="reset()">Reset filters</button>
       </fieldset>
 
       <div class="table-scroll">
@@ -108,21 +113,46 @@
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td [attr.colspan]="activeTransaction().columns.length">
-                <div class="table-unavailable" role="status">
-                  <strong>{{ activeTransaction().label }} cannot be loaded yet</strong>
-                  <span>This is an unavailable data source, not an empty transaction list.</span>
-                  <span>Each tab will use its owner’s service independently when it becomes available.</span>
-                </div>
-              </td>
-            </tr>
+            @switch (state()[activeType()]) {
+              @case ('ready') {
+                @for (row of shown(); track row.id) {
+                  <tr>
+                    @for (cell of row.cells; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="activeTransaction().columns.length">
+                      <div class="table-unavailable" role="status">No {{ activeTransaction().label.toLowerCase() }} match these filters.</div>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ('error') {
+                <tr>
+                  <td [attr.colspan]="activeTransaction().columns.length">
+                    <div class="table-unavailable" role="alert">
+                      <strong>{{ activeTransaction().label }} could not be loaded</strong>
+                      <button class="button button-secondary" type="button" (click)="load()">Try again</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+              @default {
+                <tr>
+                  <td [attr.colspan]="activeTransaction().columns.length">
+                    <div class="table-unavailable" role="status">Loading {{ activeTransaction().label.toLowerCase() }}…</div>
+                  </td>
+                </tr>
+              }
+            }
           </tbody>
         </table>
       </div>
 
       <p class="panel-footnote">
-        Transaction details, customer and company names, product information, payment summaries, and status changes require the owners’ models and services. This page is read-only; it does not cancel, refund, edit, or delete transactions.
+        This page is read-only; it does not cancel, refund, edit, or delete transactions. Status changes stay with the owning company (orders: Ahmad’s page 48, rentals: Ghaith’s page 43).
       </p>
     </div>
   </section>
