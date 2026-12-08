@@ -195,7 +195,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## SAI-01 — Products and Engagement API projects, models and data access
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 01 Home Page, 06 Products Listing, 07 Product Details, 08 Compare Products, 09 Wishlist, 10 Advanced Search, 42 Manage Products (supporting task)
 
 ### Objective
