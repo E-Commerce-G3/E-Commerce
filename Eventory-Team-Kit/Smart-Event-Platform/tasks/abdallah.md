@@ -363,9 +363,7 @@ Connect the app to the existing Firebase project for authentication and RTDB acc
 ## ABD-03 — Register page
 
 **Owner:** Abdallah (P3)
-**Status:** BLOCKED
-
-Blocked by: the Companies API URL and live company/provider registration verification. The provisional AMA-10 adapter and partial-registration retry are implemented.
+**Status:** REVIEW
 **Project Brief Page(s):** 37 Register
 
 ### Objective

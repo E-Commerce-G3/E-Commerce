@@ -214,7 +214,6 @@ export class AuthService {
             const synced = await this.companyRegistrationApi.ensureProfile({
               userId: user.uid,
               name,
-              type: account.accountType,
               email: account.email,
               phone: account.phone,
             });
