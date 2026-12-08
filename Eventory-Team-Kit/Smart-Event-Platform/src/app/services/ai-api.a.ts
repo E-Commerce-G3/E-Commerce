@@ -93,6 +93,16 @@ export class AiApiA {
     return this.ai.call<T>(`planner-${tool}`, { event, ...extra });
   }
 
+  /** Brief 29: supplier scores; with companyId, one supplier in detail with AI advice. */
+  supplierScore<T>(companyId?: string) {
+    return this.ai.call<T>('supplier-score', companyId ? { companyId } : {});
+  }
+
+  /** Brief 2: room scanner (photo of the space plus the event). */
+  roomScan<T>(body: object) {
+    return this.ai.call<T>('room-scanner', body);
+  }
+
   /** Brief 25, 27, 28, 30: event features for the signed-in customer. */
   events<T>(feature: 'event-dashboard' | 'multi-event' | 'notifications' | 'post-event-report' | 'team-plan', body: object) {
     return this.ai.call<T>(feature, body);

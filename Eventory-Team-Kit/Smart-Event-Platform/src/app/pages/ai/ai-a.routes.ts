@@ -57,6 +57,12 @@ export const aiAPublicRoutes: AiRoute[] = [
     data: { ai: { brief: [14], title: 'Customer support', summary: 'Answers about orders, rentals, bookings, delivery and cancellation, using your own records.', audience: 'customer' } },
     loadComponent: () => import('./a/customer-support/customer-support').then((m) => m.CustomerSupportPage),
   },
+  {
+    path: 'ai/suppliers',
+    title: 'AI Supplier Scores · Eventory',
+    data: { ai: { brief: [29], title: 'Supplier scores', summary: 'How reliable each supplier is, from real rentals, bookings, reviews and listings.', audience: 'customer' } },
+    loadComponent: () => import('./a/supplier-score/supplier-score').then((m) => m.SupplierScorePage),
+  },
   { path: 'ai/plan', pathMatch: 'full', redirectTo: 'ai/plan/design', data: { ai: { brief: [], title: '', summary: '', audience: 'customer' } } },
   ...PLANNER_TOOLS.map(
     (t): AiRoute => ({
