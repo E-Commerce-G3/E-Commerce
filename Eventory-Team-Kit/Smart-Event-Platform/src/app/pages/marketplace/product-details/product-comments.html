@@ -1,0 +1,109 @@
+<section aria-labelledby="comments-title">
+  <h2 id="comments-title">Comments</h2>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p role="status" class="muted">Loading comments…</p>
+    }
+    @case ('error') {
+      <div role="alert">
+        <p class="error">Comments could not be loaded.</p>
+        <button type="button" class="btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (customerId) {
+        <form (submit)="post($event)">
+          <label class="field">
+            Add a comment
+            <textarea
+              #body
+              rows="2"
+              [maxLength]="maxText"
+              [value]="text()"
+              (input)="text.set(body.value)"
+            ></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || !text().trim()">
+            Post comment
+          </button>
+        </form>
+      } @else {
+        <p class="muted">Sign in to comment.</p>
+      }
+      @if (message()) {
+        <p class="error" role="alert">{{ message() }}</p>
+      }
+
+      <ul class="entries">
+        @for (t of threads(); track t.root.id) {
+          <li>
+            <ng-container *ngTemplateOutlet="entry; context: { c: t.root }" />
+            @if (customerId) {
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-expanded]="replyTo() === t.root.id"
+                (click)="openReply(t.root.id)"
+              >
+                Reply
+              </button>
+            }
+            @if (replyTo() === t.root.id) {
+              <form (submit)="post($event, t.root.id)">
+                <label class="field">
+                  Your reply
+                  <textarea
+                    #reply
+                    rows="2"
+                    [maxLength]="maxText"
+                    [value]="replyText()"
+                    (input)="replyText.set(reply.value)"
+                  ></textarea>
+                </label>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="busy() || !replyText().trim()"
+                >
+                  Post reply
+                </button>
+              </form>
+            }
+            @if (t.replies.length) {
+              <ul class="entries replies">
+                @for (r of t.replies; track r.id) {
+                  <li><ng-container *ngTemplateOutlet="entry; context: { c: r }" /></li>
+                }
+              </ul>
+            }
+          </li>
+        } @empty {
+          @if (!orphans().length) {
+            <li class="muted">No comments yet.</li>
+          }
+        }
+        @for (c of orphans(); track c.id) {
+          <li>
+            <p class="muted">Reply to a removed comment</p>
+            <ng-container *ngTemplateOutlet="entry; context: { c: c }" />
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+<ng-template #entry let-c="c">
+  <p class="meta">{{ c.customerId === customerId ? 'You' : 'Customer' }}</p>
+  <p>{{ c.comment }}</p>
+  <button
+    type="button"
+    class="btn"
+    [disabled]="!customerId || busy()"
+    [attr.aria-pressed]="!!customerId && likes(c).includes(customerId)"
+    (click)="toggleLike(c.id)"
+  >
+    Like · {{ likes(c).length }}
+  </button>
+</ng-template>

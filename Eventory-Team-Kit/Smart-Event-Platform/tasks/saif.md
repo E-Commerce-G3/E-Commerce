@@ -195,7 +195,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## SAI-01 — Products and Engagement API projects, models and data access
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 01 Home Page, 06 Products Listing, 07 Product Details, 08 Compare Products, 09 Wishlist, 10 Advanced Search, 42 Manage Products (supporting task)
 
 ### Objective
@@ -284,7 +284,7 @@ Create the Products (`products`, `reviews`) and Engagement (`wishlists`, `commen
 ## SAI-02 — Manage Products page (company)
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 42 Manage Products
 
 ### Objective
@@ -375,7 +375,8 @@ Let companies add, edit and delete their products.
 ## SAI-03 — Products Listing page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: date filter only — needs the `products.availability` shape (team decision) and rental dates (GHA-01).
 **Project Brief Page(s):** 06 Products Listing
 
 ### Objective
@@ -462,7 +463,8 @@ Browse products with filters.
 ## SAI-04 — Product Details page — product information and buy/rent actions
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: the add-to-cart call (Buy) only — needs the cart service (Ahmad, AHM-01).
 **Project Brief Page(s):** 07 Product Details
 
 ### Objective
@@ -556,7 +558,8 @@ Show a product and start the purchase or rental flows.
 ## SAI-05 — Product reviews, comments, replies and reactions
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: team decision on the `reactions` shape and rating range (provisional values used), and Abdallah's auth for the signed-in uid, guest rule and customer names.
 **Project Brief Page(s):** 07 Product Details
 
 ### Objective
@@ -643,7 +646,8 @@ Add the social engagement section to Product Details.
 ## SAI-06 — Compare Products page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: company names only — needs Amani's `companies` data (sample companies used).
 **Project Brief Page(s):** 08 Compare Products
 
 ### Objective
@@ -729,7 +733,8 @@ Compare products side by side.
 ## SAI-07 — Wishlist page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: service/venue/catering cards need Lujain's data and agreed `itemType` values; signed-in uid needs Abdallah's auth.
 **Project Brief Page(s):** 09 Wishlist
 
 ### Objective
@@ -815,7 +820,8 @@ Show and manage saved products and services.
 ## SAI-08 — Advanced Search page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: service/venue/catering results need Lujain (LUJ-01), real companies need Amani (AMA-01), categories need Ruaa; "popularity" is a team decision (review count used).
 **Project Brief Page(s):** 10 Advanced Search
 
 ### Objective
@@ -902,7 +908,8 @@ Search products, services and companies with filters and sorting.
 ## SAI-09 — Home Page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: categories (Ruaa), featured companies (Amani) and venue/service/catering/package rows (Lujain) are not connected; shared header/footer and "most requested" are team decisions.
 **Project Brief Page(s):** 01 Home Page
 
 ### Objective
@@ -990,7 +997,7 @@ Build the public home page.
 ## SAI-10 — About Us page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 02 About Us
 
 ### Objective
@@ -1076,7 +1083,8 @@ Explain the platform.
 ## SAI-11 — Contact Us page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: saving messages needs Ruaa's Administration API and `contactMessages` service (RUA-01); real contact details are not decided.
 **Project Brief Page(s):** 03 Contact Us
 
 ### Objective

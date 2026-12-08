@@ -1,0 +1,87 @@
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Review } from '../../../models/review';
+import { ReviewsApi, averageRating } from '../../../services/reviews-api';
+import {
+  MAX_RATING,
+  MAX_TEXT,
+  PRODUCT_TARGET_TYPE,
+  TEST_CUSTOMER_ID,
+} from '../../company/company-manage-products/product-options';
+
+// SAI-05 — rating summary, written reviews and the review form.
+@Component({
+  selector: 'app-product-reviews',
+  templateUrl: './product-reviews.html',
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './engagement.css'],
+})
+export class ProductReviews implements OnInit {
+  readonly productId = input.required<string>();
+
+  private readonly api = inject(ReviewsApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // TBD: the signed-in uid comes from Abdallah's auth service; null means guest.
+  protected readonly customerId: string | null = TEST_CUSTOMER_ID;
+  protected readonly maxText = MAX_TEXT;
+  protected readonly ratings = Array.from({ length: MAX_RATING }, (_, i) => MAX_RATING - i);
+
+  protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  protected readonly reviews = signal<Review[]>([]);
+  protected readonly average = computed(() => averageRating(this.reviews()));
+  protected readonly rating = signal(0);
+  protected readonly text = signal('');
+  protected readonly submitted = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly postError = signal('');
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    this.api
+      .list({ targetId: this.productId(), targetType: PRODUCT_TARGET_TYPE })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (reviews) => {
+          this.reviews.set([...reviews].reverse());
+          this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+    this.submitted.set(true);
+    const review = this.text().trim();
+    const rating = this.rating();
+    if (!this.customerId || this.busy() || !rating || !review || review.length > MAX_TEXT) return;
+    this.busy.set(true);
+    this.postError.set('');
+    this.api
+      .create({
+        customerId: this.customerId,
+        targetId: this.productId(),
+        targetType: PRODUCT_TARGET_TYPE,
+        rating,
+        review,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.reviews.update((list) => [created, ...list]);
+          this.rating.set(0);
+          this.text.set('');
+          this.submitted.set(false);
+          this.busy.set(false);
+        },
+        error: () => {
+          this.postError.set('Your review was not posted. Try again.');
+          this.busy.set(false);
+        },
+      });
+  }
+}

@@ -157,7 +157,10 @@ export const routes: Routes = [
     ],
   },
   {
-    path: '',
+    // Temporary fix (Saif): a bare path '' here also matched '/' and showed an empty auth layout
+    // instead of the Home page. Match this layout only for /login and /register. Abdallah to fix on main.
+    matcher: (segments) =>
+      segments.length > 0 && ['login', 'register'].includes(segments[0].path) ? { consumed: [] } : null,
     data: { hideDevelopmentDirectory: true },
     loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
     children: [
