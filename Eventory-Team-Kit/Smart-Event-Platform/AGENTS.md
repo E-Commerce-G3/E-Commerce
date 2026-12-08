@@ -87,11 +87,11 @@ How the pieces connect:
 | Project | Owner | Base URL |
 |---|---|---|
 | Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
-| Rental | P2 Ghaith | _fill in_ |
+| Rental | P2 Ghaith | https://6b18246b130972d84bdd0bb0.mockapi.io |
 | Booking & Events | P3 Abdallah | _fill in_ |
 | Auth (`users`) | P3 Abdallah | _fill in_ |
-| Products | P4 Saif | _fill in_ |
-| Engagement | P4 Saif | _fill in_ |
+| Products | P4 Saif | https://6b18257e130972d84bdd0d83.mockapi.io |
+| Engagement | P4 Saif | https://6b182626130972d84bdd0e1f.mockapi.io |
 | Services | P5 Lujain | _fill in_ |
 | Venues & Catering | P5 Lujain | _fill in_ |
 | Companies | P6 Amani | _fill in_ |

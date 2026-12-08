@@ -12,11 +12,11 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 | Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
 |:---:|---|---|---|---|---|---|
 | [x] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | [`environment.api.commerce`](../src/environments/environment.ts) |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | _fill in_ |
+| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | [`environment.api.rentals`](../src/environments/environment.ts) |
 | [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
 | [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | _fill in_ |
-| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | _fill in_ |
-| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | _fill in_ |
+| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | [`environment.api.products`](../src/environments/environment.ts) |
+| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | [`environment.api.engagement`](../src/environments/environment.ts) |
 | [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
 | [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
 | [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |

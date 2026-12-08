@@ -236,7 +236,7 @@ Create the Commerce MockAPI project (`carts`, `orders`) and the single data-acce
 ## AHM-02 — Shopping Cart page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 30 Shopping Cart
 
 ### Objective
@@ -289,7 +289,7 @@ Implement the customer shopping cart.
 ### Dependencies on Other Members
 
 - Saif — `products` (price, quantity, images).
-- Ghaith — rental item rules (open decision: cart vs rental checkout).
+- Ghaith — rental checkout consumes the selected Commerce rental cart.
 - Abdallah — current user uid.
 
 ### Validation Rules
@@ -305,20 +305,23 @@ Implement the customer shopping cart.
 
 ### Acceptance Criteria
 
-- [ ] Cart items display correctly with totals.
-- [ ] Quantities can be updated; invalid quantities are rejected with the design-system error state.
-- [ ] Items can be removed.
-- [ ] Totals are correct in JOD.
-- [ ] Rental details display when applicable.
-- [ ] Checkout navigation works.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Cart items display correctly with totals.
+- [x] Quantities can be updated; invalid quantities are rejected with the design-system error state.
+- [x] Items can be removed.
+- [x] Totals are correct in JOD.
+- [x] Rental details display when applicable.
+- [x] Checkout navigation works.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- Items arrive from Saif's Product Details (07) "Add to cart".
+- Product Details (07) adds records through `CartsApi` using the current customer's Firebase uid. Shopping Cart reads those same records. Product Details and auth remain owned by Saif and Abdallah.
+- Until ABD-02 is available, run `npm start` and open `/cart?cartTestUid=ahm02-<unique-id>` using an isolated Commerce fixture with the same `customerId`. Use the documented cart fields and real Products API IDs. Remove the fixture when finished. The query parameter is accepted only in a development build and only for the `ahm02-` test namespace. Without a UID the page presents the sign-in link. Replace the test UID lookup with Abdallah's authenticated Firebase uid when the auth service is available.
+- Replace the page-local read-only Products adapter with Saif's `ProductsApi` when it lands. Cart pricing and availability use fresh catalog reads. Rental estimates use the daily rate times quantity and elapsed calendar days. Rental Checkout calculates final pricing and validates date-specific availability.
+- Purchase Checkout opens `/checkout` for sale records. Rental Checkout opens `/rentals/checkout?cartId=<Commerce cart id>` for the selected rental record. The receiving page should load that record through `CartsApi` and check the customer uid before use.
 
 ### Files to Create or Modify
 
@@ -328,12 +331,12 @@ Implement the customer shopping cart.
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only AHM-02 and the explicitly authorized shared URL configuration were changed. Other members’ implementations and contracts were preserved.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and integration handoff documented above for Saif, Abdallah and Ghaith.
 
 ---
 
