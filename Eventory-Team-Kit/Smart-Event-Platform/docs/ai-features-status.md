@@ -1,0 +1,71 @@
+# AI and advanced features: status (brief section 8)
+
+Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two agents build them on separate branches: Agent A (`ai-assistant`) and Agent B (`ai-features-b`).
+
+**Each agent edits only its own rows.** Statuses: `TODO`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`. Agents never set `DONE`.
+
+## How it fits together
+
+| Piece | Where | Owner |
+|---|---|---|
+| AI server: model calls, retries, MockAPI readers, shared tools | `server/core/` | Agent A (tell Agent B before changing) |
+| One file per feature endpoint, `POST /api/ai/<name>` | `server/features/a-*.ts` and `server/features/b-*.ts` | Agent A and Agent B respectively |
+| The NVIDIA key | `server/.env.local` (git-ignored, never committed) | — |
+| Angular service | `src/app/services/ai-api.ts` (shared), `ai-api.a.ts`, `ai-api.b.ts` | shared, then A, then B |
+| Routes | `src/app/pages/ai/ai-a.routes.ts`, `ai-b.routes.ts`, plugged into `app.routes.ts` once | A, B |
+| Pages | `src/app/pages/ai/a/`, `src/app/pages/ai/b/` | A, B |
+| Shared UI: chat panel, result cards, card actions, floating button | `src/app/shared/ai/` | Agent A |
+| AI hub listing every page | `/ai` | Agent A |
+
+**Run it:** `npm run dev` starts the AI server (port 3100) and `ng serve` together. `/api/ai/*` is proxied to the server (`proxy.conf.json`). `npm run build` checks the Angular app.
+
+**Models** (NVIDIA, tested 2026-12-09):
+- Agents: `nvidia/nemotron-3-ultra-550b-a55b`, with `stepfun-ai/step-5-preview` as backup.
+- Images: `nvidia/nemotron-3.5-super-vl-120b-a12b`.
+- Quick single calls: `nvidia/nemotron-3.5-lightning-30b-a3b`.
+
+## Status
+
+| # | Feature | Owner | Status | Lives on | Notes |
+|---:|---|---|---|---|---|
+| 1 | AI Event Designer | A | TODO | | |
+| 2 | AI Room Scanner | B | TODO | | |
+| 3 | AI Equipment Recommendation | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Same agent as 6. Event description → equipment list → real catalog search |
+| 4 | AI Smart Offer Comparison | A | TODO | | |
+| 5 | AI Budget Planner | A | TODO | | |
+| 6 | AI Shopping Assistant | A | REVIEW | `/ai/shopping-assistant`, floating "Ask Eventory AI" button | Tested in the browser 2026-12-09 against live MockAPI. Cards: View product, rent the chosen dates (Rental Checkout), Add to cart (Ahmad's CartsApi) |
+| 7 | AI Rental Advisor | A | TODO | | |
+| 8 | AI Availability Assistant | A | TODO | | |
+| 9 | AI Seller Assistant | B | TODO | | |
+| 10 | AI Product Image Enhancer | B | TODO | | No NVIDIA image-editing model; needs a decision from Ghaith |
+| 11 | AI Equipment Condition Checker | B | TODO | | |
+| 12 | AI Package Builder | B | TODO | | |
+| 13 | AI Event Schedule Generator | A | TODO | | |
+| 14 | AI Customer Support | A | TODO | | |
+| 15 | AI Visual Product Search | B | TODO | | |
+| 16 | AI Event Feasibility Analyzer | A | TODO | | |
+| 17 | AI Venue Layout Optimizer | A | TODO | | |
+| 18 | AI Contract & Quote Analyzer | B | TODO | | |
+| 19 | AI Dynamic Pricing Advisor | B | TODO | | |
+| 20 | AI Risk & Contingency Planner | A | TODO | | |
+| 21 | AI Sustainability Advisor | A | TODO | | |
+| 22 | RFQ & Vendor Bidding System | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
+| 23 | Smart Inventory & Equipment Tracking | B | TODO | | |
+| 24 | Digital Contracts & Rental Deposits | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
+| 25 | Event Management Dashboard | A | TODO | | |
+| 26 | Event Collaboration & Team Management | A | TODO | | |
+| 27 | Multi-Event Management | A | TODO | | |
+| 28 | Real-Time Notifications & Alerts | A | TODO | | |
+| 29 | Supplier Performance & Quality Score | B | TODO | | |
+| 30 | Post-Event Analytics & Performance Reports | A | TODO | | |
+| 31 | Multi-Language & Multi-Currency Support | B | TODO | | |
+
+## Cross-owner edits (for the final report)
+
+| File | Owner | Change | By |
+|---|---|---|---|
+| `src/app/app.routes.ts` | shared | Spread the AI route lists into the company, admin and public children | A |
+| `angular.json` | shared | `serve.options.proxyConfig` → `proxy.conf.json` | A |
+| `package.json` | shared | Scripts `ai-server` and `dev` (no new dependencies) | A |
+| `.gitignore` | shared | Ignore `server/.env*` except `.env.example` | A |
+| `src/app/layouts/public-layout/*` | Ghaith (shared UI) | "AI" nav link and the floating assistant button | A |

@@ -4,6 +4,8 @@ import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
 import { checkoutRequired } from './pages/commerce/checkout-required';
 import { PublicLayout } from './layouts/public-layout/public-layout';
+import { aiAAdminRoutes, aiACompanyRoutes, aiAPublicRoutes } from './pages/ai/ai-a.routes';
+import { aiBAdminRoutes, aiBCompanyRoutes, aiBPublicRoutes } from './pages/ai/ai-b.routes';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
 // Keep static paths (e.g. products/compare) above parameterised ones (products/:id).
@@ -84,6 +86,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
       },
+      // AI and advanced features (brief section 8).
+      ...aiACompanyRoutes,
+      ...aiBCompanyRoutes,
     ],
   },
   {
@@ -155,6 +160,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/admin-reports-analytics/admin-reports-analytics').then((m) => m.AdminReportsAnalytics),
       },
+      // AI and advanced features (brief section 8).
+      ...aiAAdminRoutes,
+      ...aiBAdminRoutes,
     ],
   },
   {
@@ -456,6 +464,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
       },
+      // AI and advanced features (brief section 8): Agent A and Agent B route files.
+      ...aiAPublicRoutes,
+      ...aiBPublicRoutes,
     ],
   },
   // Login and Register (Abdallah) come after PublicLayout: an empty-path parent placed first

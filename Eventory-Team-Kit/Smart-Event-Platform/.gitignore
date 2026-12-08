@@ -54,3 +54,7 @@ database-debug.log*
 *.pem
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# AI server secrets (never commit)
+/server/.env*
+!/server/.env.example
