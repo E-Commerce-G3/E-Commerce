@@ -52,12 +52,12 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 22 | RFQ & Vendor Bidding System | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
 | 23 | Smart Inventory & Equipment Tracking | B | TODO | | |
 | 24 | Digital Contracts & Rental Deposits | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
-| 25 | Event Management Dashboard | A | TODO | | |
-| 26 | Event Collaboration & Team Management | A | TODO | | |
-| 27 | Multi-Event Management | A | TODO | | |
-| 28 | Real-Time Notifications & Alerts | A | TODO | | |
+| 25 | Event Management Dashboard | B | IN_PROGRESS | | Moved to B on 2026-12-09. Server endpoint `event-dashboard` done and curl-tested by A in `server/features/a-events.ts` (rules in `server/core/event-insights.ts`); `AiApiA.events('event-dashboard', …)` exists. Missing: the page, the route and a browser test |
+| 26 | Event Collaboration & Team Management | B | IN_PROGRESS | | Moved to B on 2026-12-09. Server endpoint `team-plan` done and curl-tested by A in `server/features/a-events.ts` (rules in `server/core/event-insights.ts`); `AiApiA.events('team-plan', …)` exists. Missing: the page, the route and a browser test. Shared team storage BLOCKED on the eventTeams MockAPI resource (ask Ghaith); don't store it in the event `requirements` |
+| 27 | Multi-Event Management | B | IN_PROGRESS | | Moved to B on 2026-12-09. Server endpoint `multi-event` done and curl-tested by A in `server/features/a-events.ts` (rules in `server/core/event-insights.ts`); `AiApiA.events('multi-event', …)` exists. Missing: the page, the route and a browser test. Known bug: the model once put the priorities inside the summary string, so priorities came back empty; tighten the prompt or parse it |
+| 28 | Real-Time Notifications & Alerts | B | IN_PROGRESS | | Moved to B on 2026-12-09. Server endpoint `notifications` done and curl-tested by A in `server/features/a-events.ts` (rules in `server/core/event-insights.ts`); `AiApiA.events('notifications', …)` exists. Missing: the page, the route and a browser test. No model call by design; read state belongs in localStorage; bell can go in `shared/ai/ai-launcher.ts` |
 | 29 | Supplier Performance & Quality Score | B | TODO | | |
-| 30 | Post-Event Analytics & Performance Reports | A | TODO | | |
+| 30 | Post-Event Analytics & Performance Reports | B | IN_PROGRESS | | Moved to B on 2026-12-09. Server endpoint `post-event-report` done and curl-tested by A in `server/features/a-events.ts` (rules in `server/core/event-insights.ts`); `AiApiA.events('post-event-report', …)` exists. Missing: the page, the route and a browser test |
 | 31 | Multi-Language & Multi-Currency Support | B | TODO | | |
 
 ## Cross-owner edits (for the final report)

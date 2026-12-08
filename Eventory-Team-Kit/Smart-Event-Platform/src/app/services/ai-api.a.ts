@@ -94,7 +94,7 @@ export class AiApiA {
   }
 
   /** Brief 25, 27, 28, 30: event features for the signed-in customer. */
-  events<T>(feature: 'event-dashboard' | 'multi-event' | 'notifications' | 'post-event-report', body: object) {
+  events<T>(feature: 'event-dashboard' | 'multi-event' | 'notifications' | 'post-event-report' | 'team-plan', body: object) {
     return this.ai.call<T>(feature, body);
   }
 }
