@@ -1,33 +1,83 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
+import { CompaniesApi } from '../../../services/companies-api';
+import { P6CompanyDataApi, type P6ProductRecord, type P6ReviewRecord, type P6ServiceRecord } from '../../../services/p6-company-data';
+import { filterRecordsByCompanyId } from '../../../services/p6-company-data-utils';
+import type { Company } from '../../../models/company';
 
-// Page 04 — Companies Listing. Owner: P6 — Amani. Task(s): AMA-03 in tasks/amani.md.
-// TODO(P6 Amani): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-companies-listing',
-  imports: [PagePlaceholder],
+  imports: [RouterLink],
   templateUrl: './companies-listing.html',
   styleUrl: './companies-listing.css',
 })
 export class CompaniesListing {
-  protected readonly assignment: PageAssignment = {
-    number: '04',
-    title: 'Companies Listing',
-    owner: 'P6 — Amani',
-    area: 'Profiles & Companies',
-    briefSection: 'Public Pages (brief pages 1–5)',
-    intendedUser: 'Visitor / Customer',
-    route: '/companies',
-    responsibilities: [
-      'List companies and service providers: name, logo, cover image, description, business type and location.',
-      'Show each company\'s number of products and services and its rating.',
-      'Respect listing visibility: companies.status is visible or hidden (it is not account approval).',
-      'Link each company to its Company Profile (page 05).',
-    ],
-    ownResources: 'companies (Companies API — Amani)',
-    sharedResources: 'products, reviews (Saif), services, venues, catering, packages (Lujain)',
-    relatedPages: 'Company Profile (Amani), Home Page (Saif)',
-    tasks: 'AMA-03',
-    taskFile: 'tasks/amani.md',
-  };
+  private readonly companiesApi = inject(CompaniesApi);
+  private readonly teamDataApi = inject(P6CompanyDataApi);
+  protected readonly companies = signal<Company[]>([]);
+  protected readonly products = signal<P6ProductRecord[] | null | undefined>(undefined);
+  protected readonly services = signal<P6ServiceRecord[] | null | undefined>(undefined);
+  protected readonly reviews = signal<P6ReviewRecord[] | null | undefined>(undefined);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal(false);
+  protected readonly typeFilter = signal('');
+  protected readonly locationFilter = signal('');
+  protected readonly searchTerm = signal('');
+  protected readonly companyTypes = computed(() => [...new Set(this.companies().map((company) => company.type))]);
+  protected readonly companyLocations = computed(() => [...new Set(this.companies().map((company) => company.location).filter(Boolean))]);
+  protected readonly filteredCompanies = computed(() => {
+    const term = this.searchTerm().trim().toLocaleLowerCase();
+    return this.companies().filter((company) =>
+      (!this.typeFilter() || company.type === this.typeFilter()) &&
+      (!this.locationFilter() || company.location === this.locationFilter()) &&
+      (!term || `${company.name} ${company.location} ${company.description}`.toLocaleLowerCase().includes(term)),
+    );
+  });
+
+  constructor() {
+    this.companiesApi.getCompanies({ status: 'visible' }).pipe(takeUntilDestroyed()).subscribe({
+      next: (companies) => {
+        this.companies.set(companies);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loadError.set(true);
+        this.loading.set(false);
+      },
+    });
+
+    forkJoin({
+      products: this.teamDataApi.getProducts().pipe(catchError(() => of(null))),
+      services: this.teamDataApi.getServices().pipe(catchError(() => of(null))),
+      reviews: this.teamDataApi.getReviews().pipe(catchError(() => of(null))),
+    }).pipe(takeUntilDestroyed()).subscribe(({ products, services, reviews }) => {
+      this.products.set(products);
+      this.services.set(services);
+      this.reviews.set(reviews);
+    });
+  }
+
+  protected productCount(companyId: string): string | number {
+    const records = this.products();
+    if (records === undefined) return 'جار التحميل';
+    if (records === null) return 'غير متاح';
+    return filterRecordsByCompanyId(records, companyId).length;
+  }
+
+  protected serviceCount(companyId: string): string | number {
+    const records = this.services();
+    if (records === undefined) return 'جار التحميل';
+    if (records === null) return 'غير متاح';
+    return filterRecordsByCompanyId(records, companyId).length;
+  }
+
+  protected ratingSummary(): string {
+    const records = this.reviews();
+    if (records === undefined) return 'جار التحميل';
+    if (records === null) return 'غير متاح';
+    if (!records.length) return 'لا توجد مراجعات';
+    return 'بانتظار اعتماد targetType';
+  }
 }

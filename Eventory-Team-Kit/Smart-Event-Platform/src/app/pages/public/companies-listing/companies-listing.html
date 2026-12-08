@@ -1,3 +1,63 @@
-<!-- Page 04 — Companies Listing · Owner: P6 — Amani · Task(s): AMA-03 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="companies-page" dir="rtl">
+  <section class="intro">
+    <p class="eyebrow">اكتشف مجتمع Eventory</p>
+    <h1>شركات تصنع مناسبات لا تُنسى</h1>
+    <p class="lead">تعرّف على منظمي المناسبات ومقدمي الخدمات المحليين.</p>
+    <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق. موارد القاعات والضيافة غير متاحة على العناوين المعطاة، والتقييم لا يُحسب قبل اعتماد targetType.</p>
+  </section>
+
+  <section class="toolbar" aria-label="تصفية الشركات">
+    <label class="search-field">
+      <span>ابحث بالاسم أو الموقع</span>
+      <input type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="مثال: Amman" />
+    </label>
+    <label class="type-field">
+      <span>نوع النشاط</span>
+      <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
+        <option value="">كل الأنواع</option>
+        @for (type of companyTypes(); track type) { <option [value]="type">{{ type }}</option> }
+      </select>
+    </label>
+    <label class="type-field">
+      <span>الموقع</span>
+      <select [value]="locationFilter()" (change)="locationFilter.set($any($event.target).value)">
+        <option value="">كل المواقع</option>
+        @for (location of companyLocations(); track location) { <option [value]="location">{{ location }}</option> }
+      </select>
+    </label>
+  </section>
+
+  @if (loading()) {
+    <section class="empty-state" role="status" aria-busy="true">جار تحميل الشركات…</section>
+  } @else if (loadError()) {
+    <section class="empty-state" role="alert"><h2>تعذر تحميل الشركات</h2><p>حاول تحديث الصفحة لاحقًا.</p></section>
+  } @else if (filteredCompanies().length) {
+    <section class="company-grid" aria-label="الشركات الظاهرة">
+      @for (company of filteredCompanies(); track company.id) {
+        <article class="company-card">
+          <a class="cover-link" [routerLink]="['/companies', company.id]" [attr.aria-label]="'عرض ملف ' + company.name">
+            <img [src]="company.coverImage" [alt]="'أعمال ' + company.name" loading="lazy" />
+          </a>
+          <div class="card-content">
+            <div class="card-heading">
+              <div class="company-mark" aria-hidden="true">
+                @if (company.logo) { <img [src]="company.logo" alt="" loading="lazy" /> } @else { {{ company.name.charAt(0) }} }
+              </div>
+              <div><h2>{{ company.name }}</h2><p class="company-type">{{ company.type }}</p></div>
+            </div>
+            <p class="company-description">{{ company.description }}</p>
+            <p class="company-location"><span aria-hidden="true">⌖</span> {{ company.location }}</p>
+            <div class="company-metrics" aria-label="إحصاءات الشركة من APIs الفريق">
+              <span>المنتجات <b>{{ productCount(company.id) }}</b></span>
+              <span>الخدمات <b>{{ serviceCount(company.id) }}</b></span>
+              <span>التقييم <b>{{ ratingSummary() }}</b></span>
+            </div>
+            <a class="profile-link" [routerLink]="['/companies', company.id]">اكتشف الشركة <span aria-hidden="true">←</span></a>
+          </div>
+        </article>
+      }
+    </section>
+  } @else {
+    <section class="empty-state" role="status"><h2>لا توجد نتائج</h2><p>جرّب تغيير كلمة البحث أو نوع النشاط.</p></section>
+  }
+</main>
