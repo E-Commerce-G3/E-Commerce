@@ -184,7 +184,10 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## ABD-01 — Auth API project (`users` profiles) and data access
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** BLOCKED
+
+Blocked by: agreement with Amani on the fields of an address entry. The live resource is configured and empty-list lookup is verified; a matching live profile still needs verification.
+
 **Project Brief Page(s):** 36 Login, 37 Register, 38 My Profile, 39 My Addresses (supporting task)
 
 ### Objective
@@ -273,7 +276,7 @@ Create the Auth MockAPI project with the profile-only `users` resource and its s
 ## ABD-02 — Firebase integration and authentication service
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 36 Login, 37 Register, 52 Manage Users, 53 Manage Companies (supporting task)
 
 ### Objective
@@ -362,7 +365,9 @@ Connect the app to the existing Firebase project for authentication and RTDB acc
 ## ABD-03 — Register page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** BLOCKED
+
+Blocked by: ABD-01 MockAPI users URL and Amani’s AMA-10 company creation contract. Firebase signup is implemented.
 **Project Brief Page(s):** 37 Register
 
 ### Objective
@@ -456,7 +461,7 @@ Register customers, companies and service providers following the agreed flow.
 ## ABD-04 — Login page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 36 Login
 
 ### Objective
@@ -546,7 +551,7 @@ Sign users in and route them by account type and approval status.
 ## ABD-05 — Route guards and authorization
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 09 Wishlist, 12 Rental Checkout, 14 My Rentals, 15 Rental Order Details, 18 Service Booking, 19 My Bookings, 22 Venue Booking, 25 Catering Booking, 26 Create Event, 27 My Events, 28 Event Details, 29 Event Requirements, 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 38 My Profile, 39 My Addresses, 40 My Reviews, 41 Dashboard Home (Company), 42 Manage Products, 43 Manage Rentals, 44 Inventory Management, 45 Manage Services, 46 Manage Bookings, 47 Availability Calendar, 48 Manage Orders, 49 Financial Reports, 50 Company Profile Management, 51 Admin Dashboard Home, 52 Manage Users, 53 Manage Companies, 54 Manage Products, 55 Manage Services & Venues, 56 Manage Categories, 57 Manage Orders & Rentals, 58 Manage Bookings, 59 Reports & Analytics (supporting task)
 
 ### Objective
