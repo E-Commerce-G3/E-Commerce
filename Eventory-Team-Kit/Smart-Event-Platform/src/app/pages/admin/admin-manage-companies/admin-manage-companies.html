@@ -1,37 +1,46 @@
-<section class="companies-page" aria-labelledby="page-title">
+<main class="companies-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Companies</p>
+
   <header class="page-header">
     <div>
       <p class="eyebrow">Account administration</p>
       <h1 id="page-title">Manage Companies</h1>
       <p class="page-description">Review company and service provider accounts and listing visibility.</p>
     </div>
-    <span class="page-status">Data unavailable</span>
+    <span class="page-status">Account status from Firebase RTDB</span>
   </header>
 
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <div>
-      <h2>Company and account services are not integrated</h2>
-      <p>
-        The Companies API URL is configured, but Amani’s full company model and list service are not
-        integrated in this branch; Abdallah’s Firebase account service is also missing here. Approval
-        status belongs to Firebase RTDB; <code>companies.status</code> controls listing visibility only.
-        No company records or account changes are being simulated.
-      </p>
-    </div>
-  </div>
+  <aside class="dependency-notice" role="note">
+    <h2>Account approval and listing visibility are separate</h2>
+    <p>
+      Approve, suspend, and reactivate update the account status in Firebase RTDB. The company record’s
+      <code>status</code> only reports listing visibility. Visibility changes stay disabled because the shared
+      CompaniesApi does not expose that field for updates.
+    </p>
+  </aside>
+
+  @if (actionError()) {
+    <p class="action-error" role="alert">{{ actionError() }}</p>
+  }
 
   <section class="statistics" aria-labelledby="statistics-title">
     <div class="section-heading">
       <div>
         <h2 id="statistics-title">Company statistics</h2>
-        <p>Statistics will be calculated from the connected company records and account statuses.</p>
+        <p>Counts use company records joined to account records by the Firebase UID.</p>
       </div>
     </div>
     <div class="stats-grid">
-      @for (stat of statistics; track stat.label) {
+      @for (stat of statistics(); track stat.label) {
         <article class="stat-card">
           <h3>{{ stat.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
+          @if (isLoading()) {
+            <p class="stat-value" role="status">Loading…</p>
+          } @else if (loadError()) {
+            <p class="stat-value metric-unavailable">—</p>
+          } @else {
+            <p class="stat-value">{{ stat.value }}</p>
+          }
         </article>
       }
     </div>
@@ -43,16 +52,40 @@
         <p class="eyebrow">Review queue</p>
         <h2 id="queue-title">Pending applications</h2>
       </div>
-      <span class="status-badge">Not available</span>
+      <span class="status-badge">{{ isLoading() ? 'Loading' : pendingRows().length + ' pending' }}</span>
     </div>
-    <div class="unavailable-state" role="status">
-      <strong>Applications cannot be loaded yet</strong>
-      <span>Pending account status is stored in Firebase RTDB, and the shared account service is not integrated in this branch.</span>
-    </div>
-    <div class="disabled-actions">
-      <button class="button button-secondary" type="button" disabled>Approve application</button>
-      <button class="button button-secondary" type="button" disabled>Suspend / reactivate account</button>
-    </div>
+    @if (isLoading()) {
+      <div class="state-panel" role="status">Loading company accounts…</div>
+    } @else if (loadError()) {
+      <div class="state-panel state-error" role="alert">
+        <strong>{{ loadError() }}</strong>
+        <button class="button button-secondary" type="button" (click)="loadCompanies()">Retry</button>
+      </div>
+    } @else if (pendingRows().length === 0) {
+      <div class="state-panel" role="status">
+        <strong>No pending status is linked to these company records.</strong>
+        <span>Unlinked pending RTDB accounts cannot be found until the shared user list operation is available.</span>
+      </div>
+    } @else {
+      <div class="pending-list">
+        @for (row of pendingRows(); track row.company.id) {
+          <article class="pending-item">
+            <div>
+              <h3>{{ row.company.name || 'Unnamed company' }}</h3>
+              <p>{{ ownerName(row) }} · {{ row.company.type || 'Unspecified listing type' }}</p>
+            </div>
+            <button
+              class="button button-primary"
+              type="button"
+              [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.company.userId"
+              (click)="requestStatusChange(row)"
+            >
+              {{ savingUid() === row.company.userId ? 'Saving…' : 'Approve account' }}
+            </button>
+          </article>
+        }
+      </div>
+    }
   </section>
 
   <section class="companies-panel" aria-labelledby="companies-title">
@@ -61,77 +94,127 @@
         <p class="eyebrow">Directory</p>
         <h2 id="companies-title">Companies and service providers</h2>
       </div>
-      <span class="status-badge">List unavailable</span>
+      <span class="status-badge">{{ isLoading() ? 'Loading' : filteredRows().length + ' records' }}</span>
     </div>
 
-    <fieldset class="filters" disabled aria-describedby="unavailable-note">
+    <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
       <label class="search-field">
         <span>Search companies</span>
-        <input type="search" placeholder="Search by company, owner or email" />
+        <input type="search" placeholder="Search company, owner or email" [value]="search()" (input)="setSearch($event)" />
       </label>
       <label>
         <span>Account status</span>
-        <select>
+        <select [value]="accountStatusFilter()" (change)="setAccountStatusFilter($event)">
           <option value="">All account statuses</option>
-          @for (status of accountStatuses; track status.value) {
-            <option [value]="status.value">{{ status.label }}</option>
-          }
+          <option value="pending">Pending</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="missing">No RTDB account</option>
         </select>
       </label>
       <label>
         <span>Listing visibility</span>
-        <select>
+        <select [value]="visibilityFilter()" (change)="setVisibilityFilter($event)">
           <option value="">All visibility statuses</option>
-          @for (status of listingStatuses; track status.value) {
-            <option [value]="status.value">{{ status.label }}</option>
-          }
+          <option value="visible">Visible</option>
+          <option value="hidden">Hidden</option>
         </select>
       </label>
-      <label>
-        <span>Company type</span>
-        <select>
-          <option value="">Not available — team values pending</option>
-        </select>
-      </label>
-      <button class="button button-secondary" type="button">Reset filters</button>
+      <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
     </fieldset>
 
-    <div class="table-scroll">
-      <table aria-label="Company profiles and account information">
-        <thead>
-          <tr>
-            <th scope="col">Company</th>
-            <th scope="col">Owner</th>
-            <th scope="col">Company type</th>
-            <th scope="col">Account status</th>
-            <th scope="col">Listing visibility</th>
-            <th scope="col">Registration date</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td colspan="7">
-              <div class="unavailable-state" role="status">
-                <strong>Company records cannot be loaded yet</strong>
-                <span>This is an unavailable data source, not an empty company list.</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="actions-notice">
-      <p>
-        <strong>Details and visibility controls are disabled.</strong> They require Amani’s Companies
-        service. Approve or suspend requires Abdallah’s admin-only RTDB status operation and Ruaa’s
-        uid in <code>admins/</code>. Rejection is omitted because no rejected account status is approved.
-      </p>
-      <div class="disabled-actions">
-        <button class="button button-secondary" type="button" disabled>View details</button>
-        <button class="button button-secondary" type="button" disabled>Change listing visibility</button>
+    @if (loadError()) {
+      <div class="state-panel state-error" role="alert">{{ loadError() }}</div>
+    } @else if (isLoading()) {
+      <div class="state-panel" role="status">Loading company records…</div>
+    } @else if (rows().length === 0) {
+      <div class="state-panel" role="status">
+        <strong>No company records were returned.</strong>
+        <span>This is an empty API response, not an unavailable source.</span>
       </div>
-    </div>
+    } @else if (filteredRows().length === 0) {
+      <div class="state-panel" role="status">No company records match these filters.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Company records joined to their Firebase account by user ID</caption>
+          <thead>
+            <tr>
+              <th scope="col">Company</th>
+              <th scope="col">Account owner</th>
+              <th scope="col">Account type</th>
+              <th scope="col">Account status</th>
+              <th scope="col">Listing visibility</th>
+              <th scope="col">Registration date</th>
+              <th scope="col">Account action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.company.id) {
+              <tr>
+                <td>
+                  <strong>{{ row.company.name || 'Unnamed company' }}</strong>
+                  <span class="cell-detail">{{ row.company.location || 'Location not provided' }}</span>
+                </td>
+                <td>
+                  {{ ownerName(row) }}
+                  @if (row.accountState === 'error') {
+                    <span class="cell-detail state-error">RTDB account could not be read</span>
+                  } @else if (row.accountState === 'missing') {
+                    <span class="cell-detail">No matching RTDB account</span>
+                  }
+                </td>
+                <td>{{ accountType(row) }}</td>
+                <td><span class="status-badge" [attr.data-status]="row.account?.status || 'unknown'">{{ accountStatus(row) }}</span></td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="row.company.status">{{ row.company.status }}</span>
+                  <button class="button button-secondary visibility-button" type="button" disabled title="CompaniesApi does not expose status updates yet">Change visibility</button>
+                </td>
+                <td>{{ registrationDate(row) }}</td>
+                <td>
+                  @if (nextAction(row); as action) {
+                    <button
+                      class="button button-secondary"
+                      type="button"
+                      [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.company.userId"
+                      (click)="requestStatusChange(row)"
+                    >
+                      {{ savingUid() === row.company.userId ? 'Saving…' : action.label }}
+                    </button>
+                  } @else {
+                    <span class="cell-detail">Unavailable</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <p class="actions-notice">
+      Listing visibility is read-only here because the owner’s update service omits <code>companies.status</code>.
+      Account status changes are sent only to Firebase RTDB.
+    </p>
   </section>
-</section>
+</main>
+
+@if (confirmation(); as request) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <p class="eyebrow">Account status change</p>
+      <h2 id="confirm-title">
+        {{ request.nextStatus === 'active' ? (request.row.account?.status === 'pending' ? 'Approve this account?' : 'Reactivate this account?') : 'Suspend this account?' }}
+      </h2>
+      <p>
+        {{ request.row.company.name || 'This company' }} will have the RTDB account status set to
+        <strong>{{ request.nextStatus }}</strong>. Listing visibility will not change.
+      </p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>
+        <button class="button button-primary" type="button" [disabled]="!!savingUid()" (click)="confirmStatusChange()">
+          {{ savingUid() ? 'Saving…' : 'Confirm status change' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -66,7 +66,7 @@ You create this project on mockapi.io (no live project exists yet; never invent 
 | Relationships | Referenced by `products.categoryId` and `services.categoryId`. |
 | Expected CRUD | Create/Update/Delete: Manage Categories (56). Read: Saif and Lujain listings/filters, 42, 45. |
 | Validation | Name required and unique within a type; deleting a category in use needs a team rule. |
-| Notes | `type` values (product / service) are a team decision. |
+| Notes | `type` is `product` or `service`; 18 catalog categories were seeded on 2026-12-09. Legacy sample rows are preserved and hidden from the admin list. |
 
 | Field | Proposed type |
 |---|---|
@@ -142,8 +142,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## RUA-01 — Administration API project, models and data access
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
-**Blocked by:** Team agreement on `categories.type` values and the final category seed list.
+**Status:** REVIEW
 **Project Brief Page(s):** 03 Contact Us, 51 Admin Dashboard Home, 56 Manage Categories, 59 Reports & Analytics (supporting task)
 
 ### Objective
@@ -152,7 +151,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 
 ### Prerequisites
 
-- Agreed `categories.type` values.
+- Category types `product` and `service` and the catalog seed list selected by P7 on 2026-12-09.
 
 ### Required Reading
 
@@ -175,7 +174,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 ### Functional Requirements
 
 - Create the project with both resources and documented fields.
-- Seed the brief's equipment categories (Furniture & Venue Setup, Sound & Lighting, Screens & Display, Stages/Platforms/Exhibition, Decoration & Styling, Photography & Documentation, Other) and service categories as agreed.
+- Seed the brief's seven equipment categories and the selected Eventory service categories.
 
 ### Required UI Elements
 
@@ -229,8 +228,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 ## RUA-02 — Manage Categories page
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
-**Blocked by:** Team approval of the `categories.type` values and final category seed list. Product and service APIs are configured; do not change category records until the category contract is approved.
+**Status:** REVIEW
 **Project Brief Page(s):** 56 Manage Categories
 
 ### Objective
@@ -315,7 +313,8 @@ Add, edit and delete product and service categories.
 ## RUA-03 — Admin Dashboard Home page
 
 **Owner:** Ruaa (P7)
-**Status:** REVIEW
+**Status:** BLOCKED
+**Blocked by:** Abdallah's UsersApi needs a list-all operation for the user count; the team must approve which order statuses count toward sales. Other read-only API counts are integrated.
 **Project Brief Page(s):** 51 Admin Dashboard Home
 
 ### Objective
@@ -401,7 +400,7 @@ Platform-wide statistics.
 
 **Owner:** Ruaa (P7)
 **Status:** BLOCKED
-**Blocked by:** Abdallah's user model/API service and Firebase auth service for admin-only RTDB account-status reads/updates are not integrated on this branch. The Auth API URL is configured. Admin access also depends on verifying Ruaa's UID in RTDB `admins/`.
+**Blocked by:** Abdallah's shared UsersApi supports profile lookup by Firebase UID but has no list-all operation. The Firebase account service and admin route guard are integrated; the local Login page is still a placeholder, and Ruaa's UID must be verified in RTDB `admins/` before enabling or testing account changes.
 **Project Brief Page(s):** 52 Manage Users
 
 ### Objective
@@ -491,7 +490,7 @@ View and manage customer accounts.
 
 **Owner:** Ruaa (P7)
 **Status:** BLOCKED
-**Blocked by:** Amani's company model/API service and Abdallah's ABD-02 admin authorization plus RTDB account-status service are not integrated on this branch. The Companies API URL is configured. Verify Ruaa's UID is listed in RTDB `admins/` before enabling approval actions.
+**Blocked by:** The shared CompaniesApi does not allow updates to listing visibility (`companies.status`), and AuthService cannot enumerate pending RTDB accounts that have no company record. The local Login page is still a placeholder; verify Ruaa's UID in RTDB `admins/` before testing account actions.
 **Project Brief Page(s):** 53 Manage Companies
 
 ### Objective
@@ -579,8 +578,7 @@ Approve or suspend companies and service providers and manage company records.
 ## RUA-06 — Manage Products page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
-**Blocked by:** Saif's product model/API service is not integrated on this branch; use the owner's service after team integration. Confirm the approved listing/visibility contract before enabling admin changes.
+**Status:** REVIEW
 **Project Brief Page(s):** 54 Manage Products
 
 ### Objective
@@ -666,7 +664,7 @@ Review and manage listed products.
 
 **Owner:** Ruaa (P7)
 **Status:** BLOCKED
-**Blocked by:** Lujain's services, venues, and catering models/API services are not integrated on this branch. Confirm the listing/visibility and category-reference contracts before enabling changes.
+**Blocked by:** Listing edit/remove and visibility fields need an owner-approved contract; the page remains read-only until then.
 **Project Brief Page(s):** 55 Manage Services & Venues
 
 ### Objective
@@ -751,7 +749,7 @@ Manage listed services, venues and catering.
 ## RUA-08 — Manage Orders & Rentals page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
+**Status:** REVIEW
 **Blocked by:** Ahmad's orders model/API service and Ghaith's rentals model/API service are not integrated on this branch. Confirm monitoring-only fields and status/payment/date semantics with the owners.
 **Project Brief Page(s):** 57 Manage Orders & Rentals
 
@@ -837,8 +835,8 @@ Monitor purchase and rental transactions.
 ## RUA-09 — Manage Bookings page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
-**Blocked by:** Abdallah's booking-events model/API service is not integrated on this branch. Integrate the owner's service and filter the shared booking-events response by `recordType=booking`; confirm the supported status and type values with Abdallah.
+**Status:** REVIEW
+**Blocked by:** Recorded type and status strings are displayed as-is; no workflow actions are enabled.
 **Project Brief Page(s):** 58 Manage Bookings
 
 ### Objective
@@ -924,7 +922,7 @@ Monitor venue, catering and service bookings.
 
 **Owner:** Ruaa (P7)
 **Status:** BLOCKED
-**Blocked by:** The source services for users, companies, products, services, venues, catering, orders, rentals, and bookings are not integrated on this branch. Confirm approved date ranges, revenue/payment definitions, and metrics with the resource owners before presenting analytics.
+**Blocked by:** UsersApi has no list-all operation; categories are experimental and their IDs do not match product/service references; the team must approve sales, revenue, payment-status, and cross-resource date definitions before financial analytics.
 **Project Brief Page(s):** 59 Reports & Analytics
 
 ### Objective

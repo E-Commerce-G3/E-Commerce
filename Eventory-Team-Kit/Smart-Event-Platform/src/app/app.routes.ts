@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './guards/account-access';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
 import { PublicLayout } from './layouts/public-layout/public-layout';
@@ -86,6 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivateChild: [adminGuard],
     component: AdminLayout,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

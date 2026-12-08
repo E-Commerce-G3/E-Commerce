@@ -2,128 +2,57 @@
   <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Orders &amp; rentals</p>
 
   <header class="page-header">
-    <div>
-      <p class="eyebrow">Transaction monitoring</p>
-      <h1 id="page-title">Manage Orders &amp; Rentals</h1>
-      <p class="page-description">Monitor purchase and rental transactions without changing customer records.</p>
-    </div>
-    <span class="page-status">Transaction data unavailable</span>
+    <div><p class="eyebrow">Transaction monitoring</p><h1 id="page-title">Manage Orders &amp; Rentals</h1><p class="page-description">Monitor purchase and rental records. This page is read-only.</p></div>
   </header>
 
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Transaction services are not integrated</h2>
-      <p>
-        Ahmad’s Commerce API and Ghaith’s Rentals API URLs are configured, but their owner models and
-        services are not integrated in this branch. Orders and rentals are kept in separate tabs, and
-        no transaction data is simulated.
-      </p>
-    </div>
-  </div>
-
   <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Transaction overview</h2>
-        <p>Counts will be calculated separately from the connected Orders and Rentals APIs.</p>
-      </div>
-    </div>
+    <div class="section-heading"><div><h2 id="statistics-title">Transaction overview</h2><p>Counts are loaded independently from the owners’ APIs.</p></div></div>
     <div class="stats-grid">
-      @for (type of transactionTypes; track type.key) {
-        <article class="stat-card">
-          <span class="status-badge">Not available</span>
-          <h3>Total {{ type.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">{{ type.resource }} data service is not integrated.</p>
-        </article>
-      }
+      <article class="stat-card"><span class="status-badge" [attr.data-state]="orderState()">{{ orderState() }}</span><h3>Total orders</h3><p class="stat-value">{{ orderState() === 'ready' ? orders().length : '—' }}</p></article>
+      <article class="stat-card"><span class="status-badge" [attr.data-state]="rentalState()">{{ rentalState() }}</span><h3>Total rentals</h3><p class="stat-value">{{ rentalState() === 'ready' ? rentals().length : '—' }}</p></article>
     </div>
-    <p class="status-note">
-      Status-based totals are omitted because the documented order and rental status values are proposed and still need team confirmation.
-    </p>
   </section>
 
   <section class="transactions-panel" aria-labelledby="transactions-title">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Marketplace transactions</p>
-        <h2 id="transactions-title">Transactions</h2>
-      </div>
-      <span class="status-badge">{{ activeTransaction().label }} unavailable</span>
-    </div>
-
+    <div class="panel-heading"><div><p class="eyebrow">Marketplace transactions</p><h2 id="transactions-title">Transactions</h2></div><span class="status-badge">{{ visibleCount() }} shown</span></div>
     <div class="tabs" role="group" aria-label="Transaction type">
-      @for (type of transactionTypes; track type.key) {
-        <button
-          class="tab"
-          type="button"
-          [attr.aria-pressed]="activeType() === type.key"
-          (click)="selectType(type.key)"
-        >
-          {{ type.label }}
-        </button>
-      }
+      @for (type of transactionTypes; track type.key) { <button class="tab" type="button" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }}</button> }
     </div>
 
     <div class="transaction-content" aria-live="polite">
       <p class="listing-description">{{ activeTransaction().description }}</p>
-
-      <fieldset class="filters" disabled aria-describedby="unavailable-note">
-        <label class="search-field">
-          <span>Search {{ activeTransaction().label.toLowerCase() }}</span>
-          <input type="search" placeholder="Search by transaction ID" />
-        </label>
-        <label>
-          <span>Status</span>
-          <select><option value="">Status values need approval</option></select>
-        </label>
-        <label>
-          <span>Company</span>
-          <select><option value="">Company data unavailable</option></select>
-        </label>
-        @if (activeType() === 'rentals') {
-          <label>
-            <span>Start date</span>
-            <input type="date" />
-          </label>
-          <label>
-            <span>End date</span>
-            <input type="date" />
-          </label>
-        } @else {
-          <p class="filter-note">A sample Order response includes `createdAt`; the owner model and service are not integrated yet.</p>
-        }
-        <button class="button button-secondary" type="button">Reset filters</button>
-      </fieldset>
-
-      <div class="table-scroll">
-        <table>
-          <caption>{{ activeTransaction().label }} records and documented transaction fields</caption>
-          <thead>
-            <tr>
-              @for (column of activeTransaction().columns; track column) {
-                <th scope="col">{{ column }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td [attr.colspan]="activeTransaction().columns.length">
-                <div class="table-unavailable" role="status">
-                  <strong>{{ activeTransaction().label }} cannot be loaded yet</strong>
-                  <span>This is an unavailable data source, not an empty transaction list.</span>
-                  <span>Each tab will use its owner’s service independently when it becomes available.</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="filters">
+        <label class="search-field"><span>Search {{ activeTransaction().label.toLowerCase() }}</span><input type="search" placeholder="Transaction, customer, product, or company ID" [value]="search()" (input)="updateSearch($any($event.target).value)" /></label>
+        <label><span>Recorded status</span><select [value]="statusFilter()" (change)="updateStatus($any($event.target).value)"><option value="">All recorded statuses</option>@for (status of currentStatusOptions(); track status) { <option [value]="status">{{ status }}</option> }</select></label>
+        <label><span>Company ID</span><select [value]="companyFilter()" (change)="updateCompany($any($event.target).value)"><option value="">All companies</option>@for (companyId of companyOptions(); track companyId) { <option [value]="companyId">{{ companyId }}</option> }</select></label>
+        <label><span>{{ activeType() === 'orders' ? 'Created from' : 'Rental starts from' }}</span><input type="date" [value]="startDateFilter()" (input)="updateStartDate($any($event.target).value)" /></label>
+        <label><span>{{ activeType() === 'orders' ? 'Created through' : 'Rental starts through' }}</span><input type="date" [value]="endDateFilter()" (input)="updateEndDate($any($event.target).value)" /></label>
+        <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
       </div>
+      @if (dateFilterError()) { <p class="date-filter-error" role="alert">{{ dateFilterError() }}</p> }
 
-      <p class="panel-footnote">
-        Transaction details, customer and company names, product information, payment summaries, and status changes require the owners’ models and services. This page is read-only; it does not cancel, refund, edit, or delete transactions.
-      </p>
+      @if (state() === 'loading') {
+        <div class="table-message" role="status">Loading {{ activeTransaction().label.toLowerCase() }}…</div>
+      } @else if (state() === 'error') {
+        <div class="table-message error" role="alert"><strong>Couldn’t load {{ activeTransaction().label.toLowerCase() }}.</strong><button class="button button-secondary" type="button" (click)="activeType() === 'orders' ? loadOrders() : loadRentals()">Try again</button></div>
+      } @else if (visibleCount() === 0) {
+        <div class="table-message">No {{ activeTransaction().label.toLowerCase() }} match these filters.</div>
+      } @else {
+        @if (activeType() === 'orders') {
+          <div class="table-scroll"><table><caption>Orders from the Commerce API, filtered by creation date</caption><thead><tr><th scope="col">Order ID</th><th scope="col">Customer ID</th><th scope="col">Items</th><th scope="col">Company IDs</th><th scope="col">Created</th><th scope="col">Total</th><th scope="col">Payment method</th><th scope="col">Recorded status</th><th scope="col">Details</th></tr></thead><tbody>
+            @for (order of pagedOrders(); track order.id) { <tr><td>{{ order.id }}</td><td>{{ order.customerId }}</td><td>{{ orderItems(order) }}</td><td>{{ orderCompanies(order) }}</td><td>{{ order.createdAt }}</td><td>{{ order.totalPrice }} JOD</td><td>{{ order.payment.method }}</td><td><span class="value-badge">{{ order.status }}</span></td><td><button class="button button-secondary" type="button" (click)="showOrder(order)">Details</button></td></tr> }
+          </tbody></table></div>
+        } @else {
+          <div class="table-scroll"><table><caption>Rentals from the Rental API, filtered by start date</caption><thead><tr><th scope="col">Rental ID</th><th scope="col">Customer ID</th><th scope="col">Company ID</th><th scope="col">Product ID</th><th scope="col">Quantity</th><th scope="col">Dates</th><th scope="col">Total / deposit</th><th scope="col">Recorded status</th><th scope="col">Details</th></tr></thead><tbody>
+            @for (rental of pagedRentals(); track rental.id) { <tr><td>{{ rental.id }}</td><td>{{ rental.customerId }}</td><td>{{ rental.companyId }}</td><td>{{ rental.productId }}</td><td>{{ rental.quantity }}</td><td>{{ rental.startDate }} – {{ rental.endDate }}</td><td>{{ rental.totalPrice }} / {{ rental.deposit }} JOD</td><td><span class="value-badge">{{ rental.status }}</span></td><td><button class="button button-secondary" type="button" (click)="showRental(rental)">Details</button></td></tr> }
+          </tbody></table></div>
+        }
+        <nav class="pagination" aria-label="Transaction pages"><span>Page {{ page() }} of {{ pageCount() }} · {{ visibleCount() }} records</span><div><button class="button button-secondary" type="button" [disabled]="page() <= 1" (click)="previousPage()">Previous</button><button class="button button-secondary" type="button" [disabled]="page() >= pageCount()" (click)="nextPage()">Next</button></div></nav>
+      }
+      <p class="panel-footnote">Status labels are shown exactly as stored. Orders are filtered by creation date; rentals by start date. No transactions are edited, cancelled, refunded, or deleted.</p>
     </div>
   </section>
+
+  @if (selectedOrder(); as order) { <div class="modal-backdrop" role="presentation" (click)="closeOrder()"><section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="order-details-title" (click)="$event.stopPropagation()"><div class="dialog-heading"><div><p class="eyebrow">Order details</p><h2 id="order-details-title">{{ order.id }}</h2></div><button class="icon-button" type="button" aria-label="Close details" (click)="closeOrder()">×</button></div><dl>@for (line of orderDetails(order); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl></section></div> }
+  @if (selectedRental(); as rental) { <div class="modal-backdrop" role="presentation" (click)="closeRental()"><section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="rental-details-title" (click)="$event.stopPropagation()"><div class="dialog-heading"><div><p class="eyebrow">Rental details</p><h2 id="rental-details-title">{{ rental.id }}</h2></div><button class="icon-button" type="button" aria-label="Close details" (click)="closeRental()">×</button></div><dl>@for (line of rentalDetails(rental); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl></section></div> }
 </section>

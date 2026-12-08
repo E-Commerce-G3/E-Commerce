@@ -72,6 +72,8 @@ How the pieces connect:
 - Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
 - Accounts: see Firebase below (`active`, `pending`, `suspended`).
 
+**Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API. Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
+
 **MockAPI base URLs**: all of them go in one Angular `src/environments/environment.ts`. Each owner fills in their row and shares it.
 
 | Project | Owner | Base URL |

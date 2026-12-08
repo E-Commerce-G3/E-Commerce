@@ -7,17 +7,17 @@
       <h1 id="page-title">Manage Users</h1>
       <p class="page-description">Review customer profiles and account access.</p>
     </div>
-    <span class="page-status">User data unavailable</span>
+    <span class="page-status">User list unavailable</span>
   </header>
 
   <div class="dependency-notice" role="status" id="unavailable-note">
     <span class="notice-icon" aria-hidden="true">i</span>
     <div>
-      <h2>User and account services are not integrated</h2>
+      <h2>The shared user API does not expose a user list yet</h2>
       <p>
-        The users API URL is configured, but Abdallah’s profile model, UsersApi, and Firebase account
-        service are not integrated in this branch. Account type and status come from Firebase RTDB,
-        not the MockAPI profile. No user records or account changes are being simulated.
+        Abdallah’s UsersApi supports finding a profile by Firebase UID, but it has no list-all operation
+        for this page. The Firebase account service and admin route guard are connected. Account type and
+        status come from RTDB, not MockAPI. No user rows or account changes are being simulated.
       </p>
     </div>
   </div>
@@ -26,7 +26,7 @@
     <div class="section-heading">
       <div>
         <h2 id="statistics-title">User statistics</h2>
-        <p>Counts will appear after the shared user and account services are connected.</p>
+        <p>Counts will appear after the owner adds a list-all operation to UsersApi.</p>
       </div>
     </div>
     <div class="stats-grid">
@@ -38,7 +38,7 @@
           </div>
           <h3>{{ stat.label }}</h3>
           <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">Connect Abdallah’s users and account services to calculate this count.</p>
+          <p class="stat-caption">A profile list is needed to calculate this count.</p>
         </article>
       }
     </div>
@@ -96,7 +96,7 @@
             <td colspan="5">
               <div class="table-unavailable" role="status">
                 <strong>Users cannot be loaded yet</strong>
-                <span>This is an unavailable data source, not an empty user list.</span>
+                <span>UsersApi has no list-all operation; this is not an empty user list.</span>
               </div>
             </td>
           </tr>
@@ -108,9 +108,9 @@
       <span class="lock-icon" aria-hidden="true">↗</span>
       <div>
         <p>
-          <strong>Account actions are disabled.</strong> View details, suspend and reactivate require
-          Abdallah’s user service, the admin-only RTDB status operation, and Ruaa’s uid in
-          <code>admins/</code>.
+          <strong>Account actions are disabled.</strong> The list-all user operation is still missing.
+          Once it is available, status changes must use the admin-only RTDB service. Verify Ruaa’s UID in
+          <code>admins/</code> before enabling actions.
         </p>
         <div class="disabled-actions">
           <button class="button button-secondary" type="button" disabled>View details</button>

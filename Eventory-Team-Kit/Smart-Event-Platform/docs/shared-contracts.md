@@ -140,7 +140,7 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 Not decided by the source documents. Agree on each, record the result in `AGENTS.md`, then build. AI agents must not decide these on their own.
 
 1. **Nested field shapes:** `carts.items`, `orders.items`, `orders.address`, `orders.payment` (mock summary only), `events.requirements`, `packages.items`, `catering.menu`, `users.addresses`, `companies.location` / `contactInfo` / `gallery`, `products.specifications` / `availability` / `images`, `comments.reactions`, and the format of `availableDates`.
-2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `categories.type`, `companies.type`, `products.condition`, and the `reviews.rating` range.
+2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `companies.type`, `products.condition`, and the `reviews.rating` range. `categories.type` is set to `product` or `service` (AGENTS.md, 2026-12-09).
 3. **Confirm the proposed contracts:** status lists, field types and date/time formats above.
 4. **Rental items in the cart:** `carts` has `type` and `rentalDates`, and Ghaith owns Rental Details/Checkout. Decide whether rentals go through the shared cart or only through Ghaith's rental flow, and whether rental payment uses Ahmad's Payment page (32).
 5. **Stock updates:** who changes `products.quantity` (Saif's resource) when orders and rentals are approved, and whether sold/rented counts are stored or calculated (Ahmad, Ghaith, Saif).
