@@ -997,7 +997,7 @@ Build the public home page.
 ## SAI-10 — About Us page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 02 About Us
 
 ### Objective
