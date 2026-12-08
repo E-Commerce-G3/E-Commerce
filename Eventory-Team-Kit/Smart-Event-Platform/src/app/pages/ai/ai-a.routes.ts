@@ -58,6 +58,12 @@ export const aiAPublicRoutes: AiRoute[] = [
     loadComponent: () => import('./a/customer-support/customer-support').then((m) => m.CustomerSupportPage),
   },
   {
+    path: 'ai/language-currency',
+    title: 'Language and currency · Eventory',
+    data: { ai: { brief: [31], title: 'Language and currency', summary: 'Choose your language and see prices in JOD, USD, EUR, SAR or AED (fixed rates).', audience: 'customer' } },
+    loadComponent: () => import('./a/locale/locale-page').then((m) => m.LocalePage),
+  },
+  {
     path: 'ai/room-scanner',
     title: 'AI Room Scanner · Eventory',
     data: { ai: { brief: [2], title: 'Room scanner', summary: 'Upload a photo of your space; get its size, capacity per seating style and the equipment to rent.', audience: 'customer' } },

@@ -2,9 +2,11 @@
 import { Component, inject, input, signal } from '@angular/core';
 import type { AiCard, AiCardAction } from '../../services/ai-api';
 import { AiActions } from './ai-actions';
+import { MoneyPipe } from '../i18n/locale';
 
 @Component({
   selector: 'app-ai-cards',
+  imports: [MoneyPipe],
   template: `
     @if (cards().length) {
       <ul class="ai-cards" [class.compact]="compact()">
@@ -19,7 +21,7 @@ import { AiActions } from './ai-actions';
                 <p class="body-meta">{{ card.subtitle }}</p>
               }
               @if (card.price) {
-                <p class="ai-card-price">{{ card.price }}</p>
+                <p class="ai-card-price">{{ card.price | money }}</p>
               }
               @if (card.badges?.length) {
                 <p class="ai-card-badges">
