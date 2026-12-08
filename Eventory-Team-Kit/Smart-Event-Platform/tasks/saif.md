@@ -820,7 +820,8 @@ Show and manage saved products and services.
 ## SAI-08 — Advanced Search page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: service/venue/catering results need Lujain (LUJ-01), real companies need Amani (AMA-01), categories need Ruaa; "popularity" is a team decision (review count used).
 **Project Brief Page(s):** 10 Advanced Search
 
 ### Objective
