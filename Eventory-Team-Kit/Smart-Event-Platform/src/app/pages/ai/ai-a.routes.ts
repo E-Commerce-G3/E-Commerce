@@ -22,6 +22,30 @@ export const aiAPublicRoutes: AiRoute[] = [
     },
     loadComponent: () => import('./a/shopping-assistant/shopping-assistant').then((m) => m.ShoppingAssistantPage),
   },
+  {
+    path: 'ai/compare',
+    title: 'AI Offer Comparison · Eventory',
+    data: { ai: { brief: [4], title: 'Compare offers', summary: 'Compare the same item across companies on price, stock for your dates, rating and terms.', audience: 'customer' } },
+    loadComponent: () => import('./a/offer-comparison/offer-comparison').then((m) => m.OfferComparisonPage),
+  },
+  {
+    path: 'ai/rent-or-buy',
+    title: 'AI Rental Advisor · Eventory',
+    data: { ai: { brief: [7], title: 'Rent or buy?', summary: 'The real cost of renting against buying for how often you use it.', audience: 'customer' } },
+    loadComponent: () => import('./a/rental-advisor/rental-advisor').then((m) => m.RentalAdvisorPage),
+  },
+  {
+    path: 'ai/availability',
+    title: 'AI Availability Assistant · Eventory',
+    data: { ai: { brief: [8], title: 'Is it available?', summary: 'Ask in your own words; get stock for every day and a split across companies if needed.', audience: 'customer' } },
+    loadComponent: () => import('./a/availability-assistant/availability-assistant').then((m) => m.AvailabilityAssistantPage),
+  },
+  {
+    path: 'ai/support',
+    title: 'AI Customer Support · Eventory',
+    data: { ai: { brief: [14], title: 'Customer support', summary: 'Answers about orders, rentals, bookings, delivery and cancellation, using your own records.', audience: 'customer' } },
+    loadComponent: () => import('./a/customer-support/customer-support').then((m) => m.CustomerSupportPage),
+  },
 ];
 
 export const aiACompanyRoutes: AiRoute[] = [];

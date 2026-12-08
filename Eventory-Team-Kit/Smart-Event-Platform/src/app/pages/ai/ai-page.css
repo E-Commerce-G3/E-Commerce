@@ -1,0 +1,25 @@
+/* Shared layout for AI pages (both agents may use it via styleUrl). Tokens only. */
+:host { display: block; }
+.ai-page { max-inline-size: 1040px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-phone); }
+.ai-page h1, .ai-page h2, .ai-page h3, .ai-page p { margin: 0; }
+.ai-page h2 { font-size: var(--text-xl); }
+.ai-form { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: start; }
+.ai-form .wide { grid-column: 1 / -1; }
+.ai-form-actions { grid-column: 1 / -1; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.ai-result { padding: var(--space-5); }
+.ai-answer { white-space: pre-line; }
+.ai-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.ai-row { display: grid; gap: var(--space-3); }
+.ai-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-3); }
+.ai-kv div { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); }
+.ai-kv dt { font-size: var(--text-sm); color: var(--muted); }
+.ai-kv dd { margin: 0; font-weight: 600; font-size: var(--text-lg); }
+.ai-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-block-end: 1px solid var(--border); padding-block-end: var(--space-2); }
+.ai-tabs button[aria-selected='true'] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+.ai-working { color: var(--muted); font-style: italic; }
+.ai-table { inline-size: 100%; border-collapse: collapse; }
+.ai-table th, .ai-table td { text-align: start; padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--border-soft); vertical-align: top; }
+.ai-table th { font-size: var(--text-sm); color: var(--muted); font-weight: 600; }
+.ai-bar { block-size: 8px; border-radius: var(--radius-pill); background: var(--surface); overflow: hidden; }
+.ai-bar span { display: block; block-size: 100%; background: var(--accent); }
+.ai-bar.over span { background: var(--danger); }
