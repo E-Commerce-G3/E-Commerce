@@ -463,7 +463,8 @@ Browse products with filters.
 ## SAI-04 — Product Details page — product information and buy/rent actions
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: the add-to-cart call (Buy) only — needs the cart service (Ahmad, AHM-01).
 **Project Brief Page(s):** 07 Product Details
 
 ### Objective

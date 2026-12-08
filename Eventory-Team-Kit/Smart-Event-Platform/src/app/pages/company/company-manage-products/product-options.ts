@@ -34,3 +34,8 @@ export const SAMPLE_COMPANIES = [
 /** TBD (team decision): `reviews.targetType` value for products and the rating range. */
 export const PRODUCT_TARGET_TYPE = 'product';
 export const MAX_RATING = 5;
+
+/** TBD (team decision): `wishlists.itemType` value for products. */
+export const PRODUCT_ITEM_TYPE = 'product';
+/** Test customer until Abdallah's auth service provides the signed-in uid. */
+export const TEST_CUSTOMER_ID = 'test-customer-1';
