@@ -1,33 +1,109 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NewProduct, Product } from '../../../models/product';
+import { ProductsApi } from '../../../services/products-api';
+import { ProductForm } from './product-form/product-form';
+import { CURRENT_COMPANY_ID, offerLabel } from './product-options';
 
-// Page 42 — Manage Products. Owner: P4 — Saif. Task(s): SAI-02 in tasks/saif.md.
-// TODO(P4 Saif): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 42 — Manage Products. Owner: P4 — Saif. Task: SAI-02 in tasks/saif.md.
 @Component({
   selector: 'app-company-manage-products',
-  imports: [PagePlaceholder],
+  imports: [ProductForm],
   templateUrl: './company-manage-products.html',
-  styleUrl: './company-manage-products.css',
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './company-manage-products.css'],
 })
 export class CompanyManageProducts {
-  protected readonly assignment: PageAssignment = {
-    number: '42',
-    title: 'Manage Products',
-    owner: 'P4 — Saif',
-    area: 'Products & Public Pages',
-    briefSection: 'Company / Seller Dashboard (brief pages 41–50)',
-    intendedUser: 'Company / Service provider',
-    route: '/company/products',
-    responsibilities: [
-      'Add, edit and delete the company\'s products.',
-      'Update prices (sale, daily and weekly rental), quantities, photos, specifications, condition and rental terms.',
-      'Set the offer type: sale, rent or both.',
-      'Validate prices and quantities.',
-    ],
-    ownResources: 'products (Products API — Saif)',
-    sharedResources: 'categories (Ruaa), companies (Amani)',
-    relatedPages: 'Inventory Management (Ahmad), Manage Products — Admin (Ruaa)',
-    tasks: 'SAI-02',
-    taskFile: 'tasks/saif.md',
-  };
+  private readonly api = inject(ProductsApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly offerLabel = offerLabel;
+  protected readonly products = signal<Product[]>([]);
+  protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  /** 'new' while creating, the product while editing, null when the form is closed. */
+  protected readonly editing = signal<Product | 'new' | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly deletingId = signal<string | null>(null);
+  protected readonly message = signal('');
+  protected readonly actionError = signal('');
+  private opener: HTMLElement | null = null;
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    this.api
+      .list({ companyId: CURRENT_COMPANY_ID })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (products) => {
+          this.products.set(products);
+          this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  protected open(target: Product | 'new', event: Event): void {
+    this.opener = event.currentTarget as HTMLElement;
+    this.message.set('');
+    this.actionError.set('');
+    this.editing.set(target);
+  }
+
+  protected close(): void {
+    this.editing.set(null);
+    const opener = this.opener;
+    setTimeout(() => opener?.focus());
+  }
+
+  protected save(data: NewProduct): void {
+    const target = this.editing();
+    if (!target || this.saving()) return;
+    this.saving.set(true);
+    this.actionError.set('');
+    const request = target === 'new' ? this.api.create(data) : this.api.update(target.id, data);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (product) => {
+        this.products.update((list) =>
+          target === 'new'
+            ? [...list, product]
+            : list.map((p) => (p.id === product.id ? product : p)),
+        );
+        this.saving.set(false);
+        this.message.set(`${product.name} was saved.`);
+        this.close();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.actionError.set('The product was not saved. Check your connection and try again.');
+      },
+    });
+  }
+
+  protected remove(product: Product): void {
+    // TBD (team decision): rule for products that have open orders or rentals.
+    const question = `Delete "${product.name}"? Open orders or rentals may still point to it. This cannot be undone.`;
+    if (!confirm(question)) return;
+    this.deletingId.set(product.id);
+    this.message.set('');
+    this.actionError.set('');
+    this.api
+      .delete(product.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.products.update((list) => list.filter((p) => p.id !== product.id));
+          const open = this.editing();
+          if (open !== 'new' && open?.id === product.id) this.editing.set(null);
+          this.deletingId.set(null);
+          this.message.set(`${product.name} was deleted.`);
+        },
+        error: () => {
+          this.deletingId.set(null);
+          this.actionError.set(`${product.name} was not deleted. Try again.`);
+        },
+      });
+  }
 }

@@ -1,3 +1,163 @@
-<!-- Page 06 — Products Listing · Owner: P4 — Saif · Task(s): SAI-03 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 06 — Products Listing · Owner: P4 — Saif · Task: SAI-03 (tasks/saif.md) -->
+<h1>Products</h1>
+
+<button
+  type="button"
+  class="btn toggle"
+  aria-controls="filters"
+  [attr.aria-expanded]="filtersOpen()"
+  (click)="filtersOpen.set(!filtersOpen())"
+>
+  Filters
+</button>
+
+<div class="layout">
+  <form
+    id="filters"
+    class="filters"
+    [class.open]="filtersOpen()"
+    aria-label="Filters"
+    (submit)="$event.preventDefault()"
+  >
+    <label>
+      Category
+      <select [value]="filters().categoryId" (change)="set('categoryId', text($event))">
+        <option value="">All categories</option>
+        @for (c of categories; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Sale or rent
+      <select [value]="filters().offer" (change)="set('offer', offer($event))">
+        <option value="">Sale and rent</option>
+        <option value="sale">For sale</option>
+        <option value="rent">For rent</option>
+      </select>
+    </label>
+    <label [class.has-error]="priceError()">
+      Lowest price (JOD)
+      <input
+        type="number"
+        min="0"
+        [value]="filters().minPrice ?? ''"
+        (input)="set('minPrice', number($event))"
+        [attr.aria-invalid]="priceError()"
+      />
+    </label>
+    <label [class.has-error]="priceError()">
+      Highest price (JOD)
+      <input
+        type="number"
+        min="0"
+        [value]="filters().maxPrice ?? ''"
+        (input)="set('maxPrice', number($event))"
+        [attr.aria-invalid]="priceError()"
+      />
+    </label>
+    @if (priceError()) {
+      <p class="error" role="alert">
+        Use prices of 0 or more, with the lowest not above the highest.
+      </p>
+    }
+    <label>
+      Company
+      <select [value]="filters().companyId" (change)="set('companyId', text($event))">
+        <option value="">All companies</option>
+        @for (c of companies; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Location
+      <select [value]="filters().location" (change)="set('location', text($event))">
+        <option value="">All locations</option>
+        @for (l of locations; track l) {
+          <option [value]="l">{{ l }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Rating
+      <select [value]="filters().minRating" (change)="set('minRating', number($event) ?? 0)">
+        <option value="0">Any rating</option>
+        @for (r of ratings; track r) {
+          <option [value]="r">{{ r }} and up</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="btn" (click)="reset()">Clear filters</button>
+  </form>
+
+  <section aria-label="Results">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="grid" role="status" aria-label="Loading products">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton"></div>
+          }
+        </div>
+      }
+      @case ('error') {
+        <div class="empty" role="alert">
+          <p>Products could not be loaded.</p>
+          <button type="button" class="btn" (click)="load()">Try again</button>
+        </div>
+      }
+      @default {
+        <p class="count" role="status">
+          {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
+        </p>
+        @if (results().length === 0) {
+          <div class="empty">
+            <p>No products match these filters.</p>
+            <button type="button" class="btn" (click)="reset()">Clear filters</button>
+          </div>
+        } @else {
+          <ul class="grid">
+            @for (p of results(); track p.id) {
+              <li class="card" [appReveal]="$index">
+                <span class="tag">{{ offerLabel(p.offerType) }}</span>
+                @if (p.images?.[0] && !brokenImages().has(p.id)) {
+                  <img
+                    class="photo"
+                    [src]="p.images[0]"
+                    alt=""
+                    loading="lazy"
+                    (error)="imageFailed(p.id)"
+                  />
+                } @else {
+                  <div class="photo no-photo">No photo</div>
+                }
+                <div class="body">
+                  <h2>
+                    <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+                  </h2>
+                  <p class="muted">{{ p.companyName }}</p>
+                  <p class="price">
+                    @if (p.offerType !== 'rent') {
+                      <span>Buy {{ p.salePrice }} JOD</span>
+                    }
+                    @if (p.offerType !== 'sale') {
+                      <span>Rent {{ p.dailyRentalPrice }} JOD / day</span>
+                    }
+                  </p>
+                  <p class="meta">
+                    <span>{{
+                      p.rating === null ? 'No reviews yet' : '★ ' + p.rating.toFixed(1)
+                    }}</span>
+                    <span class="badge" [class.ok]="p.available">{{
+                      p.available ? 'Available' : 'Unavailable'
+                    }}</span>
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+</div>
