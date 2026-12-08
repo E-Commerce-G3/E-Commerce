@@ -9,7 +9,7 @@
   @if (needsSignIn) {
     <div class="panel state">
       <h2>Sign in to check out</h2>
-      <a class="btn" routerLink="/login">Sign in</a>
+      <a class="btn btn-primary" routerLink="/login">Sign in</a>
     </div>
   } @else if (loading()) {
     <p class="panel state" role="status">Loading checkout…</p>
@@ -17,7 +17,7 @@
     <div class="panel state">
       <h2>We couldn’t load checkout</h2>
       <p role="alert">Check your connection and try again.</p>
-      <button class="btn" type="button" (click)="load()">Try again</button>
+      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
     </div>
   } @else {
     @if (needsReview) {
@@ -37,7 +37,7 @@
       <div class="panel state">
         <h2>Your purchase cart is empty</h2>
         <p>Choose products to buy before checking out.</p>
-        <a class="btn" routerLink="/products">Browse products</a>
+        <a class="btn btn-primary" routerLink="/products">Browse products</a>
       </div>
     } @else {
       <form class="checkout-layout" novalidate (submit)="$event.preventDefault(); continueToPayment()">
@@ -118,7 +118,7 @@
           @if (!summary().valid) {
             <p class="error">Return to your cart to resolve unavailable items.</p>
           }
-          <button class="btn" type="submit" [disabled]="continuing() || !summary().valid">
+          <button class="btn btn-primary" type="submit" [disabled]="continuing() || !summary().valid">
             {{ continuing() ? 'Checking availability…' : 'Continue to Payment' }}
           </button>
         </section>

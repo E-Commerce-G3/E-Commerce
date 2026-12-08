@@ -10,7 +10,6 @@ h1 { margin-block-end: var(--space-1); font-size: clamp(var(--text-2xl), 5vw, va
 .location, .about p, .integrations p { color: var(--fg-2); }
 .demo-note { display: inline-flex; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--surface); color: var(--fg-2); font-size: var(--text-sm); }
 .profile-content { display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-6); margin-block: var(--space-6) var(--space-8); }
-.card { padding: var(--space-6); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }
 .about a { display: block; inline-size: fit-content; margin-block: var(--space-2); }
 .integrations ul { padding-inline-start: var(--space-6); color: var(--fg-2); }
 .integrations li + li { margin-block-start: var(--space-2); }

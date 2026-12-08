@@ -160,7 +160,6 @@ h3 {
   margin-block-start: var(--space-1);
 }
 
-.btn,
 .text-action {
   display: inline-flex;
   align-items: center;
@@ -174,22 +173,6 @@ h3 {
   font: inherit;
   font-size: var(--text-sm);
   text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--accent-on);
-}
-
-.btn-primary:hover {
-  background: var(--accent-hover);
-  color: var(--accent-on);
-}
-
-.btn-secondary {
-  background: var(--bg);
-  color: var(--fg);
-  border-color: var(--border);
 }
 
 .text-action {

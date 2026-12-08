@@ -34,7 +34,7 @@ h3 {
   margin-block-end: var(--space-8);
 }
 
-.back-link, .btn {
+.back-link {
   display: inline-flex;
   min-block-size: 44px;
   align-items: center;
@@ -194,29 +194,6 @@ h3 {
   font-weight: 700;
 }
 
-.btn {
-  padding: var(--space-2) var(--space-6);
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--accent-on);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.btn:hover {
-  background: var(--accent-hover);
-}
-
-.btn:active {
-  background: var(--accent-active);
-}
-
-.btn:disabled {
-  background: var(--border-soft);
-  color: var(--muted);
-  cursor: not-allowed;
-}
 
 @media (max-width: 900px) {
   .checkout-layout {
