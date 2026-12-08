@@ -1,3 +1,67 @@
-<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task(s): SAI-11 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) -->
+<h1>Contact us</h1>
+
+<div class="layout">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label [class.has-error]="invalid('name')">
+      Name
+      <input formControlName="name" autocomplete="name" [attr.aria-invalid]="invalid('name')" />
+      @if (invalid('name')) {
+        <span role="alert">Enter your name (up to 100 characters).</span>
+      }
+    </label>
+    <label [class.has-error]="invalid('email')">
+      Email
+      <input
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [attr.aria-invalid]="invalid('email')"
+      />
+      @if (invalid('email')) {
+        <span role="alert">Enter a valid email address.</span>
+      }
+    </label>
+    <label [class.has-error]="invalid('subject')">
+      Subject
+      <input formControlName="subject" [attr.aria-invalid]="invalid('subject')" />
+      @if (invalid('subject')) {
+        <span role="alert">Enter a subject (up to 100 characters).</span>
+      }
+    </label>
+    <label [class.has-error]="invalid('message')">
+      Message
+      <textarea
+        rows="5"
+        formControlName="message"
+        [attr.maxlength]="maxText"
+        [attr.aria-invalid]="invalid('message')"
+      ></textarea>
+      @if (invalid('message')) {
+        <span role="alert">Write your message (up to {{ maxText }} characters).</span>
+      }
+    </label>
+    @if (error()) {
+      <p class="has-error" role="alert">{{ error() }}</p>
+    }
+    @if (status() === 'sent') {
+      <p class="sent" role="status">Your message was sent.</p>
+    }
+    <button type="submit" class="btn" [disabled]="status() === 'sending'">
+      {{ status() === 'sending' ? 'Sending…' : 'Send message' }}
+    </button>
+  </form>
+
+  <section>
+    <h2>Contact details</h2>
+    <p>Our email and phone number will be published here.</p>
+
+    <h2>Frequently asked questions</h2>
+    @for (f of faqs; track f.q) {
+      <details>
+        <summary>{{ f.q }}</summary>
+        <p>{{ f.a }}</p>
+      </details>
+    }
+  </section>
+</div>

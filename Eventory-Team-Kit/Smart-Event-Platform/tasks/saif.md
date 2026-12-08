@@ -1083,7 +1083,8 @@ Explain the platform.
 ## SAI-11 — Contact Us page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: saving messages needs Ruaa's Administration API and `contactMessages` service (RUA-01); real contact details are not decided.
 **Project Brief Page(s):** 03 Contact Us
 
 ### Objective
