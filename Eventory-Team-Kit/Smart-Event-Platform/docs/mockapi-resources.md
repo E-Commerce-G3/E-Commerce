@@ -80,6 +80,8 @@ Order Confirmation (33) uses the route order's customer and persisted `checkoutR
 
 My Orders (34) reads `OrdersApi.listByCustomer(customerId)` and keeps each persisted seller order separate. It uses the stored snapshots for product names, quantities and totals. The page sorts by creation date and applies search, status filtering and eight-row pagination to the customer’s loaded history. Company names use optional enrichment, with the stored seller ID as fallback.
 
+Order Details (35) reads one customer-owned order by ID with `OrdersApi.getById`. It uses the same receipt calculation and optional product/seller enrichment as Order Confirmation. The order ID determines the page contents even when the order has a `checkoutRef`. Progress represents the saved current status and cancelled orders show a separate state. A linked event, when stored, is displayed by its reference.
+
 Both services return observables. Customer and event lookups check exact IDs and convert MockAPI's no-match 404 to an empty list. Missing record IDs keep their HTTP 404. Lists skip the existing empty-item test fixtures, and loading one by ID reports that it has no items. An empty Commerce URL raises a configuration error on subscription.
 
 ### Rental API — P2 Ghaith (`api.rentals`)

@@ -56,24 +56,7 @@
               <app-order-status-badge [status]="receipt.order.status" />
             </header>
 
-            <ul class="products" aria-label="Purchased products">
-              @for (line of receipt.lines; track $index) {
-                <li>
-                  <div class="thumbnail">
-                    @if (current.images.get(line.item.productId); as image) {
-                      @if (!failedImages().has(image)) {
-                        <img [src]="image" alt="" (error)="hideImage(image)">
-                      }
-                    }
-                  </div>
-                  <div class="product">
-                    <h3>{{ line.item.productName }}</h3>
-                    <p>Qty {{ line.item.quantity }} · {{ line.item.unitPrice | number:'1.2-3' }} JOD each</p>
-                  </div>
-                  <strong class="line-total">{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
-                </li>
-              }
-            </ul>
+            <app-order-purchase-items [lines]="receipt.lines" [images]="current.images" />
 
             <dl class="delivery">
               <div>

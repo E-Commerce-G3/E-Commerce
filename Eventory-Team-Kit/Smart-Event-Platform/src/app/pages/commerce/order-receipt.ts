@@ -1,4 +1,4 @@
-import { orderStatuses, type Order, type OrderItem } from '../../../models/order';
+import { orderStatuses, type Order, type OrderItem } from '../../models/order';
 
 export interface ReceiptOrder {
   order: Order;

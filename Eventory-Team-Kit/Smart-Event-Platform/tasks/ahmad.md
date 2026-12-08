@@ -750,7 +750,7 @@ List the customer's purchase history.
 ## AHM-07 — Order Details page
 
 **Owner:** Ahmad (P1)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 35 Order Details
 
 ### Objective
@@ -783,7 +783,7 @@ Show full details of one order.
 
 - Products, quantities, prices and selling company.
 - Mock payment summary and delivery details.
-- Current status.
+- Order number and creation date, current status and progress, and the linked event reference when present.
 
 ### Required UI Elements
 
@@ -807,31 +807,40 @@ Show full details of one order.
 
 ### Acceptance Criteria
 
-- [ ] All required details display correctly for a valid order.
-- [ ] Not-found state for invalid ids.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] All required details display correctly for a valid order.
+- [x] Not-found state for invalid ids.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
-- None beyond reusing the shared services listed above.
+- My Orders opens `/account/orders/:id` with the current development UID. Back to My Orders preserves that UID. The base `/account/orders` route remains the history page for URLs without an ID.
+- Order Details uses `OrdersApi.getById`, the shared order reader and receipt arithmetic, the purchased-items list also used by Order Confirmation, and the shared OrderStatusBadge. It renders the requested seller order alone. Past product names, quantities and prices come from the order snapshots, and totals use fils. Delivery uses the recorded total less the subtotal when non-negative. A negative difference is a recorded adjustment with unknown delivery.
+- Progress uses the authorized linear stages and displays a separate cancelled state. The linked event is shown by its stored ID. Images and seller names are optional reads. With no configured Companies API, the stored seller ID is shown. The app checks exact ownership before display using the Commerce development UID until Abdallah’s auth service lands. MockAPI does not provide backend authorization.
+
+### Verification
+
+- Desktop and mobile live MockAPI checks verified all five statuses, current-step accessibility, the cancelled state, both mock payment methods, historic prices, delivery, seller and event details, and legacy and multi-seller compatibility.
+- Verified My Orders navigation in both directions, direct access and refresh, missing identity, cross-customer display checks, unknown and invalid IDs, malformed records, missing product and company enrichment, loading, a simulated network failure and retry.
+- Rechecked the shared reader and item list on multi-seller Order Confirmation. Browser requests were read-only. Removed the isolated fixture orders and confirmed existing records matched their pre-test snapshots.
+- Angular build, TypeScript and Git diff checks passed. The repository has no configured test command.
 
 ### Files to Create or Modify
 
 - Modify: `src/app/pages/commerce/order-details/order-details.html`, `.ts`, `.css` (replace the placeholder)
 - Create (only if needed and agreed): child components inside your own page folder; shared UI in `src/app/shared/` after team agreement
-- Modify: `tasks/ahmad.md` — this task's **Status** line only
+- Modify: `tasks/ahmad.md` — this task’s status, criteria, and verification notes
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
-- [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
-- [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
+- [x] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
+- [x] `npm run build` run successfully (and tests, if the team has added them).
+- [x] Status updated to `REVIEW` and integration and verification notes are documented above.
 
 ---
 

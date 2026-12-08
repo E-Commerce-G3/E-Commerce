@@ -1,50 +1,36 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, concat, forkJoin, map, type Observable, of, startWith, switchMap, timeout } from 'rxjs';
+import { catchError, concat, map, type Observable, of, switchMap, timeout } from 'rxjs';
 import type { Order } from '../../../models/order';
-import { EmptyCommerceRecordError } from '../../../services/commerce-api';
 import { OrdersApi } from '../../../services/orders-api';
-import { CommerceCatalog } from '../commerce-catalog';
-import { CommerceSellers } from '../commerce-sellers';
-import { receiptFor, receiptTotals, type ReceiptOrder } from './confirmation-receipt';
+import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
+import { receiptFor, receiptTotals, type ReceiptOrder } from '../order-receipt';
 
-interface ConfirmationView {
+interface ConfirmationView extends ReceiptDisplay {
   kind: 'ready';
   orders: ReceiptOrder[];
   totals: NonNullable<ReturnType<typeof receiptTotals>>;
-  images: ReadonlyMap<string, string>;
-  sellers: ReadonlyMap<string, string>;
   missingLinks: boolean;
   partial: boolean;
   relatedLoadFailed: boolean;
 }
 
-export type ConfirmationState = ConfirmationView | {
-  kind: 'signed-out' | 'loading' | 'not-found' | 'inaccessible' | 'invalid' | 'error';
-};
+export type ConfirmationState = ConfirmationView | ReceiptUnavailable;
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmationData {
   private readonly api = inject(OrdersApi);
-  private readonly catalog = inject(CommerceCatalog);
-  private readonly companies = inject(CommerceSellers);
+  private readonly reader = inject(CommerceOrderReader);
 
   load(id: string | null, customerId: string, requested: string[]): Observable<ConfirmationState> {
-    if (!customerId) return of({ kind: 'signed-out' });
-    if (!id || !/^[\w-]+$/.test(id)) return of({ kind: 'not-found' });
+    return this.reader.read(id, customerId).pipe(
+      switchMap((state): Observable<ConfirmationState> => {
+        if (state.kind !== 'ready') return of(state);
+        const anchor = state.receipt;
 
-    return this.api.getById(id).pipe(
-      timeout(12_000),
-      switchMap((order): Observable<ConfirmationState> => {
-        if (order.customerId !== customerId) return of({ kind: 'inaccessible' });
-        if (order.id !== id) return of({ kind: 'not-found' });
-        const anchor = receiptFor(order);
-        if (!anchor) return of({ kind: 'invalid' });
-
-        return this.relatedOrders(order).pipe(
+        return this.relatedOrders(anchor.order).pipe(
           switchMap(({ siblings, relatedLoadFailed }): Observable<ConfirmationState> => {
             const orders = [anchor];
-            const ids = new Set([id]);
+            const ids = new Set([anchor.order.id]);
             for (const sibling of siblings) {
               if (ids.has(sibling.id)) continue;
               ids.add(sibling.id);
@@ -61,19 +47,10 @@ export class ConfirmationData {
               partial: relatedLoadFailed || displayed.size < ids.size,
               images: new Map(), sellers: new Map(),
             };
-            return concat(of(view), this.enrich(view));
+            return concat(of(view), this.reader.enrich(orders).pipe(map(display => ({ ...view, ...display }))));
           }),
         );
       }),
-      catchError((error: unknown): Observable<ConfirmationState> => {
-        if (error instanceof EmptyCommerceRecordError) return of({ kind: 'invalid' });
-        if (error instanceof HttpErrorResponse) {
-          if (error.status === 404) return of({ kind: 'not-found' });
-          if (error.status === 401 || error.status === 403) return of({ kind: 'inaccessible' });
-        }
-        return of({ kind: 'error' });
-      }),
-      startWith({ kind: 'loading' as const }),
     );
   }
 
@@ -92,29 +69,4 @@ export class ConfirmationData {
       catchError(() => of({ siblings: [], relatedLoadFailed: true })),
     );
   }
-
-  private enrich(view: ConfirmationView): Observable<ConfirmationView> {
-    const productIds = new Set(view.orders.flatMap(receipt => receipt.lines.map(line => line.item.productId)));
-    const companyIds = new Set(view.orders.map(receipt => receipt.companyId));
-
-    const images = optionalMap(productIds, id => this.catalog.getProduct(id).pipe(
-      map(product => product?.id === id && Array.isArray(product.images)
-        ? product.images.find(url => typeof url === 'string' && /^https?:\/\//i.test(url))
-        : undefined),
-    ));
-    const sellers = this.companies.readNames(companyIds);
-
-    return forkJoin({ images, sellers }).pipe(map(maps => ({ ...view, ...maps })));
-  }
-}
-
-function optionalMap(ids: Iterable<string>, lookup: (id: string) => Observable<string | undefined>) {
-  const reads = [...ids].map(id => lookup(id).pipe(
-    timeout(5_000),
-    catchError(() => of(undefined)),
-    map(value => [id, value] as const),
-  ));
-  return reads.length ? forkJoin(reads).pipe(
-    map(entries => new Map(entries.filter((entry): entry is readonly [string, string] => !!entry[1]))),
-  ) : of(new Map<string, string>());
 }
