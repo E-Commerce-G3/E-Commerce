@@ -43,7 +43,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 13 | AI Event Schedule Generator | A | REVIEW | `/ai/plan/schedule` | Sessions, breaks, speakers, editable rows. "Save to my event" writes to the event description through EventsApi; not tested signed-in |
 | 14 | AI Customer Support | A | REVIEW | `/ai/support`, "Support" tab of the floating button | Team rules from AGENTS.md and task files; reads the signed-in customer's own rentals, orders and bookings; links to the right page. Signed-in lookups not tested (needs a login) |
 | 15 | AI Visual Product Search | B | TODO | | |
-| 16 | AI Event Feasibility Analyzer | A | REVIEW | `/ai/plan/feasibility` | Agent checks real stock for the date; curl test: chairs 100 of 120 → score 20 with fixes; browser-tested 2026-12-09: works, but took about 2 minutes (page says up to a minute), and two runs on the same input scored 30 and 70 |
+| 16 | AI Event Feasibility Analyzer | A | REVIEW | `/ai/plan/feasibility` | Facts and score computed on the server from live data (venue capacity and listed dates, catering dates, equipment free on the date, cost vs budget incl. venue, lead time); one model call writes verdict, challenges and next steps. Rejects past dates. Browser-tested 2026-12-09: same input scored 65 twice, 11–18 s per run (was ~2 min and 30 vs 70); wedding 120 guests scored 94 with venue, catering and rental cards |
 | 17 | AI Venue Layout Optimizer | A | REVIEW | `/ai/plan/layout` | Tested in the browser 2026-12-09: 20×15 m, 120 guests → classroom, capacity 140, SVG plan to scale, safety and accessibility lists. Bad room sizes are rejected in the form |
 | 18 | AI Contract & Quote Analyzer | B | TODO | | |
 | 19 | AI Dynamic Pricing Advisor | B | TODO | | |
