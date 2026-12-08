@@ -733,7 +733,8 @@ Compare products side by side.
 ## SAI-07 — Wishlist page
 
 **Owner:** Saif (P4)
-**Status:** TODO
+**Status:** BLOCKED
+Blocked by: service/venue/catering cards need Lujain's data and agreed `itemType` values; signed-in uid needs Abdallah's auth.
 **Project Brief Page(s):** 09 Wishlist
 
 ### Objective
