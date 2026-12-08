@@ -89,13 +89,15 @@ How the pieces connect:
 | Commerce | P1 Ahmad | https://6b183053130972d84bdd1bcd.mockapi.io |
 | Rental | P2 Ghaith | _fill in_ |
 | Booking & Events | P3 Abdallah | _fill in_ |
-| Auth (`users`) | P3 Abdallah | _fill in_ |
+| Auth (`users`) | P3 Abdallah | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
 | Products | P4 Saif | `https://6b18257e130972d84bdd0d83.mockapi.io` |
 | Engagement | P4 Saif | `https://6b182626130972d84bdd0e1f.mockapi.io` |
 | Services | P5 Lujain | _fill in_ |
 | Venues & Catering | P5 Lujain | _fill in_ |
 | Companies | P6 Amani | _fill in_ |
 | Administration | P7 Ruaa | _fill in_ |
+
+Auth API verification: `GET /users` and `GET /users?firebaseUid=<unknown>` returned HTTP 200 and an empty list on the new resource. Exact matching and duplicate detection are checked in the Angular service. A matching live record was not available during verification.
 
 Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
 

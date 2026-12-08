@@ -1,3 +1,4 @@
-<!-- Development page directory: scaffold-only navigation to all 59 pages. Remove before release. -->
-<app-dev-page-directory />
+@if (showDevelopmentDirectory()) {
+  <app-dev-page-directory />
+}
 <router-outlet />
