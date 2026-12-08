@@ -29,11 +29,16 @@ export async function cardsForItems(items: { keyword: string; quantity?: number;
   for (const item of items.slice(0, 12)) {
     const keyword = String(item.keyword ?? '').slice(0, 60);
     if (!keyword) continue;
-    const found = await searchProducts({ query: keyword, limit: limitPerItem });
+    // Search a few more than needed so out-of-stock products can be skipped.
+    const found = await searchProducts({ query: keyword, limit: limitPerItem + 3 });
+    let added = 0;
     for (const f of found) {
+      if (added >= limitPerItem) break;
       if (seen.has(f.id)) continue;
-      seen.add(f.id);
       const p = all.find((x: any) => String(x.id) === f.id);
+      if (!p || !(Number(p.quantity) > 0)) continue;
+      seen.add(f.id);
+      added++;
       const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
       cards.push(productCard(p, names.get(String(p.companyId)), { quantity: qty, note: `${qty} × for: ${item.why || keyword}` }));
     }

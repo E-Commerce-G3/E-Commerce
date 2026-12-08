@@ -47,7 +47,7 @@ Decided by Ghaith (P2), 2026-12-09: build all 31 items in brief section 8. Two a
 | 17 | AI Venue Layout Optimizer | A | REVIEW | `/ai/plan/layout` | Tested in the browser 2026-12-09: 20×15 m, 120 guests → classroom, capacity 140, SVG plan to scale, safety and accessibility lists. Bad room sizes are rejected in the form |
 | 18 | AI Contract & Quote Analyzer | B | TODO | | |
 | 19 | AI Dynamic Pricing Advisor | B | TODO | | |
-| 20 | AI Risk & Contingency Planner | A | REVIEW | `/ai/plan/risks` | Risks with likelihood, impact and backup plans; optional saved event pulls its bookings and rentals. Tested by curl |
+| 20 | AI Risk & Contingency Planner | A | REVIEW | `/ai/plan/risks` | Risks with likelihood, impact and backup plans; optional saved event pulls its bookings and rentals. Tested by curl; browser-tested 2026-12-09 (7 risks with backups, checklist, ~90 s). Fixed: planner cards skip out-of-stock products (a 0-stock tent was offered); re-tested by curl, tent gone |
 | 21 | AI Sustainability Advisor | A | REVIEW | `/ai/plan/sustainability` | Rent-vs-buy reuse, local suppliers, waste and energy tips with real items. Tested by curl |
 | 22 | RFQ & Vendor Bidding System | B | TODO | | Needs a new MockAPI resource (ask Ghaith) |
 | 23 | Smart Inventory & Equipment Tracking | B | TODO | | |

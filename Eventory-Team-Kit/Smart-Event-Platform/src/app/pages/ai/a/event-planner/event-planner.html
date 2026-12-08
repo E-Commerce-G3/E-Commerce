@@ -113,7 +113,7 @@
     }
     <div class="ai-form-actions">
       <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Planning…' : 'Plan it' }}</button>
-      @if (busy()) {<span class="ai-working" role="status">The AI is working with the real catalog. This can take up to a minute.</span>}
+      @if (busy()) {<span class="ai-working" role="status">The AI is working with the real catalog. This can take up to two minutes.</span>}
     </div>
   </form>
 
