@@ -1,9 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { EMPTY, catchError, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NewRental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
+import { CartsApi } from '../../../services/carts-api';
 import {
   RentalRequest,
   availableQuantity,
@@ -28,6 +29,9 @@ import { CustomerEvent, RentalEvents } from '../rental-events';
 // Optional event link: the customer's events from Abdallah's API; `eventId` is saved only when one
 // is picked, so his Event Details can list the rental (RentalsApi.listByEvent). If his API fails,
 // the choice is just not shown.
+// Cart handoff (Ahmad's Shopping Cart, AHM-02): `?cartId=` of a `type: 'rent'` cart is turned into
+// this page's product, dates and quantity (one product per rental; a cart with several items is
+// checked out one item at a time). After the rental is created, that item leaves the cart.
 
 type SubmitError = '' | 'address' | 'conflict' | 'failed';
 
@@ -50,6 +54,9 @@ export class RentalCheckout {
   private readonly rentalsApi = inject(RentalsApi);
   private readonly rentalProducts = inject(RentalProducts);
   private readonly router = inject(Router);
+  private readonly cartsApi = inject(CartsApi);
+  /** The rent cart this checkout came from, if any. */
+  private cartId = '';
 
   private readonly customers = inject(RentalCustomers);
   /** undefined while loading, null when nobody is signed in. */
@@ -95,6 +102,14 @@ export class RentalCheckout {
   constructor() {
     inject(ActivatedRoute)
       .queryParamMap.pipe(
+        // A cart link without a product: read the cart and reopen this page with its first item.
+        switchMap((params) => {
+          this.cartId = params.get('cartId') ?? '';
+          if (!this.cartId || params.get('productId')) return of(params);
+          void this.openFromCart(this.cartId);
+          return EMPTY;
+        }),
+        filter(Boolean),
         tap((params) => {
           this.productState.set('loading');
           this.product.set(null);
@@ -196,8 +211,10 @@ export class RentalCheckout {
         const eventId = this.eventId();
         if (eventId && this.events().some((e) => e.id === eventId)) rental.eventId = eventId;
         this.rentalsApi.create(rental).subscribe({
-          next: (created) =>
-            this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true }),
+          next: async (created) => {
+            await this.removeFromCart(rental.productId);
+            await this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true });
+          },
           error: () => this.fail(),
         });
       },
@@ -211,6 +228,44 @@ export class RentalCheckout {
 
   protected dateLabel(iso: string): string {
     return longDate.format(new Date(`${iso}T00:00:00Z`));
+  }
+
+  /** Opens this page for the first item of a `type: 'rent'` cart; back to the cart if unusable. */
+  private async openFromCart(cartId: string): Promise<void> {
+    const cart = await firstValueFrom(this.cartsApi.getById(cartId)).catch(() => null);
+    const item = cart?.type === 'rent' && cart.rentalDates ? cart.items[0] : undefined;
+    if (!cart || !item || !cart.rentalDates) {
+      await this.router.navigate(['/cart'], { replaceUrl: true });
+      return;
+    }
+    await this.router.navigate(['/rentals/checkout'], {
+      replaceUrl: true,
+      queryParams: {
+        productId: item.productId,
+        startDate: cart.rentalDates.startDate,
+        endDate: cart.rentalDates.endDate,
+        quantity: item.quantity,
+        cartId,
+      },
+    });
+  }
+
+  /** Takes the rented product out of the cart it came from. The rental exists either way. */
+  private async removeFromCart(productId: string): Promise<void> {
+    if (!this.cartId) return;
+    try {
+      const cart = await firstValueFrom(this.cartsApi.getById(this.cartId));
+      if (cart.type !== 'rent' || cart.customerId !== this.customer()?.firebaseUid) return;
+      const items = cart.items.filter((item) => item.productId !== productId);
+      if (items.length === cart.items.length) return;
+      await firstValueFrom(
+        items.length
+          ? this.cartsApi.update(cart.id, { type: 'rent', rentalDates: cart.rentalDates, items })
+          : this.cartsApi.delete(cart.id),
+      );
+    } catch {
+      // The cart keeps the item; the customer can remove it there.
+    }
   }
 
   private fail(): void {
