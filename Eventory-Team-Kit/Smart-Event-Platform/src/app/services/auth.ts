@@ -11,6 +11,7 @@ import {
 } from 'firebase/auth';
 import { type Database, get, getDatabase, ref, serverTimestamp, set } from 'firebase/database';
 import firebaseConfig from '../../../firebase/web-config.json';
+import { CompanyRegistrationApi } from './company-registration-api';
 import { UsersApi } from './users-api';
 
 const FIREBASE_APP = new InjectionToken<FirebaseApp>('Eventory Firebase App', {
@@ -45,6 +46,12 @@ export interface Registration {
   companyName?: string;
 }
 
+export interface RegistrationResult {
+  status: AccountStatus;
+  profileSynced: boolean;
+  companyProfile: 'synced' | 'pending' | 'not-required';
+}
+
 export class AccountAccessError extends Error {}
 
 export type SessionAccess = {
@@ -66,6 +73,7 @@ export class AuthService {
   private readonly auth = inject(FIREBASE_AUTH);
   private readonly database = inject(FIREBASE_DATABASE);
   private readonly usersApi = inject(UsersApi);
+  private readonly companyRegistrationApi = inject(CompanyRegistrationApi);
   private readonly user = signal<User | null>(null);
 
   readonly currentUser = this.user.asReadonly();
@@ -138,7 +146,7 @@ export class AuthService {
     await set(ref(this.database, `users/${uid}/status`), status);
   }
 
-  async register(input: Registration): Promise<{ status: AccountStatus; profileSynced: boolean }> {
+  async register(input: Registration): Promise<RegistrationResult> {
     if (await this.ready()) {
       throw new AccountAccessError('Sign out of your current account before registering another one.');
     }
@@ -197,10 +205,31 @@ export class AuthService {
         // The Firebase account remains usable and registration can retry the profile sync.
       }
 
-      return { status: account.status, profileSynced };
+      let companyProfile: RegistrationResult['companyProfile'] = 'not-required';
+      if (account.accountType !== 'customer') {
+        companyProfile = 'pending';
+        const name = account.companyName?.trim() || input.companyName?.trim();
+        if (profileSynced && name) {
+          try {
+            const synced = await this.companyRegistrationApi.ensureProfile({
+              userId: user.uid,
+              name,
+              type: account.accountType,
+              email: account.email,
+              phone: account.phone,
+            });
+            if (synced) {
+              companyProfile = 'synced';
+            }
+          } catch {
+            // The same Firebase account can retry without replacing an existing listing.
+          }
+        }
+      }
+
+      return { status: account.status, profileSynced, companyProfile };
     } finally {
       await this.signOut();
     }
   }
-
 }

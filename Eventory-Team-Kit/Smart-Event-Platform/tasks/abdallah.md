@@ -12,7 +12,7 @@
 | Responsibility | Booking, Events & Authentication |
 | Assigned pages | 18, 19, 22, 25–29, 36, 37, 46 (**11 pages**) |
 | Tasks | 17 (ABD-01 … ABD-17) |
-| Owned MockAPI projects | Booking & Events API (`events`); Auth API (profiles only) (`auth`) |
+| Owned MockAPI project | Eventory Auth, with profiles (`auth`) and Booking & Events (`events`) |
 | Owned resources | `bookings`, `events`, `users` |
 | Also owns | Firebase Authentication, RTDB account records (`users/{uid}`, `admins/{uid}` reads), the authentication service and route guards |
 
@@ -64,7 +64,7 @@ You create these projects on mockapi.io (no live project exists yet; never inven
 |---|---|
 | Project | Booking & Events API |
 | Base URL key | `environment.api.events` |
-| Endpoints | `{api.events}/bookings`, `{api.events}/bookings/:id` |
+| Endpoints | `{api.events}/booking-events?recordType=booking`, `{api.events}/booking-events/:id` |
 | Purpose | Service, venue and catering booking requests. |
 | Relationships | `providerId` → `companies`; `itemId` → `services`, `venues` or `catering` (per `bookingType`); `packageId` → `packages`; `eventId` → `events`. |
 | Expected CRUD | Create: 18, 22, 25. Read: 19, 28, 46 (Abdallah), 47 (Ghaith), 38, 41, 49 (Amani), 51, 58, 59 (Ruaa). Update status: Manage Bookings (46). Delete: none (cancel through status). |
@@ -92,7 +92,7 @@ You create these projects on mockapi.io (no live project exists yet; never inven
 |---|---|
 | Project | Booking & Events API |
 | Base URL key | `environment.api.events` |
-| Endpoints | `{api.events}/events`, `{api.events}/events/:id` |
+| Endpoints | `{api.events}/booking-events?recordType=event`, `{api.events}/booking-events/:id` |
 | Purpose | Customer events that group requirements, orders, rentals and bookings. |
 | Relationships | `customerId` → Firebase uid; referenced by `orders.eventId`, `rentals.eventId`, `bookings.eventId`. |
 | Expected CRUD | Create: 26. Read: 27, 28, 29. Update: 27/28 (edit), 29 (requirements). Delete: 27. |
@@ -184,9 +184,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## ABD-01 — Auth API project (`users` profiles) and data access
 
 **Owner:** Abdallah (P3)
-**Status:** BLOCKED
-
-Blocked by: agreement with Amani on the fields of an address entry. The live resource is configured and empty-list lookup is verified; a matching live profile still needs verification.
+**Status:** REVIEW
 
 **Project Brief Page(s):** 36 Login, 37 Register, 38 My Profile, 39 My Addresses (supporting task)
 
@@ -367,7 +365,7 @@ Connect the app to the existing Firebase project for authentication and RTDB acc
 **Owner:** Abdallah (P3)
 **Status:** BLOCKED
 
-Blocked by: ABD-01 MockAPI users URL and Amani’s AMA-10 company creation contract. Firebase signup is implemented.
+Blocked by: the Companies API URL and live company/provider registration verification. The provisional AMA-10 adapter and partial-registration retry are implemented.
 **Project Brief Page(s):** 37 Register
 
 ### Objective
@@ -730,12 +728,12 @@ Add the planned optional biometric unlock of a remembered Firebase session.
 ## ABD-07 — Booking & Events API project, models and data access
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 18 Service Booking, 19 My Bookings, 22 Venue Booking, 25 Catering Booking, 26 Create Event, 27 My Events, 28 Event Details, 29 Event Requirements, 46 Manage Bookings (supporting task)
 
 ### Objective
 
-Create the Booking & Events MockAPI project (`bookings`, `events`) and shared data access.
+Expose booking and event records in the shared `booking-events` resource and provide separate Angular services for each record type.
 
 ### Prerequisites
 
@@ -760,7 +758,7 @@ Create the Booking & Events MockAPI project (`bookings`, `events`) and shared da
 
 ### Functional Requirements
 
-- Create the project with `bookings` and `events` and the documented fields.
+- Use the existing Eventory Auth project with one `booking-events` resource and the documented fields. Distinguish bookings and events with `recordType`.
 - Support filtering by `customerId`, `providerId`, `itemId` and `eventId`.
 - Add clearly fake development data.
 
@@ -815,7 +813,7 @@ Create the Booking & Events MockAPI project (`bookings`, `events`) and shared da
 ## ABD-08 — Service Booking page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 18 Service Booking
 
 ### Objective
@@ -906,7 +904,7 @@ Let a customer request a service booking.
 ## ABD-09 — Venue Booking page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 22 Venue Booking
 
 ### Objective
@@ -994,7 +992,7 @@ Let a customer request a venue booking.
 ## ABD-10 — Catering Booking page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 25 Catering Booking
 
 ### Objective
@@ -1082,7 +1080,7 @@ Let a customer request catering.
 ## ABD-11 — My Bookings page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 19 My Bookings
 
 ### Objective
@@ -1168,7 +1166,7 @@ Show the customer's bookings and statuses.
 ## ABD-12 — Manage Bookings page (provider)
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 46 Manage Bookings
 
 ### Objective
@@ -1255,7 +1253,7 @@ Let providers accept, reject and update booking requests.
 ## ABD-13 — Create Event page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 26 Create Event
 
 ### Objective
@@ -1342,7 +1340,7 @@ Let a customer create an event.
 ## ABD-14 — My Events page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 27 My Events
 
 ### Objective
@@ -1428,7 +1426,7 @@ List, edit, delete and track the customer's events.
 ## ABD-15 — Event Details page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 28 Event Details
 
 ### Objective
@@ -1518,7 +1516,7 @@ Show an event with everything linked to it and its budget.
 ## ABD-16 — Event Requirements page
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 29 Event Requirements
 
 ### Objective
@@ -1606,7 +1604,9 @@ Manage an event's checklist and link matching items.
 ## ABD-17 — Booking flow integration check
 
 **Owner:** Abdallah (P3)
-**Status:** TODO
+**Status:** BLOCKED
+
+Blocked by: Amani’s Companies API URL and the full live flow through Ruaa’s review/approval pages. Lujain’s catalog URLs are linked and passed read-only API checks; customer/provider scenarios passed in isolated browser tests.
 **Project Brief Page(s):** 18 Service Booking, 19 My Bookings, 22 Venue Booking, 25 Catering Booking, 46 Manage Bookings (supporting task)
 
 ### Objective

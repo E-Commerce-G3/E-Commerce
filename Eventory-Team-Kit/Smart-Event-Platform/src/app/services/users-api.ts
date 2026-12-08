@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-import type { NewUserProfile, UserProfile, UserProfileDetails } from '../models/user-profile';
+import type { NewUserProfile, UserAddress, UserProfile, UserProfileDetails } from '../models/user-profile';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
@@ -67,10 +67,31 @@ export class UsersApi {
     if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) {
       throw new Error('Use 7–15 digits for the phone number, with an optional + at the start.');
     }
-    if (addresses !== undefined && !Array.isArray(addresses)) {
-      throw new Error('Addresses must be an array.');
+    if (addresses !== undefined) {
+      this.checkAddresses(addresses);
     }
     return { name, email, phone, addresses };
+  }
+
+  private checkAddresses(addresses: readonly UserAddress[]): void {
+    if (!Array.isArray(addresses)) {
+      throw new Error('Addresses must be an array.');
+    }
+
+    const ids = new Set<string>();
+    for (const address of addresses) {
+      if (!address || ![address.id, address.label, address.city, address.addressLine1]
+        .every((value) => typeof value === 'string' && value.trim())) {
+        throw new Error('Each address needs an ID, label, city, and address line.');
+      }
+      if (ids.has(address.id.trim())) {
+        throw new Error('Each address needs a unique ID.');
+      }
+      if (address.kind !== undefined && address.kind !== 'delivery' && address.kind !== 'event') {
+        throw new Error('Choose delivery or event as the address type.');
+      }
+      ids.add(address.id.trim());
+    }
   }
 
   private async write(
