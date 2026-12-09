@@ -140,6 +140,13 @@
               </div>
             }
           }
+          @if ('capacity' in entry) {
+            <section class="card card-body" aria-labelledby="room-scanner-title">
+              <h2 id="room-scanner-title">AI Room Scanner</h2>
+              <p>Upload a photo to estimate the room's size and explore seating options.</p>
+              <a class="secondary" routerLink="/ai/room-scanner">Scan a room photo</a>
+            </section>
+          }
           @if (description(entry)) {
             <section>
               <h2>Overview</h2>
@@ -166,6 +173,11 @@
                 <h3>Booking terms</h3>
                 <p>{{ entry.terms }}</p>
               }
+              <div class="card card-body" aria-labelledby="layout-optimizer-title">
+                <h3 id="layout-optimizer-title">AI Venue Layout Optimizer</h3>
+                <p>Enter the room dimensions and guest count to preview a seating plan.</p>
+                <a class="secondary" routerLink="/ai/plan/layout">Plan the seating layout</a>
+              </div>
             </section>
           }
           @if ('menu' in entry) {

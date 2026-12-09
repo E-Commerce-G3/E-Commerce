@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Catering } from '../../../models/catering';
 import { Package } from '../../../models/package';
@@ -62,7 +63,7 @@ function validImage(value: string): boolean {
 
 @Component({
   selector: 'app-company-manage-services',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './company-manage-services.html',
   styleUrl: './company-manage-services.css',
 })
