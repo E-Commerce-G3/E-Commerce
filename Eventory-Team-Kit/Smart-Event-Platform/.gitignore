@@ -61,3 +61,5 @@ service-account*.json
 
 # Emulator-only rules copy (firebase/prepare-emulator-rules.mjs)
 /firebase/.emulator-rules.json
+
+/.eventory-private/
