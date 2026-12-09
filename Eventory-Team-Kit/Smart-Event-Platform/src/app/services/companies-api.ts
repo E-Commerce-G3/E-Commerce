@@ -48,7 +48,7 @@ export class CompaniesApi {
   }
 
   addCompany(company: CreateCompanyInput): Observable<Company> {
-    if (!company.name.trim()) return throwError(() => new Error('اسم الشركة مطلوب.'));
+    if (!company.name.trim()) return throwError(() => new Error('Company name is required.'));
     return defer(() => this.http.post<CompanyApiDto>(this.companiesUrl(), companyToApiDto(company))).pipe(
       map(companyFromApiDto),
     );
@@ -56,7 +56,7 @@ export class CompaniesApi {
 
   updateCompany(id: string, company: UpdateCompanyInput): Observable<Company> {
     if (company.name !== undefined && !company.name.trim()) {
-      return throwError(() => new Error('اسم الشركة مطلوب.'));
+      return throwError(() => new Error('Company name is required.'));
     }
     return defer(() =>
       // MockAPI CORS allows PUT but not PATCH, and its PUT keeps fields that are not sent.
