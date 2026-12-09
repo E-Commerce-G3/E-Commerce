@@ -65,7 +65,7 @@
                   <h3><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h3>
                   <p class="price">
                     {{
-                      p.offerType === 'rent'
+                      row.showRentPrice || p.offerType === 'rent'
                         ? p.dailyRentalPrice + ' JOD / day'
                         : p.salePrice + ' JOD'
                     }}
