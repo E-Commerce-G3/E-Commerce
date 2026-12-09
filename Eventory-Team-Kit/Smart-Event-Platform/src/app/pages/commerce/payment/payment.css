@@ -11,7 +11,7 @@ h1, h2, h3, p { margin: 0; }
 
 .payment-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: var(--space-12); align-items: start; }
 .details { display: grid; gap: var(--space-6); min-inline-size: 0; }
-.panel { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.panel { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
 .methods { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; }
 .methods legend { margin-block-end: var(--space-4); font-size: var(--text-xl); font-weight: 600; }
 .method { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--motion-base) var(--ease-standard); }
