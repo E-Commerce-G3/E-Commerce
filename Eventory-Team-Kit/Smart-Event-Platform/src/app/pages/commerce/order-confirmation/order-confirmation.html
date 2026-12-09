@@ -71,7 +71,7 @@
               </div>
               <div>
                 <dt>Payment method</dt>
-                <dd>{{ receipt.order.payment.method === 'mockCard' ? 'Mock card' : 'Cash on delivery' }}</dd>
+                <dd>{{ paymentLabel(receipt.order.payment.method) }}</dd>
               </div>
             </dl>
 

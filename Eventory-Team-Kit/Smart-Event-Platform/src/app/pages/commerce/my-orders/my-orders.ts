@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap, timeout } from 'rxjs';
-import { orderStatuses, type Order, type OrderStatus } from '../../../models/order';
+import { paymentLabel, orderStatuses, type Order, type OrderStatus } from '../../../models/order';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 import { CommerceSellers } from '../commerce-sellers';
@@ -150,8 +150,8 @@ function toHistory(records: Order[], customerId: string): History {
       seller: companyIds.size === 1 ? [...companyIds][0] : null,
       status: Object.hasOwn(orderStatuses, record.status) ? record.status : null,
       total: Number.isFinite(record.totalPrice) && record.totalPrice >= 0 ? record.totalPrice : null,
-      payment: record.payment?.method === 'mockCard' ? 'Mock card'
-        : record.payment?.method === 'cashOnDelivery' ? 'Cash on delivery' : null,
+      payment: record.payment?.method === 'mockCard' || record.payment?.method === 'cashOnDelivery'
+        || record.payment?.method === 'stripeSandbox' ? paymentLabel(record.payment.method) : null,
     });
   }
   return { kind: 'ready', orders: [...orders.values()], skipped };

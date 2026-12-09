@@ -21,7 +21,7 @@ Contracts are marked **Agreed**, **Authorized by Ahmad** for AHM-01, or **Propos
 | Currency JOD | Agreed | `AGENTS.md` → Project adaptations |
 | One shared environment file for MockAPI URLs | Agreed | `AGENTS.md` → MockAPI base URLs |
 | Validation of email, date and quantity fields | Agreed | brief, PDF, `AGENTS.md` |
-| Mock-only payments, no real credentials in MockAPI | Agreed | `AGENTS.md` |
+| Test-only payments and no credentials in MockAPI | Agreed. Ahmad authorized Stripe Sandbox for purchases | `AGENTS.md`, [Stripe Sandbox](stripe-sandbox.md) |
 
 ## Who stores what (Agreed)
 
@@ -122,7 +122,7 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 ## Rules for every form and API call (Agreed)
 
 - Validate every **email, date and quantity** field and show the design-system error state (error-red border and label).
-- Payments are **mock only**. Never store real passwords or real payment details in MockAPI.
+- Payments are **test only**. Purchases support the existing mock methods and Stripe Sandbox. Keep passwords, card details and payment credentials out of MockAPI.
 - MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices only see changes after re-fetching, and concurrent updates are not atomic (for example two customers renting the last item at once). Don't claim real security or real-time sync.
 - Use teammates' resources through their endpoints; never create your own copy.
 

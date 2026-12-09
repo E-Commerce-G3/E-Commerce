@@ -78,7 +78,7 @@ How the pieces connect:
 - Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid.
 - A cart record has one `type` (`sale` or `rent`), non-empty `items` with `productId` and positive integer `quantity`, and a top-level `quantity` equal to the sum. One line per product. `rentalDates` is null for sales and `{ startDate, endDate }` for rentals, with valid `YYYY-MM-DD` dates and the end after the start. A rental record uses one date range for its items and hands off to Ghaith's rental flow. Purchase orders contain sale items only.
 - An order contains items from one seller. For multi-seller checkout, create one order per seller. Each line snapshots `productId`, `companyId`, `productName`, `quantity` and `unitPrice` (JOD). Filter by the nested company ID through `OrdersApi.listByCompany`; no top-level company field is needed.
-- Order `address` snapshots `{ line1, city, line2? }`. Order `payment` is limited to `{ method }` with `mockCard` or `cashOnDelivery`. Create the order after simulated success. `totalPrice` is a non-negative JOD amount and `eventId` is a MockAPI ID or null when absent.
+- Order `address` snapshots `{ line1, city, line2? }`. Mock Card and Cash on Delivery store only their `method`. Ahmad authorized a third test-only method, `stripeSandbox`, with verified payment metadata defined in [Stripe Sandbox](docs/stripe-sandbox.md). Create the order after verified or simulated success. `totalPrice` stays in JOD and `eventId` is a MockAPI ID or null when absent.
 - Orders start at `pending`; transitions are `pending → confirmed → shipped → delivered` or `pending/confirmed → cancelled`. Reapplying the current status is a no-op. Re-fetch before changing status. Orders are cancelled through status; deletion is for isolated API tests only.
 - Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic.
 - **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order. Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
@@ -134,7 +134,7 @@ Before starting, make sure each MockAPI account supports the number of projects 
 **Rules for every form and API call (from the PDF and brief)**
 
 - Validate every email, date and quantity field.
-- Payments are mock only. Never store real passwords or real payment details in MockAPI.
+- Payments are test only. Never store passwords, card details or payment credentials in MockAPI.
 - MockAPI and Angular give no real security and no real sync between simultaneous users. Don't claim they do.
 
 ## Changes from the PDF (decided 2026-12-08)

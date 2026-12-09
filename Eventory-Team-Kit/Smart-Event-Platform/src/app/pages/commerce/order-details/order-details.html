@@ -55,7 +55,7 @@
             </div>
             <div>
               <dt>Payment method</dt>
-              <dd>{{ order.payment.method === 'mockCard' ? 'Mock card' : 'Cash on delivery' }}</dd>
+              <dd>{{ paymentLabel(order.payment.method) }}</dd>
             </div>
             @if (eventReference(); as eventId) {
               <div>

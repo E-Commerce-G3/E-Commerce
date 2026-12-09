@@ -1,3 +1,4 @@
+import { paymentLabel } from '../../../models/order';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +21,7 @@ export class OrderConfirmation {
   private readonly retryRequested = new Subject<void>();
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
+  protected readonly paymentLabel = paymentLabel;
   protected readonly cartNeedsReview = computed(() => this.query().get('cartReview') === '1');
   protected readonly state = toSignal(
     combineLatest([this.route.paramMap, this.route.queryParamMap, this.route.data, this.retryRequested.pipe(startWith(undefined))]).pipe(

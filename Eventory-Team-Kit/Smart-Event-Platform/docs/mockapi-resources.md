@@ -68,12 +68,14 @@ Product Details (07) and Shopping Cart (30) use [CartsApi](../src/app/services/c
 | `items` | Non-empty array of `{ productId, companyId, productName, quantity, unitPrice }`. Product and company IDs are MockAPI IDs. All items belong to the same company. Quantities are positive integers and unit prices are non-negative JOD amounts |
 | `totalPrice` | Non-negative JOD total for this seller |
 | `address` | Checkout snapshot `{ line1: string, city: string, line2?: string }` |
-| `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }` |
+| `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }`, or the paid `stripeSandbox` summary in [Stripe Sandbox](stripe-sandbox.md#order-and-reporting-contract) |
 | `status` | `pending`, `confirmed`, `shipped`, `delivered`, or `cancelled` |
 | `eventId` | Optional MockAPI event ID; absent links are stored as null |
 | `checkoutRef` | Optional purchase-attempt reference (UUID from AHM-04). One shared reference for all sellers in the attempt. Older orders may omit it |
 
 Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending` and creates one order per seller. Use `OrdersApi.listByCheckout(customerId, checkoutRef)` to reconcile the exact reference within one customer’s orders after an interrupted response. The reference is a lookup aid. MockAPI provides no uniqueness constraint or transactional behavior. `updateStatus(id, status, { companyId, expectedStatus, approval })` re-fetches before writing and requires exact seller ownership and an allowed transition. A pending-to-confirmed change also requires the matching approval returned by `InventoryApi.validatePurchase`. Reapplying the current status returns the saved order. The only field sent by this operation is `status`.
+
+The Sandbox server creates Stripe orders after verifying the stored Checkout Session and PaymentIntent against the original amount and currency. It uses the same one-order-per-seller and `checkoutRef` contracts. Reporting should group repeated Stripe transaction totals by Checkout Session ID.
 
 - **Amani and Ghaith** use `OrdersApi.listByCompany(companyId)` for reports and inventory. It reads the shared orders and checks the nested item company IDs.
 - **Ruaa** uses `OrdersApi.list()` for monitoring, and **Abdallah** uses `listByEvent(eventId)` for Event Details. Customer pages use `listByCustomer(customerId)` and `getById(id)`. See [OrdersApi](../src/app/services/orders-api.ts).
@@ -460,7 +462,7 @@ Messages submitted through Contact Us.
 - **Reuse the owner's service** in `src/app/services/` and model in `src/app/models/`. While waiting for one, build the UI against the documented fields with temporary in-component sample objects and delete them when integrating. Never create a substitute MockAPI resource or a different contract.
 - **IDs:** `customerId` and `userId` hold the **Firebase uid**. `companyId` and `providerId` hold the `companies` record's MockAPI `id`. Every other reference holds the target record's MockAPI `id`. `users.firebaseUid` links a MockAPI profile to its Firebase account.
 - **Accounts:** account type and approval status live only in Firebase RTDB `users/{uid}`, never in MockAPI. `companies.status` is listing visibility (`visible` | `hidden`).
-- **Never store** real passwords or real payment details in MockAPI. Payments are mock only. Base currency is **JOD**.
+- **Never store** passwords, card details or payment credentials in MockAPI. Payments are test only. Base currency is **JOD**.
 - **Validate** every email, date and quantity field before sending it.
 - **Test safely:** use clearly fake test records; never run destructive tests against shared data other members rely on.
 - **Limitations:** MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices see changes only after re-fetching, and concurrent updates are not atomic.

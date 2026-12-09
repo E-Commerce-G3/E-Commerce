@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, combineLatest, concat, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
-import { orderStatuses } from '../../../models/order';
+import { paymentLabel, orderStatuses } from '../../../models/order';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
 import { OrderPurchaseItems } from '../order-purchase-items';
@@ -23,6 +23,7 @@ export class OrderDetails {
   private readonly reader = inject(CommerceOrderReader);
   private readonly retryRequested = new Subject<void>();
 
+  protected readonly paymentLabel = paymentLabel;
   protected readonly steps = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
   protected readonly statuses = orderStatuses;
   protected readonly state = toSignal(

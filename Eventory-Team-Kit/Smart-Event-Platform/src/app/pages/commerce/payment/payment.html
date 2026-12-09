@@ -9,7 +9,7 @@
 
   <header class="payment-header">
     <h1 id="payment-heading">Payment</h1>
-    @if (!processing() && !attempt()) {
+    @if (!processing() && !attempt() && !stripeReference() && !stripeCancelled()) {
       <a class="back-link" routerLink="/checkout">
         <span aria-hidden="true">←</span> Back to checkout
       </a>
@@ -20,7 +20,35 @@
     }
   </header>
 
-  @if (summary(); as order) {
+  @if (stripeReference() || stripeCancelled()) {
+    <section class="panel notice" aria-labelledby="stripe-heading">
+      <h2 id="stripe-heading">Stripe Sandbox</h2>
+      <p>Test payments only. No real money is charged.</p>
+      @if (stripeBusy(); as status) {
+        <p role="status">{{ status }}</p>
+      } @else if (stripeCancelled()) {
+        <p role="status">{{ error() || 'Stripe Sandbox checkout was cancelled or expired.' }}</p>
+        <a class="back-link" routerLink="/checkout">Return to checkout</a>
+      } @else {
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        } @else {
+          <p role="status">Payment is still open. A declined test card can be retried on Stripe.</p>
+        }
+        @if (stripeReadyTotal(); as quote) {
+          <p>{{ quote.originalFils / 1000 | number:'1.2-3' }} JOD
+            @if (quote.paymentCurrency === 'USD') { · {{ stripeDisplayAmount(quote) | number:'1.2-2' }} USD }
+          </p>
+          @if (quote.paymentCurrency === 'USD') { <p>Demo rate 1 JOD = {{ rate }} USD.</p> }
+        }
+        <button type="button" class="back-link" (click)="checkStripe()">Check payment and orders</button>
+        @if (stripeUrl()) {
+          <a class="back-link" [href]="stripeUrl()">Resume Stripe Sandbox</a>
+          <button type="button" class="back-link" (click)="checkStripe(true)">Cancel Sandbox attempt</button>
+        }
+      }
+    </section>
+  } @else if (summary(); as order) {
     @let currentAttempt = attempt();
     <form class="payment-layout" novalidate (submit)="$event.preventDefault(); pay()">
       <div class="details">
@@ -36,12 +64,28 @@
               (change)="method.set('cashOnDelivery')">
             <span><strong>Cash on delivery</strong><small>Place a mock order for payment on delivery.</small></span>
           </label>
+          @if (stripeEnabled() && !currentAttempt) {
+            <label class="method" [class.selected]="method() === 'stripeSandbox'">
+              <input type="radio" name="method" value="stripeSandbox" [checked]="method() === 'stripeSandbox'"
+                (change)="method.set('stripeSandbox')">
+              <span><strong>Stripe Sandbox</strong><small>Pay with a test card on Stripe.</small></span>
+            </label>
+          }
         </fieldset>
 
         <div class="panel notice">
-          <h2>Mock checkout</h2>
-          <p>No money is charged. You don’t need to enter card or banking details.</p>
-          @if (showSimulator && !currentAttempt) {
+          @if (method() === 'stripeSandbox') {
+            <h2>Sandbox total</h2>
+            <p>{{ order.total | number:'1.2-3' }} JOD
+              @if (stripePreview().paymentCurrency === 'USD') { · {{ stripeDisplayAmount(stripePreview()) | number:'1.2-2' }} USD }
+            </p>
+            @if (stripePreview().paymentCurrency === 'USD') { <p>Demo rate 1 JOD = {{ rate }} USD.</p> }
+            <p>Use a Stripe test card. No real money is charged.</p>
+          } @else {
+            <h2>Mock checkout</h2>
+            <p>No money is charged. You don’t need to enter card or banking details.</p>
+          }
+          @if (showSimulator && !currentAttempt && method() !== 'stripeSandbox') {
             <label class="simulator">
               <input #simulate type="checkbox" [checked]="simulateFailure()" [disabled]="!!processing()"
                 (change)="simulateFailure.set(simulate.checked)">

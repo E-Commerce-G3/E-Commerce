@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, firstValueFrom, from, map, mergeMap, of, scan, startWith, Subject, switchMap, timeout } from 'rxjs';
-import { belongsToCompany, orderStatuses, orderTransitions, type Order, type OrderStatus } from '../../../models/order';
+import { paymentLabel, belongsToCompany, orderStatuses, orderTransitions, type Order, type OrderStatus } from '../../../models/order';
 import { CustomerProfilesApi, type StoredCustomerProfile } from '../../../services/customer-profiles-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
@@ -58,6 +58,7 @@ export class CompanyManageOrders {
     distinctUntilChanged(),
   );
 
+  protected readonly paymentLabel = paymentLabel;
   protected readonly companyId = toSignal(this.company, { initialValue: '' });
   private readonly companyNames = toSignal(this.company.pipe(
     switchMap(id => this.companies.readNames(id ? [id] : [])),
