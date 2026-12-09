@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -22,9 +23,9 @@ interface MonthRow {
 /** Page 49 (P6 Amani). Revenue of the signed-in company only; definitions in company-metrics.ts. */
 @Component({
   selector: 'app-company-financial-reports',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-financial-reports.html',
-  styleUrls: ['../dash-page.css', './company-financial-reports.css'],
+  styleUrls: ['../dashboard.css', './company-financial-reports.css'],
 })
 export class CompanyFinancialReports {
   private readonly metricsSource = inject(CompanyMetrics);

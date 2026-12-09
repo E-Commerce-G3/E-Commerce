@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiPhoto, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, from, of, switchMap } from 'rxjs';
@@ -12,9 +13,9 @@ import { offerLabel } from './product-options';
 // Page 42 — Manage Products. Owner: P4 — Saif. Task: SAI-02 in tasks/saif.md.
 @Component({
   selector: 'app-company-manage-products',
-  imports: [ProductForm],
+  imports: [ProductForm, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPhoto],
   templateUrl: './company-manage-products.html',
-  styleUrls: ['../dash-page.css', './company-manage-products.css'],
+  styleUrls: ['../dashboard.css', './company-manage-products.css'],
 })
 export class CompanyManageProducts {
   private readonly api = inject(ProductsApi);

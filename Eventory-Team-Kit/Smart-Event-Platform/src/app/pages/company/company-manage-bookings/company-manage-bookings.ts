@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import type { Booking } from '../../../models/booking';
 import { AuthService } from '../../../services/auth';
@@ -8,9 +9,9 @@ import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
   selector: 'app-company-manage-bookings',
-  imports: [BookingSummary],
+  imports: [BookingSummary, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './company-manage-bookings.html',
-  styleUrls: ['../dash-page.css', './company-manage-bookings.css'],
+  styleUrls: ['../dashboard.css', './company-manage-bookings.css'],
 })
 export class CompanyManageBookings implements OnInit {
   private readonly auth = inject(AuthService);

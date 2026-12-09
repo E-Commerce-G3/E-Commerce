@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -69,9 +70,9 @@ function validImage(value: string): boolean {
 
 @Component({
   selector: 'app-company-manage-services',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-manage-services.html',
-  styleUrls: ['../dash-page.css', './company-manage-services.css'],
+  styleUrls: ['../dashboard.css', './company-manage-services.css'],
 })
 export class CompanyManageServices {
   private readonly resources = {

@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -40,9 +41,9 @@ interface OrderRow {
 
 @Component({
   selector: 'app-company-manage-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-manage-orders.html',
-  styleUrls: ['../dash-page.css', './company-manage-orders.css'],
+  styleUrls: ['../dashboard.css', './company-manage-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompanyManageOrders {

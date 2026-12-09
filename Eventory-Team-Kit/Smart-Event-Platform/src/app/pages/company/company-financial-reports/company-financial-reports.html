@@ -1,74 +1,108 @@
+<!-- Page 49 · Financial Reports (company and provider) · Owner: P6 Amani · AMA-09 · Redesign v2 (Airbnb hosting "Earnings") -->
 <div class="dash">
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">{{ isProvider ? 'Service provider workspace' : 'Company workspace' }}</p>
-      <h1>Financial reports</h1>
-      <p>Sales, rental and booking revenue for your {{ isProvider ? 'services' : 'company' }}.</p>
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-outline" [routerLink]="base + '/dashboard'">Back to dashboard</a>
-    </div>
-  </header>
+  <ui-page-header title="Financial reports" [description]="'Sales, rental and booking revenue for your ' + (isProvider ? 'services' : 'company') + '.'">
+    <span headerMeta class="eyebrow">{{ isProvider ? 'Service provider workspace' : 'Company workspace' }}</span>
+    <a class="btn btn-outline" [routerLink]="base + '/dashboard'">Back to dashboard</a>
+  </ui-page-header>
 
-  <form class="card period" (ngSubmit)="applyPeriod()">
-    <div class="period-copy">
-      <h2>Period</h2>
-      <p class="body-meta">The start can't be after the end.</p>
+  <form class="period" (ngSubmit)="applyPeriod()" aria-label="Period">
+    <p class="period-label">
+      <ui-icon name="calendar" [size]="16" />
+      <span>Showing <strong>{{ period() ? period()!.start + ' – ' + period()!.end : 'all dates' }}</strong> · The start can't be after the end.</span>
+    </p>
+    <div class="period-fields">
+      <label class="pill-field" [class.invalid]="periodError()">
+        <span>From</span>
+        <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
+      </label>
+      <label class="pill-field" [class.invalid]="periodError()">
+        <span>To</span>
+        <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
+      </label>
+      <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+      @if (period()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="clearPeriod()">All dates</button>
+      }
     </div>
-    <div class="field" [class.invalid]="periodError()">
-      <label for="report-start">From</label>
-      <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
-    </div>
-    <div class="field" [class.invalid]="periodError()">
-      <label for="report-end">To</label>
-      <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
-    </div>
-    <div class="period-actions">
-      <button class="btn btn-dark" type="submit">Apply</button>
-      @if (period()) { <button class="btn btn-ghost" type="button" (click)="clearPeriod()">All dates</button> }
-    </div>
-    @if (periodError()) { <p class="field-error period-error" role="alert">{{ periodError() }}</p> }
+    @if (periodError()) {
+      <p class="field-error period-error" role="alert">{{ periodError() }}</p>
+    }
   </form>
 
   @if (loading()) {
-    <section class="stack-4" role="status" aria-busy="true">
+    <div class="loading" aria-busy="true">
       <span class="sr-only">Loading the financial report…</span>
-      <div class="stat-grid">@for (i of [1, 2, 3]; track i) { <div class="skeleton sk-stat"></div> }</div>
-      <div class="stack-2">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div>
-    </section>
+      <div class="stats">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="sk sk-stat"></div>
+        }
+      </div>
+      <div class="panel"><ui-skeleton-grid variant="row" [count]="4" /></div>
+    </div>
   } @else if (loadError()) {
-    <section class="alert alert-danger" role="alert">
-      <p><strong>Couldn't load the report.</strong> Check that the team services are available, then try again.</p>
-      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
-    </section>
+    <div class="panel" role="alert">
+      <ui-empty-state icon="alert" title="Couldn't load the report" text="Check that the team services are available, then try again.">
+        <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+      </ui-empty-state>
+    </div>
   } @else if (noCompany()) {
-    <section class="empty-state" role="status">
-      <h2>No company profile is linked to your account</h2>
-      <p>Create your company profile to see your revenue.</p>
-      <a class="btn btn-outline" [routerLink]="base + '/profile'">Open company profile</a>
-    </section>
+    <div class="panel" role="status">
+      <ui-empty-state icon="building" title="No company profile is linked to your account" text="Create your company profile to see your revenue.">
+        <a class="btn btn-primary" [routerLink]="base + '/profile'">Open company profile</a>
+      </ui-empty-state>
+    </div>
   } @else if (totals(); as t) {
-    <section class="stat-grid" aria-label="Report summary">
-      @if (!isProvider) {
-        <article class="stat"><span class="stat-label">Sales</span><strong class="stat-value">{{ money(t.sales) }} <small>JOD</small></strong><span class="stat-delta">Confirmed, shipped and delivered orders, after the delivery partner's 15% share</span></article>
-        <article class="stat"><span class="stat-label">Rental revenue</span><strong class="stat-value">{{ money(t.rentals) }} <small>JOD</small></strong><span class="stat-delta">Approved, delivered and returned rentals, after the delivery partner's 15% share</span></article>
-      } @else {
-        <article class="stat"><span class="stat-label">Booking revenue</span><strong class="stat-value">{{ money(t.bookings) }} <small>JOD</small></strong><span class="stat-delta">Approved and completed bookings</span></article>
-      }
-      <article class="stat overall"><span class="stat-label">Total</span><strong class="stat-value">{{ money(t.total) }} <small>JOD</small></strong><span class="stat-delta">{{ t.total === null ? "One of the sources couldn't be loaded" : 'Pending, cancelled and rejected records are not counted' }}</span></article>
+    <!-- Earnings hero: the total leads, the parts sit beside it -->
+    <section class="earnings" aria-label="Report summary">
+      <div class="total">
+        <span class="total-label">Total</span>
+        <strong class="total-value">{{ money(t.total) }} <small>JOD</small></strong>
+        <span class="total-note">{{ t.total === null ? "One of the sources couldn't be loaded" : 'Pending, cancelled and rejected records are not counted' }}</span>
+      </div>
+      <div class="parts">
+        @if (!isProvider) {
+          <ui-stat label="Sales" [value]="money(t.sales) + ' JOD'" hint="Confirmed, shipped and delivered orders, after the delivery partner's 15% share" />
+          <ui-stat label="Rental revenue" [value]="money(t.rentals) + ' JOD'" hint="Approved, delivered and returned rentals, after the delivery partner's 15% share" />
+        } @else {
+          <ui-stat label="Booking revenue" [value]="money(t.bookings) + ' JOD'" hint="Approved and completed bookings" />
+        }
+      </div>
     </section>
 
-    <section class="stack-4">
-      <div class="card-head">
-        <div><h2>By month</h2><p>Amounts in Jordanian dinars (JOD).</p></div>
+    <section class="panel flush" aria-labelledby="months-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="months-title">By month</h2>
+          <p>Amounts in Jordanian dinars (JOD).</p>
+        </div>
         <span class="badge badge-info">{{ period() ? period()!.start + ' – ' + period()!.end : 'All dates' }}</span>
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th scope="col">Month</th>@if (!isProvider) {<th scope="col" class="num">Sales (JOD)</th><th scope="col" class="num">Rentals (JOD)</th>} @else {<th scope="col" class="num">Bookings (JOD)</th>}<th scope="col" class="num">Total (JOD)</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              @if (!isProvider) {
+                <th scope="col" class="num">Sales (JOD)</th>
+                <th scope="col" class="num">Rentals (JOD)</th>
+              } @else {
+                <th scope="col" class="num">Bookings (JOD)</th>
+              }
+              <th scope="col" class="num">Total (JOD)</th>
+            </tr>
+          </thead>
           <tbody>
             @for (row of months(); track row.month) {
-              <tr><th scope="row" class="cell-title">{{ row.month }}</th>@if (!isProvider) {<td class="num">{{ money(row.sales) }}</td><td class="num">{{ money(row.rentals) }}</td>} @else {<td class="num">{{ money(row.bookings) }}</td>}<td class="num"><strong>{{ money(row.total) }}</strong></td></tr>
+              <tr>
+                <th scope="row" class="cell-title">{{ row.month }}</th>
+                @if (!isProvider) {
+                  <td class="num">{{ money(row.sales) }}</td>
+                  <td class="num">{{ money(row.rentals) }}</td>
+                } @else {
+                  <td class="num">{{ money(row.bookings) }}</td>
+                }
+                <td class="num"><strong>{{ money(row.total) }}</strong></td>
+              </tr>
             } @empty {
               <tr><td [attr.colspan]="isProvider ? 3 : 4" class="empty-cell">No counted revenue in this period.</td></tr>
             }

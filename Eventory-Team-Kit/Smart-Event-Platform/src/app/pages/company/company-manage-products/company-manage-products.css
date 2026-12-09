@@ -1,5 +1,4 @@
-/* Page 42 — Manage Products. Shared classes from ui.css and ../dash-page.css. */
-.status:empty { display: none; }
+/* Page 42 · Manage Products · redesign v2. Layout from ../dashboard.css. */
 .table td, .table th { white-space: nowrap; }
-.product-cell { display: flex; align-items: center; gap: var(--space-3); font-weight: 400; }
-.thumb { flex: none; inline-size: 48px; block-size: 48px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-warm); }
+.listing { display: inline-flex; align-items: center; gap: var(--space-3); font-weight: 400; }
+.thumb { flex: none; inline-size: 56px; }

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { isValidDateRange } from '../../../utils/date-range';
+import { UiEmptyState, UiIcon, UiPageHeader, UiStat } from '../../../shared/ui';
 import {
   CompanyMetrics,
   bookingTotal,
@@ -24,9 +25,9 @@ interface DashboardMetric {
 /** Page 41 (P6 Amani). Live figures for the signed-in company only (see company-metrics.ts). */
 @Component({
   selector: 'app-company-dashboard-home',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiStat, UiEmptyState, UiIcon],
   templateUrl: './company-dashboard-home.html',
-  styleUrls: ['../dash-page.css', './company-dashboard-home.css'],
+  styleUrls: ['../dashboard.css', './company-dashboard-home.css'],
 })
 export class CompanyDashboardHome {
   private readonly metricsSource = inject(CompanyMetrics);

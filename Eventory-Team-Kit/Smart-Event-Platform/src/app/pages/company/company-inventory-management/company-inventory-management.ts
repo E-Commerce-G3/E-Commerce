@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiPhoto, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,9 +22,9 @@ type InventoryState =
 
 @Component({
   selector: 'app-company-inventory-management',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid, UiPhoto],
   templateUrl: './company-inventory-management.html',
-  styleUrls: ['../dash-page.css', './company-inventory-management.css'],
+  styleUrls: ['../dashboard.css', './company-inventory-management.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompanyInventoryManagement {

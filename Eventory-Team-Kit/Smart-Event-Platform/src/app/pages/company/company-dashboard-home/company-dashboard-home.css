@@ -1,13 +1,17 @@
-/* Page 41 — dashboard home. Layout classes come from ui.css and ../dash-page.css. */
-.period { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
-.period-copy { flex: 1 1 100%; }
-.period-copy h2 { font-size: var(--text-lg); }
-.period .field { flex: 1 1 200px; }
-.period-actions { display: flex; gap: var(--space-2); }
-.period-error { flex-basis: 100%; }
-.quick { display: flex; flex-direction: column; gap: var(--space-3); }
-.quick h2 { font-size: var(--text-lg); }
-.num { font-variant-numeric: tabular-nums; }
-@media (max-width: 639px) {
-  .period-actions, .period-actions .btn { inline-size: 100%; }
+/* Page 41 · Dashboard home · redesign v2. Layout from ../dashboard.css. */
+.eyebrow { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.muted { margin: 0; color: var(--muted); }
+
+.ranked .rank-name { display: inline-flex; align-items: center; gap: var(--space-3); min-inline-size: 0; overflow-wrap: anywhere; }
+.rank { display: grid; place-items: center; flex: none; inline-size: 28px; block-size: 28px; border-radius: var(--radius-pill); background: var(--surface-warm); font-size: var(--text-xs); font-weight: 700; }
+
+.shortcuts { display: grid; gap: var(--space-4); }
+.shortcuts h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.shortcut-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.shortcut {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-block-size: 56px; padding: 0 var(--space-5);
+  border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--fg); font-weight: 600; text-decoration: none;
+  transition: box-shadow var(--motion-base) var(--ease-standard);
 }
+.shortcut:hover { box-shadow: var(--elev-raised); }
+.shortcut:focus-visible { outline: none; box-shadow: var(--focus-ring); }

@@ -1,45 +1,52 @@
+<!-- Page 46 · Manage Bookings (provider) · Owner: P3 Abdallah · ABD-12 · Redesign v2 (Airbnb hosting "Reservations") -->
 <section class="dash" aria-labelledby="manage-bookings-heading">
-  <header class="page-head">
-    <div>
-      <h1 id="manage-bookings-heading">Bookings</h1>
-      <p>Accept or reject booking requests for your services, venues and catering.</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-outline" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">Refresh</button>
-    </div>
-  </header>
+  <ui-page-header title="Bookings" description="Accept or reject booking requests for your services, venues and catering.">
+    <button class="btn btn-outline" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">
+      <ui-icon name="clock" [size]="16" /> Refresh
+    </button>
+  </ui-page-header>
+  <span id="manage-bookings-heading" class="sr-only">Bookings</span>
+
   @if (error()) {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert alert-danger notice" role="alert">
       <p>{{ error() }}</p>
       <button class="btn btn-outline btn-sm" type="button" (click)="reload()" [disabled]="loading()">Retry</button>
     </div>
   }
-  @if (changed()) { <p class="alert alert-success" role="status">{{ changed() }}</p> }
+  @if (changed()) {
+    <p class="alert alert-success notice" role="status">{{ changed() }}</p>
+  }
+
   @if (loading()) {
-    <div class="stack-3" role="status" aria-busy="true">
+    <div class="request-grid" aria-busy="true">
       <span class="sr-only">Loading booking requests…</span>
-      @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-card"></div> }
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="sk sk-card"></div>
+      }
     </div>
   } @else if (rows().length) {
-    <ul class="booking-list">
-      @for (booking of rows(); track booking.id) {
-        <li>
-          <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
-            @if (booking.status === 'pending') {
-              <div class="row-actions">
-                <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
-                <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
-              </div>
-            }
-          </app-booking-summary>
-        </li>
-      }
-    </ul>
+    <section aria-labelledby="requests-title" class="requests">
+      <h2 id="requests-title">{{ rows().length }} {{ rows().length === 1 ? 'booking' : 'bookings' }}</h2>
+      <ul class="request-grid">
+        @for (booking of rows(); track booking.id) {
+          <li [class.is-pending]="booking.status === 'pending'">
+            <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
+              @if (booking.status === 'pending') {
+                <div class="decide">
+                  <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
+                  <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
+                </div>
+              }
+            </app-booking-summary>
+          </li>
+        }
+      </ul>
+    </section>
   } @else if (!error()) {
-    <div class="empty-state">
-      <h2>No booking requests yet</h2>
-      <p>New requests from customers appear here for you to accept or reject.</p>
-      <button class="btn btn-outline btn-sm" type="button" (click)="reload()">Check again</button>
+    <div class="panel">
+      <ui-empty-state icon="calendar" title="No booking requests yet" text="New requests from customers appear here for you to accept or reject.">
+        <button class="btn btn-outline" type="button" (click)="reload()">Check again</button>
+      </ui-empty-state>
     </div>
   }
 </section>

@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -13,9 +14,9 @@ type State = 'loading' | 'error' | 'no-company' | 'ready';
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-company-delivery-partner',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-delivery-partner.html',
-  styleUrls: ['../dash-page.css', '../../delivery/delivery.css'],
+  styleUrls: ['../dashboard.css', './company-delivery-partner.css'],
 })
 export class CompanyDeliveryPartner {
   private readonly currentCompany = inject(CurrentCompany);

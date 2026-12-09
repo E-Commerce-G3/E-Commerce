@@ -1,15 +1,11 @@
+<!-- Product form (page 42) · redesign v2: shown inside a UiSheet, which carries the title and close button -->
 <form
-  class="card product-form"
+  class="product-form"
   [formGroup]="form"
   (ngSubmit)="submit()"
-  aria-labelledby="form-title"
+  [attr.aria-label]="product() ? 'Edit product' : 'Add product'"
   novalidate
 >
-  <div class="card-head">
-    <h2 id="form-title">{{ product() ? 'Edit product' : 'Add product' }}</h2>
-    <button type="button" class="btn-icon" aria-label="Close the form" (click)="cancelled.emit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-
   <app-product-ai [startOpen]="!product()" (draft)="applyDraft($event)" />
   @if (draftCategory()) {
     <p class="alert alert-info" role="status">The AI suggested the category "{{ draftCategory() }}", which isn't in the list. Choose a category.</p>
@@ -182,7 +178,7 @@
     }
   </div>
 
-  <div class="form-actions">
+  <div class="form-actions sheet-actions">
     <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancel</button>
     <button type="submit" class="btn btn-primary" [disabled]="saving()">
       {{ saving() ? 'Saving…' : 'Save product' }}

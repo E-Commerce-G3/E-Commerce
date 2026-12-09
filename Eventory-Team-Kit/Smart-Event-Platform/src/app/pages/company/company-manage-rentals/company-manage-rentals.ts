@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
@@ -46,9 +47,9 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge, RouterLink, ConditionCheck],
+  imports: [StatusBadge, RouterLink, ConditionCheck, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-manage-rentals.html',
-  styleUrls: ['../dash-page.css', './company-manage-rentals.css', './condition-panel.css'],
+  styleUrls: ['../dashboard.css', './company-manage-rentals.css', './condition-panel.css'],
 })
 export class CompanyManageRentals {
   private readonly rentalsApi = inject(RentalsApi);
@@ -82,6 +83,10 @@ export class CompanyManageRentals {
   protected readonly photoPicked = signal<Record<string, true>>({});
   /** Ratings confirmed with "Use this rating", by rental id. */
   protected readonly conditions = signal<Record<string, ConditionResult>>({});
+
+  /** Redesign v2 (view only): the rentals whose return sheet and condition sheet are open. */
+  protected readonly returningRental = computed(() => this.rentals().find((r) => r.id === this.returningId()) ?? null);
+  protected readonly conditionRental = computed(() => this.rentals().find((r) => r.id === this.conditionId()) ?? null);
 
   protected readonly filters = computed(() =>
     FILTERS.map((f) => ({

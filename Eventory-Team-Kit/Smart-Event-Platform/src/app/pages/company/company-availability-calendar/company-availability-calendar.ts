@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, forkJoin, from, map, of, switchMap } from 'rxjs';
 import { Rental } from '../../../models/rental';
@@ -121,9 +122,9 @@ const fullDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-company-availability-calendar',
-  imports: [StatusBadge, MoneyPipe],
+  imports: [StatusBadge, MoneyPipe, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './company-availability-calendar.html',
-  styleUrls: ['../dash-page.css', './company-availability-calendar.css'],
+  styleUrls: ['../dashboard.css', './company-availability-calendar.css'],
 })
 export class CompanyAvailabilityCalendar {
   private readonly rentalsApi = inject(RentalsApi);

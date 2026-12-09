@@ -1,39 +1,39 @@
+<!-- Page 50 · Company Profile Management (company, provider, delivery) · Owner: P6 Amani · AMA-02 · Redesign v2 (Airbnb account settings) -->
 <div class="dash">
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Company profile</p>
-      <h1>Profile</h1>
-      <p>Customers see this information on your company page.</p>
-    </div>
+  <ui-page-header title="Profile" description="Customers see this information on your company page.">
+    <span headerMeta class="eyebrow">Company profile</span>
     @if (company(); as current) {
       <span class="badge" [class.badge-success]="current.status === 'visible'" [class.badge-muted]="current.status !== 'visible'">
         <span class="badge-dot" aria-hidden="true"></span>{{ current.status === 'visible' ? 'Visible to customers' : 'Hidden' }}
       </span>
     }
-  </header>
+  </ui-page-header>
 
   @if (state() === 'loading') {
-    <section class="stack-4" role="status" aria-busy="true">
+    <div class="panel" aria-busy="true">
       <span class="sr-only">Loading the company profile…</span>
-      @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-section"></div> }
-    </section>
+      <ui-skeleton-grid variant="row" [count]="6" />
+    </div>
   } @else if (state() === 'error') {
-    <section class="alert alert-danger" role="alert">
-      <p><strong>Couldn't load the company profile.</strong> Check your connection and try again.</p>
-      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
-    </section>
+    <div class="panel" role="alert">
+      <ui-empty-state icon="alert" title="Couldn't load the company profile" text="Check your connection and try again.">
+        <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+      </ui-empty-state>
+    </div>
   } @else if (state() === 'missing') {
-    <section class="empty-state" role="status">
-      <h2>No company profile is linked to your account</h2>
-      <p>Your company profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.</p>
-      @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
-      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createListing()">
-        {{ saving() ? 'Creating…' : 'Create company profile' }}
-      </button>
-    </section>
+    <div class="panel" role="status">
+      <ui-empty-state icon="building" title="No company profile is linked to your account" text="Your company profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.">
+        @if (errorMessage()) {
+          <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p>
+        }
+        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createListing()">
+          {{ saving() ? 'Creating…' : 'Create company profile' }}
+        </button>
+      </ui-empty-state>
+    </div>
   } @else {
-    <form class="stack-6" #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
-      <section class="card form-section">
+    <form class="profile-form" #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
+      <section class="form-section">
         <div class="section-title"><h2>Basic information</h2><p>Name, type of business and location.</p></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid">
@@ -75,7 +75,7 @@
         </div>
       </section>
 
-      <section class="card form-section">
+      <section class="form-section">
         <div class="section-title"><h2>Contact details</h2><p>Shown on your public company page.</p></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid">
@@ -91,7 +91,7 @@
         </div>
       </section>
 
-      <section class="card form-section">
+      <section class="form-section">
         <div class="section-title"><h2>Photos and gallery</h2><p>Full HTTP or HTTPS links.</p></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="urlInvalid(draft.logo)">
@@ -112,13 +112,14 @@
         </div>
       </section>
 
-      <p class="alert alert-info">The admin team decides whether your company appears in public listings after your account is approved. Saving here doesn't change visibility.</p>
+      <p class="visibility-note"><ui-icon name="eye" [size]="16" /> The admin team decides whether your company appears in public listings after your account is approved. Saving here doesn't change visibility.</p>
 
       <div aria-live="polite">
         @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
         @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
       </div>
-      <div class="form-actions">
+      <div class="save-bar">
+        <p class="muted">Customers see these details on your company page.</p>
         <button class="btn btn-primary btn-lg" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save profile' }}</button>
       </div>
     </form>

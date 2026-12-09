@@ -1,13 +1,17 @@
-/* Page 43 — Manage Rentals (GHA-08). Dense dashboard table; shared classes in ui.css and ../dash-page.css. */
+/* Page 43 · Manage Rentals (GHA-08) · redesign v2. Layout from ../dashboard.css. */
+.muted { margin: 0; color: var(--muted); }
+.tabs { overflow-x: auto; }
+.tab { border: 0; background: none; font: inherit; cursor: pointer; }
 
-.notice:empty { display: none; }
-
-.table tr.is-open td { background: var(--surface-warm); }
-.table tr.sub td { padding-block-start: 0; background: var(--surface-warm); }
+.table tr.is-open td { background: var(--surface); }
+.table tr.sub td { padding-block-start: 0; background: var(--surface); }
 .table tr.sub:hover { background: none; }
 
-.row-toggle { min-block-size: 44px; padding: 0; border: none; background: none; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
-.row-toggle:hover { text-decoration: underline; text-underline-offset: 2px; }
+.row-toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 44px; padding: 0; border: none; background: none; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.row-toggle:hover .cell-title { text-decoration: underline; text-underline-offset: 2px; }
+.row-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.chev { flex: none; color: var(--muted); transition: rotate var(--motion-fast); }
+.row-toggle[aria-expanded='true'] .chev { rotate: 180deg; }
 
 .late { color: var(--danger); }
 .late-tag { margin-inline-start: var(--space-2); }
@@ -15,22 +19,20 @@
 .actions { white-space: nowrap; text-align: end; }
 .actions .btn + .btn { margin-inline-start: var(--space-2); }
 
-.return-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
-.return-form .field { flex: 1 1 260px; }
-.row-buttons { display: flex; gap: var(--space-2); }
+.return-form { display: grid; gap: var(--space-4); }
 
-.details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
 .details dt { font-size: var(--text-xs); color: var(--muted); }
 .details dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .mono { font-family: var(--font-mono); font-size: var(--text-xs); }
 
 /* Tablet and phone: each row becomes a card. */
 @media (max-width: 899px) {
-  .table-wrap { border: 0; background: none; overflow: visible; }
+  .panel.flush { border: 0; background: none; overflow: visible; }
   .table, .table tbody, .table tr, .table td { display: block; inline-size: 100%; }
-  .table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .table tr:not(.sub) { margin-block-start: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
-  .table td, .table-wrap .table td:first-child { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; border: none; }
+  .table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr:not(.sub) { margin-block-start: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+  .table td { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; border: none; }
   .table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: var(--text-xs); }
   .table tr.is-open td, .table tr.sub td { background: none; }
   .table tr.sub td { padding: var(--space-2) 0 0; }

@@ -1,220 +1,213 @@
-<!-- Page 43 — Manage Rentals · Owner: P2 — Ghaith · Task: GHA-08 (tasks/ghaith.md) -->
+<!-- Page 43 · Manage Rentals · Owner: P2 Ghaith · Task: GHA-08 · Redesign v2 (Airbnb hosting "Reservations") -->
 <div class="dash">
-<header class="page-head">
-  <div>
-    <h1>Rentals</h1>
-    <p>Approve requests, then track delivery and return.</p>
-  </div>
-  <div class="page-actions">
-    <a class="btn btn-outline" routerLink="/company/availability">Availability calendar</a>
-  </div>
-</header>
+  <ui-page-header title="Rentals" description="Approve requests, then track delivery and return.">
+    <a class="btn btn-outline" routerLink="/company/availability">
+      <ui-icon name="calendar" [size]="16" /> Availability calendar
+    </a>
+  </ui-page-header>
 
-@switch (state()) {
-  @case ('loading') {
-    <div class="stack-2" role="status" aria-busy="true">
-      <span class="sr-only">Loading rentals…</span>
-      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton sk-row"></div> }
-    </div>
-  }
-  @case ('error') {
-    <div class="alert alert-danger" role="alert">
-      <p><strong>We couldn't load your rentals.</strong> Check your connection and try again.</p>
-      <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button>
-    </div>
-  }
-  @case ('noCompany') {
-    <div class="empty-state">
-      <h2>No company profile linked</h2>
-      <p>This account has no company profile yet. Create it to start renting out equipment.</p>
-      <a class="btn btn-outline" routerLink="/company/profile">Open company profile</a>
-    </div>
-  }
-  @case ('ready') {
-    <div class="chips" role="group" aria-label="Filter by status">
-      @for (f of filters(); track f.id) {
-        <button type="button" class="chip" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
-          {{ f.label }} <span class="count">{{ f.count }}</span>
-        </button>
-      }
-    </div>
-
-    <p class="alert alert-success notice" role="status" aria-live="polite">{{ notice() }}</p>
-
-    @if (shown().length) {
-      <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Rental</th>
-            <th scope="col">Customer</th>
-            <th scope="col">Period</th>
-            <th scope="col" class="num">Qty</th>
-            <th scope="col" class="num">Total</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of shown(); track r.id) {
-            @let busy = busyId() === r.id;
-            <tr [class.is-open]="expandedId() === r.id">
-              <td data-label="Rental">
-                <button
-                  type="button"
-                  class="row-toggle"
-                  [attr.aria-expanded]="expandedId() === r.id"
-                  [attr.aria-controls]="'rental-details-' + r.id"
-                  (click)="toggle(r.id)"
-                >
-                  <strong>#{{ r.id }}</strong> {{ productName(r) }}
-                </button>
-              </td>
-              <td data-label="Customer">{{ customerName(r) }}</td>
-              <td data-label="Period" [class.late]="overdue(r)">
-                {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
-                @if (overdue(r)) {
-                  <span class="badge badge-danger late-tag">Overdue</span>
-                }
-              </td>
-              <td data-label="Qty" class="num">{{ r.quantity }}</td>
-              <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
-              <td data-label="Status"><app-status-badge [status]="r.status" kind="rental" /></td>
-              <td class="actions">
-                @switch (r.status) {
-                  @case ('pending') {
-                    <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="approve(r)">Approve</button>
-                    <button type="button" class="btn btn-outline btn-sm" [disabled]="busy" (click)="reject(r)">Reject</button>
-                  }
-                  @case ('approved') {
-                    <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
-                    <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="cancel(r)">Cancel</button>
-                  }
-                  @case ('delivered') {
-                    @if (returningId() !== r.id) {
-                      <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="startReturn(r)">Record return</button>
-                    }
-                  }
-                  @default {
-                    @if (r.status === 'returned' || r.status === 'returnedEarly') {
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        [id]="'condition-btn-' + r.id"
-                        [attr.aria-expanded]="conditionId() === r.id"
-                        [attr.aria-controls]="'condition-' + r.id"
-                        (click)="toggleCondition(r.id)"
-                      >
-                        Check condition
-                      </button>
-                    }
-                  }
-                }
-              </td>
-            </tr>
-
-            @if (returningId() === r.id) {
-              <tr class="sub">
-                <td colspan="7">
-                  <form class="return-form" novalidate (submit)="$event.preventDefault(); confirmReturn(r)">
-                    <div class="field">
-                      <label [for]="'return-' + r.id">Return date for #{{ r.id }}</label>
-                      <input
-                        [id]="'return-' + r.id"
-                        type="date"
-                        [min]="r.startDate"
-                        [max]="today"
-                        [value]="returnDate()"
-                        (input)="returnDate.set($any($event.target).value)"
-                      />
-                      <p class="field-help">Before {{ dateLabel(r.endDate) }} counts as an early return: the price drops to the days used.</p>
-                    </div>
-                    <div class="row-buttons">
-                      <button type="submit" class="btn btn-dark btn-sm" [disabled]="busy">Save return</button>
-                      <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReturn()">Cancel</button>
-                    </div>
-                  </form>
-                </td>
-              </tr>
-            }
-
-            @if (conditionId() === r.id) {
-              <tr class="sub">
-                <td colspan="7">
-                  <section
-                    class="condition"
-                    [id]="'condition-' + r.id"
-                    [attr.aria-labelledby]="'condition-title-' + r.id"
-                    (keydown.escape)="closeCondition()"
-                  >
-                    <div class="condition-head">
-                      <h2 class="condition-title" [id]="'condition-title-' + r.id" tabindex="-1">
-                        Condition check for #{{ r.id }} · {{ productName(r) }}
-                      </h2>
-                      <button type="button" class="btn btn-ghost btn-sm" (click)="closeCondition()">Close</button>
-                    </div>
-
-                    @if (!photoPicked()[r.id]) {
-                      <p class="body-muted">Upload a clear photo of the returned item.</p>
-                    }
-                    <app-condition-check
-                      [productName]="productName(r)"
-                      (change)="conditionPhoto(r.id, $event)"
-                      (result)="useCondition(r.id, $event)"
-                    />
-
-                    @if (conditions()[r.id]; as c) {
-                      <div class="confirmed" aria-live="polite">
-                        <h3>Confirmed rating: {{ conditionLabels[c.rating] }}</h3>
-                        <p>{{ c.summary }}</p>
-                        @if (c.findings.length) {
-                          <ul>
-                            @for (f of c.findings; track $index) {
-                              <li>{{ f }}</li>
-                            }
-                          </ul>
-                        }
-                        <p class="body-meta">Kept on this page for this session only. Record it where it belongs:</p>
-                        <div class="row-buttons">
-                          <a routerLink="/company/contracts" class="btn btn-outline btn-sm">Record in the contract</a>
-                          <button type="button" class="btn btn-dark btn-sm" (click)="recordOnUnit(r, c)">Record on a tracked unit</button>
-                        </div>
-                      </div>
-                    }
-                  </section>
-                </td>
-              </tr>
-            }
-
-            @if (rowError()[r.id]; as message) {
-              <tr class="sub">
-                <td colspan="7"><p class="alert alert-danger" role="alert">{{ message }}</p></td>
-              </tr>
-            }
-
-            @if (expandedId() === r.id) {
-              <tr class="sub" [id]="'rental-details-' + r.id">
-                <td colspan="7">
-                  <dl class="details">
-                    <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
-                    <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
-                    <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>
-                    <div><dt>Customer id</dt><dd class="mono">{{ r.customerId }}</dd></div>
-                  </dl>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-      </div>
-    } @else {
-      <div class="empty-state">
-        <h2>No rentals here</h2>
-        <p>No rentals have this status. Try another filter.</p>
-        @if (filter() !== 'all') { <button type="button" class="btn btn-outline btn-sm" (click)="filter.set('all')">Show all rentals</button> }
+  @switch (state()) {
+    @case ('loading') {
+      <div class="panel">
+        <span class="sr-only">Loading rentals…</span>
+        <ui-skeleton-grid variant="row" [count]="5" />
       </div>
     }
+    @case ('error') {
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn't load your rentals" text="Check your connection and try again.">
+          <button type="button" class="btn btn-dark" (click)="load()">Retry</button>
+        </ui-empty-state>
+      </div>
+    }
+    @case ('noCompany') {
+      <div class="panel">
+        <ui-empty-state icon="building" title="No company profile linked" text="This account has no company profile yet. Create it to start renting out equipment.">
+          <a class="btn btn-primary" routerLink="/company/profile">Open company profile</a>
+        </ui-empty-state>
+      </div>
+    }
+    @case ('ready') {
+      <nav class="tabs" aria-label="Filter by status">
+        @for (f of filters(); track f.id) {
+          <button type="button" class="tab" [attr.aria-pressed]="filter() === f.id" [class.active]="filter() === f.id" (click)="filter.set(f.id)">
+            {{ f.label }} <span class="count">{{ f.count }}</span>
+          </button>
+        }
+      </nav>
+
+      <p class="sr-only" role="status" aria-live="polite">{{ notice() }}</p>
+      @if (notice()) {
+        <p class="alert alert-success notice" aria-hidden="true">{{ notice() }}</p>
+      }
+
+      @if (shown().length) {
+        <section class="panel flush" aria-label="Rentals">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Rental</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Period</th>
+                  <th scope="col" class="num">Qty</th>
+                  <th scope="col" class="num">Total</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of shown(); track r.id) {
+                  @let busy = busyId() === r.id;
+                  <tr [class.is-open]="expandedId() === r.id">
+                    <td data-label="Rental">
+                      <button
+                        type="button"
+                        class="row-toggle"
+                        [attr.aria-expanded]="expandedId() === r.id"
+                        [attr.aria-controls]="'rental-details-' + r.id"
+                        (click)="toggle(r.id)"
+                      >
+                        <ui-icon class="chev" name="chevron-down" [size]="14" />
+                        <span><span class="cell-title">{{ productName(r) }}</span><span class="cell-sub">#{{ r.id }}</span></span>
+                      </button>
+                    </td>
+                    <td data-label="Customer">{{ customerName(r) }}</td>
+                    <td data-label="Period" [class.late]="overdue(r)">
+                      {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
+                      @if (overdue(r)) {
+                        <span class="badge badge-danger late-tag">Overdue</span>
+                      }
+                    </td>
+                    <td data-label="Qty" class="num">{{ r.quantity }}</td>
+                    <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
+                    <td data-label="Status"><app-status-badge [status]="r.status" kind="rental" /></td>
+                    <td class="actions">
+                      @switch (r.status) {
+                        @case ('pending') {
+                          <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="approve(r)">Approve</button>
+                          <button type="button" class="btn btn-outline btn-sm" [disabled]="busy" (click)="reject(r)">Reject</button>
+                        }
+                        @case ('approved') {
+                          <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
+                          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="cancel(r)">Cancel</button>
+                        }
+                        @case ('delivered') {
+                          <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="startReturn(r)">Record return</button>
+                        }
+                        @default {
+                          @if (r.status === 'returned' || r.status === 'returnedEarly') {
+                            <button
+                              type="button"
+                              class="btn btn-outline btn-sm"
+                              [id]="'condition-btn-' + r.id"
+                              [attr.aria-expanded]="conditionId() === r.id"
+                              (click)="toggleCondition(r.id)"
+                            >
+                              Check condition
+                            </button>
+                          }
+                        }
+                      }
+                    </td>
+                  </tr>
+
+                  @if (returningId() !== r.id && rowError()[r.id]; as message) {
+                    <tr class="sub">
+                      <td colspan="7"><p class="alert alert-danger" role="alert">{{ message }}</p></td>
+                    </tr>
+                  }
+
+                  @if (expandedId() === r.id) {
+                    <tr class="sub" [id]="'rental-details-' + r.id">
+                      <td colspan="7">
+                        <dl class="details">
+                          <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
+                          <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
+                          <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>
+                          <div><dt>Customer id</dt><dd class="mono">{{ r.customerId }}</dd></div>
+                        </dl>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else {
+        <div class="panel">
+          <ui-empty-state icon="calendar" title="No rentals here" text="No rentals have this status. Try another filter.">
+            @if (filter() !== 'all') {
+              <button type="button" class="btn btn-outline" (click)="filter.set('all')">Show all rentals</button>
+            }
+          </ui-empty-state>
+        </div>
+      }
+
+      <!-- Record a return -->
+      <ui-sheet [open]="!!returningRental()" [title]="'Record return' + (returningRental() ? ' · #' + returningRental()!.id : '')" (closed)="cancelReturn()">
+        @if (returningRental(); as r) {
+          <form class="return-form" novalidate (submit)="$event.preventDefault(); confirmReturn(r)">
+            <p class="muted">{{ productName(r) }} · {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</p>
+            <div class="field">
+              <label [for]="'return-' + r.id">Return date for #{{ r.id }}</label>
+              <input
+                [id]="'return-' + r.id"
+                type="date"
+                [min]="r.startDate"
+                [max]="today"
+                [value]="returnDate()"
+                (input)="returnDate.set($any($event.target).value)"
+              />
+              <p class="field-help">Before {{ dateLabel(r.endDate) }} counts as an early return: the price drops to the days used.</p>
+            </div>
+            @if (rowError()[r.id]; as message) {
+              <p class="alert alert-danger" role="alert">{{ message }}</p>
+            }
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" (click)="cancelReturn()">Cancel</button>
+              <button type="submit" class="btn btn-dark" [disabled]="busyId() === r.id">Save return</button>
+            </div>
+          </form>
+        }
+      </ui-sheet>
+
+      <!-- #11 Condition check for a returned rental -->
+      <ui-sheet [open]="!!conditionRental()" title="Condition check" size="lg" (closed)="closeCondition()">
+        @if (conditionRental(); as r) {
+          <section class="condition" [id]="'condition-' + r.id" [attr.aria-labelledby]="'condition-title-' + r.id">
+            <h3 class="condition-title" [id]="'condition-title-' + r.id" tabindex="-1">#{{ r.id }} · {{ productName(r) }}</h3>
+            @if (!photoPicked()[r.id]) {
+              <p class="muted">Upload a clear photo of the returned item.</p>
+            }
+            <app-condition-check
+              [productName]="productName(r)"
+              (change)="conditionPhoto(r.id, $event)"
+              (result)="useCondition(r.id, $event)"
+            />
+
+            @if (conditions()[r.id]; as c) {
+              <div class="confirmed" aria-live="polite">
+                <h4>Confirmed rating: {{ conditionLabels[c.rating] }}</h4>
+                <p>{{ c.summary }}</p>
+                @if (c.findings.length) {
+                  <ul>
+                    @for (f of c.findings; track $index) {
+                      <li>{{ f }}</li>
+                    }
+                  </ul>
+                }
+                <p class="muted">Kept on this page for this session only. Record it where it belongs:</p>
+                <div class="form-actions">
+                  <a routerLink="/company/contracts" class="btn btn-outline btn-sm">Record in the contract</a>
+                  <button type="button" class="btn btn-dark btn-sm" (click)="recordOnUnit(r, c)">Record on a tracked unit</button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      </ui-sheet>
+    }
   }
-}
 </div>

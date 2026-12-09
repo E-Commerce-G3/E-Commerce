@@ -1,22 +1,18 @@
+<!-- Page 48 · Manage Orders · Owner: P1 Ahmad · AHM-09 · Redesign v2 (Airbnb hosting dashboard) -->
 <section class="dash" aria-labelledby="manage-heading">
   @let listing = state();
-  <header class="page-head">
-    <div>
-      <h1 id="manage-heading">Orders</h1>
-      <p>@if (companyId()) { {{ name() }} · } Confirm, ship and deliver purchase orders for your products.</p>
-    </div>
+  <ui-page-header title="Orders" [description]="(companyId() ? name() + ' · ' : '') + 'Confirm, ship and deliver purchase orders for your products.'">
     @if (companyId()) {
-      <div class="page-actions">
-        <a class="btn btn-outline" routerLink="/company/inventory">View inventory</a>
-        <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
-          Refresh
-        </button>
-      </div>
+      <a class="btn btn-outline" routerLink="/company/inventory">View inventory</a>
+      <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
+        <ui-icon name="clock" [size]="16" /> Refresh
+      </button>
     }
-  </header>
+  </ui-page-header>
+  <span id="manage-heading" class="sr-only">Orders</span>
 
   @if (feedback(); as update) {
-    <div class="alert" [class.alert-danger]="update.tone === 'error'" [class.alert-success]="update.tone !== 'error'"
+    <div class="alert notice-stack" [class.alert-danger]="update.tone === 'error'" [class.alert-success]="update.tone !== 'error'"
       [attr.role]="update.tone === 'error' ? 'alert' : 'status'">
       @for (message of update.messages; track $index) { <p>{{ message }}</p> }
     </div>
@@ -24,83 +20,96 @@
 
   @switch (listing.kind) {
     @case ('no-company') {
-      <div class="empty-state">
-        <h2>Company profile unavailable</h2>
-        <p>Order management needs one company profile linked to your account.</p>
-        <a class="btn btn-outline" routerLink="/company/profile">Open company profile</a>
+      <div class="panel">
+        <ui-empty-state icon="building" title="Company profile unavailable" text="Order management needs one company profile linked to your account.">
+          <a class="btn btn-primary" routerLink="/company/profile">Open company profile</a>
+        </ui-empty-state>
       </div>
     }
     @case ('loading') {
-      <div class="stack-2" role="status" aria-busy="true">
+      <div class="panel" aria-busy="true">
         <span class="sr-only">Loading company orders…</span>
-        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton sk-row"></div> }
+        <ui-skeleton-grid variant="row" [count]="5" />
       </div>
     }
     @case ('error') {
-      <div class="alert alert-danger">
-        <p role="alert"><strong>We couldn’t load your orders.</strong> Check your connection and try again.</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="refresh()">Retry</button>
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn’t load your orders" text="Check your connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="refresh()">Retry</button>
+        </ui-empty-state>
       </div>
     }
     @case ('ready') {
-      <dl class="stat-grid" aria-label="Company order totals">
+      <section class="stats" aria-label="Company order totals">
         @for (metric of metrics(); track metric.label) {
-          <div class="stat"><dt class="stat-label">{{ metric.label }}</dt><dd class="stat-value">{{ metric.value }}</dd></div>
+          <ui-stat [label]="metric.label" [value]="metric.value" />
         }
-      </dl>
+      </section>
 
       @if (!orders().length) {
-        <div class="empty-state">
-          <h2>No orders yet</h2>
-          <p>Purchase orders for your products will appear here. Keep your catalog up to date to get your first order.</p>
-          <a class="btn btn-outline" routerLink="/company/products">Manage products</a>
+        <div class="panel">
+          <ui-empty-state icon="cart" title="No orders yet" text="Purchase orders for your products will appear here. Keep your catalog up to date to get your first order.">
+            <a class="btn btn-outline" routerLink="/company/products">Manage products</a>
+          </ui-empty-state>
         </div>
       } @else {
-        <section class="stack-4" aria-labelledby="list-heading">
-          <h2 id="list-heading" class="sr-only">Company orders</h2>
-          <div class="card filters">
-            <div class="field search">
-              <label for="seller-order-search">Search</label>
+        <section class="panel flush" aria-labelledby="list-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="list-heading">Company orders</h2>
+              @if (!badRange() && shown().length) {
+                <p role="status">Showing {{ firstIndex() + 1 }}–{{ firstIndex() + shown().length }} of {{ results().length }} orders</p>
+              }
+            </div>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="Filter orders">
+            <label class="search" for="seller-order-search">
+              <span class="sr-only">Search</span>
+              <ui-icon name="search" [size]="16" />
               <input type="search" id="seller-order-search" #term [value]="search()"
                 placeholder="Order number, customer or product" (input)="search.set(term.value)">
+            </label>
+            <div class="pills">
+              <label class="pill">
+                <span>Status</span>
+                <select id="seller-order-status" #statusInput [value]="status()" (change)="status.set(statusInput.value)">
+                  <option value="all">All statuses</option>
+                  @for (option of statusOptions; track option[0]) {
+                    <option [value]="option[0]">{{ option[1] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="pill" [class.invalid]="badRange()">
+                <span>From</span>
+                <input type="date" id="seller-order-from" #fromInput [value]="from()" (input)="from.set(fromInput.value)"
+                  [attr.aria-invalid]="badRange() ? 'true' : null">
+              </label>
+              <label class="pill" [class.invalid]="badRange()">
+                <span>To</span>
+                <input type="date" id="seller-order-to" #toInput [value]="to()" (input)="to.set(toInput.value)"
+                  [attr.aria-invalid]="badRange() ? 'true' : null">
+              </label>
+              <label class="pill">
+                <span>Sort</span>
+                <select id="seller-order-sort" #sortInput [value]="sort()" (change)="sort.set(sortInput.value)">
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </label>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="reset()">Clear filters</button>
             </div>
-            <div class="field">
-              <label for="seller-order-status">Status</label>
-              <select id="seller-order-status" #statusInput [value]="status()" (change)="status.set(statusInput.value)">
-                <option value="all">All statuses</option>
-                @for (option of statusOptions; track option[0]) {
-                  <option [value]="option[0]">{{ option[1] }}</option>
-                }
-              </select>
-            </div>
-            <div class="field" [class.invalid]="badRange()">
-              <label for="seller-order-from">From</label>
-              <input type="date" id="seller-order-from" #fromInput [value]="from()" (input)="from.set(fromInput.value)"
-                [attr.aria-invalid]="badRange() ? 'true' : null">
-            </div>
-            <div class="field" [class.invalid]="badRange()">
-              <label for="seller-order-to">To</label>
-              <input type="date" id="seller-order-to" #toInput [value]="to()" (input)="to.set(toInput.value)"
-                [attr.aria-invalid]="badRange() ? 'true' : null">
-            </div>
-            <div class="field">
-              <label for="seller-order-sort">Sort</label>
-              <select id="seller-order-sort" #sortInput [value]="sort()" (change)="sort.set(sortInput.value)">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
-            </div>
-            <button class="btn btn-ghost" type="button" (click)="reset()">Clear filters</button>
           </div>
+
           @if (badRange()) {
-            <p class="field-error" role="alert">The end date must be on or after the start date.</p>
+            <p class="field-error range-error" role="alert">The end date must be on or after the start date.</p>
           } @else if (!shown().length) {
-            <div class="empty-state" role="status">
-              <h3>No orders match these filters</h3>
-              <button class="btn btn-outline btn-sm" type="button" (click)="reset()">Clear filters</button>
+            <div role="status">
+              <ui-empty-state icon="filter" title="No orders match these filters">
+                <button class="btn btn-outline" type="button" (click)="reset()">Clear filters</button>
+              </ui-empty-state>
             </div>
           } @else {
-            <p class="body-meta" role="status">Showing {{ firstIndex() + 1 }}–{{ firstIndex() + shown().length }} of {{ results().length }} orders</p>
             <div class="order-rows">
             @for (row of shown(); track row.order.id) {
               @let order = row.order;
@@ -158,9 +167,9 @@
                         }
                       </div>
                       @if (cancelId() === order.id) {
-                        <div class="alert alert-warn" role="group" aria-label="Confirm cancellation">
+                        <div class="confirm" role="group" aria-label="Confirm cancellation">
                           <p>Cancel order #{{ order.id }}? @if (order.status === 'confirmed') { This releases its committed stock. }</p>
-                          <div class="row">
+                          <div class="confirm-actions">
                             <button class="btn btn-outline btn-sm" type="button" [disabled]="!!pending()" (click)="cancelId.set(''); detail.querySelector('summary')?.focus()">Keep order</button>
                             <button class="btn btn-danger btn-sm" type="button" [disabled]="!!pending()" (click)="change(row, 'cancelled')">Confirm cancellation</button>
                           </div>
@@ -170,15 +179,15 @@
                     }
                   </div>
                 } @else {
-                  <p class="order-body body-meta">The saved order details are incomplete. Its status can't be updated here.</p>
+                  <p class="order-body muted">The saved order details are incomplete. Its status can't be updated here.</p>
                 }
               </details>
             }
             </div>
             @if (pageCount() > 1) {
-              <nav class="row pagination" aria-label="Company order pages">
+              <nav class="pagination" aria-label="Company order pages">
                 <button class="btn btn-outline btn-sm" type="button" (click)="changePage(-1)" [disabled]="currentPage() === 1">Previous</button>
-                <span class="body-meta">Page {{ currentPage() }} of {{ pageCount() }}</span>
+                <span class="muted">Page {{ currentPage() }} of {{ pageCount() }}</span>
                 <button class="btn btn-outline btn-sm" type="button" (click)="changePage(1)" [disabled]="currentPage() === pageCount()">Next</button>
               </nav>
             }
