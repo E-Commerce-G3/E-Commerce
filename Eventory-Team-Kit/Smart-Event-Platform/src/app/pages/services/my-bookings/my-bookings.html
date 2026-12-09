@@ -1,22 +1,32 @@
 <section class="flow-page flow-narrow" aria-labelledby="my-bookings-heading">
   <header class="flow-heading">
-    <h1 id="my-bookings-heading">My bookings</h1>
+    <div>
+      <h1 id="my-bookings-heading">My bookings</h1>
+      <p>Requests for services, venues and catering, and what the providers answered.</p>
+    </div>
     <a class="flow-button secondary" routerLink="/services">Browse services</a>
   </header>
   @if (loading()) {
-    <p class="flow-message" role="status">Loading your bookings…</p>
+    <div class="flow-list" role="status" aria-label="Loading your bookings">
+      @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-booking"></div> }
+    </div>
   } @else if (error()) {
-    <p class="flow-message flow-error" role="alert">{{ error() }}</p>
-    <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
+    <div class="empty-state" role="alert">
+      <h2>Bookings could not be loaded</h2>
+      <p>{{ error() }}</p>
+      <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
+    </div>
   } @else if (!rows().length) {
-    <p class="flow-message">You haven’t requested any bookings yet.</p>
+    <div class="empty-state">
+      <h2>No bookings yet</h2>
+      <p>When you request a service, venue or catering, it shows up here with its status.</p>
+      <a class="btn btn-dark" routerLink="/venues">Find a venue</a>
+    </div>
   } @else {
-    <div class="flow-field">
-      <label for="booking-type-filter">Booking type</label>
-      <select id="booking-type-filter" [value]="filter()" (change)="filter.set($any($event.target).value)">
-        <option value="">All types</option><option value="service">Service</option>
-        <option value="venue">Venue</option><option value="catering">Catering</option>
-      </select>
+    <div class="chips" role="group" aria-label="Booking type">
+      @for (t of types; track t.value) {
+        <button type="button" class="chip" [attr.aria-pressed]="filter() === t.value" (click)="filter.set(t.value)">{{ t.label }}</button>
+      }
     </div>
     <ul class="flow-list">
       @for (booking of visibleRows(); track booking.id) {

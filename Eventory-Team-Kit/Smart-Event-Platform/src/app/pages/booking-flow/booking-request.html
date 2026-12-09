@@ -10,7 +10,7 @@
   </header>
 
   @if (loading()) {
-    <p class="flow-message" role="status">Loading booking details…</p>
+    <p class="flow-message loading-row" role="status"><span class="spinner"></span> Loading booking details…</p>
   } @else {
     @if (error()) {
       <p class="flow-message flow-error" role="alert">{{ error() }}</p>
@@ -104,11 +104,12 @@
           <button class="flow-button" type="submit" [disabled]="saving() || !!success() || !dates().length">
             {{ saving() ? 'Submitting…' : 'Request booking' }}
           </button>
+          <p class="muted">You won't be charged yet. The provider accepts or declines your request.</p>
         </form>
 
-        <aside class="flow-card" aria-labelledby="booking-summary">
+        <aside class="flow-card flow-summary" aria-labelledby="booking-summary">
           <h2 id="booking-summary">Summary</h2>
-          <p>{{ record.name }}</p>
+          <p class="summary-name">{{ record.name }}</p>
           @if (record.description) { <p class="muted">{{ record.description }}</p> }
           <dl class="flow-data">
             @if (locationLabel(record.location); as location) { <div><dt>Location</dt><dd>{{ location }}</dd></div> }
@@ -119,7 +120,7 @@
             }
           </dl>
           @if (record.terms) { <p class="muted">{{ record.terms }}</p> }
-          <div><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</p></div>
+          <div class="flow-total"><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</p></div>
         </aside>
       </div>
     } @else {

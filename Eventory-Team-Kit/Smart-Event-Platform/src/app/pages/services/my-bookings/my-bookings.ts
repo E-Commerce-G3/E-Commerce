@@ -10,7 +10,8 @@ import { BookingSummary } from '../../booking-flow/booking-summary';
   selector: 'app-my-bookings',
   imports: [RouterLink, BookingSummary],
   templateUrl: './my-bookings.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../../booking-flow/eventory-flow.css'],
+  styles: '.sk-booking { min-block-size: 140px; border-radius: var(--radius-md); } .chips { margin-block-end: var(--space-2); }',
 })
 export class MyBookings implements OnInit {
   private readonly auth = inject(AuthService);
@@ -21,6 +22,12 @@ export class MyBookings implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly filter = signal<BookingType | ''>('');
+  protected readonly types: { value: BookingType | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'service', label: 'Services' },
+    { value: 'venue', label: 'Venues' },
+    { value: 'catering', label: 'Catering' },
+  ];
   protected readonly visibleRows = computed(() => this.rows().filter((booking) =>
     !this.filter() || booking.bookingType === this.filter(),
   ));
