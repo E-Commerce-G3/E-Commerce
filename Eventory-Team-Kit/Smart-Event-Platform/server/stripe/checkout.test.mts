@@ -31,11 +31,13 @@ async function fixture() {
   let orderFailure: 'none' | 'rejected' | 'uncertain' | 'applied' = 'none';
   let cleanupFailure: 'none' | 'rejected' | 'applied' = 'none';
   const StripeFixture = { checkout: { sessions: {
-    create: async (params) => {
+    create: async (params: Stripe.Checkout.SessionCreateParams) => {
+      const price = params.line_items?.[0]?.price_data;
+      assert.ok(price);
       createCount++;
-      session.client_reference_id = params.client_reference_id;
-      session.metadata = params.metadata;
-      assert.equal(params.line_items[0].price_data.unit_amount, 1411);
+      session.client_reference_id = params.client_reference_id ?? '';
+      session.metadata = params.metadata ?? {};
+      assert.equal(price.unit_amount, 1411);
       assert.deepEqual(params.allowed_payment_method_types, ['card']);
       return session;
     },
@@ -52,13 +54,13 @@ async function fixture() {
       sellers: [seller('seller1', 0, 5.001), seller('seller2', 1, 5.003)],
       carts: [{ id: 'cart1', items }],
     }),
-    mock: async (resource, options) => {
+    mock: async (resource, options = {}) => {
       if (resource === 'orders') {
         if (!options.method) return orders.slice();
         writeCount++;
         if (orderFailure === 'rejected') throw new MockResponseError(422);
         if (orderFailure === 'uncertain') throw new Error();
-        const row = { ...options.body, id: String(writeCount) };
+        const row = { ...(options.body as OrderDraft), id: String(writeCount) };
         orders.push(row);
         if (orderFailure === 'applied') throw new Error();
         return row;
@@ -67,7 +69,7 @@ async function fixture() {
         if (!options.method) return cart;
         cleanupCount++;
         if (cleanupFailure === 'rejected') throw new MockResponseError(503);
-        if (options.method === 'PUT') cart = { ...cart, ...options.body };
+        if (options.method === 'PUT') cart = { ...cart, ...(options.body as Partial<typeof cart>) };
         if (cleanupFailure === 'applied') throw new Error();
         return cart;
       }

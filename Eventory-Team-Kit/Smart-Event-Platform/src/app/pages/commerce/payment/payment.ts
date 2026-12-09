@@ -75,8 +75,15 @@ export class Payment {
     this.error.set('');
     const method = this.method();
     if (method === 'stripeSandbox') {
+      if (!this.stripeEnabled() || this.attempt()) return;
       const checkout = this.checkout.read(this.customerId);
-      if (!checkout || !this.stripeEnabled() || this.attempt()) return;
+      if (!checkout) {
+        await this.router.navigate(['/checkout'], {
+          replaceUrl: true,
+          queryParams: { review: 'payment' },
+        });
+        return;
+      }
       const reference = crypto.randomUUID();
       this.rememberStripe(reference);
       await this.processStripe('start');
