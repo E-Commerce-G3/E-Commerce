@@ -1,8 +1,10 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, homeForAccount, type SessionAccess } from '../../../services/auth';
+import { PasskeyApi, PasskeyRequestError, type PasskeySummary } from '../../../services/passkey-api';
 import { friendlyAuthError, safeReturnUrl } from '../auth-helpers';
 
 const RESET_SENT_MESSAGE = 'If an account exists for this email, we sent a reset link.';
@@ -16,7 +18,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
 /** Page 36 (P3 Abdallah). All Firebase work goes through AuthService. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: '../auth-form.css',
   styles: `
@@ -55,6 +57,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
 })
 export class Login {
   private readonly auth = inject(AuthService);
+  private readonly passkeys = inject(PasskeyApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
@@ -64,6 +67,11 @@ export class Login {
   protected readonly deviceUnlockEnabled = this.auth.deviceUnlockEnabled;
   protected readonly deviceAvailable = signal<boolean | null>(null);
   protected readonly deviceBusy = signal(false);
+  protected readonly passkeySupported = this.passkeys.supported();
+  protected readonly passkeyAvailable = signal<boolean | null>(null);
+  protected readonly loadingPasskeys = signal(false);
+  protected readonly savedPasskeys = signal<PasskeySummary[]>([]);
+  protected readonly passkeyToRemove = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
   protected readonly errorMessage = signal('');
@@ -71,8 +79,32 @@ export class Login {
   private deviceOperation?: AbortController;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.deviceOperation?.abort());
+    const health = new AbortController();
+    inject(DestroyRef).onDestroy(() => {
+      health.abort();
+      this.deviceOperation?.abort();
+    });
     void this.auth.deviceUnlockAvailable().then((available) => this.deviceAvailable.set(available));
+    if (this.passkeySupported) {
+      void this.passkeys.available(health.signal).then((available) => this.passkeyAvailable.set(available));
+      effect((cleanup) => {
+        const user = this.currentUser();
+        this.savedPasskeys.set([]);
+        this.passkeyToRemove.set(null);
+        this.loadingPasskeys.set(false);
+        if (!user || !this.passkeyAvailable()) return;
+        const load = new AbortController();
+        cleanup(() => load.abort());
+        this.loadingPasskeys.set(true);
+        void user.getIdToken().then((token) => this.passkeys.list(token, load.signal)).then((keys) => {
+          if (!load.signal.aborted) this.savedPasskeys.set(keys);
+        }).catch(() => {
+          if (!load.signal.aborted) this.savedPasskeys.set([]);
+        }).finally(() => {
+          if (!load.signal.aborted) this.loadingPasskeys.set(false);
+        });
+      });
+    }
   }
 
   protected readonly form = new FormGroup({
@@ -91,7 +123,7 @@ export class Login {
   }
 
   protected async submit(): Promise<void> {
-    if (this.busy()) {
+    if (this.busy() || this.deviceBusy()) {
       return;
     }
     this.submitted.set(true);
@@ -115,7 +147,7 @@ export class Login {
   }
 
   protected async loginWithGoogle(): Promise<void> {
-    if (this.busy()) {
+    if (this.busy() || this.deviceBusy()) {
       return;
     }
     this.clearMessages();
@@ -135,7 +167,7 @@ export class Login {
   }
 
   protected async forgotPassword(): Promise<void> {
-    if (this.busy()) {
+    if (this.busy() || this.deviceBusy()) {
       return;
     }
     this.clearMessages();
@@ -217,6 +249,39 @@ export class Login {
     this.deviceOperation?.abort();
   }
 
+  protected loginWithPasskey(): void {
+    void this.runDeviceAction(async (signal) => {
+      const token = await this.passkeys.login(signal);
+      signal.throwIfAborted();
+      await this.goToDestination(await this.auth.signInWithPasskey(token));
+    });
+  }
+
+  protected addPasskey(): void {
+    void this.runDeviceAction(async (signal) => {
+      const user = this.currentUser();
+      if (!user) return;
+      const keys = await this.passkeys.enroll(await user.getIdToken(), signal);
+      if (this.currentUser() === user) {
+        this.savedPasskeys.set(keys);
+        this.noticeMessage.set('Passkey added. You can use it after signing out.');
+      }
+    });
+  }
+
+  protected removePasskey(id: string): void {
+    void this.runDeviceAction(async (signal) => {
+      const user = this.currentUser();
+      if (!user) return;
+      const keys = await this.passkeys.remove(await user.getIdToken(), id, signal);
+      if (this.currentUser() === user) {
+        this.savedPasskeys.set(keys);
+        this.passkeyToRemove.set(null);
+        this.noticeMessage.set('Passkey removed from Eventory.');
+      }
+    });
+  }
+
   private async runDeviceAction(action: (signal: AbortSignal) => Promise<void>): Promise<void> {
     if (this.deviceBusy() || this.busy()) return;
     const operation = new AbortController();
@@ -231,7 +296,7 @@ export class Login {
       } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
         this.noticeMessage.set('Device verification was interrupted or unavailable. Try again or use your normal login.');
       } else {
-        this.errorMessage.set(friendlyAuthError(error));
+        this.errorMessage.set(error instanceof PasskeyRequestError ? error.message : friendlyAuthError(error));
       }
     } finally {
       this.deviceOperation = undefined;

@@ -74,6 +74,20 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "auth-emulator": {
+              "optimization": false,
+              "extractLicenses": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/services/firebase-runtime.ts",
+                  "with": "src/app/services/firebase-runtime.emulator.ts"
+                },
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.auth-emulator.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -89,6 +103,9 @@
             },
             "development": {
               "buildTarget": "eventory:build:development"
+            },
+            "auth-emulator": {
+              "buildTarget": "eventory:build:auth-emulator"
             }
           },
           "defaultConfiguration": "development"

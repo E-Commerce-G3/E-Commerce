@@ -1,34 +1,34 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { FirebaseError, type FirebaseApp, initializeApp } from 'firebase/app';
+import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import {
   type Auth,
   createUserWithEmailAndPassword,
   EmailAuthProvider,
-  getAuth,
   GoogleAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import { type Database, get, getDatabase, ref, serverTimestamp, set } from 'firebase/database';
-import firebaseConfig from '../../../firebase/web-config.json';
+import { type Database, get, ref, serverTimestamp, set } from 'firebase/database';
 import { CompanyRegistrationApi } from './company-registration-api';
 import { DeviceUnlock } from './device-unlock';
+import { accountUrl, eventoryApp, eventoryAuth, eventoryDatabase } from './firebase-runtime';
 import { UsersApi } from './users-api';
 
 const FIREBASE_APP = new InjectionToken<FirebaseApp>('Eventory Firebase App', {
-  factory: () => initializeApp(firebaseConfig),
+  factory: eventoryApp,
 });
 const FIREBASE_AUTH = new InjectionToken<Auth>('Firebase Auth', {
-  factory: () => getAuth(inject(FIREBASE_APP)),
+  factory: () => eventoryAuth(inject(FIREBASE_APP)),
 });
 const FIREBASE_DATABASE = new InjectionToken<Database>('Firebase Realtime Database', {
-  factory: () => getDatabase(inject(FIREBASE_APP)),
+  factory: () => eventoryDatabase(inject(FIREBASE_APP)),
 });
 
 export type AccountType = 'customer' | 'company' | 'serviceProvider';
@@ -247,7 +247,7 @@ export class AuthService {
     checkSession();
     // The RTDB SDK can fall back to cached snapshots. Unlock requires a live Firebase read.
     const read = async (collection: 'users' | 'admins') => {
-      const url = new URL(`${collection}/${encodeURIComponent(user.uid)}.json`, firebaseConfig.databaseURL + '/');
+      const url = accountUrl(collection, user.uid);
       url.searchParams.set('auth', token);
       const response = await fetch(url, {
         signal,
@@ -266,6 +266,18 @@ export class AuthService {
 
   async signIn(email: string, password: string): Promise<SessionAccess> {
     const { user } = await signInWithEmailAndPassword(this.auth, email, password);
+    return this.completeSignIn(user);
+  }
+
+  async signInWithPasskey(customToken: string): Promise<SessionAccess> {
+    if (await this.rememberedSession()) {
+      throw new AccountAccessError('Sign out of your current account before using a passkey.');
+    }
+    const { user } = await signInWithCustomToken(this.auth, customToken);
+    return this.completeSignIn(user);
+  }
+
+  private async completeSignIn(user: User): Promise<SessionAccess> {
     try {
       const access = await this.readSessionAccess(user);
       if (!access) {
