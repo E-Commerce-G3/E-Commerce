@@ -25,9 +25,6 @@
       </div>
     }
     @case ('ready') {
-      @if (incomplete()) {
-        <p class="alert alert-info" role="status">Some partner orders or rentals could not be read. Totals leave them out.</p>
-      }
       <dl class="metrics" aria-label="Delivery summary">
         <div><dt>Partner requests</dt><dd>{{ data()!.requests.length }}</dd></div>
         <div><dt>Partner companies</dt><dd>{{ data()!.partners.length }}</dd></div>

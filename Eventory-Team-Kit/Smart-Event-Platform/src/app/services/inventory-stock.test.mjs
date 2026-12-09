@@ -15,7 +15,7 @@ function balance(orders, rentals, exclude) {
 }
 
 test('committed orders consume only their quantity, and cancelling releases it', () => {
-  for (const status of ['confirmed', 'shipped', 'delivered']) {
+  for (const status of ['confirmed', 'shipped', 'delivered', 'completed']) {
     const active = balance([{ ...order, status }], []);
     assert.equal(active.saleAvailable, 4);
     assert.equal(active.available, 4);

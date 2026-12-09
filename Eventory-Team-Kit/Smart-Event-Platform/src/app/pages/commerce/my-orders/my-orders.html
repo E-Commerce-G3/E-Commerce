@@ -96,6 +96,7 @@
                   </div>
                   @if (order.status; as status) {
                     <app-order-status-badge [status]="status" />
+                    @if (order.deliveryStatus; as deliveryStatus) { <app-status-badge kind="delivery" [status]="deliveryStatus" /> }
                   } @else {
                     <span class="meta">Status unavailable</span>
                   }

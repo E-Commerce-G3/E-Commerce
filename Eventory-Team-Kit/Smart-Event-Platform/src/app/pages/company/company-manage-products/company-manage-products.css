@@ -51,9 +51,9 @@ thead th {
   font-weight: 500;
 }
 
-.row-actions {
-  display: flex;
-  gap: var(--space-2);
+/* Stays a table cell (display: flex here broke the column widths and let names overlap). */
+.row-actions .btn + .btn {
+  margin-inline-start: var(--space-2);
 }
 
 .skeleton {
@@ -62,10 +62,16 @@ thead th {
   border-radius: var(--radius-sm);
 }
 
+.product-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .thumb {
+  flex: none;
   inline-size: 48px;
   block-size: 48px;
-  margin-inline-end: var(--space-3);
   border-radius: var(--radius-sm);
   object-fit: cover;
   vertical-align: middle;

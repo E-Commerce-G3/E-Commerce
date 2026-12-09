@@ -228,7 +228,7 @@ export class AdminManageProducts {
     this.editError.set('');
     this.actionError.set('');
     try {
-      const updated = await firstValueFrom(this.productsApi.update(product.id, changes));
+      const updated = await firstValueFrom(this.productsApi.updateAsAdmin(product.id, changes));
       this.products.update((products) => products.map((item) => (item.id === updated.id ? updated : item)));
       this.editingProduct.set(null);
       this.editDraft.set(null);

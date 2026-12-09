@@ -2,7 +2,7 @@
   <header class="page-heading">
     <div>
       <h1 id="delivery-requests-title">Partner requests</h1>
-      <p>Companies that want you to prepare and deliver their orders and rentals. You receive 15% of their prices.</p>
+      <p>Review requests from companies that want to assign deliveries to you.</p>
     </div>
     <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
   </header>
@@ -43,12 +43,12 @@
                   <h3>{{ company.name }}</h3>
                   <p class="muted">
                     {{ company.location || 'Location not provided' }} · Requested
-                    {{ company.deliveryPartner?.requestedAt | date: 'mediumDate' }}
+                    {{ partnershipWith(company, data()!.provider.id)?.requestedAt | date: 'mediumDate' }}
                   </p>
                 </div>
                 <div class="actions">
                   <button class="btn btn-secondary" type="button" [disabled]="!!savingId()" (click)="respond(company, false)">
-                    Decline
+                    Reject
                   </button>
                   <button class="btn btn-primary" type="button" [disabled]="!!savingId()" (click)="respond(company, true)">
                     {{ savingId() === company.id ? 'Saving…' : 'Accept' }}
@@ -61,12 +61,12 @@
       </div>
       @if (data()!.declined.length) {
         <div class="panel">
-          <h2>Declined</h2>
+          <h2>Rejected requests</h2>
           <ul class="list">
             @for (company of data()!.declined; track company.id) {
               <li class="item">
                 <span>{{ company.name }}</span>
-                <span class="muted">Declined {{ company.deliveryPartner?.respondedAt | date: 'mediumDate' }}</span>
+                <span class="muted">Rejected {{ partnershipWith(company, data()!.provider.id)?.respondedAt | date: 'mediumDate' }}</span>
               </li>
             }
           </ul>

@@ -8,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { NewProduct, Product } from '../../../../models/product';
-import { customerPrice, DELIVERY_SHARE_RATE } from '../../../../services/delivery-pricing';
+import type { Company } from '../../../../models/company';
+import { RouterLink } from '@angular/router';
 import { availabilityWindow } from '../../../../services/product-availability';
 import { todayIso } from '../../../../services/rental-rules';
 import { CONDITIONS, OFFER_TYPES } from '../product-options';
@@ -39,7 +40,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './product-form.html',
   styleUrls: ['../../../saif-ui.css', '../../../saif-motion.css', './product-form.css'],
 })
@@ -47,6 +48,7 @@ export class ProductForm implements OnChanges {
   /** The product being edited, or null to create one. */
   readonly product = input<Product | null>(null);
   readonly saving = input(false);
+  readonly deliveryPartners = input<Company[]>([]);
   /** The signed-in company's id, given by the page; saving a new product needs it. */
   readonly companyId = input('');
   readonly saved = output<NewProduct>();
@@ -66,6 +68,7 @@ export class ProductForm implements OnChanges {
   protected readonly form = this.fb.group({
     name: ['', notBlank],
     categoryId: ['', Validators.required],
+    deliveryProviderId: ['', Validators.required],
     description: [''],
     offerType: ['both', Validators.required],
     salePrice: this.price(),
@@ -86,17 +89,6 @@ export class ProductForm implements OnChanges {
     additionalFees: [''],
   });
 
-  protected readonly deliveryPercent = Math.round(DELIVERY_SHARE_RATE * 100);
-  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
-
-  /** What customers will pay for each price (the company's price + the delivery partner's share). */
-  protected readonly customerPrices = computed(() => {
-    const v = this.values();
-    const show = (price: unknown) =>
-      typeof price === 'number' && price > 0 ? customerPrice(price) : null;
-    return { sale: show(v.salePrice), daily: show(v.dailyRentalPrice), weekly: show(v.weeklyRentalPrice) };
-  });
-
   ngOnChanges(changes: { product?: unknown }): void {
     if (!changes.product) return;
     const p = this.product();
@@ -104,6 +96,8 @@ export class ProductForm implements OnChanges {
     if (p) {
       this.form.patchValue({
         ...p,
+        deliveryProviderId: this.deliveryPartners().some(partner => partner.id === p.deliveryProviderId)
+          ? p.deliveryProviderId! : '',
         images: (p.images ?? []).join('\n'),
         specifications: isPlainObject(p.specifications)
           ? Object.entries(p.specifications)
@@ -152,6 +146,9 @@ export class ProductForm implements OnChanges {
     // A saved product can reference a category that was removed or is not a product category.
     if (this.allCategories() && !this.categories().some((cat) => cat.id === c.categoryId.value)) {
       c.categoryId.setErrors({ unknownCategory: true });
+    }
+    if (!this.deliveryPartners().some(partner => partner.id === c.deliveryProviderId.value)) {
+      c.deliveryProviderId.setErrors({ invalidPartner: true });
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();

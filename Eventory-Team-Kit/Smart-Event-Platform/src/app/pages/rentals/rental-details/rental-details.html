@@ -70,7 +70,7 @@
             @if (p.additionalFees) {
               <li><strong>Additional fees:</strong> {{ p.additionalFees }}</li>
             }
-            <li>Delivery is included in the price. A refundable deposit is added at checkout.</li>
+            <li>A 15% delivery fee and a refundable deposit are added at checkout.</li>
           </ul>
         </section>
       }
@@ -178,8 +178,8 @@
                 <dd>{{ money(q.rentalCost) }}</dd>
               </div>
               <div>
-                <dt>Delivery</dt>
-                <dd>Included</dd>
+                <dt>Delivery (15%)</dt>
+                <dd>{{ money(q.deliveryFee) }}</dd>
               </div>
               <div>
                 <dt>Deposit <span class="body-meta">(refundable)</span></dt>

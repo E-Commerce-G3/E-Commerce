@@ -3,8 +3,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap, timeout } from 'rxjs';
+import type { DeliveryStatus } from '../../../models/delivery';
 import { paymentLabel, orderStatuses, type Order, type OrderStatus } from '../../../models/order';
 import { OrdersApi } from '../../../services/orders-api';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 import { CommerceSellers } from '../commerce-sellers';
 
@@ -16,6 +18,7 @@ interface HistoryOrder {
   products: { name: string; quantity: number | null }[];
   seller: string | null;
   status: OrderStatus | null;
+  deliveryStatus?: DeliveryStatus;
   total: number | null;
   payment: string | null;
 }
@@ -26,7 +29,7 @@ type History =
 
 @Component({
   selector: 'app-my-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, StatusBadge],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,6 +151,7 @@ function toHistory(records: Order[], customerId: string): History {
         ? [{ name: item.productName, quantity: Number.isSafeInteger(item.quantity) && item.quantity > 0 ? item.quantity : null }]
         : []),
       seller: companyIds.size === 1 ? [...companyIds][0] : null,
+      deliveryStatus: record.delivery?.status,
       status: Object.hasOwn(orderStatuses, record.status) ? record.status : null,
       total: Number.isFinite(record.totalPrice) && record.totalPrice >= 0 ? record.totalPrice : null,
       payment: record.payment?.method === 'mockCard' || record.payment?.method === 'cashOnDelivery'

@@ -28,8 +28,9 @@
   } @else if (totals(); as t) {
     <section class="totals-grid" aria-label="ملخص التقرير">
       @if (!isProvider) {
-        <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>طلبات مؤكدة أو مشحونة أو مسلّمة، بعد حصة شريك التوصيل (15%)</p></article>
-        <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>تأجيرات معتمدة أو مسلّمة أو مرتجعة، بعد حصة شريك التوصيل (15%)</p></article>
+        <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>قيمة المنتجات في الطلبات المؤكدة والمكتملة</p></article>
+        <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>قيمة التأجير من دون رسوم التوصيل أو التأمين</p></article>
+        <article><span>رسوم التوصيل</span><strong>{{ money(t.delivery) }} <small>JOD</small></strong><p>حصة مقدمي التوصيل منفصلة عن إيرادات الشركة</p></article>
       } @else {
         <article><span>إيرادات الحجوزات</span><strong>{{ money(t.bookings) }} <small>JOD</small></strong><p>حجوزات معتمدة أو مكتملة</p></article>
       }

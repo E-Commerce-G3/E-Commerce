@@ -1,9 +1,11 @@
 import { Injectable } from '@angular/core';
 import type { CartItem } from '../../models/cart';
+import type { DeliveryAddress } from '../../models/delivery';
 import type { OrderAddress, OrderItem } from '../../models/order';
 
 export interface CheckoutSeller {
   companyId: string;
+  deliveryProviderId?: string;
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
@@ -14,6 +16,7 @@ export interface CheckoutState {
   customerId: string;
   contact: { fullName: string; email: string; phone: string };
   address: OrderAddress;
+  deliveryAddress: DeliveryAddress;
   sellers: CheckoutSeller[];
   cartItems: (CartItem & { cartId: string })[];
   subtotal: number;

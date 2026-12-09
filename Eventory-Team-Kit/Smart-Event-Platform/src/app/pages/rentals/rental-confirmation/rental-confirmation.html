@@ -38,7 +38,7 @@
       <dl class="details">
         <div>
           <dt>Equipment</dt>
-          <dd>{{ product()?.name ?? 'Product ' + r.productId }} <span class="body-meta">× {{ r.quantity }}</span></dd>
+          <dd>{{ r.productName || product()?.name || 'Product ' + r.productId }} <span class="body-meta">× {{ r.quantity }}</span></dd>
         </div>
         <div>
           <dt>Company</dt>
@@ -55,9 +55,12 @@
 
       <dl class="summary" aria-label="Cost">
         <div>
-          <dt>Rental and delivery</dt>
-          <dd>{{ money(r.totalPrice) }}</dd>
+          <dt>{{ r.delivery ? 'Rental subtotal' : 'Rental and delivery' }}</dt>
+          <dd>{{ money(r.totalPrice - (r.delivery?.fee ?? 0)) }}</dd>
         </div>
+        @if (r.delivery) {
+          <div><dt>Delivery (15%)</dt><dd>{{ money(r.delivery.fee) }}</dd></div>
+        }
         <div>
           <dt>Deposit <span class="body-meta">(refundable)</span></dt>
           <dd>{{ money(r.deposit) }}</dd>

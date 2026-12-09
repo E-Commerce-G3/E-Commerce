@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, exhaustMap, filter, forkJoin, from, map, of, switchMap, timer } from 'rxjs';
+import type { Order } from '../../../models/order';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
 import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { rentalDays, todayIso } from '../../../services/rental-rules';
@@ -21,7 +23,7 @@ type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
 @Component({
   selector: 'app-rental-order-details',
-  imports: [RouterLink, StatusBadge, FulfillmentTimeline],
+  imports: [RouterLink, StatusBadge, FulfillmentTimeline, DeliveryTracking],
   templateUrl: './rental-order-details.html',
   styleUrl: './rental-order-details.css',
 })
@@ -71,7 +73,10 @@ export class RentalOrderDetails {
 
   /** Mock payment wording: nothing is charged before approval; the deposit comes back after return. */
   protected readonly paymentNote = computed(() => {
-    switch (this.rental()?.status) {
+    const rental = this.rental();
+    if (rental?.payment && rental.status === 'pending') return 'Mock payment recorded. Your rental is awaiting company approval.';
+    if (rental?.payment && (rental.status === 'rejected' || rental.status === 'cancelled')) return 'Mock payment voided.';
+    switch (rental?.status) {
       case 'pending':
         return 'Not charged yet. You pay after the company approves.';
       case 'rejected':
@@ -112,6 +117,10 @@ export class RentalOrderDetails {
       }),
       takeUntilDestroyed(),
     ).subscribe((rental) => this.rental.set(rental));
+  }
+
+  protected deliverySaved(record: Order | Rental): void {
+    if (!('items' in record) && record.id === this.id()) this.rental.set(record);
   }
 
   protected load(): void {

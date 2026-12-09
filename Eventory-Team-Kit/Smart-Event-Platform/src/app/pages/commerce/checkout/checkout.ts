@@ -4,7 +4,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
-import type { OrderAddress } from '../../../models/order';
+import { deliveryStreet, readDeliveryAddress } from '../../../models/delivery';
+import { createDeliveryAddressForm, DeliveryAddressFields } from '../../../shared/delivery-address-fields';
 import { AuthService } from '../../../services/auth';
 import { requireCustomerSession } from '../cart-identity';
 import type { CartLine } from '../cart-pricing';
@@ -17,7 +18,7 @@ import { CheckoutProfile, type SavedAddress } from './checkout-profile';
 
 @Component({
   selector: 'app-checkout',
-  imports: [DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink, DeliveryAddressFields],
   templateUrl: './checkout.html',
   styleUrl: './checkout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +33,7 @@ export class Checkout {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
-  private readonly formBuilder = inject(FormBuilder).nonNullable;
+  private readonly formBuilder = inject(FormBuilder);
   private readonly customerId = this.route.snapshot.data['customerId'] as string;
 
   protected readonly completedOrders = this.route.snapshot.queryParamMap.getAll('completedOrders');
@@ -54,27 +55,17 @@ export class Checkout {
   protected readonly failedImages = signal(new Set<string>());
   protected readonly summary = computed(() => summarizePurchase(this.lines()));
 
-  protected readonly contact = this.formBuilder.group({
+  protected readonly contact = this.formBuilder.nonNullable.group({
     fullName: ['', validName],
     email: ['', [Validators.required, Validators.email]],
     phone: ['', validPhone],
   });
-  protected readonly delivery = this.formBuilder.group({
-    line1: ['', requiredText],
-    city: ['', requiredText],
-    line2: '',
-  });
+  protected readonly delivery = createDeliveryAddressForm(this.formBuilder);
 
   protected readonly contactFields = [
     { label: 'Full name', control: this.contact.controls.fullName, type: 'text', autocomplete: 'name', message: 'Enter your full name.' },
     { label: 'Email', control: this.contact.controls.email, type: 'email', autocomplete: 'email', message: 'Enter a valid email address.' },
     { label: 'Phone', control: this.contact.controls.phone, type: 'tel', autocomplete: 'tel', message: 'Enter a valid phone number (7–15 digits).' },
-  ];
-
-  protected readonly deliveryFields = [
-    { label: 'Street address', control: this.delivery.controls.line1, type: 'text', autocomplete: 'shipping address-line1', message: 'Enter your street address.' },
-    { label: 'City', control: this.delivery.controls.city, type: 'text', autocomplete: 'shipping address-level2', message: 'Enter your city.' },
-    { label: 'Apartment, unit or floor (optional)', control: this.delivery.controls.line2, type: 'text', autocomplete: 'shipping address-line2', message: '' },
   ];
 
   ngOnInit(): void {
@@ -97,7 +88,7 @@ export class Checkout {
         const { addresses, ...contact } = await this.profiles.find(this.customerId);
         this.contact.setValue(contact);
         this.savedAddresses.set(addresses);
-        this.selectedAddress.set(addresses.length ? '0' : 'manual');
+        this.useAddress(addresses.length ? '0' : 'manual');
       }
     } catch {
       this.loadError.set(true);
@@ -116,8 +107,9 @@ export class Checkout {
     this.message.set('');
     this.session.clear();
 
-    const address = this.getDeliveryAddress();
-    if (this.contact.invalid || !address) {
+    const deliveryAddress = readDeliveryAddress(this.delivery.getRawValue());
+    if (this.contact.invalid || this.delivery.invalid || !deliveryAddress) {
+      this.delivery.markAllAsTouched();
       this.focusInvalidField();
       return;
     }
@@ -147,7 +139,8 @@ export class Checkout {
           email: contact.email,
           phone: normalizePhone(contact.phone),
         },
-        address,
+        address: { line1: deliveryStreet(deliveryAddress), city: deliveryAddress.city, line2: deliveryAddress.instructions },
+        deliveryAddress,
         sellers: summary.sellers,
         cartItems: fresh.map(line => ({ ...line.item, cartId: line.cart.id })),
         subtotal: summary.subtotal,
@@ -166,27 +159,21 @@ export class Checkout {
     }
   }
 
+  protected useAddress(selection: string): void {
+    this.selectedAddress.set(selection);
+    const saved = this.savedAddresses()[Number(selection)];
+    this.delivery.reset({
+      street: saved?.line1 ?? '', city: saved?.city ?? '', instructions: saved?.line2 ?? '',
+    });
+  }
+
   private focusInvalidField(): void {
-    const contactIndex = this.contactFields.findIndex(field => field.control.invalid);
-    const deliveryIndex = this.deliveryFields.findIndex(field => field.control.invalid);
-    const inputId = contactIndex >= 0 ? `contact-${contactIndex}` : `delivery-${deliveryIndex}`;
-    this.host.nativeElement.querySelector<HTMLInputElement>(`#${inputId}`)?.focus();
+    const index = this.contactFields.findIndex(field => field.control.invalid);
+    const selector = index >= 0 ? `#contact-${index}` : 'app-delivery-address-fields input[aria-invalid="true"]';
+    const field = this.host.nativeElement.querySelector<HTMLInputElement>(selector);
+    if (field) field.focus();
+    else queueMicrotask(() => this.host.nativeElement.querySelector<HTMLInputElement>(selector)?.focus());
   }
-
-  private getDeliveryAddress(): OrderAddress | null {
-    const selection = this.selectedAddress();
-    if (selection !== 'manual') {
-      const saved = this.savedAddresses()[Number(selection)];
-      return saved ? { line1: saved.line1, city: saved.city, line2: saved.line2 } : null;
-    }
-    if (this.delivery.invalid) return null;
-    const address = this.delivery.getRawValue();
-    return { line1: address.line1.trim(), city: address.city.trim(), line2: address.line2.trim() || undefined };
-  }
-}
-
-function requiredText(control: AbstractControl) {
-  return control.value.trim() ? null : { required: true };
 }
 
 function validName(control: AbstractControl) {

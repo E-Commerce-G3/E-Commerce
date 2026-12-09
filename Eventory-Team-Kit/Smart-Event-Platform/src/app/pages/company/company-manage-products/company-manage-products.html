@@ -1,10 +1,17 @@
 <!-- Page 42 — Manage Products · Owner: P4 — Saif · Task: SAI-02 (tasks/saif.md) -->
 <header class="head">
   <h1>Manage products</h1>
-  @if (companyId()) {
-    <button type="button" class="btn btn-primary" (click)="open('new', $event)">Add product</button>
+  @if (state() === 'ready') {
+    <button type="button" class="btn btn-primary" [disabled]="!approvedPartners().length" (click)="open('new', $event)">Add product</button>
   }
 </header>
+
+@if (state() === 'ready' && !approvedPartners().length) {
+  <div class="alert" role="status">
+    <p>Get an approved delivery partner before adding a product.</p>
+    <a routerLink="/company/delivery-partner">Find delivery providers</a>
+  </div>
+}
 
 <p class="status" role="status">{{ message() }}</p>
 @if (actionError()) {
@@ -16,6 +23,7 @@
     [product]="target === 'new' ? null : target"
     [companyId]="companyId() ?? ''"
     [saving]="saving()"
+    [deliveryPartners]="approvedPartners()"
     (saved)="save($event)"
     (cancelled)="close()"
   />
@@ -55,6 +63,7 @@
               <th scope="col">Sale (JOD)</th>
               <th scope="col">Daily / weekly (JOD)</th>
               <th scope="col">Quantity</th>
+              <th scope="col">Delivery provider</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -62,10 +71,12 @@
             @for (p of products(); track p.id) {
               <tr>
                 <th scope="row">
-                  @if (p.images?.[0]) {
-                    <img class="thumb" [src]="p.images[0]" alt="" />
-                  }
-                  {{ p.name }}
+                  <span class="product-cell">
+                    @if (p.images?.[0]) {
+                      <img class="thumb" [src]="p.images[0]" alt="" />
+                    }
+                    {{ p.name }}
+                  </span>
                 </th>
                 <td>{{ offerLabel(p.offerType) }}</td>
                 <td>{{ p.offerType === 'rent' ? '—' : p.salePrice }}</td>
@@ -81,6 +92,7 @@
                     {{ p.quantity }}
                   }
                 </td>
+                <td>{{ deliveryProviderName(p.deliveryProviderId) }}</td>
                 <td class="row-actions">
                   <button
                     type="button"

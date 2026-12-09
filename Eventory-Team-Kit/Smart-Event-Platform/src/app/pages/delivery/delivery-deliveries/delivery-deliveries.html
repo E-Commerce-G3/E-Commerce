@@ -1,89 +1,68 @@
 <section class="delivery-page" aria-labelledby="deliveries-title">
   <header class="page-heading">
-    <div>
-      <h1 id="deliveries-title">Deliveries</h1>
-      <p>Confirmed orders and approved rentals from your partner companies. Mark them shipped and delivered as you go.</p>
-    </div>
-    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <h1 id="deliveries-title">Delivery requests</h1>
+    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading' || busy()" (click)="load()">Refresh</button>
   </header>
-
   @if (notice(); as n) {
     <p class="alert" [class.alert-success]="n.ok" [class.alert-danger]="!n.ok" role="status">{{ n.message }}</p>
   }
-
   @switch (state()) {
-    @case ('loading') {
-      <p class="panel state" role="status">Loading deliveries…</p>
-    }
-    @case ('no-provider') {
-      <div class="panel state">
-        <h2>Provider profile unavailable</h2>
-        <p>This page needs one provider profile linked to your account.</p>
-      </div>
-    }
-    @case ('error') {
-      <div class="panel state">
-        <h2>We couldn't load deliveries</h2>
-        <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
-      </div>
-    }
+    @case ('loading') { <p class="panel state" role="status">Loading deliveries…</p> }
+    @case ('error') { <p class="panel state" role="alert">Deliveries could not be loaded.</p> }
+    @case ('no-provider') { <p class="panel state">Your delivery provider profile is unavailable.</p> }
     @case ('ready') {
-      @if (incomplete()) {
-        <p class="alert alert-info" role="status">Some partner orders or rentals could not be read.</p>
-      }
       <div class="field">
         <label for="delivery-stage">Show</label>
-        <select id="delivery-stage" [value]="stage()" (change)="setStage($event)">
-          @for (option of stages; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
+        <select id="delivery-stage" [value]="stage()" (change)="stage.set($any($event.target).value)">
+          <option value="active">Incoming and active</option>
+          <option value="completed">Completed deliveries</option>
+          <option value="all">All assigned deliveries</option>
         </select>
       </div>
       @if (!rows().length) {
-        <div class="panel state">
-          <h2>Nothing here</h2>
-          <p>Orders appear once a partner confirms them; rentals once a partner approves them.</p>
-        </div>
+        <p class="panel state">No deliveries in this view.</p>
       } @else {
         <div class="table-scroll">
           <table>
-            <caption class="sr-only">Partner orders and rentals</caption>
-            <thead>
-              <tr>
-                <th scope="col">Reference</th>
-                <th scope="col">Company</th>
-                <th scope="col">Items</th>
-                <th scope="col">Date</th>
-                <th scope="col">Delivery address</th>
-                <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Action</span></th>
-              </tr>
-            </thead>
+            <caption class="sr-only">Assigned purchase and rental deliveries</caption>
+            <thead><tr>
+              <th scope="col">Transaction</th><th scope="col">Company</th><th scope="col">Items</th>
+              <th scope="col">Customer and address</th><th scope="col">Date</th><th scope="col">Delivery fee</th>
+              <th scope="col">Status</th><th scope="col">Actions</th>
+            </tr></thead>
             <tbody>
-              @for (row of rows(); track row.key) {
+              @for (row of rows(); track row.kind + row.id) {
                 <tr>
-                  <td>{{ row.reference }}</td>
-                  <td>{{ row.company }}</td>
-                  <td>{{ row.items }}</td>
-                  <td>{{ row.when }}</td>
-                  <td>{{ row.address || 'Ask the company' }}</td>
+                  <td>{{ row.kind === 'order' ? 'Purchase' : 'Rental' }} #{{ row.id }}</td>
+                  <td>{{ row.company }}</td><td>{{ row.items }}</td>
                   <td>
-                    @if (row.kind === 'rental' && row.status === 'approved' && row.dispatchedAt) {
-                      <span class="badge badge-info">Out for delivery</span>
-                    } @else {
-                      <app-status-badge [status]="row.status" [kind]="row.kind" />
-                    }
+                    <strong>{{ row.delivery.contact?.fullName || 'Customer' }}</strong>
+                    @if (row.delivery.contact?.email) { <div>{{ row.delivery.contact?.email }}</div> }
+                    @if (row.delivery.contact?.phone) { <div dir="ltr">{{ row.delivery.contact?.phone }}</div> }
+                    <div>{{ addressLine(row.delivery.address) }}</div>
+                  </td>
+                  <td>{{ row.date }}</td>
+                  <td>{{ row.delivery.fee | number:'1.2-3' }} JOD</td>
+                  <td>
+                    <app-status-badge kind="delivery" [status]="row.delivery.status" />
                     <details>
                       <summary>Track delivery</summary>
-                      <app-fulfillment-timeline [kind]="row.kind" [status]="row.status" [dispatchedAt]="row.dispatchedAt"
-                        [deliveredOn]="row.deliveredOn" [returnedOn]="row.returnedOn" />
+                      <app-fulfillment-timeline kind="delivery" [status]="row.delivery.status"
+                        [dispatchedAt]="row.delivery.shippedAt" [deliveredOn]="row.delivery.deliveredAt" />
                     </details>
                   </td>
-                  <td>
-                    @if (row.action; as action) {
-                      <button class="btn btn-primary btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">
-                        {{ busyKey() === row.key ? 'Saving…' : action.label }}
-                      </button>
+                  <td class="actions">
+                    @switch (row.delivery.status) {
+                      @case ('requested') {
+                        <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="run(row, 'accept')">Accept delivery</button>
+                        <button class="btn btn-secondary btn-sm" type="button" [disabled]="busy()" (click)="run(row, 'reject')">Reject delivery</button>
+                      }
+                      @case ('accepted') {
+                        <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="run(row, 'ship')">Mark shipped</button>
+                      }
+                      @case ('shipped') {
+                        <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="run(row, 'deliver')">Mark delivered</button>
+                      }
                     }
                   </td>
                 </tr>

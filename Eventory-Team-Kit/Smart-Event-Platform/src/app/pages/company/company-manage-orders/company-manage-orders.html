@@ -103,9 +103,10 @@
                     <span><strong>Order #{{ order.id }}</strong>
                       <small>{{ row.date === null ? 'Date unavailable' : (row.date | date:'mediumDate':'+0300') }}</small>
                     </span>
-                    <span class="customer-name">{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Customer unavailable') }}</span>
+                    <span class="customer-name">{{ order.delivery?.contact?.fullName || profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Customer unavailable') }}</span>
                     @if (row.receipt) {
                       <app-order-status-badge [status]="order.status" />
+                      @if (order.delivery) { <app-status-badge kind="delivery" [status]="order.delivery.status" /> }
                       <strong>{{ order.totalPrice | number:'1.2-3' }} JOD</strong>
                     } @else {
                       <small>Incomplete order</small>
@@ -119,22 +120,28 @@
                     <dl class="order-info">
                       <div>
                         <dt>Customer</dt>
-                        <dd>{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Unavailable') }}</dd>
-                        @if (profile?.email; as email) { <dd>{{ email }}</dd> }
-                        @if (profile?.phone; as phone) { <dd>{{ phone }}</dd> }
+                        <dd>{{ order.delivery?.contact?.fullName || profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Unavailable') }}</dd>
+                        @if (order.delivery?.contact?.email || profile?.email; as email) { <dd>{{ email }}</dd> }
+                        @if (order.delivery?.contact?.phone || profile?.phone; as phone) { <dd>{{ phone }}</dd> }
                       </div>
-                      <div>
-                        <dt>Delivery address</dt>
-                        <dd>{{ order.address.line1 }}</dd>
-                        @if (order.address.line2) { <dd>{{ order.address.line2 }}</dd> }
-                        <dd>{{ order.address.city }}</dd>
-                      </div>
+                      @if (!order.delivery) {
+                        <div>
+                          <dt>Delivery address</dt>
+                          <dd>{{ order.address.line1 }}</dd>
+                          @if (order.address.line2) { <dd>{{ order.address.line2 }}</dd> }
+                          <dd>{{ order.address.city }}</dd>
+                        </div>
+                      }
                       <div>
                         <dt>Payment method</dt>
                         <dd>{{ paymentLabel(order.payment.method) }}</dd>
                       </div>
                     </dl>
-                    <app-fulfillment-timeline kind="order" [status]="order.status" />
+                    @if (order.delivery) {
+                      <app-delivery-tracking [record]="order" [companyView]="true" (saved)="deliverySaved($event)" />
+                    } @else {
+                      <app-fulfillment-timeline kind="order" [status]="order.status" />
+                    }
 
                     @if (row.targets.length) {
                       <div class="actions">
@@ -142,7 +149,7 @@
                           @if (target === 'cancelled') {
                             <button class="button secondary" type="button"
                               [disabled]="!!pending()" [attr.aria-expanded]="cancelId() === order.id"
-                              (click)="cancelId.set(order.id)">{{ actionLabels[target] }}</button>
+                              (click)="cancelId.set(order.id)">{{ order.status === 'pending' ? 'Reject order' : 'Cancel order' }}</button>
                           } @else {
                             <button class="button primary" type="button" [disabled]="!!pending()" (click)="change(row, target)">
                               {{ actionLabels[target] }}
@@ -151,7 +158,7 @@
                         }
                         @if (cancelId() === order.id) {
                           <div class="panel cancellation" role="group" aria-label="Confirm cancellation">
-                            <p>Cancel order #{{ order.id }}? @if (order.status === 'confirmed') { This releases its committed stock. }</p>
+                            <p>{{ order.status === 'pending' ? 'Reject' : 'Cancel' }} order #{{ order.id }}? @if (order.status === 'confirmed') { This releases its committed stock. }</p>
                             <div class="actions">
                               <button class="button secondary" type="button" [disabled]="!!pending()" (click)="cancelId.set(''); detail.querySelector('summary')?.focus()">Keep order</button>
                               <button class="button primary" type="button" [disabled]="!!pending()" (click)="change(row, 'cancelled')">Confirm cancellation</button>

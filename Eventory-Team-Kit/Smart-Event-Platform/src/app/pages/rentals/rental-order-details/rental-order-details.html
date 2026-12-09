@@ -86,13 +86,14 @@
 
       <section class="card" aria-labelledby="delivery-title">
         <h2 id="delivery-title">Delivery and return</h2>
+        @if (r.delivery) { <app-delivery-tracking [record]="r" (saved)="deliverySaved($event)" /> }
         <app-fulfillment-timeline kind="rental" [status]="r.status" [dispatchedAt]="r.dispatchedAt"
           [deliveredOn]="r.deliveryDate" [returnedOn]="r.returnDate" />
         @if (r.status === 'pending' || r.status === 'approved' || r.status === 'delivered') {
           <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Refresh tracking</button>
         }
         <dl class="facts">
-          @if (r.deliveryAddress) {
+          @if (!r.delivery && r.deliveryAddress) {
             <div class="wide"><dt>Delivery address</dt><dd>{{ r.deliveryAddress }}</dd></div>
           }
           <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled yet' }}</dd></div>
@@ -115,10 +116,13 @@
         <h2 id="payment-title">Payment</h2>
         <dl class="summary">
           <div>
-            <dt>Rental and delivery @if (usedDays() !== null) { <span class="body-meta">(adjusted for early return)</span> }</dt>
-            <dd>{{ money(r.totalPrice) }}</dd>
+            <dt>{{ r.delivery ? 'Rental subtotal' : 'Rental and delivery' }} @if (usedDays() !== null) { <span class="body-meta">(adjusted for early return)</span> }</dt>
+            <dd>{{ money(r.totalPrice - (r.delivery?.fee ?? 0)) }}</dd>
           </div>
           <div><dt>Deposit <span class="body-meta">(refundable)</span></dt><dd>{{ money(r.deposit) }}</dd></div>
+          @if (r.delivery) {
+            <div><dt>Delivery fee</dt><dd>{{ money(r.delivery.fee) }}</dd></div>
+          }
           <div class="total"><dt>Total</dt><dd>{{ money(r.totalPrice + r.deposit) }}</dd></div>
         </dl>
         <p class="body-meta">{{ paymentNote() }}</p>

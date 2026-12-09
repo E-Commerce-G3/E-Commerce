@@ -3,12 +3,12 @@
 // falls back to another company. Integration 2026-12-09.
 //
 // Revenue definitions:
-// - Sales: orders in confirmed, shipped or delivered status (commerce-reporting.ts).
+// - Sales: orders in confirmed, shipped, delivered or completed status (commerce-reporting.ts).
 // - Rentals: approved, delivered, returned and returned-early rentals. Pending, rejected and
 //   cancelled rentals count zero.
 // - Bookings: approved and completed bookings.
-// - Integration 2026-12-09: sales and rentals count the company's share only. From
-//   DELIVERY_PRICING_SINCE, customer prices include 15% for the delivery partner.
+// - Sales and rentals count merchandise and rental charges. Legacy customer totals use the
+//   previous delivery-inclusive price calculation.
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Booking } from '../../models/booking';
@@ -54,11 +54,17 @@ export function inPeriod(date: string | undefined, period: Period | null): boole
 const toFils = (value: unknown) => (Number.isFinite(Number(value)) ? Math.round(Number(value) * 1000) : 0);
 
 export function salesTotal(orders: readonly Order[], period: Period | null): number {
-  return orders.filter((o) => isCommittedOrder(o) && inPeriod(o.createdAt, period)).reduce((s, o) => s + toFils(companyShareOn(Number(o.totalPrice) || 0, o.createdAt)), 0) / 1000;
+  return orders.filter((o) => isCommittedOrder(o) && inPeriod(o.createdAt, period)).reduce((s, o) => s + (o.delivery ? toFils(o.delivery.subtotal) : toFils(companyShareOn(Number(o.totalPrice) || 0, o.createdAt))), 0) / 1000;
 }
 
 export function rentalTotal(rentals: readonly Rental[], period: Period | null): number {
-  return rentals.filter((r) => earningRentals.includes(r.status) && inPeriod(r.startDate, period)).reduce((s, r) => s + toFils(companyShareOn(Number(r.totalPrice) || 0, r.startDate)), 0) / 1000;
+  return rentals.filter((r) => earningRentals.includes(r.status) && inPeriod(r.startDate, period)).reduce((s, r) => s + (r.delivery ? toFils(r.totalPrice) - toFils(r.delivery.fee) : toFils(companyShareOn(Number(r.totalPrice) || 0, r.startDate))), 0) / 1000;
+}
+
+export function deliveryFees(orders: readonly Order[], rentals: readonly Rental[], period: Period | null): number {
+  const sales = orders.filter(order => isCommittedOrder(order) && inPeriod(order.createdAt, period));
+  const hires = rentals.filter(rental => earningRentals.includes(rental.status) && inPeriod(rental.startDate, period));
+  return [...sales, ...hires].reduce((sum, record) => sum + toFils(record.delivery?.fee), 0) / 1000;
 }
 
 export function bookingTotal(bookings: readonly Booking[], period: Period | null): number {

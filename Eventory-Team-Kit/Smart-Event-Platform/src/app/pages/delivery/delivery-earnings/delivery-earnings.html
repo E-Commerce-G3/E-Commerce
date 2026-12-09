@@ -2,7 +2,7 @@
   <header class="page-heading">
     <div>
       <h1 id="earnings-title">Earnings</h1>
-      <p>Customers pay each company's price + {{ percent }}%. That {{ percent }}% is yours, for preparing and delivering the items.</p>
+      <p>You earn the {{ percent }}% delivery fee after completing an assigned delivery.</p>
     </div>
     <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
   </header>
@@ -31,7 +31,7 @@
       @if (!rows().length) {
         <div class="panel state">
           <h2>No earnings yet</h2>
-          <p>Accept a partner request to start earning from their orders and rentals.</p>
+          <p>Completed deliveries will appear here.</p>
         </div>
       } @else {
         <div class="table-scroll">
@@ -40,26 +40,17 @@
             <thead>
               <tr>
                 <th scope="col">Company</th>
-                <th scope="col">Since</th>
                 <th scope="col" class="num">Orders</th>
                 <th scope="col" class="num">Rentals</th>
-                <th scope="col" class="num">Customers paid</th>
                 <th scope="col" class="num">Your share</th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.work.company.id) {
                 <tr>
-                  <td>
-                    <strong>{{ row.work.company.name }}</strong>
-                    @if (!row.work.ok) {
-                      <span class="muted"> · Could not be read</span>
-                    }
-                  </td>
-                  <td>{{ row.work.since | date: 'mediumDate' }}</td>
+                  <td>{{ row.work.company.name }}</td>
                   <td class="num">{{ row.orders }}</td>
                   <td class="num">{{ row.rentals }}</td>
-                  <td class="num">{{ row.customerTotal | number: '1.2-3' }} JOD</td>
                   <td class="num">{{ row.share | number: '1.2-3' }} JOD</td>
                 </tr>
               }
@@ -67,7 +58,6 @@
           </table>
         </div>
       }
-      <p class="muted">Counts confirmed, shipped and delivered orders, and approved, delivered and returned rentals.</p>
     }
   }
 </section>

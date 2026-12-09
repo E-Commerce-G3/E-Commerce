@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type DeliveryData, DeliveryWorkspace, type PartnerWork, partnerEarnings } from '../delivery-workspace';
+import { type DeliveryData, delivered, DeliveryWorkspace, type PartnerWork, partnerEarnings } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
 
@@ -23,15 +23,14 @@ export class DeliveryDashboard {
     this.work().reduce(
       (sum, w) =>
         sum +
-        w.orders.filter((o) => o.status === 'confirmed' || o.status === 'shipped').length +
-        w.rentals.filter((r) => r.status === 'approved').length,
+        w.orders.filter(order => !delivered(order.delivery)).length +
+        w.rentals.filter(rental => !delivered(rental.delivery)).length,
       0,
     ),
   );
   protected readonly earnings = computed(() =>
     this.work().reduce((sum, w) => sum + Math.round(partnerEarnings(w).share * 1000), 0) / 1000,
   );
-  protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));
 
   constructor() {
     void this.load();
@@ -46,7 +45,7 @@ export class DeliveryDashboard {
         return;
       }
       this.data.set(data);
-      this.work.set(await this.workspace.work(data.partners));
+      this.work.set(await this.workspace.work(data));
       this.state.set('ready');
     } catch {
       this.state.set('error');

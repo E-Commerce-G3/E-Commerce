@@ -22,7 +22,7 @@ export class CheckoutProfile {
   }
 }
 
-function normalizeAddresses(value: unknown): SavedAddress[] {
+export function normalizeAddresses(value: unknown): SavedAddress[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) return [];

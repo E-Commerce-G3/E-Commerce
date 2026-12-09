@@ -1,11 +1,6 @@
 export type CompanyVisibility = 'visible' | 'hidden';
 
-/**
- * Integration 2026-12-09 (decided by Ahmad, P1): a company asks one Delivery service provider to
- * prepare and deliver its orders and rentals; the provider accepts or declines. One partner at a
- * time. Stored on the company's own record (services/delivery-partners.ts).
- */
-export type DeliveryPartnershipStatus = 'pending' | 'accepted' | 'declined';
+export type DeliveryPartnershipStatus = 'pending' | 'approved' | 'rejected';
 
 export interface DeliveryPartnership {
   /** The delivery provider's `companies` id. */
@@ -13,7 +8,7 @@ export interface DeliveryPartnership {
   status: DeliveryPartnershipStatus;
   /** ISO date-time. */
   requestedAt: string;
-  /** ISO date-time of the accept or decline. Earnings count from the accept. */
+  /** ISO date-time of the provider's decision. */
   respondedAt?: string;
 }
 
@@ -37,8 +32,8 @@ export interface Company {
   gallery: string[];
   /** Service providers only: their service category id (`categories`, type `service`). */
   categoryId?: string;
-  /** Companies (sellers) only: their delivery partner, or null/absent. */
-  deliveryPartner?: DeliveryPartnership | null;
+  /** Companies (sellers) only. Each provider appears at most once. */
+  deliveryPartnerships?: DeliveryPartnership[];
 }
 
 export type CreateCompanyInput = Omit<Company, 'id'>;

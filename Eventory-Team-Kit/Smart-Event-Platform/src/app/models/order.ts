@@ -1,12 +1,14 @@
 import type { CartItem } from './cart';
+import type { Delivery } from './delivery';
 
-export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
 
 export const orderStatuses: Record<OrderStatus, string> = {
   pending: 'Pending',
   confirmed: 'Confirmed',
   shipped: 'Shipped',
   delivered: 'Delivered',
+  completed: 'Completed',
   cancelled: 'Cancelled',
 };
 
@@ -15,6 +17,7 @@ export const orderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
   confirmed: ['shipped', 'cancelled'],
   shipped: ['delivered'],
   delivered: [],
+  completed: [],
   cancelled: [],
 };
 
@@ -70,6 +73,7 @@ export interface OrderDraft {
   payment: OrderPayment;
   eventId?: string | null;
   checkoutRef?: string;
+  delivery?: Delivery;
 }
 
 export interface Order extends OrderDraft {

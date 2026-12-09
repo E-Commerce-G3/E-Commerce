@@ -9,6 +9,8 @@ import { BookingsApi } from '../../../services/bookings-api';
 import { CateringApi } from '../../../services/catering-api';
 import { CategoryService } from '../../../services/categories-api';
 import { CompaniesApi } from '../../../services/companies-api';
+import { ContactMessageService } from '../../../services/contact-messages-api';
+import type { ContactMessage } from '../../../models/contact-message';
 import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
@@ -74,6 +76,7 @@ export class AdminDashboardHome {
     state: 'loading',
     entries: [],
   });
+  protected readonly messages = signal<{ state: MetricState; entries: ContactMessage[] }>({ state: 'loading', entries: [] });
 
   protected readonly quickLinks = [
     { label: 'Manage Categories', route: '/admin/categories', initials: 'CA' },
@@ -97,7 +100,15 @@ export class AdminDashboardHome {
     ordersApi: OrdersApi,
     rentalsApi: RentalsApi,
     bookingsApi: BookingsApi,
+    contactMessages: ContactMessageService,
   ) {
+    contactMessages.getContactMessages().subscribe({
+      next: (entries) => this.messages.set({
+        state: 'ready',
+        entries: [...entries].sort((left, right) => (right.date ?? '').localeCompare(left.date ?? '')).slice(0, 10),
+      }),
+      error: () => this.messages.set({ state: 'error', entries: [] }),
+    });
     this.loadObservable('companies', companiesApi.getCompanies());
     this.loadObservable('products', productsApi.list());
     this.loadCatalog('services', servicesApi.isDemo, () => servicesApi.list());
@@ -143,7 +154,7 @@ export class AdminDashboardHome {
       this.setMetric('sales', {
         state: 'ready',
         value: purchaseRevenue(orders.value),
-        note: 'Confirmed, shipped and delivered orders. Pending and cancelled count zero.',
+        note: 'Confirmed, shipped, delivered and completed orders. Pending and cancelled count zero.',
       });
     } else {
       this.setMetric('orders', failed);

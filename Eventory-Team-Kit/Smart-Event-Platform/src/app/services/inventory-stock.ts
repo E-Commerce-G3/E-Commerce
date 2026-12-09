@@ -3,7 +3,7 @@ import type { Order } from '../models/order';
 import type { CatalogProduct } from './product-catalog';
 
 const oneDay = 86_400_000;
-const committedStatuses = new Set(['confirmed', 'shipped', 'delivered']);
+const committedStatuses = new Set(['confirmed', 'shipped', 'delivered', 'completed']);
 const closedRentals = new Set(['pending', 'rejected', 'cancelled', 'returned', 'returnedEarly']);
 export const lowStockThreshold = 5;
 

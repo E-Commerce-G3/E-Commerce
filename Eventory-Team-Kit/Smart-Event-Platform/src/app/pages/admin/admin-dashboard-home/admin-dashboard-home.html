@@ -113,4 +113,39 @@
       </div>
     </nav>
   </section>
+
+  <!-- Platform content (brief 3.4): messages sent from the Contact Us page (page 3). -->
+  <section class="panel" aria-labelledby="messages-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Contact Us</p>
+        <h2 id="messages-title">Contact messages</h2>
+      </div>
+    </div>
+    @switch (messages().state) {
+      @case ('loading') { <p class="metric-caption" role="status">Loading messages…</p> }
+      @case ('error') {
+        <div class="empty-state" role="alert">
+          <h3>Messages could not be loaded</h3>
+          <p>The Administration API could not be reached. Reopen the dashboard to retry.</p>
+        </div>
+      }
+      @default {
+        @if (messages().entries.length === 0) {
+          <div class="empty-state" role="status"><h3>No messages yet</h3></div>
+        } @else {
+          <ul class="activity-list">
+            @for (message of messages().entries; track message.id) {
+              <li>
+                <strong>{{ message.subject }}</strong>
+                <span>{{ message.name }} · <a [href]="'mailto:' + message.email">{{ message.email }}</a></span>
+                <span>{{ message.message }}</span>
+                @if (message.date) { <time [attr.datetime]="message.date">{{ message.date | date: 'medium' }}</time> }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
 </main>

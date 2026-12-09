@@ -89,31 +89,17 @@
       <section class="card" aria-labelledby="address-title">
         <h2 id="address-title">Delivery address</h2>
         @if (c.addresses.length) {
-          <div
-            id="address-group"
-            class="addresses"
-            [class.invalid]="submitError() === 'address'"
-            role="radiogroup"
-            aria-labelledby="address-title"
-            aria-describedby="address-error"
-            tabindex="-1"
-          >
-            @for (a of c.addresses; track a.id) {
-              <label class="address" [class.selected]="addressId() === a.id">
-                <input type="radio" name="address" [value]="a.id" [checked]="addressId() === a.id" (change)="chooseAddress(a.id)" />
-                <span class="address-text">
-                  <strong>{{ a.label }}</strong>
-                  <span class="body-muted">{{ a.line }}</span>
-                </span>
-              </label>
-            }
+          <div class="field">
+            <label for="rental-saved-address">Saved address</label>
+            <select id="rental-saved-address" [value]="addressId()" (change)="chooseAddress($any($event.target).value)">
+              <option value="manual">Enter a different address</option>
+              @for (address of c.addresses; track $index) {
+                <option [value]="$index">{{ address.label || address.line1 }}, {{ address.city }}</option>
+              }
+            </select>
           </div>
-          <p id="address-error" class="field-error" aria-live="polite">
-            {{ submitError() === 'address' ? 'Choose where to deliver the equipment.' : '' }}
-          </p>
-        } @else {
-          <p class="body-muted">You have no saved addresses yet. The company will contact you to arrange delivery.</p>
         }
+        <app-delivery-address-fields [address]="delivery" />
         <a class="body-meta" routerLink="/account/addresses">Manage addresses</a>
       </section>
 
@@ -148,8 +134,8 @@
           <dd>{{ money(q.rentalCost) }}</dd>
         </div>
         <div>
-          <dt>Delivery</dt>
-          <dd>Included</dd>
+          <dt>Delivery (15%)</dt>
+          <dd>{{ money(q.deliveryFee) }}</dd>
         </div>
         <div>
           <dt>Deposit <span class="body-meta">(refundable)</span></dt>
@@ -176,9 +162,9 @@
       }
 
       <button type="button" class="btn btn-primary btn-block" [disabled]="submitting()" (click)="confirm()">
-        {{ submitting() ? 'Confirming…' : 'Confirm rental' }}
+        {{ submitting() ? 'Confirming…' : 'Confirm and pay ' + money(q.totalDue) }}
       </button>
-      <p class="body-meta">The company reviews your request first. Nothing is charged now.</p>
+      <p class="body-meta">Mock card payment. The company reviews your request before delivery.</p>
     </aside>
   </div>
 }

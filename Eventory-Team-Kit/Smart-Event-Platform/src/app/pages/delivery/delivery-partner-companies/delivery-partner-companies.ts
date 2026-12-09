@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { type DeliveryData, DeliveryWorkspace, partnerSince } from '../delivery-workspace';
+import type { Company } from '../../../models/company';
+import { partnershipWith } from '../../../services/delivery-partners';
+import { type DeliveryData, DeliveryWorkspace } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
 
@@ -17,7 +19,9 @@ export class DeliveryPartnerCompanies {
 
   protected readonly state = signal<State>('loading');
   protected readonly data = signal<DeliveryData | null>(null);
-  protected readonly since = partnerSince;
+  protected since(company: Company): string | undefined {
+    return partnershipWith(company, this.data()?.provider.id ?? '')?.respondedAt;
+  }
 
   constructor() {
     void this.load();

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout, type Observable } from 'rxjs';
+import { openDelivery } from '../../../models/delivery';
 import type { Cart, CartItem } from '../../../models/cart';
 import type { MockPayment, Order } from '../../../models/order';
 import { AuthService } from '../../../services/auth';
@@ -121,6 +122,8 @@ export class PaymentFlow {
         items: seller.items,
         totalPrice: seller.total,
         address: checkout.address,
+        delivery: seller.deliveryProviderId ? openDelivery(seller.deliveryProviderId, checkout.deliveryAddress,
+          seller.subtotal, seller.deliveryFee, checkout.contact) : undefined,
         payment: { method: attempt.method },
         eventId: null,
       }));
@@ -147,7 +150,8 @@ export class PaymentFlow {
   private async reconcile(attempt: PaymentAttempt): Promise<void> {
     const orders = await request(this.orders.listByCheckout(attempt.customerId, attempt.reference));
     for (const seller of attempt.sellers) {
-      const candidates = orders.filter(order => order.items[0]?.companyId === seller.companyId);
+      const candidates = orders.filter(order => order.items[0]?.companyId === seller.companyId
+        && order.items.some(item => seller.items.some(line => line.productId === item.productId)));
       if (!candidates.length) continue;
       if (candidates.length !== 1 || !matchesOrder(candidates[0], attempt, seller)) {
         throw new Error('The recorded seller order could not be verified.');
@@ -158,9 +162,9 @@ export class PaymentFlow {
   }
 
   private async cleanPurchasedItems(attempt: PaymentAttempt): Promise<void> {
-    const confirmedSellers = new Set(attempt.sellers
-      .filter(seller => seller.progress.status === 'confirmed').map(seller => seller.companyId));
-    const purchased = attempt.cartItems.filter(item => confirmedSellers.has(item.companyId));
+    const confirmedProducts = new Set(attempt.sellers.filter(seller => seller.progress.status === 'confirmed')
+      .flatMap(seller => seller.items.map(item => item.productId)));
+    const purchased = attempt.cartItems.filter(item => confirmedProducts.has(item.productId));
     for (const cartId of new Set(purchased.map(item => item.cartId))) {
       if (attempt.cleanedCartIds.includes(cartId)) continue;
 
@@ -261,6 +265,7 @@ function allConfirmed(attempt: PaymentAttempt): boolean {
 function matchesOrder(order: Order, attempt: PaymentAttempt, seller: AttemptSeller): boolean {
   return !!order.id && order.customerId === attempt.customerId && order.checkoutRef === attempt.reference
     && order.payment?.method === attempt.method && order.totalPrice === seller.total
+    && (!seller.deliveryProviderId || (order.delivery?.fee === seller.deliveryFee && order.delivery.subtotal === seller.subtotal))
     && JSON.stringify(orderItemSignatures(order.items)) === JSON.stringify(orderItemSignatures(seller.items));
 }
 

@@ -1,7 +1,11 @@
+import { FormBuilder } from '@angular/forms';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { createDeliveryAddressForm, DeliveryAddressFields } from '../../../shared/delivery-address-fields';
+import { deliveryAddressLine, openDelivery, readDeliveryAddress } from '../../../models/delivery';
+import { DeliveryPartners } from '../../../services/delivery-partners';
 import { NewRental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { CartsApi } from '../../../services/carts-api';
@@ -21,10 +25,6 @@ import { InventoryApi } from '../../../services/inventory-api';
 // Brief: review equipment, quantities, duration, prices, extra fees, total cost, customer
 // details and delivery address, and confirm the order.
 //
-// Open team decisions (reported, not invented):
-//  - Payment: rental payment may go through Ahmad's Payment page (32). Until decided, Confirm
-//    sends the request as `pending` with no payment step.
-// A selected saved address is copied to the rental. Without one, the company arranges delivery.
 // The route's customerGuard (Abdallah) lets only signed-in customers in; `customerId` is their uid.
 // Optional event link: the customer's events from Abdallah's API; `eventId` is saved only when one
 // is picked, so his Event Details can list the rental (RentalsApi.listByEvent). If his API fails,
@@ -46,11 +46,13 @@ const longDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-rental-checkout',
-  imports: [RouterLink],
+  imports: [RouterLink, DeliveryAddressFields],
   templateUrl: './rental-checkout.html',
   styleUrl: './rental-checkout.css',
 })
 export class RentalCheckout {
+  protected readonly delivery = createDeliveryAddressForm(inject(FormBuilder));
+  private readonly partners = inject(DeliveryPartners);
   private readonly rentalsApi = inject(RentalsApi);
   private readonly inventory = inject(InventoryApi);
   private readonly rentalProducts = inject(RentalProducts);
@@ -69,7 +71,7 @@ export class RentalCheckout {
   protected readonly productState = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly request = signal<RentalRequest>({ startDate: '', endDate: '', quantity: NaN });
 
-  protected readonly addressId = signal('');
+  protected readonly addressId = signal('manual');
   private readonly rentalEvents = inject(RentalEvents);
   protected readonly events = signal<CustomerEvent[]>([]);
   protected readonly eventId = signal('');
@@ -91,10 +93,6 @@ export class RentalCheckout {
 
   protected readonly quote = computed(() =>
     this.valid() ? quoteRental(this.product()!, this.request()) : null,
-  );
-
-  protected readonly selectedAddress = computed(
-    () => this.customer()?.addresses.find((a) => a.id === this.addressId()) ?? null,
   );
 
   protected readonly backToDetails = computed(() => ['/rentals/details', this.productId()]);
@@ -143,7 +141,7 @@ export class RentalCheckout {
     this.customers.current().then(
       (customer) => {
         this.customer.set(customer);
-        if (customer?.addresses.length === 1) this.addressId.set(customer.addresses[0].id);
+        if (customer?.addresses.length) this.chooseAddress('0');
         if (customer) this.loadEvents(customer.firebaseUid);
       },
       () => this.customerError.set(true),
@@ -159,6 +157,8 @@ export class RentalCheckout {
 
   protected chooseAddress(id: string): void {
     this.addressId.set(id);
+    const saved = this.customer()?.addresses[Number(id)];
+    this.delivery.reset({ city: saved?.city ?? '', street: saved?.line1 ?? '', instructions: saved?.line2 ?? '' });
     if (this.submitError() === 'address') this.submitError.set('');
   }
 
@@ -172,9 +172,10 @@ export class RentalCheckout {
     const quote = this.quote();
     const customer = this.customer();
     if (!product || !quote || !customer) return;
-    if (customer.addresses.length && !this.selectedAddress()) {
+    const address = readDeliveryAddress(this.delivery.getRawValue());
+    if (this.delivery.invalid || !address) {
+      this.delivery.markAllAsTouched();
       this.submitError.set('address');
-      document.getElementById('address-group')?.focus();
       return;
     }
 
@@ -182,8 +183,11 @@ export class RentalCheckout {
     this.submitting.set(true);
     this.submitError.set('');
 
-    const address = this.selectedAddress()?.line;
     const eventId = this.eventId();
+    const providerId = product.deliveryProviderId?.trim() ?? '';
+    const attemptKey = ['eventory.rental-payment', customer.firebaseUid, product.id, request.startDate, request.endDate, request.quantity].join('.');
+    const existingRef = sessionStorage.getItem(attemptKey);
+    const checkoutRef = existingRef ?? crypto.randomUUID();
     const rental: NewRental = {
       customerId: customer.firebaseUid,
       companyId: product.companyId,
@@ -192,24 +196,66 @@ export class RentalCheckout {
       totalPrice: quote.totalPrice,
       deposit: quote.deposit,
       status: 'pending',
-      ...(address ? { deliveryAddress: address } : {}),
+      checkoutRef,
+      productName: product.name,
+      payment: { method: 'mockCard' },
+      deliveryAddress: deliveryAddressLine(address),
+      delivery: openDelivery(providerId, address, quote.rentalCost, quote.deliveryFee,
+        { fullName: customer.name, email: customer.email, phone: customer.phone }),
+      rentalRates: { dailyRentalPrice: product.dailyRentalPrice, weeklyRentalPrice: product.weeklyRentalPrice },
       ...(eventId && this.events().some((event) => event.id === eventId) ? { eventId } : {}),
     };
     try {
+      const signedIn = await this.customers.current();
+      if (signedIn?.firebaseUid !== customer.firebaseUid) throw new Error('Your account changed. Sign in to continue.');
+      if (existingRef) {
+        const saved = (await firstValueFrom(this.rentalsApi.listByCustomer(customer.firebaseUid)))
+          .filter(record => record.checkoutRef === existingRef);
+        if (saved.length > 1) throw new Error('This rental payment needs review.');
+        if (saved[0]) {
+          await this.finish(saved[0].id, product.id, attemptKey);
+          return;
+        }
+      }
+      const [currentProduct, partners] = await Promise.all([
+        firstValueFrom(this.rentalProducts.get(product.id)), this.partners.approved(product.companyId),
+      ]);
+      if (!providerId || !currentProduct || currentProduct.companyId !== product.companyId
+        || !partners.some(partner => partner.id === providerId) || currentProduct.deliveryProviderId !== providerId) {
+        this.availabilityError.set('Delivery is unavailable until the seller assigns an approved partner.');
+        this.submitError.set('conflict');
+        this.product.set(currentProduct);
+        return;
+      }
+      if (currentProduct.dailyRentalPrice !== product.dailyRentalPrice
+        || currentProduct.weeklyRentalPrice !== product.weeklyRentalPrice || !canRent(currentProduct)) {
+        this.product.set(currentProduct);
+        this.availabilityError.set('The rental price changed. Review the updated amount before confirming.');
+        this.submitError.set('conflict');
+        return;
+      }
       const availability = await this.inventory.validateRental(rental);
       if (!availability.approved) {
         this.availabilityError.set(availability.issues.join(' '));
         this.submitError.set('conflict');
         return;
       }
+      sessionStorage.setItem(attemptKey, checkoutRef);
       const created = await firstValueFrom(this.rentalsApi.create(rental));
-      await this.removeFromCart(rental.productId);
-      await this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true });
+      if (created.checkoutRef !== checkoutRef || created.delivery?.providerId !== providerId) {
+        throw new Error('The rental response could not be verified.');
+      }
+      await this.finish(created.id, product.id, attemptKey);
     } catch {
       this.submitError.set('failed');
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  private async finish(id: string, productId: string, attemptKey: string): Promise<void> {
+    await this.removeFromCart(productId);
+    if (await this.router.navigate(['/rentals/confirmation', id], { replaceUrl: true })) sessionStorage.removeItem(attemptKey);
   }
 
   protected money(value: number): string {
@@ -223,7 +269,8 @@ export class RentalCheckout {
   /** Opens this page for the first item of a `type: 'rent'` cart; back to the cart if unusable. */
   private async openFromCart(cartId: string): Promise<void> {
     const cart = await firstValueFrom(this.cartsApi.getById(cartId)).catch(() => null);
-    const item = cart?.type === 'rent' && cart.rentalDates ? cart.items[0] : undefined;
+    const uid = await this.customers.currentUid();
+    const item = cart?.customerId === uid && cart?.type === 'rent' && cart.rentalDates ? cart.items[0] : undefined;
     if (!cart || !item || !cart.rentalDates) {
       await this.router.navigate(['/cart'], { replaceUrl: true });
       return;

@@ -18,7 +18,11 @@
       <div class="details-column">
         <section class="panel progress-panel" aria-labelledby="progress-heading">
           <h2 id="progress-heading">Track your delivery</h2>
-          <app-fulfillment-timeline kind="order" [status]="order.status" />
+          @if (order.delivery) {
+            <app-delivery-tracking [record]="order" (saved)="retry()" />
+          } @else {
+            <app-fulfillment-timeline kind="order" [status]="order.status" />
+          }
           @if (order.status !== 'cancelled' && order.status !== 'delivered') {
             <button class="btn btn-secondary btn-sm" type="button" (click)="retry()">Refresh tracking</button>
           }
@@ -32,16 +36,18 @@
         <section class="panel info-panel" aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">Delivery and payment</h2>
           <dl class="delivery">
-            <div>
-              <dt>Delivery address</dt>
-              <dd>
-                {{ order.address.line1 }}<br>
-                @if (order.address.line2) {
-                  {{ order.address.line2 }}<br>
-                }
-                {{ order.address.city }}
-              </dd>
-            </div>
+            @if (!order.delivery) {
+              <div>
+                <dt>Delivery address</dt>
+                <dd>
+                  {{ order.address.line1 }}<br>
+                  @if (order.address.line2) {
+                    {{ order.address.line2 }}<br>
+                  }
+                  {{ order.address.city }}
+                </dd>
+              </div>
+            }
             <div>
               <dt>Payment method</dt>
               <dd>{{ paymentLabel(order.payment.method) }}</dd>

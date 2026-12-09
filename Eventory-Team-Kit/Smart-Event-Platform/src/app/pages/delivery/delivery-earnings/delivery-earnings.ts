@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DELIVERY_SHARE_RATE } from '../../../services/delivery-pricing';
 import {
@@ -15,7 +15,7 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
 // the partnership was accepted. Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-earnings',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DecimalPipe],
   templateUrl: './delivery-earnings.html',
   styleUrl: '../delivery.css',
 })
@@ -32,7 +32,7 @@ export class DeliveryEarnings {
       orders: earningOrders(w).length,
       rentals: earningRentals(w).length,
       ...partnerEarnings(w),
-    })),
+    })).filter(row => row.orders || row.rentals),
   );
   protected readonly total = computed(() =>
     this.rows().reduce((sum, row) => sum + Math.round(row.share * 1000), 0) / 1000,
@@ -50,7 +50,7 @@ export class DeliveryEarnings {
         this.state.set('no-provider');
         return;
       }
-      this.work.set(await this.workspace.work(data.partners));
+      this.work.set(await this.workspace.work(data));
       this.state.set('ready');
     } catch {
       this.state.set('error');

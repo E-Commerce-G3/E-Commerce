@@ -5,6 +5,7 @@ import { isValidDateRange } from '../../../utils/date-range';
 import {
   CompanyMetrics,
   bookingTotal,
+  deliveryFees,
   rentalTotal,
   salesTotal,
   type CompanyData,
@@ -50,7 +51,8 @@ export class CompanyFinancialReports {
     const rentals = this.isProvider ? 0 : data.rentals.ok ? rentalTotal(data.rentals.records, period) : null;
     const bookings = !this.isProvider ? 0 : data.bookings.ok ? bookingTotal(data.bookings.records, period) : null;
     const total = sales === null || rentals === null || bookings === null ? null : round(sales + rentals + bookings);
-    return { sales, rentals, bookings, total };
+    const delivery = data.orders.ok && data.rentals.ok ? deliveryFees(data.orders.records, data.rentals.records, period) : null;
+    return { sales, rentals, bookings, total, delivery };
   });
 
   protected readonly months = computed<MonthRow[]>(() => {

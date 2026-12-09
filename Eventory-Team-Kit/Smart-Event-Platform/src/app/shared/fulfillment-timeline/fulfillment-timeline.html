@@ -11,6 +11,8 @@
             <time [attr.datetime]="time">{{ time | date:'MMM d, h:mm a':'+0300' }}</time>
           } @else if (step.id === 'delivered' && deliveredOn(); as date) {
             <time [attr.datetime]="date">{{ date | date:'MMM d' }}</time>
+          } @else if (step.id === 'received' && receivedAt(); as time) {
+            <time [attr.datetime]="time">{{ time | date:'MMM d, h:mm a':'+0300' }}</time>
           } @else if (step.id === 'returned' && returnedOn(); as date) {
             <time [attr.datetime]="date">{{ date | date:'MMM d' }}</time>
           }

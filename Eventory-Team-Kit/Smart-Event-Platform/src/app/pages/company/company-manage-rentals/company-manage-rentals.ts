@@ -1,5 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, firstValueFrom, forkJoin, from, of, switchMap } from 'rxjs';
+import type { Order } from '../../../models/order';
+import { DeliveryPartners } from '../../../services/delivery-partners';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
+import { withCustomerPrices, DELIVERY_PRICING_SINCE } from '../../../services/delivery-pricing';
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { InventoryApi } from '../../../services/inventory-api';
@@ -44,11 +48,12 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge, FulfillmentTimeline],
+  imports: [StatusBadge, FulfillmentTimeline, DeliveryTracking],
   templateUrl: './company-manage-rentals.html',
   styleUrl: './company-manage-rentals.css',
 })
 export class CompanyManageRentals {
+  private readonly partners = inject(DeliveryPartners);
   private readonly rentalsApi = inject(RentalsApi);
   private readonly inventory = inject(InventoryApi);
   private readonly rentalProducts = inject(RentalProducts);
@@ -124,12 +129,12 @@ export class CompanyManageRentals {
   }
 
   protected productName(r: Rental): string {
-    return this.products()[r.productId]?.name ?? `Product ${r.productId}`;
+    return r.productName || this.products()[r.productId]?.name || `Product ${r.productId}`;
   }
 
   /** The customer's profile name, or their Firebase uid while it loads or when it can't be read. */
   protected customerName(r: Rental): string {
-    return this.customerNames()[r.customerId] || r.customerId;
+    return r.delivery?.contact?.fullName || this.customerNames()[r.customerId] || r.customerId;
   }
 
   /** One profile lookup per customer (UsersApi.findByFirebaseUid); failures keep the uid. */
@@ -163,8 +168,9 @@ export class CompanyManageRentals {
     if (this.busyId()) return;
     this.begin(r.id);
     try {
+      const seller = await this.partners.seller();
       const current = await firstValueFrom(this.rentalsApi.getById(r.id));
-      if (current?.status !== 'pending' || current.companyId !== r.companyId) {
+      if (current?.status !== 'pending' || current.companyId !== seller.id) {
         throw new Error('This request changed. Refresh before approving.');
       }
       const availability = await this.inventory.validateRental({ ...current, rentalId: current.id });
@@ -177,12 +183,14 @@ export class CompanyManageRentals {
   }
 
   protected reject(r: Rental): void {
+    if (!confirm('Reject this rental request?')) return;
     this.begin(r.id);
     this.save(r, { status: 'rejected' }, `Rental #${r.id} rejected.`);
   }
 
   /** The customer cancelled an approved rental before delivery. */
   protected cancel(r: Rental): void {
+    if (!confirm('Cancel this rental?')) return;
     this.begin(r.id);
     this.save(r, { status: 'cancelled' }, `Rental #${r.id} cancelled.`);
   }
@@ -221,14 +229,15 @@ export class CompanyManageRentals {
 
     const changes: Partial<NewRental> = { returnDate: date, status: 'returned' };
     if (date < r.endDate) {
-      const product = this.products()[r.productId];
+      const product = r.rentalRates ?? this.products()[r.productId];
       if (!product)
         return this.setError(
           r.id,
           'The product couldn’t be loaded, so the early-return price can’t be worked out. Reload and try again.',
         );
       changes.status = 'returnedEarly';
-      changes.totalPrice = earlyReturnTotalPrice(product, r, date);
+      const rates = !r.delivery && r.startDate >= DELIVERY_PRICING_SINCE ? withCustomerPrices(product) : product;
+      changes.totalPrice = earlyReturnTotalPrice(rates, r, date);
     }
     this.begin(r.id);
     this.save(
@@ -239,7 +248,10 @@ export class CompanyManageRentals {
   }
 
   private save(r: Rental, changes: Partial<NewRental>, message: string): void {
-    this.run(this.rentalsApi.update(r.id, changes, r.status), r.id, (updated) => {
+    const request = from(this.partners.seller()).pipe(switchMap(seller =>
+      this.rentalsApi.update(r.id, changes, r.status, seller.id),
+    ));
+    this.run(request, r.id, (updated) => {
       this.replace(updated);
       this.returningId.set(null);
       this.notice.set(message);
@@ -260,6 +272,10 @@ export class CompanyManageRentals {
     this.busyId.set(id);
     this.notice.set('');
     this.clearError(id);
+  }
+
+  protected deliverySaved(record: Rental | Order): void {
+    if (!('items' in record)) this.replace(record);
   }
 
   private replace(updated: Rental): void {

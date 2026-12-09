@@ -151,8 +151,8 @@ For unresolved items, agree and record the result in `AGENTS.md` before building
 3. **Confirm the remaining proposed contracts:** rental and booking statuses, non-Commerce field types, and general date/time formats.
 4. **Rental checkout integration:** Commerce stores rental selections and hands off to Ghaith’s rental flow. Rental payment and fulfillment are outside AHM-01.
 5. **Inventory stock (authorized by Ahmad for AHM-08):** Saif maintains baseline `products.quantity`. Derive purchased and rented allocations using the [inventory contract](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08). AHM-09 calls the purchase validator before confirming and checks that the approved quantities still match the order before writing. Ghaith’s approval page still needs to call the rental validator before writing status.
-6. **Company order filtering (resolved for AHM-01):** one order per seller, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
-7. **Business rules:** Purchase Checkout delivery is 3 JOD per seller, authorized by Ahmad for AHM-03. Rental fees, deposits, early-return handling, rental and booking status transitions, and deletion of referenced records remain open.
+6. **Company order filtering (resolved for AHM-01):** one order per seller and assigned delivery provider, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
+7. **Business rules:** Purchase and rental delivery fees are 15% of merchandise or rental subtotal. See the [delivery workflow contract](../AGENTS.md#delivery-workflow-contract).
 8. **Initial statuses** for new rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
 9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
 10. ~~**Shared UI ownership**~~ — **Agreed 2026-12-08 (reported by Ghaith):** Ghaith (P2) builds the shared header, footer, sidebars, buttons, cards, booking/rental side card and status badges. See `AGENTS.md` and `src/app/shared/README.md`.

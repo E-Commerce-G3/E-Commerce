@@ -26,7 +26,7 @@ export class CompaniesApi {
       if (query.status) params = params.set('status', query.status);
       if (query.type) params = params.set('type', query.type);
 
-      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
+      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params, cache: 'no-store' }).pipe(
         emptyListOn404<CompanyApiDto>(),
         map((companies) => exactMatches(companies.map(companyFromApiDto), query)),
       );
@@ -35,7 +35,7 @@ export class CompaniesApi {
 
   getCompanyById(id: string): Observable<Company | undefined> {
     return defer(() =>
-      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`).pipe(
+      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, { cache: 'no-store' }).pipe(
         map(companyFromApiDto),
       ),
     ).pipe(

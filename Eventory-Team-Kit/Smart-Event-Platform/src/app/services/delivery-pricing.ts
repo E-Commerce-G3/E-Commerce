@@ -1,10 +1,13 @@
-// Delivery partnership pricing (integration 2026-12-09, decided by Ahmad, P1).
-// A company enters its own (base) prices. Customers see and pay base × 1.15; the extra 15% of
-// the base goes to the company's delivery partner for preparing and delivering the items.
-// Prices are computed when shown, never stored, so editing a product keeps the base price.
+// Checkout adds a 15% delivery fee to the base subtotal. Helpers below also read legacy amounts
+// that were stored with delivery already included.
 import type { Product } from '../models/product';
 
 export const DELIVERY_SHARE_RATE = 0.15;
+
+/** Calculates the delivery fee from a merchandise subtotal already rounded to fils. */
+export function deliveryFeeFils(subtotalFils: number): number {
+  return Math.round(subtotalFils * DELIVERY_SHARE_RATE);
+}
 
 const FILS = 1000;
 const round = (jod: number) => Math.round(jod * FILS) / FILS;

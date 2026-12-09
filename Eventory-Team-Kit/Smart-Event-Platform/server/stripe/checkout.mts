@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type Stripe from 'stripe';
 import type { Cart, CartItem } from '../../src/app/models/cart.ts';
+import { openDelivery, type Delivery, type DeliveryAddress } from '../../src/app/models/delivery.ts';
 import type { Order, OrderAddress, OrderDraft } from '../../src/app/models/order.ts';
 import type { CheckoutState, CheckoutSeller } from '../../src/app/pages/commerce/checkout-session.ts';
 import { orderItemSignatures } from '../../src/app/pages/commerce/checkout/checkout-pricing.ts';
@@ -18,6 +19,8 @@ interface Attempt {
   started: number;
   returnOrigin: string;
   address?: OrderAddress;
+  shipping?: DeliveryAddress;
+  contact?: Delivery['contact'];
   sellers: Seller[];
   carts: CartCleanup[];
   originalFils: number;
@@ -121,12 +124,15 @@ export function paymentCheckout(stripe: Stripe, directory: string, origin: strin
         createdAt: new Date().toISOString(),
         customerId: attempt.customerId, checkoutRef: attempt.reference, status: 'pending',
         address: attempt.address!, items: seller.items, totalPrice: seller.total, eventId: null,
+        ...(seller.deliveryProviderId && attempt.shipping ? { delivery: openDelivery(seller.deliveryProviderId,
+          attempt.shipping, seller.subtotal, seller.deliveryFee, attempt.contact) } : {}),
         payment: { method: 'stripeSandbox', provider: 'stripe', testMode: true, status: 'paid',
           checkoutSessionId: session.id, paymentIntentId: intent.id, originalFils, originalCurrency: 'JOD',
           paymentMinor, transactionPaymentMinor: attempt.paymentMinor, paymentCurrency: attempt.paymentCurrency,
           verifiedAt: attempt.verifiedAt },
       };
-      const matches = saved.filter(order => order.items?.some(item => item?.companyId === seller.companyId));
+      const matches = saved.filter(order => order.items?.some(item => item?.companyId === seller.companyId
+        && seller.items.some(line => line.productId === item.productId)));
       if (matches.length > 1 || (matches.length === 1 && !matchingOrder(matches[0], draft))) {
         throw new PaymentError(409, 'An existing seller order needs manual reconciliation.');
       }
@@ -156,6 +162,8 @@ export function paymentCheckout(stripe: Stripe, directory: string, origin: strin
     for (const cart of attempt.carts) await cleanCart(attempt, cart);
     attempt.outcome = 'complete';
     attempt.address = undefined;
+    attempt.shipping = undefined;
+    attempt.contact = undefined;
     attempt.carts = [];
     await save(attempt);
   }
@@ -223,6 +231,8 @@ export function paymentCheckout(stripe: Stripe, directory: string, origin: strin
     if (expired && session.payment_status === 'unpaid') {
       attempt.outcome = 'cancelled';
       attempt.address = undefined;
+      attempt.shipping = undefined;
+      attempt.contact = undefined;
       attempt.carts = [];
       await save(attempt);
       return { kind: 'cancelled', reference };
@@ -286,7 +296,9 @@ function digest(value: string): string {
 
 function matchingOrder(order: Order, draft: OrderDraft): boolean {
   return !!order?.id && order.customerId === draft.customerId && order.checkoutRef === draft.checkoutRef
-    && order.totalPrice === draft.totalPrice && order.payment?.method === 'stripeSandbox'
+    && order.totalPrice === draft.totalPrice
+    && (!draft.delivery || (order.delivery?.subtotal === draft.delivery.subtotal && order.delivery.fee === draft.delivery.fee))
+    && order.payment?.method === 'stripeSandbox'
     && draft.payment.method === 'stripeSandbox' && order.payment.checkoutSessionId === draft.payment.checkoutSessionId
     && order.payment.paymentIntentId === draft.payment.paymentIntentId
     && order.payment.originalFils === draft.payment.originalFils && order.payment.paymentMinor === draft.payment.paymentMinor

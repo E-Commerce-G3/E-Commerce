@@ -16,15 +16,18 @@ test('retains exact JOD when supported and converts finer totals to integer US c
   assert.deepEqual(stripeQuote(3101), { originalFils: 3101, paymentCurrency: 'USD', paymentMinor: 437 });
 });
 
-async function fixture() {
+async function fixture(splitDelivery = false) {
   const directory = await mkdtemp(join(tmpdir(), 'eventory-stripe-'));
   const reference = randomUUID(), uid = 'fixture-buyer';
   const orders: (OrderDraft & { id: string })[] = [];
   const items = [{ productId: 'p1', quantity: 1 }, { productId: 'p2', quantity: 2 }];
   let cart = { id: 'cart1', customerId: uid, type: 'sale', items: [...items] };
+  const presentation = stripeQuote(splitDelivery ? 17250 : 10004);
+  const currency = presentation.paymentCurrency.toLowerCase();
+  const amount = presentation.paymentMinor;
   const session = {
     id: 'cs_test_fixture', livemode: false, mode: 'payment', status: 'open', payment_status: 'unpaid',
-    amount_total: 1411, currency: 'usd', url: 'https://checkout.stripe.com/c/pay/cs_test_fixture',
+    amount_total: amount, currency, url: 'https://checkout.stripe.com/c/pay/cs_test_fixture',
     client_reference_id: '', metadata: {}, payment_intent: null,
   };
   let createCount = 0, writeCount = 0, cleanupCount = 0;
@@ -37,7 +40,7 @@ async function fixture() {
       createCount++;
       session.client_reference_id = params.client_reference_id ?? '';
       session.metadata = params.metadata ?? {};
-      assert.equal(price.unit_amount, 1411);
+      assert.equal(price.unit_amount, amount);
       assert.deepEqual(params.allowed_payment_method_types, ['card']);
       return session;
     },
@@ -48,10 +51,16 @@ async function fixture() {
     companyId: id, total, subtotal: total - 3, deliveryFee: 3,
     items: [{ ...items[index], companyId: id, productName: 'Fixture ' + id, unitPrice: (total - 3) / items[index].quantity }],
   });
+  const shipping = { city: 'Amman', area: 'Area', street: 'Fixture Street', building: '1' };
   const store = {
     quote: async () => ({
-      address: { line1: 'Fixture Street', city: 'Amman' }, originalFils: 10004,
-      sellers: [seller('seller1', 0, 5.001), seller('seller2', 1, 5.003)],
+      address: { line1: 'Fixture Street', city: 'Amman' }, originalFils: presentation.originalFils,
+      ...(splitDelivery ? { shipping } : {}),
+      sellers: splitDelivery ? items.map((item, index) => ({
+        companyId: 'seller1', deliveryProviderId: 'carrier' + index,
+        total: item.quantity * 5.75, subtotal: item.quantity * 5, deliveryFee: item.quantity * 0.75,
+        items: [{ ...item, companyId: 'seller1', productName: 'Fixture ' + item.productId, unitPrice: 5 }],
+      })) : [seller('seller1', 0, 5.001), seller('seller2', 1, 5.003)],
       carts: [{ id: 'cart1', items }],
     }),
     mock: async (resource, options = {}) => {
@@ -83,8 +92,8 @@ async function fixture() {
   function markPaid() {
     Object.assign(session, {
       status: 'complete', payment_status: 'paid',
-      payment_intent: { id: 'pi_fixture', amount: 1411, amount_received: 1411,
-        payment_method_types: ['card'], currency: 'usd', status: 'succeeded', livemode: false,
+      payment_intent: { id: 'pi_fixture', amount, amount_received: amount,
+        payment_method_types: ['card'], currency, status: 'succeeded', livemode: false,
         latest_charge: { id: 'ch_fixture', paid: true, livemode: false, payment_method_details: { type: 'card', card: { wallet: null } } } },
     });
   }
@@ -166,4 +175,19 @@ test('reconciles an applied order with a lost response and stops on a write with
   f.orderFailure('none');
   await assert.rejects(f.connection().status(f.uid, f.reference), /unverified/);
   assert.deepEqual(f.counts(), [1, 2, 0]);
+});
+
+test('reconciles the same seller with two assigned providers after an interrupted Stripe write', async t => {
+  const f = await fixture(true);
+  t.after(f.cleanup);
+  await f.start();
+  f.markPaid();
+  f.orderFailure('applied');
+  await assert.rejects(f.status(), /received payment/);
+  f.orderFailure('none');
+  assert.equal((await f.connection().status(f.uid, f.reference)).kind, 'complete');
+  assert.deepEqual(f.orders.map(order => [order.delivery?.providerId, order.delivery?.fee, order.delivery?.status]), [
+    ['carrier0', 0.75, 'awaitingCompany'], ['carrier1', 1.5, 'awaitingCompany'],
+  ]);
+  assert.deepEqual(f.counts(), [1, 2, 1]);
 });

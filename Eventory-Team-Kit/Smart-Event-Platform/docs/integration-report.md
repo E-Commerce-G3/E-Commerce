@@ -178,6 +178,154 @@ Observed limit: MockAPI filtered list reads can lag a few seconds behind writes,
 |---|---|---|
 | Team confirmation of the visibility policy (admin-only show and hide) and the reporting definitions | Team (Amani, Ruaa, Ahmad) | Shared-contracts item 13 |
 | Clean or relabel the test fixtures listed in the [data integrity report](data-integrity-report.md) | Saif, Lujain, Ghaith, Abdallah, Ahmad | Owner approval and a backup |
-| Browser run of the rental (E) and booking (F) flows | Ghaith, Abdallah, Lujain | Not executed in this pass, see the test report |
+| Browser run of the rental (E) and booking (F) flows | Ghaith, Abdallah, Lujain | Done in the [final system audit](FINAL_SYSTEM_AUDIT.md) (2026-12-09) |
 | `firebase-tools` emulator regex limitation | none | Handled by the generated copy |
 | Merge `ahmad` into `develop`/`main` so the cart identity fix reaches Saif | Team | Pull request review |
+
+## Delivery system integration
+
+Coordinator-authorized integration on 2026-12-09. The delivery workflow now persists on the existing `companies`, `products`, `orders` and `rentals` resources. The cart continues to track quantities and is cleaned up after payment. Firebase supplies the signed-in account and role. Partnership approval happens in the delivery provider dashboard.
+
+Orders are grouped by seller and assigned delivery provider and share a checkout reference. Each order or rental carries one active assignment, its saved address and fee, and its rejection history. Company approval opens the request in the same write. Reassignment keeps the original transaction and payment. A purchase rejected by the company closes through the existing `cancelled` status. A rental rejected by the company keeps its `rejected` status. Customer receipt completes a purchase and preserves the rental return workflow.
+
+Older products remain editable and can be checked out once the company assigns an approved provider. Previously auto-selected partnerships return to pending for provider review. Existing order and rental records without a delivery snapshot keep their legacy fulfillment controls and historical pricing.
+
+MockAPI persists the new fields on existing resources. Delivery actions check the current Firebase role and record ownership in the app and re-read the transaction before writing. MockAPI does not provide account-level authorization, transactional writes, or live synchronization across clients.
+
+### Files and responsible members
+
+**Ahmad (P1).** Team contracts and the TypeScript import shared with the Stripe server.
+
+- [AGENTS.md](../AGENTS.md)
+- [docs/integration-report.md](../docs/integration-report.md)
+- [docs/mockapi-resources.md](../docs/mockapi-resources.md)
+- [docs/shared-contracts.md](../docs/shared-contracts.md)
+- [docs/stripe-sandbox.md](../docs/stripe-sandbox.md)
+- [tsconfig.json](../tsconfig.json)
+
+**Ahmad (P1).** Purchase checkout, Stripe compatibility, payment recovery, order ownership and completed inventory.
+
+- [server/stripe/checkout.mts](../server/stripe/checkout.mts)
+- [server/stripe/checkout.test.mts](../server/stripe/checkout.test.mts)
+- [server/stripe/commerce.mts](../server/stripe/commerce.mts)
+- [src/app/models/order.ts](../src/app/models/order.ts)
+- [src/app/pages/commerce/checkout-session.ts](../src/app/pages/commerce/checkout-session.ts)
+- [src/app/pages/commerce/checkout/checkout-pricing.ts](../src/app/pages/commerce/checkout/checkout-pricing.ts)
+- [src/app/pages/commerce/checkout/checkout-profile.ts](../src/app/pages/commerce/checkout/checkout-profile.ts)
+- [src/app/pages/commerce/checkout/checkout.html](../src/app/pages/commerce/checkout/checkout.html)
+- [src/app/pages/commerce/checkout/checkout.ts](../src/app/pages/commerce/checkout/checkout.ts)
+- [src/app/pages/commerce/commerce-catalog.ts](../src/app/pages/commerce/commerce-catalog.ts)
+- [src/app/pages/commerce/my-orders/my-orders.html](../src/app/pages/commerce/my-orders/my-orders.html)
+- [src/app/pages/commerce/my-orders/my-orders.ts](../src/app/pages/commerce/my-orders/my-orders.ts)
+- [src/app/pages/commerce/order-details/order-details.html](../src/app/pages/commerce/order-details/order-details.html)
+- [src/app/pages/commerce/order-details/order-details.ts](../src/app/pages/commerce/order-details/order-details.ts)
+- [src/app/pages/commerce/order-receipt.ts](../src/app/pages/commerce/order-receipt.ts)
+- [src/app/pages/commerce/payment/payment-attempt.ts](../src/app/pages/commerce/payment/payment-attempt.ts)
+- [src/app/pages/commerce/payment/payment-flow.ts](../src/app/pages/commerce/payment/payment-flow.ts)
+- [src/app/pages/commerce/payment/payment.html](../src/app/pages/commerce/payment/payment.html)
+- [src/app/services/commerce-reporting.ts](../src/app/services/commerce-reporting.ts)
+- [src/app/services/inventory-stock.test.mjs](../src/app/services/inventory-stock.test.mjs)
+- [src/app/services/inventory-stock.ts](../src/app/services/inventory-stock.ts)
+- [src/app/services/orders-api.ts](../src/app/services/orders-api.ts)
+
+**Ghaith (P2).** Shared address and tracking controls use existing classes, badges and timeline.
+
+- [src/app/layouts/company-layout/company-layout.ts](../src/app/layouts/company-layout/company-layout.ts)
+- [src/app/layouts/delivery-layout/delivery-layout.ts](../src/app/layouts/delivery-layout/delivery-layout.ts)
+- [src/app/shared/delivery-address-fields.ts](../src/app/shared/delivery-address-fields.ts)
+- [src/app/shared/delivery-tracking.ts](../src/app/shared/delivery-tracking.ts)
+- [src/app/shared/fulfillment-timeline/fulfillment-timeline.html](../src/app/shared/fulfillment-timeline/fulfillment-timeline.html)
+- [src/app/shared/fulfillment-timeline/fulfillment-timeline.ts](../src/app/shared/fulfillment-timeline/fulfillment-timeline.ts)
+- [src/app/shared/status-badge/status-badge.ts](../src/app/shared/status-badge/status-badge.ts)
+
+**Amani (P6).** Existing company API and reporting support multiple partnerships and separate delivery fees.
+
+- [src/app/models/company.ts](../src/app/models/company.ts)
+- [src/app/pages/company/company-dashboard-home/company-dashboard-home.ts](../src/app/pages/company/company-dashboard-home/company-dashboard-home.ts)
+- [src/app/pages/company/company-financial-reports/company-financial-reports.html](../src/app/pages/company/company-financial-reports/company-financial-reports.html)
+- [src/app/pages/company/company-financial-reports/company-financial-reports.ts](../src/app/pages/company/company-financial-reports/company-financial-reports.ts)
+- [src/app/pages/company/company-metrics.ts](../src/app/pages/company/company-metrics.ts)
+- [src/app/services/companies-api.ts](../src/app/services/companies-api.ts)
+- [src/app/services/company-api-dto.ts](../src/app/services/company-api-dto.ts)
+
+**Ahmad (P1), with Ghaith (P2) for rental fulfillment.** One delivery workflow and fee calculation across dashboards.
+
+- [src/app/models/delivery.ts](../src/app/models/delivery.ts)
+- [src/app/pages/company/company-delivery-partner/company-delivery-partner.html](../src/app/pages/company/company-delivery-partner/company-delivery-partner.html)
+- [src/app/pages/company/company-delivery-partner/company-delivery-partner.ts](../src/app/pages/company/company-delivery-partner/company-delivery-partner.ts)
+- [src/app/pages/company/company-manage-orders/company-manage-orders.html](../src/app/pages/company/company-manage-orders/company-manage-orders.html)
+- [src/app/pages/company/company-manage-orders/company-manage-orders.ts](../src/app/pages/company/company-manage-orders/company-manage-orders.ts)
+- [src/app/pages/company/company-manage-orders/company-order-updates.ts](../src/app/pages/company/company-manage-orders/company-order-updates.ts)
+- [src/app/pages/delivery/delivery-dashboard/delivery-dashboard.html](../src/app/pages/delivery/delivery-dashboard/delivery-dashboard.html)
+- [src/app/pages/delivery/delivery-dashboard/delivery-dashboard.ts](../src/app/pages/delivery/delivery-dashboard/delivery-dashboard.ts)
+- [src/app/pages/delivery/delivery-deliveries/delivery-deliveries.html](../src/app/pages/delivery/delivery-deliveries/delivery-deliveries.html)
+- [src/app/pages/delivery/delivery-deliveries/delivery-deliveries.ts](../src/app/pages/delivery/delivery-deliveries/delivery-deliveries.ts)
+- [src/app/pages/delivery/delivery-earnings/delivery-earnings.html](../src/app/pages/delivery/delivery-earnings/delivery-earnings.html)
+- [src/app/pages/delivery/delivery-earnings/delivery-earnings.ts](../src/app/pages/delivery/delivery-earnings/delivery-earnings.ts)
+- [src/app/pages/delivery/delivery-partner-companies/delivery-partner-companies.ts](../src/app/pages/delivery/delivery-partner-companies/delivery-partner-companies.ts)
+- [src/app/pages/delivery/delivery-requests/delivery-requests.html](../src/app/pages/delivery/delivery-requests/delivery-requests.html)
+- [src/app/pages/delivery/delivery-requests/delivery-requests.ts](../src/app/pages/delivery/delivery-requests/delivery-requests.ts)
+- [src/app/pages/delivery/delivery-workspace.ts](../src/app/pages/delivery/delivery-workspace.ts)
+- [src/app/services/delivery-flow.spec.ts](../src/app/services/delivery-flow.spec.ts)
+- [src/app/services/delivery-partners.ts](../src/app/services/delivery-partners.ts)
+- [src/app/services/delivery-pricing.ts](../src/app/services/delivery-pricing.ts)
+- [src/app/services/delivery-workflow.ts](../src/app/services/delivery-workflow.ts)
+
+**Saif (P4).** Required product assignments and compatibility for older products.
+
+- [src/app/models/product.ts](../src/app/models/product.ts)
+- [src/app/pages/company/company-manage-products/company-manage-products.html](../src/app/pages/company/company-manage-products/company-manage-products.html)
+- [src/app/pages/company/company-manage-products/company-manage-products.ts](../src/app/pages/company/company-manage-products/company-manage-products.ts)
+- [src/app/pages/company/company-manage-products/product-form/product-form.html](../src/app/pages/company/company-manage-products/product-form/product-form.html)
+- [src/app/pages/company/company-manage-products/product-form/product-form.ts](../src/app/pages/company/company-manage-products/product-form/product-form.ts)
+- [src/app/services/product-catalog.ts](../src/app/services/product-catalog.ts)
+- [src/app/services/products-api.ts](../src/app/services/products-api.ts)
+
+**Ghaith (P2).** Rental checkout and custody changes preserve approval, inventory and returns.
+
+- [src/app/models/rental.ts](../src/app/models/rental.ts)
+- [src/app/pages/company/company-manage-rentals/company-manage-rentals.html](../src/app/pages/company/company-manage-rentals/company-manage-rentals.html)
+- [src/app/pages/company/company-manage-rentals/company-manage-rentals.ts](../src/app/pages/company/company-manage-rentals/company-manage-rentals.ts)
+- [src/app/pages/rentals/my-rentals/my-rentals.html](../src/app/pages/rentals/my-rentals/my-rentals.html)
+- [src/app/pages/rentals/rental-checkout/rental-checkout.html](../src/app/pages/rentals/rental-checkout/rental-checkout.html)
+- [src/app/pages/rentals/rental-checkout/rental-checkout.ts](../src/app/pages/rentals/rental-checkout/rental-checkout.ts)
+- [src/app/pages/rentals/rental-confirmation/rental-confirmation.html](../src/app/pages/rentals/rental-confirmation/rental-confirmation.html)
+- [src/app/pages/rentals/rental-confirmation/rental-confirmation.ts](../src/app/pages/rentals/rental-confirmation/rental-confirmation.ts)
+- [src/app/pages/rentals/rental-customer.ts](../src/app/pages/rentals/rental-customer.ts)
+- [src/app/pages/rentals/rental-details/rental-details.html](../src/app/pages/rentals/rental-details/rental-details.html)
+- [src/app/pages/rentals/rental-order-details/rental-order-details.html](../src/app/pages/rentals/rental-order-details/rental-order-details.html)
+- [src/app/pages/rentals/rental-order-details/rental-order-details.ts](../src/app/pages/rentals/rental-order-details/rental-order-details.ts)
+- [src/app/pages/rentals/rental-products.ts](../src/app/pages/rentals/rental-products.ts)
+- [src/app/services/rental-rules.ts](../src/app/services/rental-rules.ts)
+- [src/app/services/rentals-api.ts](../src/app/services/rentals-api.ts)
+
+**Ruaa (P7).** Existing admin product moderation and order reporting.
+
+- [src/app/pages/admin/admin-dashboard-home/admin-dashboard-home.ts](../src/app/pages/admin/admin-dashboard-home/admin-dashboard-home.ts)
+- [src/app/pages/admin/admin-manage-products/admin-manage-products.ts](../src/app/pages/admin/admin-manage-products/admin-manage-products.ts)
+
+**Saif (P4).** The existing alternate product publisher uses the same partnership rule.
+
+- [src/app/pages/ai/b/seller/seller-assistant.html](../src/app/pages/ai/b/seller/seller-assistant.html)
+- [src/app/pages/ai/b/seller/seller-assistant.ts](../src/app/pages/ai/b/seller/seller-assistant.ts)
+
+**Abdallah (P3).** Completed purchases remain in event budgets.
+
+- [src/app/pages/events/event-details/event-details.ts](../src/app/pages/events/event-details/event-details.ts)
+
+### Verification
+
+- Playwright in Edge exercised the running Angular application with two seller accounts, three delivery providers and a customer. Authentication used disposable Firebase emulator accounts. Transactions used tagged records on the existing MockAPI endpoints.
+- The browser run verified the no-partner product gate, partnership isolation and duplicate prevention, partner decisions, multiple approved partners, product editing, mandatory address fields and a mixed-provider purchase. It checked company rejection, provider rejection and reassignment, preservation of the payment and fee, transition ordering, customer receipt, and fresh page reads.
+- Rental checks covered payment with a separate deposit, approval, shipping, drop-off, customer receipt, early return, provider earnings, reassignment and the state where every approved partner has rejected. The customer tracking page fit a 390 px viewport. The unrelated company could not enter the delivery dashboard or see the seller's orders.
+- Stripe Sandbox server tests covered recovery for two provider orders within one seller checkout. Hosted Stripe checkout was outside the browser run.
+
+## Final system audit (2026-12-09)
+
+Requested by Ahmad (P1). Full browser audit against the brief and the delivery and pricing rules. Results, the requirements matrix and open questions are in [FINAL_SYSTEM_AUDIT.md](FINAL_SYSTEM_AUDIT.md).
+
+| Files | Responsible | Change |
+|---|---|---|
+| `pages/admin/admin-dashboard-home/admin-dashboard-home.html`, `.ts` | Ruaa (P7) | New "Contact messages" panel: the 10 latest Contact Us messages, read through the existing `ContactMessageService`. No API change. |
+| `pages/company/company-manage-products/company-manage-products.html`, `.css` | Saif (P4) | The product name and thumbnail share one flex wrapper, and the actions cell is no longer `display: flex`. Long names no longer overlap the Offer column. |
+| `services/booking-events-client.ts`, new `booking-events-client.spec.ts` | Abdallah (P3) | Timeouts and network errors show a readable message instead of "signal timed out". Writes ask the user to check their bookings or events before retrying. Successful responses are unchanged. |

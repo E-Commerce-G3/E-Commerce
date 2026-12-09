@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import type { Company } from '../../../models/company';
-import { DeliveryPartners } from '../../../services/delivery-partners';
+import { DeliveryPartners, partnershipWith } from '../../../services/delivery-partners';
 import { type DeliveryData, DeliveryWorkspace } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
@@ -18,6 +18,7 @@ export class DeliveryRequests {
   private readonly workspace = inject(DeliveryWorkspace);
   private readonly partners = inject(DeliveryPartners);
 
+  protected readonly partnershipWith = partnershipWith;
   protected readonly state = signal<State>('loading');
   protected readonly data = signal<DeliveryData | null>(null);
   protected readonly savingId = signal('');
@@ -46,11 +47,11 @@ export class DeliveryRequests {
     this.notice.set('');
     this.actionError.set('');
     try {
-      await this.partners.respond(company.id, provider.id, accept);
+      await this.partners.respond(company.id, accept);
       this.notice.set(
         accept
-          ? `${company.name} is now your partner. Their orders and rentals appear under Deliveries.`
-          : `You declined the request from ${company.name}.`,
+          ? `${company.name} is now your partner.`
+          : `You rejected the request from ${company.name}.`,
       );
     } catch (error) {
       this.actionError.set(error instanceof Error ? error.message : 'The request was not updated. Try again.');

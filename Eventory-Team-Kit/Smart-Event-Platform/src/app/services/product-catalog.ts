@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 export interface CatalogProduct {
   id: string;
   companyId?: string;
+  deliveryProviderId?: string;
   name: string;
   images?: string[];
   offerType: string;

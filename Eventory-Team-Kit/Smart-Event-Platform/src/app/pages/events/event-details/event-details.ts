@@ -49,7 +49,7 @@ export class EventDetails implements OnInit {
       ['approved', 'completed'].includes(item.status) && Number.isFinite(item.price),
     );
     const orders = (this.linkedOrders() ?? []).filter((item) =>
-      ['confirmed', 'shipped', 'delivered'].includes(item.status) && Number.isFinite(item.totalPrice),
+      ['confirmed', 'shipped', 'delivered', 'completed'].includes(item.status) && Number.isFinite(item.totalPrice),
     );
     const rentals = (this.linkedRentals() ?? []).filter((item) =>
       ['approved', 'delivered', 'returned', 'returnedEarly'].includes(item.status) && Number.isFinite(item.totalPrice),

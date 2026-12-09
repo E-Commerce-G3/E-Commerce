@@ -96,7 +96,7 @@ export class CompanyDashboardHome {
     if (!data?.orders.ok) return [];
     const totals = new Map<string, { name: string; quantity: number }>();
     for (const order of data.orders.records) {
-      if (!['confirmed', 'shipped', 'delivered'].includes(order.status) || !inPeriod(order.createdAt, this.period())) continue;
+      if (!['confirmed', 'shipped', 'delivered', 'completed'].includes(order.status) || !inPeriod(order.createdAt, this.period())) continue;
       for (const item of order.items) {
         if (item.companyId !== data.company.id) continue;
         const entry = totals.get(item.productId) ?? { name: item.productName, quantity: 0 };

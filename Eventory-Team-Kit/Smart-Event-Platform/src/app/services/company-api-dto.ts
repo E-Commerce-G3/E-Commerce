@@ -24,11 +24,11 @@ export interface CompanyApiDto {
   deliveryPartner?: unknown;
 }
 
-export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery' | 'deliveryPartner'> & {
+export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery' | 'deliveryPartnerships'> & {
   contactInfo: string;
   gallery: string;
-  /** JSON string like the other nested fields, or null when there is no partner. */
-  deliveryPartner: string | null;
+  /** JSON array stored in the existing MockAPI field. */
+  deliveryPartner: string;
 };
 
 export function companyFromApiDto(dto: CompanyApiDto): Company {
@@ -47,12 +47,12 @@ export function companyFromApiDto(dto: CompanyApiDto): Company {
     status,
     gallery: readGallery(dto.gallery),
     categoryId: readString(dto.categoryId),
-    deliveryPartner: readDeliveryPartner(dto.deliveryPartner),
+    deliveryPartnerships: readDeliveryPartnerships(dto.deliveryPartner),
   };
 }
 
 export function companyToApiDto(company: Company | CreateCompanyInput | UpdateCompanyInput): Partial<CompanyApiWriteDto> {
-  const { id: _generatedId, contactInfo, gallery, deliveryPartner, ...fields } = company as Company & {
+  const { id: _generatedId, contactInfo, gallery, deliveryPartnerships, ...fields } = company as Company & {
     contactInfo?: CompanyContactInfo;
     gallery?: string[];
   };
@@ -60,9 +60,8 @@ export function companyToApiDto(company: Company | CreateCompanyInput | UpdateCo
 
   if (contactInfo !== undefined) payload['contactInfo'] = JSON.stringify(readContactInfo(contactInfo));
   if (gallery !== undefined) payload['gallery'] = JSON.stringify(readGallery(gallery));
-  if (deliveryPartner !== undefined) {
-    const partner = readDeliveryPartner(deliveryPartner);
-    payload['deliveryPartner'] = partner ? JSON.stringify(partner) : null;
+  if (deliveryPartnerships !== undefined) {
+    payload['deliveryPartner'] = JSON.stringify(readDeliveryPartnerships(deliveryPartnerships));
   }
 
   return payload as Partial<CompanyApiWriteDto>;
@@ -78,17 +77,23 @@ function readContactInfo(value: unknown): CompanyContactInfo {
   };
 }
 
-function readDeliveryPartner(value: unknown): DeliveryPartnership | null {
+export function readDeliveryPartnerships(value: unknown): DeliveryPartnership[] {
   const parsed = typeof value === 'string' ? parseJson(value) : value;
-  if (!isRecord(parsed)) return null;
-  const providerId = readString(parsed['providerId']);
-  const status = parsed['status'];
-  const requestedAt = readString(parsed['requestedAt']);
-  if (!providerId || !requestedAt || (status !== 'pending' && status !== 'accepted' && status !== 'declined')) {
-    return null;
+  const partnerships = new Map<string, DeliveryPartnership>();
+  for (const entry of Array.isArray(parsed) ? parsed : [parsed]) {
+    if (!isRecord(entry)) continue;
+    const providerId = readString(entry['providerId']).trim();
+    const requestedAt = readString(entry['requestedAt']);
+    const respondedAt = readString(entry['respondedAt']);
+    const rawStatus = entry['status'];
+    // The old automatic selection gave both timestamps the same value.
+    const status = rawStatus === 'accepted'
+      ? (respondedAt && respondedAt !== requestedAt ? 'approved' : 'pending')
+      : rawStatus === 'declined' ? 'rejected' : rawStatus;
+    if (!providerId || !requestedAt || (status !== 'pending' && status !== 'approved' && status !== 'rejected')) continue;
+    partnerships.set(providerId, { providerId, status, requestedAt, ...(status !== 'pending' && respondedAt ? { respondedAt } : {}) });
   }
-  const respondedAt = readString(parsed['respondedAt']);
-  return { providerId, status, requestedAt, ...(respondedAt ? { respondedAt } : {}) };
+  return [...partnerships.values()];
 }
 
 function readGallery(value: unknown): string[] {

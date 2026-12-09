@@ -54,6 +54,7 @@
                   <p class="body-meta">#{{ r.id }} · {{ r.quantity }} {{ r.quantity === 1 ? 'item' : 'items' }}</p>
                 </div>
                 <app-status-badge [status]="r.status" kind="rental" />
+                @if (r.delivery) { <app-status-badge [status]="r.delivery.status" kind="delivery" /> }
               </div>
 
               <dl class="dates">

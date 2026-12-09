@@ -1,15 +1,16 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import type { Cart } from '../../models/cart';
 import { CartsApi } from '../../services/carts-api';
 import { InventoryApi } from '../../services/inventory-api';
 import { rentalAvailability } from '../../services/inventory-stock';
-import { withCustomerPrices } from '../../services/delivery-pricing';
+import { DeliveryPartners, partnershipWith } from '../../services/delivery-partners';
 import { ProductCatalog, type CatalogProduct } from '../../services/product-catalog';
 import { buildLine } from './cart-pricing';
 
 @Injectable({ providedIn: 'root' })
 export class CommerceCatalog {
+  private readonly partners = inject(DeliveryPartners);
   private readonly products = inject(ProductCatalog);
   private readonly inventory = inject(InventoryApi);
   private readonly cartsApi = inject(CartsApi);
@@ -17,11 +18,23 @@ export class CommerceCatalog {
   async readPurchase(customerId: string) {
     const carts = (await firstValueFrom(this.cartsApi.listByCustomer(customerId)))
       .filter(cart => cart.type === 'sale');
-    const { products, stock } = await this.readCart(carts);
-    return carts.flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId),
-        stock.get(cart.id)?.get(item.productId) ?? null)),
-    );
+    if (!carts.length) return [];
+    const [{ products, stock }, { companies, providers }] = await Promise.all([
+      this.readCart(carts), this.partners.directory(),
+    ]);
+    const sellers = new Map(companies.map(company => [company.id, company]));
+    const visibleProviders = new Set(providers.map(provider => provider.id));
+    return carts.flatMap(cart => cart.items.map(item => {
+      const product = products.get(item.productId);
+      const line = buildLine(cart, item, carts, product, stock.get(cart.id)?.get(item.productId) ?? null);
+      const company = sellers.get(product?.companyId ?? '');
+      const providerId = product?.deliveryProviderId ?? '';
+      if (product && !line.issue && (!company || !visibleProviders.has(providerId)
+        || partnershipWith(company, providerId)?.status !== 'approved')) {
+        line.issue = 'Delivery is unavailable until the seller assigns an approved partner.';
+      }
+      return line;
+    }));
   }
 
   async readCart(carts: Cart[]) {
@@ -40,8 +53,7 @@ export class CommerceCatalog {
     return { products, stock };
   }
 
-  /** The product at customer prices: the company's price + the delivery partner's 15%. */
   getProduct(id: string) {
-    return this.products.getById(id).pipe(map(product => product && withCustomerPrices(product)));
+    return this.products.getById(id);
   }
 }

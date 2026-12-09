@@ -19,7 +19,7 @@ npm run start:stripe
 
 Open `http://localhost:4200`. If Angular uses a different local origin, set `STRIPE_APP_ORIGIN` to that HTTP origin in `.env.local` and restart the payment server. `stripe.proxy.json` sends Stripe API calls from Angular to the service bound to loopback port 4242. Use `npm start` for the existing mock-only checkout.
 
-The server verifies the Firebase ID token with Firebase Auth and reads the matching RTDB account before handling a browser request. It re-reads the cart, seller prices, orders and rentals, and recalculates stock and the 3 JOD delivery fee per seller. The browser quote is used to detect stale checkout details. The server keeps one in-flight Stripe attempt per customer in `tmp/stripe-checkout`, or in `STRIPE_JOURNAL_DIR` if set. Keep that local directory through a restart. It briefly stores the delivery snapshot required to create the order and removes that snapshot when the attempt completes or expires.
+The server verifies the Firebase ID token with Firebase Auth and reads the matching RTDB account before handling a browser request. It re-reads the cart, seller prices, orders and rentals, and rechecks stock and the approved delivery assignment, then calculates a 15% fee for each seller and provider group's merchandise subtotal. The browser quote is used to detect stale checkout details. The server keeps one in-flight Stripe attempt per customer in `tmp/stripe-checkout`, or in `STRIPE_JOURNAL_DIR` if set. Keep that local directory through a restart. It briefly stores the delivery snapshot required to create the order and removes that snapshot when the attempt completes or expires.
 
 ## Test payments and webhooks
 

@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, from, map, of, switchMap } from 'rxjs';
+import { RentalCustomers } from '../rental-customer';
 import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { rentalDays } from '../../../services/rental-rules';
@@ -44,6 +45,7 @@ const longDate = new Intl.DateTimeFormat('en', {
   styleUrl: './rental-confirmation.css',
 })
 export class RentalConfirmation {
+  private readonly customers = inject(RentalCustomers);
   private readonly rentalsApi = inject(RentalsApi);
   private readonly rentalProducts = inject(RentalProducts);
 
@@ -66,7 +68,11 @@ export class RentalConfirmation {
     return rental ? rentalDays(rental.startDate, rental.endDate) : 0;
   });
 
-  protected readonly nextStep = computed(() => NEXT_STEP[this.rental()?.status ?? ''] ?? '');
+  protected readonly nextStep = computed(() => {
+    const rental = this.rental();
+    return rental?.payment && rental.status === 'pending' ? 'Mock payment recorded. The company will review your rental.'
+      : NEXT_STEP[rental?.status ?? ''] ?? '';
+  });
 
   constructor() {
     inject(ActivatedRoute)
@@ -79,9 +85,9 @@ export class RentalConfirmation {
 
   protected load(): void {
     this.state.set('loading');
-    this.rentalsApi
-      .getById(this.id())
+    forkJoin({ rental: this.rentalsApi.getById(this.id()), uid: from(this.customers.currentUid()) })
       .pipe(
+        map(({ rental, uid }) => rental && uid && rental.customerId === uid ? rental : null),
         switchMap((rental) =>
           rental
             ? this.rentalProducts.get(rental.productId).pipe(

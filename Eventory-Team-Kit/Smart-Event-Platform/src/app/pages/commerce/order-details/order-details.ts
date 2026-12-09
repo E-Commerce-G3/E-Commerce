@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, combineLatest, concat, distinctUntilChanged, exhaustMap, filter, map, type Observable, of, startWith, Subject, switchMap, takeWhile, timer } from 'rxjs';
 import { paymentLabel } from '../../../models/order';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
 import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { AuthService } from '../../../services/auth';
 import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
@@ -12,11 +13,11 @@ import { OrderPurchaseItems } from '../order-purchase-items';
 import type { ReceiptOrder } from '../order-receipt';
 
 type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder } & ReceiptDisplay);
-const deliveryFinished = (receipt: ReceiptOrder) => ['delivered', 'cancelled'].includes(receipt.order.status);
+const deliveryFinished = (receipt: ReceiptOrder) => ['delivered', 'completed', 'cancelled'].includes(receipt.order.status);
 
 @Component({
   selector: 'app-order-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, FulfillmentTimeline],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, FulfillmentTimeline, DeliveryTracking],
   templateUrl: './order-details.html',
   styleUrl: './order-details.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +41,9 @@ export class OrderDetails {
             filter(() => document.visibilityState === 'visible' && this.auth.currentUid() === customerId),
             exhaustMap(() => read.pipe(filter((latest) => latest.kind === 'ready'))),
             takeWhile((latest) => !deliveryFinished(latest.receipt), true),
-          )).pipe(distinctUntilChanged((a, b) => a.receipt.order.status === b.receipt.order.status));
+          )).pipe(distinctUntilChanged((a, b) => a.receipt.order.status === b.receipt.order.status
+            && a.receipt.order.delivery?.status === b.receipt.order.delivery?.status
+            && a.receipt.order.delivery?.providerId === b.receipt.order.delivery?.providerId));
         }));
       }),
       switchMap((selection): Observable<DetailsState> => {
