@@ -1,0 +1,9 @@
+.modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:var(--space-4);background:rgb(17 24 39 / 55%)}
+.details-dialog{width:min(100%,38rem);max-height:min(85vh,48rem);overflow:auto;border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:var(--space-5);background:var(--bg);box-shadow:var(--shadow-lg)}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4)}
+.dialog-heading h2{margin:0;font-size:var(--text-xl)}
+.icon-button{width:2.5rem;height:2.5rem;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--surface);color:var(--fg);font-size:var(--text-xl);cursor:pointer}
+.details-dialog dl{display:grid;gap:var(--space-3);margin:var(--space-5) 0}
+.details-dialog dl div{display:grid;grid-template-columns:minmax(8rem,1fr) 2fr;gap:var(--space-3);padding-bottom:var(--space-2);border-bottom:1px solid var(--border-soft)}
+.details-dialog dt{color:var(--fg-2);font-size:var(--text-sm)}
+.details-dialog dd{margin:0;overflow-wrap:anywhere;font-size:var(--text-sm)}

@@ -1,6 +1,9 @@
 import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { CategoryService } from '../../../services/categories-api';
+import { ProductsApi } from '../../../services/products-api';
+import { ServicesApi } from '../../../services/services-api';
 import type { Category } from '../../../models/category';
 
 type CategoryDraft = Omit<Category, 'id'>;
@@ -13,14 +16,12 @@ type Notice = { kind: 'success' | 'error' | 'info'; message: string };
   styleUrls: ['./admin-manage-categories.css', './admin-manage-categories-dialog.css'],
 })
 export class AdminManageCategories {
-  // Keep this list empty until the team agrees on the categories.type contract.
-  // Add approved values here once the decision is recorded in AGENTS.md.
-  protected readonly approvedCategoryTypes: readonly string[] = [];
+  // P7's category seed uses the product/service values requested for the real catalog.
+  protected readonly approvedCategoryTypes: readonly string[] = ['product', 'service'];
 
-  // Deletion remains unavailable until product and service reference checks exist.
-  protected readonly canCheckCategoryUsage = false;
+  protected readonly canCheckCategoryUsage = true;
   protected readonly deleteBlockedReason =
-    'Deletion is paused until the owner data services are integrated and confirm no products or services reference this category.';
+    'Product and service references will be checked before deletion. Categories in use cannot be deleted.';
 
   protected readonly categories = signal<Category[]>([]);
   protected readonly isLoading = signal(false);
@@ -31,6 +32,7 @@ export class AdminManageCategories {
   protected readonly isSubmitting = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly imageFallbackIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly hiddenUnverifiedCount = signal(0);
   protected readonly filteredCategories = computed(() => {
     const query = this.searchTerm().trim().toLocaleLowerCase();
     const selectedType = this.typeFilter();
@@ -47,7 +49,11 @@ export class AdminManageCategories {
   protected draft: CategoryDraft = this.emptyDraft();
   protected formError = '';
 
-  constructor(private readonly categoryService: CategoryService) {
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly productsApi: ProductsApi,
+    private readonly servicesApi: ServicesApi,
+  ) {
     this.loadCategories();
   }
 
@@ -80,7 +86,10 @@ export class AdminManageCategories {
 
     this.categoryService.getCategories().subscribe({
       next: (categories) => {
-        this.categories.set(Array.isArray(categories) ? categories : []);
+        const records = Array.isArray(categories) ? categories : [];
+        const approved = records.filter((category) => this.approvedCategoryTypes.includes(category.type));
+        this.categories.set(approved);
+        this.hiddenUnverifiedCount.set(records.length - approved.length);
         this.imageFallbackIds.set(new Set());
         this.isLoading.set(false);
       },
@@ -182,30 +191,31 @@ export class AdminManageCategories {
     this.deleteTarget = null;
   }
 
-  protected confirmDelete(): void {
-    // Keep this guard in place until the page can verify that no products or
-    // services reference the category. No DELETE request is sent meanwhile.
-    if (!this.canCheckCategoryUsage || !this.deleteTarget) {
-      this.notice.set({ kind: 'info', message: this.deleteBlockedReason });
-      return;
-    }
-
+  protected async confirmDelete(): Promise<void> {
+    const target = this.deleteTarget;
+    if (!this.canCheckCategoryUsage || !target) return;
     this.isDeleting.set(true);
-    this.categoryService.deleteCategory(this.deleteTarget.id).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
+    try {
+      const [products, services] = await Promise.all([
+        firstValueFrom(this.productsApi.list()),
+        firstValueFrom(this.servicesApi.list()),
+      ]);
+      const referenced = products.some((product) => product.categoryId === target.id) ||
+        services.some((service) => service.categoryId === target.id);
+      if (referenced) {
+        this.notice.set({ kind: 'info', message: 'This category is used by a product or service and cannot be deleted.' });
         this.deleteTarget = null;
-        this.notice.set({ kind: 'success', message: 'Category deleted successfully.' });
-        this.loadCategories();
-      },
-      error: () => {
-        this.isDeleting.set(false);
-        this.notice.set({
-          kind: 'error',
-          message: 'The category could not be deleted. Please try again.',
-        });
-      },
-    });
+        return;
+      }
+      await firstValueFrom(this.categoryService.deleteCategory(target.id));
+      this.deleteTarget = null;
+      this.notice.set({ kind: 'success', message: 'Category deleted successfully.' });
+      this.loadCategories();
+    } catch {
+      this.notice.set({ kind: 'error', message: 'Could not verify category usage or delete it. No category was removed.' });
+    } finally {
+      this.isDeleting.set(false);
+    }
   }
 
   protected isImageUsable(category: Category): boolean {
@@ -233,8 +243,8 @@ export class AdminManageCategories {
       this.draft.name.trim() &&
       this.draft.type &&
       this.approvedCategoryTypes.includes(this.draft.type) &&
-      this.isHttpUrl(this.draft.image) &&
-      this.draft.description.trim(),
+      (!this.draft.image.trim() || this.isHttpUrl(this.draft.image)) &&
+      (!this.draft.description || this.draft.description.trim()),
     );
   }
 

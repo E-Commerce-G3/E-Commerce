@@ -73,6 +73,8 @@ How the pieces connect:
 - Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
 - Accounts: see Firebase below (`active`, `pending`, `suspended`).
 
+**Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API. Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
+
 ### Commerce contract (AHM-01, authorized by Ahmad on 2026-12-08)
 
 - Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid.

@@ -1,0 +1,110 @@
+<div class="adv-page stack-6">
+  <header class="stack-2">
+    <p class="eyebrow">Brief feature 22 · RFQ & vendor bidding</p>
+    <h1>Request quotes from suppliers</h1>
+    <p class="lead">Describe what your event needs once. Every supplier you invite can send you an offer, and you compare them side by side.</p>
+    <p><a routerLink="/rfqs" class="btn btn-ghost btn-sm">← My requests</a></p>
+  </header>
+
+  <app-advanced-data-note />
+
+  <section class="card stack-4" aria-labelledby="ai-draft">
+    <h2 id="ai-draft">Start with AI (optional)</h2>
+    <div class="field">
+      <label for="rfq-description">Describe your event</label>
+      <textarea id="rfq-description" rows="3" [(ngModel)]="description" maxlength="1500"
+        placeholder="e.g. A product launch for 120 guests in a hotel ballroom with a stage, a big screen, sound and cocktail tables"></textarea>
+      <p class="field-help">The AI lists the equipment and services to ask for. You can edit everything before sending.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-secondary" (click)="draftWithAi()" [disabled]="drafting()">
+        {{ drafting() ? 'Working… (up to 30 s)' : 'Draft the item list' }}
+      </button>
+    </div>
+    @if (aiError()) { <p class="alert alert-danger" role="alert">{{ aiError() }}</p> }
+  </section>
+
+  <form class="card stack-4" (ngSubmit)="submit()" novalidate>
+    <h2>Request details</h2>
+    <div class="grid-2">
+      <div class="field" [class.invalid]="errors()['title']">
+        <label for="rfq-title">Title</label>
+        <input id="rfq-title" name="title" [(ngModel)]="form.title" maxlength="80" placeholder="Product launch, 120 guests" />
+        <p class="field-error">{{ errors()['title'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['eventType']">
+        <label for="rfq-type">Event type</label>
+        <input id="rfq-type" name="eventType" [(ngModel)]="form.eventType" maxlength="80" placeholder="Conference, wedding…" />
+        <p class="field-error">{{ errors()['eventType'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['eventDate']">
+        <label for="rfq-date">Event date</label>
+        <input id="rfq-date" type="date" name="eventDate" [min]="today" [(ngModel)]="form.eventDate" />
+        <p class="field-error">{{ errors()['eventDate'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['deadline']">
+        <label for="rfq-deadline">Offers due by</label>
+        <input id="rfq-deadline" type="date" name="deadline" [min]="today" [(ngModel)]="form.deadline" />
+        <p class="field-error">{{ errors()['deadline'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['location']">
+        <label for="rfq-location">Location</label>
+        <input id="rfq-location" name="location" [(ngModel)]="form.location" maxlength="120" placeholder="Amman, Abdoun" />
+        <p class="field-error">{{ errors()['location'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['attendees']">
+        <label for="rfq-attendees">Attendees</label>
+        <input id="rfq-attendees" type="number" min="1" step="1" name="attendees" [(ngModel)]="form.attendees" />
+        <p class="field-error">{{ errors()['attendees'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['budget']">
+        <label for="rfq-budget">Budget (JOD)</label>
+        <input id="rfq-budget" type="number" min="0" step="0.001" name="budget" [(ngModel)]="form.budget" />
+        <p class="field-error">{{ errors()['budget'] }}</p>
+      </div>
+    </div>
+
+    <fieldset class="stack-3">
+      <legend>Items to quote</legend>
+      @for (item of items(); track $index; let i = $index) {
+        <div class="item-row">
+          <div class="field grow">
+            <label [for]="'item-label-' + i">Item {{ i + 1 }}</label>
+            <input [id]="'item-label-' + i" [value]="item.label" maxlength="80" (input)="setItem(i, 'label', $any($event.target).value)" />
+          </div>
+          <div class="field qty">
+            <label [for]="'item-qty-' + i">Quantity</label>
+            <input [id]="'item-qty-' + i" type="number" min="1" step="1" [value]="item.quantity" (input)="setItem(i, 'quantity', $any($event.target).value)" />
+          </div>
+          <div class="field grow">
+            <label [for]="'item-notes-' + i">Notes</label>
+            <input [id]="'item-notes-' + i" [value]="item.notes" maxlength="160" (input)="setItem(i, 'notes', $any($event.target).value)" />
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="removeItem(i)" [disabled]="items().length === 1" [attr.aria-label]="'Remove item ' + (i + 1)">Remove</button>
+        </div>
+      }
+      @if (errors()['items']) { <p class="field-error">{{ errors()['items'] }}</p> }
+      <div><button type="button" class="btn btn-secondary btn-sm" (click)="addItem()">Add item</button></div>
+    </fieldset>
+
+    <fieldset class="stack-2">
+      <legend>Suppliers to invite</legend>
+      <p class="field-help">Leave all unticked to let every supplier on Eventory bid.</p>
+      <div class="invite-list">
+        @for (c of companies(); track c.id) {
+          <label class="check">
+            <input type="checkbox" [checked]="invited().has(c.id)" (change)="toggleInvite(c.id, $any($event.target).checked)" />
+            {{ c.name || 'Company ' + c.id }}
+          </label>
+        } @empty {
+          <p class="body-muted">No suppliers could be loaded. The RFQ will be open to all.</p>
+        }
+      </div>
+    </fieldset>
+
+    @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+    <div class="row">
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Sending…' : 'Send request' }}</button>
+    </div>
+  </form>
+</div>

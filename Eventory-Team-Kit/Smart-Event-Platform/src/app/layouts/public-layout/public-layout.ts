@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AiLauncher } from '../../shared/ai/ai-launcher';
 import { Logo } from '../../shared/logo/logo';
 import { Session } from '../../shared/session';
 
@@ -16,7 +17,7 @@ interface NavLink {
 // Login/Register; customers get their account links; companies and admins get their dashboard.
 @Component({
   selector: 'app-public-layout',
-  imports: [Logo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AiLauncher, Logo, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.css',
   host: { '(document:keydown.escape)': 'closeAll()', '(document:click)': 'onDocumentClick($event)' },
@@ -32,6 +33,7 @@ export class PublicLayout {
     { label: 'Venues', link: '/venues' },
     { label: 'Catering', link: '/catering' },
     { label: 'Companies', link: '/companies' },
+    { label: 'AI', link: '/ai' },
   ];
 
   protected readonly accountLinks: NavLink[] = [

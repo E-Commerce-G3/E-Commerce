@@ -5,64 +5,34 @@
     <div>
       <p class="eyebrow">Catalog administration</p>
       <h1 id="page-title">Manage Services &amp; Venues</h1>
-      <p class="page-description">Review listed services, venues, and catering offers.</p>
+      <p class="page-description">Review services, venues, and catering offers from the team APIs.</p>
     </div>
-    <span class="page-status">Catalog sources unavailable</span>
   </header>
-
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Lujain’s catalog services are not integrated</h2>
-      <p>
-        The Services and Venues &amp; Catering API URLs are configured, but their owner models and
-        services are not integrated in this branch. Each listing type is shown separately; no listings
-        or counts are simulated.
-      </p>
-    </div>
-  </div>
 
   <section class="statistics" aria-labelledby="statistics-title">
     <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Catalog overview</h2>
-        <p>Counts will be calculated independently from each connected listing resource.</p>
-      </div>
+      <div><h2 id="statistics-title">Catalog overview</h2><p>Each count reflects its own API response.</p></div>
     </div>
     <div class="stats-grid">
       @for (type of listingTypes; track type.key) {
         <article class="stat-card">
-          <div class="stat-card-top">
-            <span class="status-badge">Not available</span>
-          </div>
+          <span class="status-badge" [attr.data-state]="state(type.key)">{{ state(type.key) }}</span>
           <h3>Total {{ type.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">{{ type.resource }} data service is not integrated.</p>
+          <p class="stat-value">{{ count(type.key) }}</p>
         </article>
       }
     </div>
-    <p class="visibility-note">
-      Visible and hidden totals are omitted because the shared contracts do not define listing visibility for these resources.
-    </p>
   </section>
 
   <section class="catalog-panel" aria-labelledby="listings-title">
     <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Marketplace catalog</p>
-        <h2 id="listings-title">Listings</h2>
-      </div>
-      <span class="status-badge">{{ activeListing().label }} unavailable</span>
+      <div><p class="eyebrow">Marketplace catalog</p><h2 id="listings-title">Listings</h2></div>
+      <span class="status-badge" [attr.data-state]="state(activeType())">{{ activeListing().label }} · {{ state(activeType()) }}</span>
     </div>
 
     <div class="tabs" role="group" aria-label="Listing type">
       @for (type of listingTypes; track type.key) {
-        <button
-          class="tab"
-          type="button"
-          [attr.aria-pressed]="activeType() === type.key"
-          (click)="selectType(type.key)"
-        >
+        <button class="tab" type="button" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">
           {{ type.label }}
         </button>
       }
@@ -70,54 +40,62 @@
 
     <div class="listing-content" aria-live="polite">
       <p class="listing-description">{{ activeListing().description }}</p>
-
-      <fieldset class="filters" disabled aria-describedby="unavailable-note">
-        <label class="search-field">
-          <span>Search {{ activeListing().label.toLowerCase() }}</span>
-          <input type="search" placeholder="Search by listing name" />
+      <div class="filters">
+        <label class="search-field"><span>Search {{ activeListing().label.toLowerCase() }}</span>
+          <input type="search" placeholder="Name or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
         </label>
-        <label>
-          <span>Category</span>
-          <select><option value="">All categories</option></select>
-        </label>
-        <label>
-          <span>Provider</span>
-          <select><option value="">All providers</option></select>
-        </label>
-        <label>
-          <span>Listing status</span>
-          <select><option value="">Status contract unavailable</option></select>
-        </label>
-        <button class="button button-secondary" type="button">Reset filters</button>
-      </fieldset>
+        @if (activeType() === 'services') {
+          <label><span>Category ID</span><select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+            <option value="">All categories</option>
+            @for (category of categoryOptions(); track category) { <option [value]="category">{{ category }}</option> }
+          </select></label>
+        }
+        <label><span>Provider ID</span><select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
+          <option value="">All providers</option>
+          @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ provider }}</option> }
+        </select></label>
+        <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+      </div>
 
       <div class="table-scroll">
         <table>
-          <caption>{{ activeListing().label }} listing information and actions</caption>
-          <thead>
-            <tr>
-              @for (column of activeListing().columns; track column) {
-                <th scope="col">{{ column }}</th>
-              }
-            </tr>
-          </thead>
+          <caption>{{ activeListing().label }} from the configured team API</caption>
+          <thead><tr><th scope="col">Listing</th><th scope="col">Provider ID</th><th scope="col">Category / location</th><th scope="col">Price</th><th scope="col">Capacity / minimum</th><th scope="col">Actions</th></tr></thead>
           <tbody>
-            <tr>
-              <td [attr.colspan]="activeListing().columns.length">
-                <div class="table-unavailable" role="status">
-                  <strong>{{ activeListing().label }} cannot be loaded yet</strong>
-                  <span>This is an unavailable data source, not an empty listing collection.</span>
-                  <span>Details and moderation actions require the owner’s models, services, and approved visibility contract.</span>
-                </div>
-              </td>
-            </tr>
+            @if (state(activeType()) === 'loading') {
+              <tr><td colspan="6"><div class="table-message" role="status">Loading {{ activeListing().label.toLowerCase() }}…</div></td></tr>
+            } @else if (state(activeType()) === 'error') {
+              <tr><td colspan="6"><div class="table-message error" role="alert"><strong>Couldn’t load this listing type.</strong><button class="button button-secondary" type="button" (click)="load(activeType())">Try again</button></div></td></tr>
+            } @else if (state(activeType()) === 'unavailable') {
+              <tr><td colspan="6"><div class="table-message" role="status"><strong>Data source unavailable.</strong><span>This service is configured to use demo fallback data, so the admin page withholds it.</span></div></td></tr>
+            } @else if (visibleRecords().length === 0) {
+              <tr><td colspan="6"><div class="table-message">No matching {{ activeListing().label.toLowerCase() }} were returned.</div></td></tr>
+            } @else {
+              @for (item of visibleRecords(); track item.id) {
+                <tr>
+                  <td><strong>{{ item.name }}</strong><small>{{ item.id }}</small></td>
+                  <td>{{ item.companyId || 'Not recorded' }}</td>
+              <td>{{ contextValue(item) }}</td>
+                  <td>{{ primaryValue(item) }}</td>
+                  <td>{{ dimensionValue(item) }}</td>
+                  <td><button class="button button-secondary" type="button" (click)="showDetails(item)">Details</button></td>
+                </tr>
+              }
+            }
           </tbody>
         </table>
       </div>
-
-      <p class="panel-footnote">
-        Provider names need Amani’s companies service. Category options are withheld until the team approves category records. No prices, capacity, booking availability, or listing visibility are changed here.
-      </p>
+      <p class="panel-footnote">Listing visibility and edit/remove actions are withheld until their fields and moderation rules are approved by the resource owners. Category values are shown exactly as stored.</p>
     </div>
   </section>
+
+  @if (selectedListing(); as item) {
+    <div class="modal-backdrop" role="presentation" (click)="closeDetails()">
+      <section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+        <div class="dialog-heading"><div><p class="eyebrow">Listing details</p><h2 id="details-title">{{ item.name }}</h2></div><button class="icon-button" type="button" aria-label="Close details" (click)="closeDetails()">×</button></div>
+        <dl>@for (line of detailLines(item); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl>
+        <p class="panel-footnote">This view is read-only until the team approves listing moderation fields.</p>
+      </section>
+    </div>
+  }
 </section>
