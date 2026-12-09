@@ -163,3 +163,8 @@ small {
     position: static;
   }
 }
+
+.wishlist-action {
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+}

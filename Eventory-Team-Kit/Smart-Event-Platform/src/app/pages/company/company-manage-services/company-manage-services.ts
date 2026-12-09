@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Catering } from '../../../models/catering';
 import { Package } from '../../../models/package';
@@ -68,7 +69,7 @@ function validImage(value: string): boolean {
 
 @Component({
   selector: 'app-company-manage-services',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './company-manage-services.html',
   styleUrl: './company-manage-services.css',
 })

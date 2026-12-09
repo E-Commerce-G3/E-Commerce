@@ -33,6 +33,13 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
+    @if (kind() === 'packages' && !editing()) {
+      <section class="panel" aria-labelledby="package-builder-title">
+        <h2 id="package-builder-title">AI Package Builder</h2>
+        <p>Draft a package from your listings, then review the items and price before publishing.</p>
+        <a class="btn btn-primary" routerLink="/company/ai/package-builder">Build a package with AI</a>
+      </section>
+    }
     @if (editing()) {
       <form class="panel" #form="ngForm" (ngSubmit)="save(form)" novalidate>
         <h2>{{ editingId ? 'Edit listing' : 'Add listing' }}</h2>
