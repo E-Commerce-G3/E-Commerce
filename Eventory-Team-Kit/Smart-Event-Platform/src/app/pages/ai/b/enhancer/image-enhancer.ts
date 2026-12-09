@@ -61,7 +61,7 @@ import { DEFAULT_OPTIONS, enhance, loadImage, type EnhanceOptions } from './imag
           </div>
           <p class="body-meta">Works best on plain backgrounds. Busy scenes need a background-removal service (not connected yet).</p>
           <div class="row">
-            <a class="btn btn-primary" [href]="result()" download="eventory-product.jpg">Download the enhanced image</a>
+            <a class="btn btn-dark" [href]="result()" download="eventory-product.jpg">Download the enhanced image</a>
             <a routerLink="/company/ai/seller-assistant" class="btn btn-secondary">Create a listing (Seller assistant)</a>
             <a routerLink="/company/products" class="btn btn-ghost">Manage products</a>
           </div>

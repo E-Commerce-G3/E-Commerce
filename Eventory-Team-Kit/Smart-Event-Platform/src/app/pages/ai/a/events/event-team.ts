@@ -97,7 +97,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Splitting the work…' : 'Split the work' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">This can take up to a minute.</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>This can take up to a minute.</span>}
         </div>
         @if (error()) {<p class="field-error wide" role="alert">{{ error() }}</p>}
       </form>

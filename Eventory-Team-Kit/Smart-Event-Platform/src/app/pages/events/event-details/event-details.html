@@ -1,94 +1,106 @@
-<section class="flow-page" aria-labelledby="event-detail-heading">
-  <header class="flow-heading">
+<section class="page ev-page" aria-labelledby="event-detail-heading">
+  <header class="ev-head">
     <div>
       <h1 id="event-detail-heading">{{ event()?.name || 'Event details' }}</h1>
       @if (event(); as entry) { <p>{{ entry.type }} · {{ entry.date }}</p> }
     </div>
-    <a class="flow-button secondary" routerLink="/events">My events</a>
+    <div class="ev-actions">
+      <a class="btn btn-outline" routerLink="/events">My events</a>
+    </div>
   </header>
 
   @if (loading()) {
-    <p class="flow-message" role="status">Loading event details…</p>
+    <div class="ev-split" role="status" aria-busy="true">
+      <span class="sr-only">Loading event details…</span>
+      <div class="skeleton sk-main"></div>
+      <div class="skeleton sk-side"></div>
+    </div>
   } @else if (error()) {
-    <p class="flow-message flow-error" role="alert">{{ error() }}</p>
-    <button class="flow-button secondary" type="button" (click)="retry()">Try again</button>
+    <div class="alert alert-danger">
+      <p role="alert">{{ error() }}</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="retry()">Retry</button>
+    </div>
   } @else if (event(); as entry) {
-    <details class="flow-card" name="event-tools" #schedule (toggle)="$event">
-      <summary>Schedule generator</summary>
-      @if (schedule.open) { <app-event-planner embeddedTool="schedule" [sourceEvent]="entry" /> }
-    </details>
-    <details class="flow-card" name="event-tools" #risks (toggle)="$event">
-      <summary>Risk planner for this event and its bookings</summary>
-      @if (risks.open) { <app-event-planner embeddedTool="risks" [sourceEvent]="entry" /> }
-    </details>
-    <details class="flow-card" name="event-tools" #dashboard (toggle)="$event">
-      <summary>Readiness dashboard</summary>
-      @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="entry.id" /> }
-    </details>
-    <div class="flow-grid">
-      <article class="flow-card">
-        <h2>Event information</h2>
-        @if (photo(); as url) {
-          <img class="flow-image" [src]="url" alt="Event venue" />
-        }
-        <dl class="flow-data">
-          <div><dt>Location</dt><dd>{{ locationLabel(entry.location) || 'Not provided' }}</dd></div>
-          <div><dt>Attendees</dt><dd>{{ entry.attendees }}</dd></div>
-        </dl>
-        @if (entry.description) { <p>{{ entry.description }}</p> }
-        <div class="flow-actions">
-          <a class="flow-button" [routerLink]="['/events', entry.id, 'requirements']">Event requirements</a>
-          <a class="flow-button secondary" routerLink="/events/create" [queryParams]="{edit: entry.id}">Edit event</a>
+    <div class="ev-split">
+      <div class="ev-stack">
+        <article class="card">
+          @if (photo(); as url) {
+            <img class="event-photo" [src]="url" alt="Event venue" />
+          }
+          <h2>Event information</h2>
+          <dl class="kv">
+            <div><dt>Location</dt><dd>{{ locationLabel(entry.location) || 'Not provided' }}</dd></div>
+            <div><dt>Attendees</dt><dd>{{ entry.attendees }}</dd></div>
+            <div><dt>Date</dt><dd>{{ entry.date }}</dd></div>
+          </dl>
+          @if (entry.description) { <p class="body-muted">{{ entry.description }}</p> }
+          <div class="ev-actions">
+            <a class="btn btn-primary" [routerLink]="['/events', entry.id, 'requirements']">Event requirements</a>
+            <a class="btn btn-outline" routerLink="/events/create" [queryParams]="{edit: entry.id}">Edit event</a>
+          </div>
+        </article>
 
-        </div>
-      </article>
+        <h2 class="section-title">Planning tools</h2>
+        <details class="disclosure" name="event-tools" #schedule (toggle)="$event">
+          <summary>Schedule generator <span class="badge badge-info">AI</span></summary>
+          @if (schedule.open) { <app-event-planner embeddedTool="schedule" [sourceEvent]="entry" /> }
+        </details>
+        <details class="disclosure" name="event-tools" #risks (toggle)="$event">
+          <summary>Risk planner for this event and its bookings <span class="badge badge-info">AI</span></summary>
+          @if (risks.open) { <app-event-planner embeddedTool="risks" [sourceEvent]="entry" /> }
+        </details>
+        <details class="disclosure" name="event-tools" #dashboard (toggle)="$event">
+          <summary>Readiness dashboard <span class="badge badge-info">AI</span></summary>
+          @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="entry.id" /> }
+        </details>
+      </div>
 
-      <aside class="flow-card" aria-labelledby="budget-heading">
+      <aside class="side-card" aria-labelledby="budget-heading">
         <h2 id="budget-heading">Budget</h2>
         @if (loadingLinks()) {
-          <p role="status">Checking linked costs…</p>
+          <p class="loading-row" role="status"><span class="spinner"></span> Checking linked costs…</p>
         } @else {
-          <dl class="flow-data">
+          <dl class="summary-list">
             <div><dt>Planned budget</dt><dd>{{ entry.budget | currency:'JOD' }}</dd></div>
             <div><dt>Committed total</dt><dd>{{ committed() | currency:'JOD' }}</dd></div>
-            <div><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
+            <div class="total"><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
           </dl>
-          @if (committed() > entry.budget) { <p class="flow-message flow-warning">The known commitments exceed your budget.</p> }
-          @if (!linkedDataComplete()) { <p class="muted">This total includes the sources that are available.</p> }
+          @if (committed() > entry.budget) { <p class="alert alert-warn">The known commitments exceed your budget.</p> }
+          @if (!linkedDataComplete()) { <p class="body-meta">This total includes the sources that are available.</p> }
         }
       </aside>
     </div>
 
     @if (!loadingLinks()) {
-      <section class="flow-stack" aria-labelledby="event-bookings">
-        <h2 id="event-bookings">Linked bookings</h2>
+      <section class="ev-stack" aria-labelledby="event-bookings">
+        <h2 id="event-bookings" class="section-title">Linked bookings</h2>
         @if (linkedBookings(); as bookings) {
           @for (booking of bookings; track booking.id) {
             <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
-          } @empty { <p class="flow-message">No bookings linked to this event.</p> }
-        } @else { <p class="flow-message">Linked bookings are currently unavailable.</p> }
+          } @empty { <p class="panel body-meta">No bookings linked to this event yet. Book a service, venue or catering and choose this event.</p> }
+        } @else { <p class="alert alert-info">Linked bookings are unavailable right now.</p> }
       </section>
 
-      <div class="flow-grid">
-        <section class="flow-card" aria-labelledby="event-orders">
+      <div class="ev-two">
+        <section class="card" aria-labelledby="event-orders">
           <h2 id="event-orders">Linked orders</h2>
           @if (linkedOrders(); as orders) {
-            <ul class="flow-list">
+            <ul class="ev-rows">
               @for (order of orders; track order.id) {
-                <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> · {{ order.status }} · {{ order.totalPrice | currency:'JOD' }}</li>
-              } @empty { <li>No orders linked to this event.</li> }
+                <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> <app-status-badge [status]="order.status" kind="order" /> <strong>{{ order.totalPrice | currency:'JOD' }}</strong></li>
+              } @empty { <li class="meta">No orders linked to this event.</li> }
             </ul>
-          } @else { <p class="muted">The orders API is unavailable.</p> }
+          } @else { <p class="body-meta">The orders API is unavailable.</p> }
         </section>
-        <section class="flow-card" aria-labelledby="event-rentals">
+        <section class="card" aria-labelledby="event-rentals">
           <h2 id="event-rentals">Linked rentals</h2>
           @if (linkedRentals(); as rentals) {
-            <ul class="flow-list">
+            <ul class="ev-rows">
               @for (rental of rentals; track rental.id) {
-                <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> · {{ rental.status }} · {{ rental.totalPrice | currency:'JOD' }}</li>
-              } @empty { <li>No rentals linked to this event.</li> }
+                <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> <app-status-badge [status]="rental.status" kind="rental" /> <strong>{{ rental.totalPrice | currency:'JOD' }}</strong></li>
+              } @empty { <li class="meta">No rentals linked to this event.</li> }
             </ul>
-          } @else { <p class="muted">The rentals API is unavailable.</p> }
+          } @else { <p class="body-meta">The rentals API is unavailable.</p> }
         </section>
       </div>
     }

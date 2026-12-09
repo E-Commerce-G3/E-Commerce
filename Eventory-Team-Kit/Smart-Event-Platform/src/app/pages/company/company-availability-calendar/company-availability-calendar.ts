@@ -123,7 +123,7 @@ const fullDate = new Intl.DateTimeFormat('en', {
   selector: 'app-company-availability-calendar',
   imports: [StatusBadge, MoneyPipe],
   templateUrl: './company-availability-calendar.html',
-  styleUrl: './company-availability-calendar.css',
+  styleUrls: ['../dash-page.css', './company-availability-calendar.css'],
 })
 export class CompanyAvailabilityCalendar {
   private readonly rentalsApi = inject(RentalsApi);

@@ -24,7 +24,7 @@ interface MonthRow {
   selector: 'app-company-financial-reports',
   imports: [FormsModule, RouterLink],
   templateUrl: './company-financial-reports.html',
-  styleUrl: './company-financial-reports.css',
+  styleUrls: ['../dash-page.css', './company-financial-reports.css'],
 })
 export class CompanyFinancialReports {
   private readonly metricsSource = inject(CompanyMetrics);
@@ -97,7 +97,7 @@ export class CompanyFinancialReports {
     const start = this.startDate();
     const end = this.endDate();
     if (!isValidDateRange(start, end)) {
-      this.periodError.set('أدخل تاريخي بداية ونهاية صالحين، واجعل البداية قبل النهاية أو في اليوم نفسه.');
+      this.periodError.set('Enter a valid start and end date. The start must be on or before the end.');
       return;
     }
     this.periodError.set('');

@@ -1,22 +1,22 @@
-<section class="manage-orders" aria-labelledby="manage-heading">
+<section class="dash" aria-labelledby="manage-heading">
   @let listing = state();
-  <header class="page-heading">
+  <header class="page-head">
     <div>
-      <h1 id="manage-heading">Manage Orders</h1>
-      @if (companyId()) { <p>{{ name() }}</p> }
+      <h1 id="manage-heading">Orders</h1>
+      <p>@if (companyId()) { {{ name() }} · } Confirm, ship and deliver purchase orders for your products.</p>
     </div>
     @if (companyId()) {
-      <div class="actions">
-        <a class="button secondary" routerLink="/company/inventory">View inventory</a>
-        <button class="button secondary" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
-          Refresh orders
+      <div class="page-actions">
+        <a class="btn btn-outline" routerLink="/company/inventory">View inventory</a>
+        <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
+          Refresh
         </button>
       </div>
     }
   </header>
 
   @if (feedback(); as update) {
-    <div class="panel feedback" [class.error]="update.tone === 'error'"
+    <div class="alert" [class.alert-danger]="update.tone === 'error'" [class.alert-success]="update.tone !== 'error'"
       [attr.role]="update.tone === 'error' ? 'alert' : 'status'">
       @for (message of update.messages; track $index) { <p>{{ message }}</p> }
     </div>
@@ -24,39 +24,43 @@
 
   @switch (listing.kind) {
     @case ('no-company') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Company profile unavailable</h2>
-        <p>Order management requires one company profile linked to your account.</p>
+        <p>Order management needs one company profile linked to your account.</p>
+        <a class="btn btn-outline" routerLink="/company/profile">Open company profile</a>
       </div>
     }
     @case ('loading') {
-      <p class="panel state" role="status">Loading company orders…</p>
+      <div class="stack-2" role="status" aria-busy="true">
+        <span class="sr-only">Loading company orders…</span>
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton sk-row"></div> }
+      </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn’t load your orders</h2>
-        <p role="alert">Check your connection and try again.</p>
-        <button class="button primary" type="button" (click)="refresh()">Try again</button>
+      <div class="alert alert-danger">
+        <p role="alert"><strong>We couldn’t load your orders.</strong> Check your connection and try again.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="refresh()">Retry</button>
       </div>
     }
     @case ('ready') {
-      <dl class="metrics" aria-label="Company order totals">
+      <dl class="stat-grid" aria-label="Company order totals">
         @for (metric of metrics(); track metric.label) {
-          <div class="panel"><dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div>
+          <div class="stat"><dt class="stat-label">{{ metric.label }}</dt><dd class="stat-value">{{ metric.value }}</dd></div>
         }
       </dl>
 
       @if (!orders().length) {
-        <div class="panel state">
-          <h2>No orders for this company</h2>
-          <p>Purchase orders for this seller will appear here.</p>
+        <div class="empty-state">
+          <h2>No orders yet</h2>
+          <p>Purchase orders for your products will appear here. Keep your catalog up to date to get your first order.</p>
+          <a class="btn btn-outline" routerLink="/company/products">Manage products</a>
         </div>
       } @else {
-        <section class="order-list" aria-labelledby="list-heading">
-          <h2 id="list-heading">Company orders</h2>
-          <div class="panel filters">
+        <section class="stack-4" aria-labelledby="list-heading">
+          <h2 id="list-heading" class="sr-only">Company orders</h2>
+          <div class="card filters">
             <div class="field search">
-              <label for="seller-order-search">Search orders</label>
+              <label for="seller-order-search">Search</label>
               <input type="search" id="seller-order-search" #term [value]="search()"
                 placeholder="Order number, customer or product" (input)="search.set(term.value)">
             </div>
@@ -69,46 +73,50 @@
                 }
               </select>
             </div>
-            <div class="field">
-              <label for="seller-order-from">From date</label>
+            <div class="field" [class.invalid]="badRange()">
+              <label for="seller-order-from">From</label>
               <input type="date" id="seller-order-from" #fromInput [value]="from()" (input)="from.set(fromInput.value)"
                 [attr.aria-invalid]="badRange() ? 'true' : null">
             </div>
-            <div class="field">
-              <label for="seller-order-to">To date</label>
+            <div class="field" [class.invalid]="badRange()">
+              <label for="seller-order-to">To</label>
               <input type="date" id="seller-order-to" #toInput [value]="to()" (input)="to.set(toInput.value)"
                 [attr.aria-invalid]="badRange() ? 'true' : null">
             </div>
             <div class="field">
-              <label for="seller-order-sort">Sort by date</label>
+              <label for="seller-order-sort">Sort</label>
               <select id="seller-order-sort" #sortInput [value]="sort()" (change)="sort.set(sortInput.value)">
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
               </select>
             </div>
-            <button class="button secondary" type="button" (click)="reset()">Clear filters</button>
+            <button class="btn btn-ghost" type="button" (click)="reset()">Clear filters</button>
           </div>
           @if (badRange()) {
-            <p class="error" role="alert">The end date must be on or after the start date.</p>
+            <p class="field-error" role="alert">The end date must be on or after the start date.</p>
           } @else if (!shown().length) {
-            <p class="panel state" role="status">No orders match these filters.</p>
+            <div class="empty-state" role="status">
+              <h3>No orders match these filters</h3>
+              <button class="btn btn-outline btn-sm" type="button" (click)="reset()">Clear filters</button>
+            </div>
           } @else {
-            <p class="hint" role="status">Showing {{ firstIndex() + 1 }}–{{ firstIndex() + shown().length }} of {{ results().length }} orders</p>
+            <p class="body-meta" role="status">Showing {{ firstIndex() + 1 }}–{{ firstIndex() + shown().length }} of {{ results().length }} orders</p>
+            <div class="order-rows">
             @for (row of shown(); track row.order.id) {
               @let order = row.order;
               @let profile = customers().get(order.customerId);
-              <details class="panel order-card" #detail (toggle)="openDetails(detail.open, row)">
+              <details class="order-row" #detail (toggle)="openDetails(detail.open, row)">
                 <summary>
                   <span class="order-overview">
-                    <span><strong>Order #{{ order.id }}</strong>
-                      <small>{{ row.date === null ? 'Date unavailable' : (row.date | date:'mediumDate':'+0300') }}</small>
+                    <span class="order-id"><span class="cell-title">Order #{{ order.id }}</span>
+                      <span class="cell-sub">{{ row.date === null ? 'Date unavailable' : (row.date | date:'mediumDate':'+0300') }}</span>
                     </span>
                     <span class="customer-name">{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Customer unavailable') }}</span>
                     @if (row.receipt) {
                       <app-order-status-badge [status]="order.status" />
-                      <strong>{{ order.totalPrice | number:'1.2-3' }} JOD</strong>
+                      <strong class="amount">{{ order.totalPrice | number:'1.2-3' }} JOD</strong>
                     } @else {
-                      <small>Incomplete order</small>
+                      <span class="badge badge-muted">Incomplete order</span>
                     }
                   </span>
                 </summary>
@@ -116,12 +124,12 @@
                 @if (row.receipt; as receipt) {
                   <div class="order-body">
                     <app-order-purchase-items [lines]="receipt.lines" [images]="images().get(order.id) ?? imageFallback" />
-                    <dl class="order-info">
+                    <dl class="kv">
                       <div>
                         <dt>Customer</dt>
                         <dd>{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Unavailable') }}</dd>
-                        @if (profile?.email; as email) { <dd>{{ email }}</dd> }
-                        @if (profile?.phone; as phone) { <dd>{{ phone }}</dd> }
+                        @if (profile?.email; as email) { <dd class="cell-sub">{{ email }}</dd> }
+                        @if (profile?.phone; as phone) { <dd class="cell-sub">{{ phone }}</dd> }
                       </div>
                       <div>
                         <dt>Delivery address</dt>
@@ -136,41 +144,42 @@
                     </dl>
 
                     @if (row.targets.length) {
-                      <div class="actions">
+                      <div class="row-actions">
                         @for (target of row.targets; track target) {
                           @if (target === 'cancelled') {
-                            <button class="button secondary" type="button"
+                            <button class="btn btn-danger btn-sm" type="button"
                               [disabled]="!!pending()" [attr.aria-expanded]="cancelId() === order.id"
                               (click)="cancelId.set(order.id)">{{ actionLabels[target] }}</button>
                           } @else {
-                            <button class="button primary" type="button" [disabled]="!!pending()" (click)="change(row, target)">
+                            <button class="btn btn-dark btn-sm" type="button" [disabled]="!!pending()" (click)="change(row, target)">
                               {{ actionLabels[target] }}
                             </button>
                           }
                         }
-                        @if (cancelId() === order.id) {
-                          <div class="panel cancellation" role="group" aria-label="Confirm cancellation">
-                            <p>Cancel order #{{ order.id }}? @if (order.status === 'confirmed') { This releases its committed stock. }</p>
-                            <div class="actions">
-                              <button class="button secondary" type="button" [disabled]="!!pending()" (click)="cancelId.set(''); detail.querySelector('summary')?.focus()">Keep order</button>
-                              <button class="button primary" type="button" [disabled]="!!pending()" (click)="change(row, 'cancelled')">Confirm cancellation</button>
-                            </div>
-                          </div>
-                        }
-                        @if (pending() === order.id) { <p role="status">Checking and updating this order…</p> }
                       </div>
+                      @if (cancelId() === order.id) {
+                        <div class="alert alert-warn" role="group" aria-label="Confirm cancellation">
+                          <p>Cancel order #{{ order.id }}? @if (order.status === 'confirmed') { This releases its committed stock. }</p>
+                          <div class="row">
+                            <button class="btn btn-outline btn-sm" type="button" [disabled]="!!pending()" (click)="cancelId.set(''); detail.querySelector('summary')?.focus()">Keep order</button>
+                            <button class="btn btn-danger btn-sm" type="button" [disabled]="!!pending()" (click)="change(row, 'cancelled')">Confirm cancellation</button>
+                          </div>
+                        </div>
+                      }
+                      @if (pending() === order.id) { <p class="loading-row" role="status"><span class="spinner"></span> Checking and updating this order…</p> }
                     }
                   </div>
                 } @else {
-                  <p class="order-body hint">The saved order details are incomplete. Its status cannot be updated here.</p>
+                  <p class="order-body body-meta">The saved order details are incomplete. Its status can't be updated here.</p>
                 }
               </details>
             }
+            </div>
             @if (pageCount() > 1) {
-              <nav class="actions pagination" aria-label="Company order pages">
-                <button class="button secondary" type="button" (click)="changePage(-1)" [disabled]="currentPage() === 1">Previous</button>
-                <span>Page {{ currentPage() }} of {{ pageCount() }}</span>
-                <button class="button secondary" type="button" (click)="changePage(1)" [disabled]="currentPage() === pageCount()">Next</button>
+              <nav class="row pagination" aria-label="Company order pages">
+                <button class="btn btn-outline btn-sm" type="button" (click)="changePage(-1)" [disabled]="currentPage() === 1">Previous</button>
+                <span class="body-meta">Page {{ currentPage() }} of {{ pageCount() }}</span>
+                <button class="btn btn-outline btn-sm" type="button" (click)="changePage(1)" [disabled]="currentPage() === pageCount()">Next</button>
               </nav>
             }
           }

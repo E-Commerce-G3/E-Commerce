@@ -8,8 +8,7 @@
 
   <nav class="ai-tabs" aria-label="Planner tools">
     @for (t of tools; track t.tool) {
-      <a class="btn btn-secondary btn-sm" [routerLink]="'/ai/plan/' + t.path" [attr.aria-current]="t.tool === current.tool ? 'page' : null"
-        [class.btn-primary]="t.tool === current.tool">{{ t.title }}</a>
+      <a [routerLink]="'/ai/plan/' + t.path" [attr.aria-current]="t.tool === current.tool ? 'page' : null">{{ t.title }}</a>
     }
   </nav>
   }
@@ -119,7 +118,7 @@
     }
     <div class="ai-form-actions">
       <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Planning…' : 'Plan it' }}</button>
-      @if (busy()) {<span class="ai-working" role="status">The AI is working with the real catalog. This can take up to two minutes.</span>}
+      @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>The AI is working with the real catalog. This can take up to two minutes.</span>}
     </div>
   </form>
 
@@ -193,7 +192,7 @@
             @for (p of scheduleProblems(); track $index) {<p class="field-error">{{ p }}</p>}
             <div class="ai-form-actions">
               <button type="button" class="btn btn-secondary btn-sm" (click)="addSlot()">Add a row</button>
-              <button type="button" class="btn btn-primary btn-sm" [disabled]="!canSave()" (click)="saveSchedule()">Save to my event</button>
+              <button type="button" class="btn btn-dark btn-sm" [disabled]="!canSave()" (click)="saveSchedule()">Save to my event</button>
               @if (!selectedEventId) {<span class="body-meta">Choose one of your events above to save.{{ myEvents().length ? '' : ' Log in and create an event first.' }}</span>}
               @if (saveNote()) {<span role="status">{{ saveNote() }}</span>}
             </div>

@@ -14,11 +14,11 @@ const targetRoutes: Record<string, string> = {
   company: '/companies',
 };
 const targetLabels: Record<string, string> = {
-  product: 'منتج',
-  service: 'خدمة',
-  venue: 'قاعة',
-  catering: 'ضيافة',
-  company: 'شركة',
+  product: 'Product',
+  service: 'Service',
+  venue: 'Venue',
+  catering: 'Catering',
+  company: 'Company',
 };
 
 /**
@@ -29,7 +29,7 @@ const targetLabels: Record<string, string> = {
   selector: 'app-my-reviews',
   imports: [FormsModule, RouterLink],
   templateUrl: './my-reviews.html',
-  styleUrl: './my-reviews.css',
+  styleUrls: ['../account.css', './my-reviews.css'],
 })
 export class MyReviews {
   private readonly auth = inject(AuthService);
@@ -73,7 +73,7 @@ export class MyReviews {
   }
 
   protected targetLabel(review: Review): string {
-    return targetLabels[review.targetType] ?? review.targetType ?? 'عنصر';
+    return targetLabels[review.targetType] ?? review.targetType ?? 'Item';
   }
 
   protected stars(rating: number): string {
@@ -99,11 +99,11 @@ export class MyReviews {
     const content = this.editingContent().trim();
     const rating = Number(this.editingRating());
     if (!id || !content) {
-      this.actionError.set('اكتب نص المراجعة قبل الحفظ.');
+      this.actionError.set('Write your review before saving.');
       return;
     }
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      this.actionError.set('اختر تقييمًا من 1 إلى 5.');
+      this.actionError.set('Choose a rating from 1 to 5.');
       return;
     }
     this.saving.set(true);
@@ -113,9 +113,9 @@ export class MyReviews {
       const saved = await firstValueFrom(this.reviewsApi.update(id, { review: content, rating }));
       this.reviews.update((items) => items.map((item) => (item.id === id ? { ...item, ...saved } : item)));
       this.cancelEdit();
-      this.actionMessage.set('تم حفظ المراجعة.');
+      this.actionMessage.set('Review saved.');
     } catch {
-      this.actionError.set('لم تُحفظ المراجعة. حاول مرة أخرى.');
+      this.actionError.set('The review wasn\'t saved. Try again.');
     } finally {
       this.saving.set(false);
     }
@@ -136,9 +136,9 @@ export class MyReviews {
     try {
       await firstValueFrom(this.reviewsApi.delete(target.id));
       this.reviews.update((items) => items.filter((item) => item.id !== target.id));
-      this.actionMessage.set('تم حذف المراجعة.');
+      this.actionMessage.set('Review deleted.');
     } catch {
-      this.actionError.set('لم تُحذف المراجعة. حاول مرة أخرى.');
+      this.actionError.set('The review wasn\'t deleted. Try again.');
     } finally {
       this.deleteCandidate.set(undefined);
       this.saving.set(false);

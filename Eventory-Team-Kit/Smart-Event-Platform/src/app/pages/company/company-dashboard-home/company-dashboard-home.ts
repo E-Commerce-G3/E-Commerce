@@ -26,7 +26,7 @@ interface DashboardMetric {
   selector: 'app-company-dashboard-home',
   imports: [FormsModule, RouterLink],
   templateUrl: './company-dashboard-home.html',
-  styleUrl: './company-dashboard-home.css',
+  styleUrls: ['../dash-page.css', './company-dashboard-home.css'],
 })
 export class CompanyDashboardHome {
   private readonly metricsSource = inject(CompanyMetrics);
@@ -35,15 +35,15 @@ export class CompanyDashboardHome {
   protected readonly audience: 'company' | 'provider' = this.base === '/provider' ? 'provider' : 'company';
   protected readonly quickLinks = (this.audience === 'provider'
     ? [
-        { label: 'الحجوزات', route: '/provider/bookings' },
-        { label: 'الخدمات', route: '/provider/services' },
+        { label: 'Bookings', route: '/provider/bookings' },
+        { label: 'Services', route: '/provider/services' },
       ]
     : [
-        { label: 'الطلبات', route: '/company/orders' },
-        { label: 'التأجيرات', route: '/company/rentals' },
-        { label: 'المنتجات', route: '/company/products' },
-        { label: 'المخزون', route: '/company/inventory' },
-        { label: 'شريك التوصيل', route: '/company/delivery-partner' },
+        { label: 'Orders', route: '/company/orders' },
+        { label: 'Rentals', route: '/company/rentals' },
+        { label: 'Products', route: '/company/products' },
+        { label: 'Inventory', route: '/company/inventory' },
+        { label: 'Delivery partner', route: '/company/delivery-partner' },
       ]);
 
   protected readonly startDate = signal('');
@@ -62,14 +62,14 @@ export class CompanyDashboardHome {
     const value = <T>(source: SourceResult<T>, read: (records: T[]) => string) => (source.ok ? read(source.records) : null);
     const jod = (amount: number) => amount.toFixed(3).replace(/\.?0+$/, '') + ' JOD';
     return [
-      { label: 'إجمالي المبيعات', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'حصة الشركة من الطلبات المؤكدة أو المشحونة أو المسلّمة', for: 'company' as const },
-      { label: 'إيرادات التأجير', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'حصة الشركة من التأجيرات المعتمدة أو المسلّمة أو المرتجعة', for: 'company' as const },
-      { label: 'المنتجات النشطة', value: value(data.products, (p) => String(p.filter((x) => (x.availability as { available?: boolean } | null)?.available !== false).length)), note: 'من أصل منتجات الشركة', for: 'company' as const },
-      { label: 'العناصر المؤجرة حاليًا', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'تأجيرات بحالة «تم التسليم»', for: 'company' as const },
-      { label: 'الطلبات', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'كل الحالات', for: 'company' as const },
-      { label: 'إيرادات الحجوزات', value: value(data.bookings, (b) => jod(bookingTotal(b, period))), note: 'حجوزات معتمدة أو مكتملة', for: 'provider' as const },
-      { label: 'الحجوزات', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'كل الحالات', for: 'provider' as const },
-      { label: 'الخدمات', value: value(data.services, (s) => String(s.length)), note: 'خدمات منشورة', for: 'provider' as const },
+      { label: 'Total sales', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'Your share of confirmed, shipped and delivered orders', for: 'company' as const },
+      { label: 'Rental revenue', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'Your share of approved, delivered and returned rentals', for: 'company' as const },
+      { label: 'Active products', value: value(data.products, (p) => String(p.filter((x) => (x.availability as { available?: boolean } | null)?.available !== false).length)), note: 'Available products in your catalog', for: 'company' as const },
+      { label: 'Items out on rent', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'Rentals with status Delivered', for: 'company' as const },
+      { label: 'Orders', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'All statuses', for: 'company' as const },
+      { label: 'Booking revenue', value: value(data.bookings, (b) => jod(bookingTotal(b, period))), note: 'Approved and completed bookings', for: 'provider' as const },
+      { label: 'Bookings', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'All statuses', for: 'provider' as const },
+      { label: 'Services', value: value(data.services, (s) => String(s.length)), note: 'Published services', for: 'provider' as const },
     ].filter((metric) => metric.for === this.audience);
   });
 
@@ -85,9 +85,9 @@ export class CompanyDashboardHome {
     if (!data) return [];
     const count = <T>(source: SourceResult<T>, match: (record: T) => boolean) => (source.ok ? source.records.filter(match).length : null);
     return [
-      { label: 'طلبات بانتظار التأكيد', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders', for: 'company' },
-      { label: 'تأجيرات بانتظار الموافقة', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals', for: 'company' },
-      { label: 'حجوزات بانتظار الموافقة', value: count(data.bookings, (b) => b.status === 'pending'), route: '/provider/bookings', for: 'provider' },
+      { label: 'Orders awaiting confirmation', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders', for: 'company' },
+      { label: 'Rentals awaiting approval', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals', for: 'company' },
+      { label: 'Bookings awaiting approval', value: count(data.bookings, (b) => b.status === 'pending'), route: '/provider/bookings', for: 'provider' },
     ].filter((item) => item.for === this.audience);
   });
 
@@ -129,7 +129,7 @@ export class CompanyDashboardHome {
     const start = this.startDate();
     const end = this.endDate();
     if (!isValidDateRange(start, end)) {
-      this.periodError.set('أدخل تاريخي بداية ونهاية صالحين، واجعل البداية قبل النهاية أو في اليوم نفسه.');
+      this.periodError.set('Enter a valid start and end date. The start must be on or before the end.');
       return;
     }
     this.periodError.set('');

@@ -1,63 +1,74 @@
-<main class="reviews-page" dir="rtl">
-  <header class="page-heading">
-    <div><p class="eyebrow">حسابي</p><h1>تقييماتي</h1><p>إدارة المراجعات التي كتبتها.</p></div>
+<section class="page-narrow acc" aria-labelledby="reviews-title">
+  <header class="acc-head">
+    <div>
+      <a class="acc-crumb" routerLink="/account/profile">Profile</a>
+      <h1 id="reviews-title">Reviews</h1>
+      <p>Manage the reviews you've written.</p>
+    </div>
   </header>
 
-  @if (actionError()) { <p class="error-message" role="alert">{{ actionError() }}</p> }
-  @if (actionMessage()) { <p class="demo-note" role="status">{{ actionMessage() }}</p> }
+  @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
+  @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
   @if (loading()) {
-    <section class="state-panel" role="status" aria-busy="true">جار تحميل المراجعات…</section>
+    <div class="stack-3" role="status" aria-busy="true">
+      <span class="sr-only">Loading reviews…</span>
+      @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-line"></div> }
+    </div>
   } @else if (loadError()) {
-    <section class="state-panel" role="alert">
-      <h2>تعذر تحميل المراجعات</h2><p>تعذر الاتصال بخدمة المراجعات.</p>
-      <button type="button" class="text-button" (click)="load()">إعادة المحاولة</button>
-    </section>
+    <div class="alert alert-danger" role="alert">
+      <p><strong>Your reviews couldn't be loaded.</strong> The reviews service didn't respond.</p>
+      <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button>
+    </div>
   } @else if (reviews().length) {
-    <section class="review-list" aria-label="قائمة المراجعات">
+    <ul class="review-list" aria-label="My reviews">
       @for (review of reviews(); track review.id) {
-        <article class="review-card">
+        <li class="review">
           <div class="review-meta">
-            <span class="preview-badge">{{ targetLabel(review) }}</span>
-            @if (targetLink(review); as link) { <a [routerLink]="link">فتح العنصر</a> }
-            <span [attr.aria-label]="review.rating + ' من 5'">{{ stars(review.rating) }}</span>
+            <span class="badge">{{ targetLabel(review) }}</span>
+            <span class="stars" [attr.aria-label]="review.rating + ' out of 5'">{{ stars(review.rating) }}</span>
+            @if (targetLink(review); as link) { <a class="open-link" [routerLink]="link">Open item</a> }
           </div>
           @if (editingId() === review.id) {
-            <label class="field" [for]="'review-rating-' + review.id"><span>التقييم</span>
+            <label class="field" [for]="'review-rating-' + review.id"><span>Rating</span>
               <select [id]="'review-rating-' + review.id" name="reviewRating" [ngModel]="editingRating()" (ngModelChange)="editingRating.set(+$event)">
                 @for (value of ratings; track value) { <option [ngValue]="value">{{ value }}</option> }
               </select>
             </label>
-            <label class="field" [for]="'review-content-' + review.id"><span>نص المراجعة</span>
+            <label class="field" [for]="'review-content-' + review.id"><span>Review</span>
               <textarea [id]="'review-content-' + review.id" name="reviewContent" [ngModel]="editingContent()" (ngModelChange)="editingContent.set($event)" rows="4" required></textarea>
             </label>
-            <div class="review-actions">
-              <button type="button" class="primary-button" [disabled]="saving()" (click)="saveEdit()">{{ saving() ? 'جار الحفظ…' : 'حفظ' }}</button>
-              <button type="button" class="text-button" [disabled]="saving()" (click)="cancelEdit()">إلغاء</button>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="cancelEdit()">Cancel</button>
+              <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveEdit()">{{ saving() ? 'Saving…' : 'Save' }}</button>
             </div>
           } @else {
             <p class="review-text">{{ review.review }}</p>
-            <div class="review-actions">
-              <button type="button" class="text-button" (click)="startEdit(review)">تعديل</button>
-              <button type="button" class="text-button danger-action" (click)="requestDelete(review)">حذف</button>
+            <div class="row-actions">
+              <button type="button" class="btn btn-outline btn-sm" (click)="startEdit(review)">Edit</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="requestDelete(review)">Delete</button>
             </div>
           }
-        </article>
+        </li>
       }
-    </section>
+    </ul>
   } @else {
-    <section class="empty-state" role="status"><h2>لم تكتب أي مراجعة بعد</h2><p>يمكنك تقييم المنتجات والخدمات من صفحاتها.</p></section>
+    <section class="empty-state" role="status">
+      <h2>No reviews yet</h2>
+      <p>You can rate products and services from their pages.</p>
+      <a class="btn btn-outline" routerLink="/products">Browse products</a>
+    </section>
   }
 
   @if (deleteCandidate(); as review) {
-    <section class="dialog-backdrop">
-      <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-review-title" aria-describedby="delete-review-description">
-        <h2 id="delete-review-title">تأكيد حذف المراجعة</h2>
-        <p id="delete-review-description">ستُحذف هذه المراجعة نهائيًا.</p>
-        <div class="dialog-actions">
-          <button class="text-button" type="button" [disabled]="saving()" (click)="cancelDelete()">إلغاء</button>
-          <button class="danger-button" type="button" [disabled]="saving()" (click)="confirmDelete()">حذف</button>
+    <div class="sheet-backdrop" role="presentation">
+      <section class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="delete-review-title" aria-describedby="delete-review-description">
+        <div class="sheet-head"><h2 id="delete-review-title">Delete this review?</h2></div>
+        <p id="delete-review-description" class="body-muted">This review will be deleted permanently.</p>
+        <div class="sheet-actions">
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelDelete()">Cancel</button>
+          <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="confirmDelete()">Delete</button>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   }
-</main>
+</section>

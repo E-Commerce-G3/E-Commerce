@@ -1,40 +1,39 @@
-<section class="bookings-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Bookings</p>
+<section class="dash bookings-page" aria-labelledby="page-title">
 
-  <header class="page-header">
+  <header class="page-head">
     <div><p class="eyebrow">Booking monitoring</p><h1 id="page-title">Manage Bookings</h1><p class="page-description">Monitor bookings returned by the shared Booking &amp; Events API.</p></div>
-    <span class="page-status" [attr.data-state]="state()">{{ state() === 'ready' ? bookings().length + ' bookings' : state() }}</span>
+    <span class="badge badge-muted page-status" [attr.data-state]="state()">{{ state() === 'ready' ? bookings().length + ' bookings' : state() }}</span>
   </header>
 
   <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading"><div><h2 id="statistics-title">Booking overview</h2><p>Count includes booking records only.</p></div></div>
-    <article class="stat-card"><span class="status-badge">Live API</span><h3>Total bookings</h3><p class="stat-value">{{ state() === 'ready' ? bookings().length : '—' }}</p><p class="stat-caption">Events are excluded by the shared API’s recordType filter.</p></article>
+    <div class="card-head"><div><h2 id="statistics-title">Booking overview</h2><p>Count includes booking records only.</p></div></div>
+    <article class="stat"><span class="badge badge-muted">Live API</span><h3>Total bookings</h3><p class="stat-value">{{ state() === 'ready' ? bookings().length : '—' }}</p><p class="stat-delta">Events are excluded by the shared API’s recordType filter.</p></article>
   </section>
 
-  <section class="bookings-panel" aria-labelledby="bookings-title">
-    <div class="panel-heading"><div><p class="eyebrow">Marketplace bookings</p><h2 id="bookings-title">All bookings</h2></div><span class="status-badge">{{ filteredBookings().length }} shown</span></div>
+  <section class="card bookings-panel" aria-labelledby="bookings-title">
+    <div class="card-head"><div><p class="eyebrow">Marketplace bookings</p><h2 id="bookings-title">All bookings</h2></div><span class="badge badge-muted">{{ filteredBookings().length }} shown</span></div>
     <div class="filters">
       <label class="search-field"><span>Search bookings</span><input type="search" placeholder="Booking, customer, provider, or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
       <label><span>Booking type</span><select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)"><option value="">All types</option>@for (type of types(); track type) { <option [value]="type">{{ type }}</option> }</select></label>
       <label><span>Recorded status</span><select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)"><option value="">All recorded statuses</option>@for (status of statuses(); track status) { <option [value]="status">{{ status }}</option> }</select></label>
       <label><span>Provider ID</span><select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)"><option value="">All providers</option>@for (provider of providers(); track provider) { <option [value]="provider">{{ provider }}</option> }</select></label>
       <label><span>Scheduled date</span><input type="date" [value]="dateFilter()" (change)="dateFilter.set($any($event.target).value)" /></label>
-      <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+      <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
     </div>
 
-    <div class="table-scroll"><table>
+    <div class="table-wrap"><table class="table">
       <caption>Booking records from the shared booking-events endpoint</caption>
-      <thead><tr><th scope="col">Booking ID</th><th scope="col">Type</th><th scope="col">Customer ID</th><th scope="col">Listing ID</th><th scope="col">Provider ID</th><th scope="col">Scheduled</th><th scope="col">Guests</th><th scope="col">Amount</th><th scope="col">Recorded status</th><th scope="col">Details</th></tr></thead>
+      <thead><tr><th scope="col">Booking ID</th><th scope="col">Type</th><th scope="col">Customer ID</th><th scope="col">Listing ID</th><th scope="col">Provider ID</th><th scope="col">Scheduled</th><th scope="col" class="num">Guests</th><th scope="col" class="num">Amount</th><th scope="col">Recorded status</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead>
       <tbody>
         @if (state() === 'loading') {
-          <tr><td colspan="10"><div class="table-message" role="status">Loading bookings…</div></td></tr>
+          <tr><td colspan="10"><div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading bookings…</span>@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div></td></tr>
         } @else if (state() === 'error') {
-          <tr><td colspan="10"><div class="table-message error" role="alert"><strong>Couldn’t load bookings.</strong><button class="button button-secondary" type="button" (click)="load()">Try again</button></div></td></tr>
+          <tr><td colspan="10"><div class="table-message error" role="alert"><strong>Couldn’t load bookings.</strong><button class="btn btn-outline" type="button" (click)="load()">Retry</button></div></td></tr>
         } @else if (filteredBookings().length === 0) {
-          <tr><td colspan="10"><div class="table-message">No bookings match these filters.</div></td></tr>
+          <tr><td colspan="10"><div class="table-message"><strong>No bookings match these filters.</strong><button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button></div></td></tr>
         } @else {
           @for (booking of filteredBookings(); track booking.id) {
-            <tr><td>{{ booking.id }}</td><td><span class="value-badge">{{ booking.bookingType }}</span></td><td>{{ booking.customerId }}</td><td>{{ booking.itemId }}</td><td>{{ booking.providerId }}</td><td>{{ scheduledAt(booking) }}</td><td>{{ booking.guests }}</td><td>{{ booking.price }} JOD</td><td><span class="value-badge">{{ booking.status }}</span></td><td><button class="button button-secondary" type="button" (click)="showDetails(booking)">Details</button></td></tr>
+            <tr><td class="cell-title">{{ booking.id }}</td><td><span class="badge badge-muted">{{ booking.bookingType }}</span></td><td>{{ booking.customerId }}</td><td>{{ booking.itemId }}</td><td>{{ booking.providerId }}</td><td>{{ scheduledAt(booking) }}</td><td class="num">{{ booking.guests }}</td><td class="num">{{ booking.price }} JOD</td><td><span class="badge badge-muted">{{ booking.status }}</span></td><td><button class="btn btn-outline" type="button" (click)="showDetails(booking)">Details</button></td></tr>
           }
         }
       </tbody>
@@ -43,9 +42,9 @@
   </section>
 
   @if (selectedBooking(); as booking) {
-    <div class="modal-backdrop" role="presentation" (click)="closeDetails()">
-      <section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
-        <div class="dialog-heading"><div><p class="eyebrow">Booking details</p><h2 id="details-title">{{ booking.id }}</h2></div><button class="icon-button" type="button" aria-label="Close details" (click)="closeDetails()">×</button></div>
+    <div class="sheet-backdrop" role="presentation" (click)="closeDetails()">
+      <section class="sheet details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+        <div class="sheet-head"><div><p class="eyebrow">Booking details</p><h2 id="details-title">{{ booking.id }}</h2></div><button class="btn-icon" type="button" aria-label="Close details" (click)="closeDetails()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <dl>@for (line of details(booking); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl>
         <p class="panel-footnote">The related listing may have been removed; its ID is retained exactly as recorded.</p>
       </section>

@@ -1,0 +1,16 @@
+/* Event requirements checklist. Shared classes from ui.css and ../events.css. */
+.card-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.req-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.req { display: flex; flex-direction: column; gap: var(--space-2); padding-block: var(--space-4); border-block-end: 1px solid var(--border-soft); }
+.req:last-child { border-block-end: 0; }
+.req.done strong { color: var(--muted); text-decoration: line-through; }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-inline-start: var(--space-8); }
+.req > .ev-actions { padding-inline-start: var(--space-6); }
+.link-chip { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 36px; padding-inline: var(--space-3) var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: var(--text-sm); }
+.chip-remove { display: grid; place-items: center; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--fg); cursor: pointer; }
+.chip-remove:hover { background: var(--surface-warm); }
+.state-warn { color: color-mix(in oklab, var(--warn), black 25%); }
+.search-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.search-row .field { flex: 1 1 200px; }
+.sk-main { block-size: 360px; border-radius: var(--radius-md); }
+.sk-side { block-size: 240px; border-radius: var(--radius-md); }

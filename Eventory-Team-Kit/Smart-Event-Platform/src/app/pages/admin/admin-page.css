@@ -1,0 +1,46 @@
+/* Admin pages (P7): pieces the shared classes don't cover (Agent B, Airbnb redesign 2026-12-09).
+   Load after ../../company/dash-page.css. Tokens and logical properties only. */
+.card-head h2 { font-size: var(--text-xl); }
+.card-head h3 { font-size: var(--text-lg); }
+.stat h3 { font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+
+/* Filter bar: labels wrap a span + control. */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; gap: var(--space-3); }
+.filters:not(.card) { margin: 0; padding: 0; border: 0; }
+.filters label, .form-field { display: flex; flex-direction: column; gap: var(--space-2); min-inline-size: 0; font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
+.search-field { grid-column: span 2; }
+:is(.filters, .form-field) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  inline-size: 100%; min-block-size: 44px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg);
+  color: var(--fg); font: inherit; font-size: var(--text-sm); font-weight: 400;
+}
+:is(.filters, .form-field) :is(input, select, textarea):focus-visible { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.form-field textarea { min-block-size: 96px; resize: vertical; }
+
+/* Tables. */
+.table { min-inline-size: 54rem; }
+.table caption { padding: var(--space-3) var(--space-5); color: var(--muted); font-size: var(--text-xs); text-align: start; caption-side: bottom; }
+.table .btn { min-block-size: 36px; padding: 6px 14px; }
+.table-message { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8); color: var(--muted); text-align: center; }
+.table-message strong { color: var(--fg); font-size: var(--text-base); }
+.table-message.error strong { color: var(--danger); }
+.cell-detail { display: block; color: var(--muted); font-size: var(--text-xs); }
+.panel-footnote { color: var(--muted); font-size: var(--text-xs); }
+
+
+@media (max-width: 639px) {
+  .search-field { grid-column: auto; }
+}
+.tab[aria-pressed='true'] { color: var(--fg); }
+.tab[aria-pressed='true']::after { background: var(--fg); }
+.statistics { display: flex; flex-direction: column; gap: var(--space-4); }
+td strong, td small { display: block; }
+td small { margin-block-start: 2px; color: var(--muted); font-size: var(--text-xs); }
+.dependency-notice { padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-inline-start: 4px solid var(--warn); border-radius: var(--radius-md); background: color-mix(in oklab, var(--warn), transparent 94%); }
+.dependency-notice h2 { margin-block-end: var(--space-1); font-size: var(--text-base); }
+.dependency-notice p { color: var(--fg-2); font-size: var(--text-sm); }
+.feature-card { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--surface-warm); }
+.feature-card > div { flex: 1 1 360px; }
+.feature-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-1); font-size: var(--text-lg); }
+.feature-card p { color: var(--muted); font-size: var(--text-sm); max-inline-size: 72ch; }
+code { padding-inline: var(--space-1); border-radius: 4px; background: var(--surface-warm); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }

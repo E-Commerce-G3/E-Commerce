@@ -95,7 +95,7 @@ interface Report {
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Writing the report…' : 'Write the report' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">This can take up to a minute.</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>This can take up to a minute.</span>}
         </div>
         @if (error()) {<p class="field-error wide" role="alert">{{ error() }}</p>}
       </form>
@@ -123,7 +123,7 @@ interface Report {
             <h2>Next time</h2>
             <ol>@for (x of r.nextTime; track $index) {<li>{{ x }}</li>}</ol>
             <p class="ai-form-actions">
-              <a class="btn btn-primary btn-sm" routerLink="/ai/plan/budget">Plan the next budget</a>
+              <a class="btn btn-dark btn-sm" routerLink="/ai/plan/budget">Plan the next budget</a>
               <a class="btn btn-secondary btn-sm" routerLink="/events/create">Create the next event</a>
             </p>
           </div>

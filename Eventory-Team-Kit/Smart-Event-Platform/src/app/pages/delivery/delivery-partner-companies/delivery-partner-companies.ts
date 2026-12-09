@@ -10,7 +10,7 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
   selector: 'app-delivery-partner-companies',
   imports: [DatePipe],
   templateUrl: './delivery-partner-companies.html',
-  styleUrl: '../delivery.css',
+  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
 })
 export class DeliveryPartnerCompanies {
   private readonly workspace = inject(DeliveryWorkspace);

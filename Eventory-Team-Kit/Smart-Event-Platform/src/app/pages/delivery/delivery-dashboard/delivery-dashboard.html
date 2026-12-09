@@ -1,45 +1,49 @@
-<section class="delivery-page" aria-labelledby="delivery-dashboard-title">
-  <header class="page-heading">
+<section class="dash" aria-labelledby="delivery-dashboard-title">
+  <header class="page-head">
     <div>
       <h1 id="delivery-dashboard-title">Delivery dashboard</h1>
       <p>{{ data()?.provider?.name || 'Your delivery business' }} · You prepare and deliver your partner companies' orders and rentals.</p>
     </div>
-    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <div class="page-actions">
+      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    </div>
   </header>
 
   @switch (state()) {
     @case ('loading') {
-      <p class="panel state" role="status">Loading your partners…</p>
+      <div class="stack-2" role="status" aria-busy="true">
+        <span class="sr-only">Loading your partners…</span>
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+      </div>
     }
     @case ('no-provider') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Provider profile unavailable</h2>
         <p>This page needs one provider profile linked to your account.</p>
       </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn't load your dashboard</h2>
-        <p role="alert">Check the connection and try again.</p>
-        <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+      <div class="alert alert-danger" role="alert">
+        <p><strong>We couldn't load your dashboard.</strong> Check the connection and try again.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
       </div>
     }
     @case ('ready') {
       @if (incomplete()) {
         <p class="alert alert-info" role="status">Some partner orders or rentals could not be read. Totals leave them out.</p>
       }
-      <dl class="metrics" aria-label="Delivery summary">
-        <div><dt>Partner requests</dt><dd>{{ data()!.requests.length }}</dd></div>
-        <div><dt>Partner companies</dt><dd>{{ data()!.partners.length }}</dd></div>
-        <div><dt>To deliver</dt><dd>{{ openDeliveries() }}</dd></div>
-        <div><dt>Earnings (15%)</dt><dd>{{ earnings() | number: '1.2-3' }} JOD</dd></div>
+      <dl class="stat-grid" aria-label="Delivery summary">
+        <div class="stat"><dt class="stat-label">Partner requests</dt><dd class="stat-value">{{ data()!.requests.length }}</dd></div>
+        <div class="stat"><dt class="stat-label">Partner companies</dt><dd class="stat-value">{{ data()!.partners.length }}</dd></div>
+        <div class="stat"><dt class="stat-label">To deliver</dt><dd class="stat-value">{{ openDeliveries() }}</dd></div>
+        <div class="stat"><dt class="stat-label">Earnings (15%)</dt><dd class="stat-value">{{ earnings() | number: '1.2-3' }} JOD</dd></div>
       </dl>
-      <div class="panel">
-        <h2>Next steps</h2>
+      <div class="card next-steps">
+        <div class="card-head"><div><h2>Next steps</h2><p>Answer new partner requests first, then work through your deliveries.</p></div></div>
         <div class="actions">
           <a class="btn btn-primary" routerLink="/delivery/requests">Review requests</a>
-          <a class="btn btn-secondary" routerLink="/delivery/deliveries">See deliveries</a>
-          <a class="btn btn-secondary" routerLink="/delivery/earnings">See earnings</a>
+          <a class="btn btn-outline" routerLink="/delivery/deliveries">See deliveries</a>
+          <a class="btn btn-outline" routerLink="/delivery/earnings">See earnings</a>
         </div>
       </div>
     }

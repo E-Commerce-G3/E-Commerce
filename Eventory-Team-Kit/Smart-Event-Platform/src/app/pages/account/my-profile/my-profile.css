@@ -1,33 +1,7 @@
-.account-page { max-inline-size: 900px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-desktop) var(--space-12); }
-.page-heading h1 { margin: 0; font-size: var(--text-2xl); }
-.page-heading > p:last-child, .activity-section p { color: var(--fg-2); }
-.eyebrow { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
-.profile-form, .activity-section { display: grid; gap: var(--space-4); margin-block: var(--space-5); padding: var(--space-6); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }
-.field { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
-.field input { min-block-size: 48px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
-.form-actions { display: flex; align-items: center; gap: var(--space-4); }
-.form-actions span { color: var(--success); }
-.primary-button { min-block-size: 48px; padding-inline: var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-on); font: inherit; cursor: pointer; }
-.primary-button:disabled { opacity: .55; cursor: not-allowed; }
-.activity-section nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.integration-note, .password-section, .state-panel { margin-block: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface); }
-.integration-note h2, .password-section h2, .profile-form h2 { margin: 0; font-size: var(--text-lg); }
-.integration-note p, .password-section p, .section-description { margin-block: var(--space-2) 0; color: var(--fg-2); }
-.profile-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.profile-form > h2, .profile-form > .section-description, .profile-form > .field:first-of-type, .profile-form > .form-feedback, .profile-form > .form-actions { grid-column: 1 / -1; }
-.profile-form .field input[aria-invalid="true"] { border-color: var(--danger); }
-.field-error, .error-message { color: var(--danger); font-size: var(--text-sm); }
-.error-message, .success-message { margin: 0; }
-.success-message { color: var(--success); }
-.password-section { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.secondary-button { min-block-size: 44px; padding-inline: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: var(--fg-2); font: inherit; }
-.secondary-button:disabled { opacity: .7; }
-.state-panel { text-align: center; color: var(--fg-2); }
-@media (max-width: 767px) { .account-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .profile-form, .activity-section { padding: var(--space-4); } }
-@media (max-width: 767px) { .profile-form { grid-template-columns: 1fr; } .password-section { align-items: stretch; flex-direction: column; } }
-.password-section { display: grid; align-items: start; justify-content: stretch; }
-.password-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-block-start: var(--space-4); }
-.password-form .field input { background: var(--bg); color: var(--fg); }
-.password-form .field input.ng-invalid.ng-touched { border-color: var(--danger); }
-.password-form .form-feedback, .password-form .form-actions { grid-column: 1 / -1; }
-@media (max-width: 767px) { .password-form { grid-template-columns: 1fr; } }
+/* My profile. Shared classes from ui.css and ../account.css. */
+.activity-links { display: flex; flex-direction: column; }
+.activity-links a { display: flex; align-items: center; justify-content: space-between; min-block-size: 56px; border-block-end: 1px solid var(--border-soft); color: var(--fg); font-weight: 500; text-decoration: none; }
+.activity-links a:last-child { border-block-end: 0; }
+.activity-links a:hover { text-decoration: underline; }
+.activity-links span { color: var(--muted); font-size: var(--text-lg); }
+[dir='rtl'] .activity-links span { transform: scaleX(-1); }

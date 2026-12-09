@@ -26,7 +26,7 @@ const emptyDraft = () => ({
   selector: 'app-my-addresses',
   imports: [FormsModule, RouterLink],
   templateUrl: './my-addresses.html',
-  styleUrl: './my-addresses.css',
+  styleUrls: ['../account.css', './my-addresses.css'],
 })
 export class MyAddresses {
   private readonly auth = inject(AuthService);
@@ -103,7 +103,7 @@ export class MyAddresses {
     const draft = this.draft;
     if (form.invalid || ![draft.label, draft.city, draft.addressLine1].every((v) => v.trim())) {
       form.form.markAllAsTouched();
-      this.actionError.set('أدخل اسم العنوان والمدينة والشارع.');
+      this.actionError.set('Enter the address name, city and street.');
       return;
     }
     const editingId = this.editingAddressId();
@@ -123,7 +123,7 @@ export class MyAddresses {
     if (saved) {
       this.formOpen.set(false);
       this.editingAddressId.set(undefined);
-      this.actionMessage.set('تم حفظ العنوان.');
+      this.actionMessage.set('Address saved.');
     }
   }
 
@@ -140,7 +140,7 @@ export class MyAddresses {
     if (!target) return;
     const saved = await this.write((list) => list.filter((entry) => entry.id !== target.id));
     this.deleteCandidate.set(undefined);
-    if (saved) this.actionMessage.set('تم حذف العنوان. الطلبات السابقة تحتفظ بعناوينها.');
+    if (saved) this.actionMessage.set('Address deleted. Past orders keep their own copy of it.');
   }
 
   /** Re-reads the profile, applies the change to its current address list and saves it. */
@@ -154,7 +154,7 @@ export class MyAddresses {
       this.addresses.set(updated.addresses ?? []);
       return true;
     } catch {
-      this.actionError.set('لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.');
+      this.actionError.set('The change wasn\'t saved. Check your connection and try again.');
       return false;
     } finally {
       this.saving.set(false);

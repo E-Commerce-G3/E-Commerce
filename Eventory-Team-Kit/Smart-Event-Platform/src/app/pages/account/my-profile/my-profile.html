@@ -1,115 +1,120 @@
-<main class="account-page" dir="rtl">
-  <header class="page-heading">
-    <p class="eyebrow">حسابي</p>
-    <h1>معلومات الملف الشخصي</h1>
-    <p>راجع معلومات التواصل المرتبطة بحسابك.</p>
+<section class="page-narrow acc" aria-labelledby="profile-title">
+  <header class="acc-head">
+    <div>
+      <h1 id="profile-title">Profile</h1>
+      <p>Review the contact details linked to your account.</p>
+    </div>
   </header>
 
   @if (state() === 'loading') {
-    <section class="state-panel" role="status" aria-busy="true">جار تحميل الملف الشخصي…</section>
+    <div class="skeleton sk-block" role="status" aria-busy="true" aria-label="Loading your profile…"></div>
   } @else if (state() === 'error') {
-    <section class="state-panel" role="alert">
-      <h2>تعذر تحميل الملف الشخصي</h2>
-      <p>تحقق من الاتصال ثم أعد المحاولة.</p>
-      <button class="secondary-button" type="button" (click)="load()">إعادة المحاولة</button>
-    </section>
+    <div class="alert alert-danger" role="alert">
+      <p><strong>Your profile couldn't be loaded.</strong> Check your connection and try again.</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
+    </div>
   } @else if (state() === 'missing') {
-    <section class="state-panel" role="status">
-      <h2>لم يكتمل إنشاء ملفك الشخصي</h2>
-      <p>حسابك موجود، لكن ملف التواصل لم يُحفظ أثناء التسجيل. أنشئه الآن لاستخدام العناوين والطلبات.</p>
-      @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
-      <button class="primary-button" type="button" [disabled]="saving()" (click)="createProfile()">
-        {{ saving() ? 'جار الإنشاء…' : 'إنشاء الملف الشخصي' }}
+    <section class="empty-state" role="status">
+      <h2>Finish setting up your profile</h2>
+      <p>Your account exists, but its contact profile wasn't saved during sign-up. Create it now to use addresses and orders.</p>
+      @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createProfile()">
+        {{ saving() ? 'Creating…' : 'Create profile' }}
       </button>
     </section>
   } @else {
-    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="profile-form" novalidate>
-      <h2>بيانات التواصل</h2>
-      <p class="section-description">البريد الإلكتروني هو بريد تسجيل الدخول ولا يُعدّل من هنا.</p>
+    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="card" novalidate>
+      <div>
+        <h2>Contact details</h2>
+        <p class="body-meta">Your email is your sign-in email and can't be changed here.</p>
+      </div>
 
-      <label class="field" for="profile-name">
-        <span>الاسم <b aria-hidden="true">*</b></span>
+      <label class="field" for="profile-name" [class.invalid]="profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid">
+        <span>Name <b aria-hidden="true">*</b></span>
         <input id="profile-name" name="name" [(ngModel)]="profile.name" required autocomplete="name" [disabled]="saving()" />
         @if (profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid) {
-          <span class="field-error">الاسم مطلوب.</span>
+          <span class="field-error">Enter your name.</span>
         }
       </label>
 
       <label class="field" for="profile-email">
-        <span>البريد الإلكتروني</span>
+        <span>Email</span>
         <input id="profile-email" name="email" [ngModel]="profile.email" type="email" autocomplete="email" readonly />
       </label>
 
-      <label class="field" for="profile-phone">
-        <span>رقم الهاتف <small>(اختياري)</small></span>
+      <label class="field" for="profile-phone" [class.invalid]="profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid">
+        <span>Phone number <small>(optional)</small></span>
         <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" [disabled]="saving()" />
         @if (profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid) {
-          <span class="field-error">استخدم 7 إلى 15 رقمًا، ويمكن أن يبدأ الرقم بعلامة +.</span>
+          <span class="field-error">Use 7 to 15 digits. The number may start with +.</span>
         }
       </label>
 
-      <div class="form-feedback" aria-live="polite">
-        @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
-        @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+      <div aria-live="polite">
+        @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
+        @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
       </div>
       <div class="form-actions">
-        <button class="primary-button" type="submit" [disabled]="saving() || profileForm.invalid">
-          {{ saving() ? 'جار الحفظ…' : 'حفظ التغييرات' }}
+        <button class="btn btn-primary" type="submit" [disabled]="saving() || profileForm.invalid">
+          {{ saving() ? 'Saving…' : 'Save changes' }}
         </button>
       </div>
     </form>
   }
 
-  <section class="password-section">
+  <section class="card" aria-labelledby="password-title">
     <div>
-      <h2>كلمة المرور</h2>
-      <p>أدخل كلمة المرور الحالية ثم الجديدة. لا تُحفظ كلمة المرور في بيانات Eventory.</p>
+      <h2 id="password-title">Password</h2>
+      <p class="body-meta">Enter your current password, then the new one. Passwords are never stored in Eventory data.</p>
     </div>
-    <form #passwordForm="ngForm" class="password-form" (ngSubmit)="changePassword(passwordForm)" novalidate>
-      <label class="field" for="current-password">
-        <span>كلمة المرور الحالية <b aria-hidden="true">*</b></span>
+    <form #passwordForm="ngForm" class="stack-4" (ngSubmit)="changePassword(passwordForm)" novalidate>
+      <label class="field" for="current-password" [class.invalid]="passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid">
+        <span>Current password <b aria-hidden="true">*</b></span>
         <input id="current-password" name="current" type="password" autocomplete="current-password"
           [(ngModel)]="password.current" required [disabled]="changingPassword()" />
         @if (passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid) {
-          <span class="field-error">أدخل كلمة المرور الحالية.</span>
+          <span class="field-error">Enter your current password.</span>
         }
       </label>
-      <label class="field" for="new-password">
-        <span>كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+      <label class="field" for="new-password" [class.invalid]="passwordForm.controls['next']?.touched && passwordForm.controls['next']?.invalid">
+        <span>New password <b aria-hidden="true">*</b></span>
         <input id="new-password" name="next" type="password" autocomplete="new-password"
           [(ngModel)]="password.next" required minlength="8" [disabled]="changingPassword()" />
         @if (passwordForm.controls['next']?.touched && passwordForm.controls['next']?.invalid) {
-          <span class="field-error">استخدم 8 أحرف على الأقل.</span>
+          <span class="field-error">Use at least 8 characters.</span>
         }
       </label>
-      <label class="field" for="confirm-new-password">
-        <span>تأكيد كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+      <label class="field" for="confirm-new-password" [class.invalid]="passwordForm.controls['confirm']?.touched && password.confirm !== password.next">
+        <span>Confirm new password <b aria-hidden="true">*</b></span>
         <input id="confirm-new-password" name="confirm" type="password" autocomplete="new-password"
           [(ngModel)]="password.confirm" required [disabled]="changingPassword()" />
         @if (passwordForm.controls['confirm']?.touched && password.confirm !== password.next) {
-          <span class="field-error">كلمتا المرور غير متطابقتين.</span>
+          <span class="field-error">The passwords don't match.</span>
         }
       </label>
-      <div class="form-feedback" aria-live="polite">
-        @if (passwordError()) { <p class="error-message" role="alert">{{ passwordError() }}</p> }
-        @if (passwordSuccess()) { <p class="success-message" role="status">{{ passwordSuccess() }}</p> }
+      <div aria-live="polite">
+        @if (passwordError()) { <p class="alert alert-danger" role="alert">{{ passwordError() }}</p> }
+        @if (passwordSuccess()) { <p class="alert alert-success" role="status">{{ passwordSuccess() }}</p> }
       </div>
       <div class="form-actions">
-        <button class="primary-button" type="submit" [disabled]="changingPassword()">
-          {{ changingPassword() ? 'جار التغيير…' : 'تغيير كلمة المرور' }}
+        <button class="btn btn-dark" type="submit" [disabled]="changingPassword()">
+          {{ changingPassword() ? 'Changing…' : 'Change password' }}
         </button>
       </div>
     </form>
   </section>
 
-  <section class="activity-section">
-    <div><h2>نشاط الحساب</h2><p>طلباتك وتأجيراتك وحجوزاتك المرتبطة بهذا الحساب.</p></div>
-    <nav aria-label="روابط نشاط الحساب">
-      <a routerLink="/account/orders">المشتريات</a>
-      <a routerLink="/account/rentals">التأجيرات</a>
-      <a routerLink="/account/bookings">الحجوزات</a>
-      <a routerLink="/account/addresses">العناوين</a>
-      <a routerLink="/account/reviews">التقييمات</a>
+  <section class="card" aria-labelledby="activity-title">
+    <div>
+      <h2 id="activity-title">Account activity</h2>
+      <p class="body-meta">Your orders, rentals and bookings linked to this account.</p>
+    </div>
+    <nav class="activity-links" aria-label="Account activity links">
+      <a routerLink="/account/orders">Purchases <span aria-hidden="true">›</span></a>
+      <a routerLink="/account/rentals">Rentals <span aria-hidden="true">›</span></a>
+      <a routerLink="/account/bookings">Bookings <span aria-hidden="true">›</span></a>
+      <a routerLink="/account/addresses">Addresses <span aria-hidden="true">›</span></a>
+      <a routerLink="/account/reviews">Reviews <span aria-hidden="true">›</span></a>
     </nav>
   </section>
-</main>
+</section>

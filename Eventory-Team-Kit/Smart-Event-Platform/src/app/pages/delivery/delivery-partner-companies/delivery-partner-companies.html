@@ -1,37 +1,42 @@
-<section class="delivery-page" aria-labelledby="delivery-partners-title">
-  <header class="page-heading">
+<section class="dash" aria-labelledby="delivery-partners-title">
+  <header class="page-head">
     <div>
       <h1 id="delivery-partners-title">Partner companies</h1>
       <p>Companies whose orders and rentals you prepare and deliver.</p>
     </div>
-    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <div class="page-actions">
+      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    </div>
   </header>
 
   @switch (state()) {
     @case ('loading') {
-      <p class="panel state" role="status">Loading partners…</p>
+      <div class="stack-2" role="status" aria-busy="true">
+        <span class="sr-only">Loading partners…</span>
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+      </div>
     }
     @case ('no-provider') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Provider profile unavailable</h2>
         <p>This page needs one provider profile linked to your account.</p>
       </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn't load your partners</h2>
-        <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+      <div class="alert alert-danger" role="alert">
+        <p><strong>We couldn't load your partners.</strong> Check your connection and try again.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
       </div>
     }
     @case ('ready') {
       @if (!data()!.partners.length) {
-        <div class="panel state">
+        <div class="empty-state">
           <h2>No partners yet</h2>
           <p>Accepted requests appear here.</p>
         </div>
       } @else {
-        <div class="table-scroll">
-          <table>
+        <div class="table-wrap">
+          <table class="table">
             <caption class="sr-only">Partner companies</caption>
             <thead>
               <tr>

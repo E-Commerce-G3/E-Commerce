@@ -35,7 +35,7 @@ function isRequirement(value: unknown): value is Requirement {
   selector: 'app-event-requirements',
   imports: [RouterLink, ReactiveFormsModule, EventPlannerPage],
   templateUrl: './event-requirements.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './event-requirements.css'],
 })
 export class EventRequirements implements OnInit {
   private readonly route = inject(ActivatedRoute);

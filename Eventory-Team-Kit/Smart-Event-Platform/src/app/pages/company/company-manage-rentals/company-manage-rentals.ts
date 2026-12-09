@@ -48,7 +48,7 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
   selector: 'app-company-manage-rentals',
   imports: [StatusBadge, RouterLink, ConditionCheck],
   templateUrl: './company-manage-rentals.html',
-  styleUrls: ['./company-manage-rentals.css', './condition-panel.css'],
+  styleUrls: ['../dash-page.css', './company-manage-rentals.css', './condition-panel.css'],
 })
 export class CompanyManageRentals {
   private readonly rentalsApi = inject(RentalsApi);

@@ -11,7 +11,7 @@ import { isBookableDate, locationLabel, todayInJordan } from '../../booking-flow
   selector: 'app-create-event',
   imports: [ReactiveFormsModule, RouterLink, EventPlannerPage],
   templateUrl: './create-event.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './create-event.css'],
 })
 export class CreateEvent implements OnInit {
   private readonly auth = inject(AuthService);

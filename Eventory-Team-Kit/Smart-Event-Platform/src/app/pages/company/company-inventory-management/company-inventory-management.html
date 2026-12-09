@@ -1,8 +1,8 @@
-<section class="inventory" aria-labelledby="inventory-heading">
+<section class="dash" aria-labelledby="inventory-heading">
   @let current = state();
-  <header class="page-heading">
+  <header class="page-head">
     <div>
-      <h1 id="inventory-heading">Inventory Management</h1>
+      <h1 id="inventory-heading">Inventory</h1>
       @if (companyId(); as company) {
         <p>{{ companyNames().get(company) || 'Company #' + company }}
           @if (current.kind === 'ready') {
@@ -12,54 +12,63 @@
       }
     </div>
     @if (companyId()) {
-      <button class="button secondary" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">Refresh inventory</button>
+      <div class="page-actions">
+        <a class="btn btn-outline" routerLink="/company/products">Manage products</a>
+        <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">Refresh</button>
+      </div>
     }
   </header>
 
   @switch (current.kind) {
     @case ('no-company') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Company profile unavailable</h2>
-        <p>Inventory requires one company profile linked to your account.</p>
+        <p>Inventory needs one company profile linked to your account.</p>
+        <a class="btn btn-outline" routerLink="/company/profile">Open company profile</a>
       </div>
     }
     @case ('loading') {
-      <p class="panel state" role="status">Loading inventory…</p>
+      <div class="stack-4" role="status" aria-busy="true">
+        <span class="sr-only">Loading inventory…</span>
+        <div class="stat-grid">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-stat"></div> }</div>
+        <div class="stack-2">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div>
+      </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn’t load inventory</h2>
-        <p role="alert">Stock requires the catalog, orders, and rentals. Try again to load all three.</p>
-        <button class="button primary" type="button" (click)="refresh()">Try again</button>
+      <div class="alert alert-danger">
+        <p role="alert"><strong>We couldn’t load inventory.</strong> Stock needs the catalog, orders and rentals. Try again to load all three.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="refresh()">Retry</button>
       </div>
     }
     @case ('ready') {
       @if (current.omittedProducts || hasUnverified()) {
-        <p class="panel notice" role="status">Some inventory data is incomplete. Available totals exclude unverified products.</p>
+        <p class="alert alert-info" role="status">Some inventory data is incomplete. Available totals exclude unverified products.</p>
       }
       @if (!rows().length) {
-        <div class="panel state">
-          <h2>No inventory found</h2>
-          <p>Check the company ID or add products in Manage Products.</p>
-          <a class="button primary" routerLink="/company/products">Manage products</a>
+        <div class="empty-state">
+          <h2>No inventory yet</h2>
+          <p>Add products to your catalog and their stock shows up here.</p>
+          <a class="btn btn-primary" routerLink="/company/products">Add products</a>
         </div>
       } @else {
-        <dl class="metrics" aria-label="Inventory summary">
+        <dl class="stat-grid" aria-label="Inventory summary">
           @for (metric of metrics(); track metric.label) {
-            <div class="panel">
-              <dt>{{ metric.label }}</dt>
-              <dd>{{ metric.value }}</dd>
+            <div class="stat">
+              <dt class="stat-label">{{ metric.label }}</dt>
+              <dd class="stat-value">{{ metric.value }}</dd>
             </div>
           }
         </dl>
 
         @if (overallocatedCount()) {
-          <p class="panel warning" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
+          <p class="alert alert-warn" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
         }
 
-        <section class="panel listings" aria-labelledby="stock-heading">
-          <h2 id="stock-heading">Product stock</h2>
-          <div class="filters">
+        <section class="stack-4" aria-labelledby="stock-heading">
+          <div class="card-head">
+            <h2 id="stock-heading">Product stock</h2>
+          </div>
+          <div class="card filters">
             <div class="field">
               <label for="stock-search">Search products</label>
               <input type="search" id="stock-search" #productSearch [value]="search()"
@@ -94,19 +103,18 @@
           </div>
 
           @if (results().length) {
-            <p class="hint">Future reservations show the peak overlap of rentals scheduled to start after today.</p>
-            <p class="hint scroll-hint">Scroll across the table to view all stock columns.</p>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Inventory table">
-              <table>
+            <p class="body-meta">Future reservations show the peak overlap of rentals scheduled to start after today.<span class="scroll-hint"> Scroll across the table to see every column.</span></p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Inventory table">
+              <table class="table">
                 <thead>
                   <tr>
                     <th scope="col">Product</th>
                     <th scope="col">Offer</th>
-                    <th scope="col">Total stock</th>
-                    <th scope="col">Committed</th>
-                    <th scope="col">Rented</th>
-                    <th scope="col">Available now</th>
-                    <th scope="col">Future reservations</th>
+                    <th scope="col" class="num">Total stock</th>
+                    <th scope="col" class="num">Committed</th>
+                    <th scope="col" class="num">Rented</th>
+                    <th scope="col" class="num">Available now</th>
+                    <th scope="col" class="num">Future reservations</th>
                     <th scope="col">Status</th>
                   </tr>
                 </thead>
@@ -122,7 +130,7 @@
                               }
                             }
                           </div>
-                          <span><strong>{{ titleFor(row) }}</strong><small>ID {{ row.product.id }}</small></span>
+                          <span><span class="cell-title">{{ titleFor(row) }}</span><small>ID {{ row.product.id }}</small></span>
                         </div>
                       </th>
                       <td>
@@ -133,25 +141,25 @@
                           @default { Unverified }
                         }
                       </td>
-                      <td>{{ row.baseline ?? '—' }}</td>
-                      <td>
+                      <td class="num">{{ row.baseline ?? '—' }}</td>
+                      <td class="num">
                         {{ row.committed }}
                         @if (row.pending) { <small>{{ row.pending }} pending</small> }
                       </td>
-                      <td>
+                      <td class="num">
                         {{ row.rented }}
                         @if (row.overdue) { <small>{{ row.overdue }} overdue</small> }
                         @if (row.reservedNow) { <small>{{ row.reservedNow }} reserved today</small> }
                       </td>
-                      <td>
+                      <td class="num">
                         <strong>{{ row.available ?? '—' }}</strong>
                         @if (row.product.offerType !== 'rent' && row.saleAvailable !== null && row.saleAvailable !== row.available) {
                           <small>{{ row.saleAvailable }} sale-ready</small>
                         }
                       </td>
-                      <td>{{ row.futureReserved }}</td>
+                      <td class="num">{{ row.futureReserved }}</td>
                       <td>
-                        <span class="badge" [class]="row.status">{{ labels[row.status] }}</span>
+                        <span class="badge" [class.badge-success]="row.status === 'available'" [class.badge-warn]="row.status === 'low'" [class.badge-danger]="row.status === 'out' || row.status === 'overallocated'">{{ labels[row.status] }}</span>
                         @if (row.overBy) { <small>Peak exceeds stock by {{ row.overBy }}</small> }
                         @for (issue of row.issues; track issue) { <small>{{ issue }}</small> }
                       </td>
@@ -161,9 +169,9 @@
               </table>
             </div>
           } @else {
-            <div class="state">
-              <p role="status">No products match these filters.</p>
-              <button class="button secondary" type="button" (click)="reset()">Reset filters</button>
+            <div class="empty-state">
+              <h3 role="status">No products match these filters</h3>
+              <button class="btn btn-outline btn-sm" type="button" (click)="reset()">Reset filters</button>
             </div>
           }
         </section>

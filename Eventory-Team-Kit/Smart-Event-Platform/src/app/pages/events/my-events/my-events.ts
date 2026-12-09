@@ -11,7 +11,7 @@ import { locationLabel } from '../../booking-flow/booking-rules';
   selector: 'app-my-events',
   imports: [RouterLink, CurrencyPipe, EventDashboardPage],
   templateUrl: './my-events.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './my-events.css'],
 })
 export class MyEvents implements OnInit {
   private readonly auth = inject(AuthService);

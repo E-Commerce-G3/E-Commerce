@@ -37,7 +37,7 @@ interface OverviewResult {
       } @else if (busy()) {
         <p class="ai-working" role="status">Comparing your events…</p>
       } @else if (error()) {
-        <p class="field-error" role="alert">{{ error() }} <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></p>
+        <div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>
       } @else if (result(); as r) {
         @if (!r.events.length) {
           <div class="card ai-result stack-3">

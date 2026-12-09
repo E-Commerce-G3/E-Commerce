@@ -1,41 +1,46 @@
-<section class="delivery-page" aria-labelledby="earnings-title">
-  <header class="page-heading">
+<section class="dash" aria-labelledby="earnings-title">
+  <header class="page-head">
     <div>
       <h1 id="earnings-title">Earnings</h1>
       <p>Customers pay each company's price + {{ percent }}%. That {{ percent }}% is yours, for preparing and delivering the items.</p>
     </div>
-    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <div class="page-actions">
+      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    </div>
   </header>
 
   @switch (state()) {
     @case ('loading') {
-      <p class="panel state" role="status">Loading earnings…</p>
+      <div class="stack-2" role="status" aria-busy="true">
+        <span class="sr-only">Loading earnings…</span>
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+      </div>
     }
     @case ('no-provider') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Provider profile unavailable</h2>
         <p>This page needs one provider profile linked to your account.</p>
       </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn't load earnings</h2>
-        <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+      <div class="alert alert-danger" role="alert">
+        <p><strong>We couldn't load earnings.</strong> Check your connection and try again.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
       </div>
     }
     @case ('ready') {
-      <dl class="metrics" aria-label="Earnings summary">
-        <div><dt>Total earnings</dt><dd>{{ total() | number: '1.2-3' }} JOD</dd></div>
-        <div><dt>Partner companies</dt><dd>{{ rows().length }}</dd></div>
+      <dl class="stat-grid" aria-label="Earnings summary">
+        <div class="stat"><dt class="stat-label">Total earnings</dt><dd class="stat-value">{{ total() | number: '1.2-3' }} JOD</dd></div>
+        <div class="stat"><dt class="stat-label">Partner companies</dt><dd class="stat-value">{{ rows().length }}</dd></div>
       </dl>
       @if (!rows().length) {
-        <div class="panel state">
+        <div class="empty-state">
           <h2>No earnings yet</h2>
           <p>Accept a partner request to start earning from their orders and rentals.</p>
         </div>
       } @else {
-        <div class="table-scroll">
-          <table>
+        <div class="table-wrap">
+          <table class="table">
             <caption class="sr-only">Earnings by partner company</caption>
             <thead>
               <tr>
@@ -53,7 +58,7 @@
                   <td>
                     <strong>{{ row.work.company.name }}</strong>
                     @if (!row.work.ok) {
-                      <span class="muted"> · Could not be read</span>
+                      <span class="body-meta"> · Could not be read</span>
                     }
                   </td>
                   <td>{{ row.work.since | date: 'mediumDate' }}</td>
@@ -67,7 +72,7 @@
           </table>
         </div>
       }
-      <p class="muted">Counts confirmed, shipped and delivered orders, and approved, delivered and returned rentals.</p>
+      <p class="body-meta">Counts confirmed, shipped and delivered orders, and approved, delivered and returned rentals.</p>
     }
   }
 </section>

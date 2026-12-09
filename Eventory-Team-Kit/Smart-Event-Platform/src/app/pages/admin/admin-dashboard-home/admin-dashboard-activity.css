@@ -1,7 +1,17 @@
-/* Recent activity list and metric units (integration 2026-12-09). */
-.activity-list{display:grid;gap:var(--space-3);margin:0;padding:0;list-style:none}
-.activity-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1) var(--space-3);padding-block-end:var(--space-3);border-block-end:1px solid var(--border-soft)}
-.activity-list a{color:var(--accent);font-weight:700}
-.activity-list span{color:var(--fg-2);font-size:var(--text-sm)}
-.activity-list time{grid-column:1/-1;color:var(--muted);font-size:var(--text-xs)}
-.metric-value small{font-size:var(--text-sm)}
+/* Page 51 — activity list and quick links. */
+.activity-list { margin: 0; padding: 0; list-style: none; }
+.activity-list li { display: grid; gap: 2px; padding-block: var(--space-3); border-block-end: 1px solid var(--border-soft); }
+.activity-list li:last-child { border-block-end: 0; }
+.activity-list a { font-weight: 600; text-decoration: none; }
+.activity-list a:hover { text-decoration: underline; }
+
+.quick-links { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.quick-link {
+  display: flex; align-items: center; gap: var(--space-3); min-block-size: 56px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-weight: 600; text-decoration: none;
+  transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
+}
+.quick-link:hover { border-color: var(--fg); color: var(--fg); }
+.quick-icon { display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: 50%; background: var(--surface-warm); font-size: var(--text-xs); font-weight: 700; }
+.link-arrow { margin-inline-start: auto; color: var(--muted); font-size: var(--text-lg); }
+.link-arrow:dir(rtl) { transform: scaleX(-1); }

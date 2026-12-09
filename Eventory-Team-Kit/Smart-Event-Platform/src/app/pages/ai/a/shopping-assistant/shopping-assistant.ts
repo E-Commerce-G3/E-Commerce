@@ -32,7 +32,7 @@ export const SHOPPING_STARTERS = [
     </div>
   `,
   styles: `
-    .page { max-inline-size: 960px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-phone); }
+    .page { max-inline-size: 960px; margin-inline: auto; }
     .chat { block-size: min(70vh, 760px); }
     h1, p { margin: 0; }
   `,

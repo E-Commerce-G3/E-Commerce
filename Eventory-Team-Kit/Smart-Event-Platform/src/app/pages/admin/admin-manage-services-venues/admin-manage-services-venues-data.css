@@ -1,7 +1,0 @@
-.table-message{display:grid;justify-items:center;gap:var(--space-3);padding:var(--space-8);color:var(--fg-2);text-align:center}
-.table-message strong{color:var(--fg);font-size:var(--text-base)}
-.table-message.error{color:var(--danger)}
-td strong,td small{display:block}
-td small{margin-top:var(--space-1);color:var(--fg-2);font-size:var(--text-xs)}
-.button-secondary{cursor:pointer}
-.button-secondary:hover{border-color:var(--accent)}

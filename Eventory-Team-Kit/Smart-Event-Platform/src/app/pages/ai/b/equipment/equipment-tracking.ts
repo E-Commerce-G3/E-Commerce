@@ -42,7 +42,7 @@ declare const BarcodeDetector: { new (o?: { formats: string[] }): { detect(src: 
     .label img { inline-size: 132px; block-size: 132px; }
     .label p { font-family: var(--font-mono); font-size: var(--text-sm); }
     .unit-head { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: start; }
-    tr.picked { background: color-mix(in oklab, var(--accent), transparent 92%); }
+    tr.picked { background: var(--surface-warm); box-shadow: inset 3px 0 0 var(--fg); }
     @media print {
       .labels { grid-template-columns: repeat(4, 1fr); }
     }

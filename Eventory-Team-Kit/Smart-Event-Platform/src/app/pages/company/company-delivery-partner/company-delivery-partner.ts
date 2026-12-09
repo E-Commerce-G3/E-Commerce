@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { Company } from '../../../models/company';
 import { DeliveryPartners } from '../../../services/delivery-partners';
 import { DELIVERY_SHARE_RATE } from '../../../services/delivery-pricing';
@@ -12,9 +13,9 @@ type State = 'loading' | 'error' | 'no-company' | 'ready';
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-company-delivery-partner',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './company-delivery-partner.html',
-  styleUrl: '../../delivery/delivery.css',
+  styleUrls: ['../dash-page.css', '../../delivery/delivery.css'],
 })
 export class CompanyDeliveryPartner {
   private readonly currentCompany = inject(CurrentCompany);

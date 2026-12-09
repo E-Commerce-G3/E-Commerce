@@ -14,7 +14,7 @@
     </div>
     <div class="field"><label for="nt">Notes (optional)</label><input id="nt" name="nt" maxlength="500" [(ngModel)]="input.notes" placeholder="Evening event, needs sound for speeches" /></div>
     @if (error() && !suggestion()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
-    <div><button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'ai' ? 'Building… (up to 30 s)' : 'Build a package' }}</button></div>
+    <div><button type="submit" class="btn" [class.btn-primary]="!suggestion()" [class.btn-dark]="!!suggestion()" [disabled]="!!busy()">{{ busy() === 'ai' ? 'Building… (up to 30 s)' : 'Build a package' }}</button></div>
   </form>
 
   @if (suggestion(); as s) {

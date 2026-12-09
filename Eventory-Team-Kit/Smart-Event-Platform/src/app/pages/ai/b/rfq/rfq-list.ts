@@ -21,7 +21,7 @@ import { jod, type Rfq } from '../advanced/advanced-models';
       </header>
       <app-advanced-data-note />
       @if (state() === 'loading') {
-        <p class="body-muted" role="status">Loading…</p>
+        <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
       } @else if (state() === 'error') {
         <p class="alert alert-danger" role="alert">Your requests could not be loaded. Refresh to try again.</p>
       } @else {

@@ -7,9 +7,9 @@
   <app-advanced-data-note />
 
   @switch (state()) {
-    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('loading') { <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p> }
     @case ('noCompany') { <p class="alert alert-danger" role="alert">No company profile is linked to this account, so you can't send offers.</p> }
-    @case ('error') { <p class="alert alert-danger" role="alert">Quote requests could not be loaded. <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Try again</button></p> }
+    @case ('error') { <p class="alert alert-danger" role="alert">Quote requests could not be loaded. <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button></p> }
     @case ('ready') {
       <div class="split">
         <ul class="list" aria-label="Quote requests">
@@ -35,7 +35,7 @@
             @if (myBid(); as bid) {
               @if (bid.status === 'accepted') {
                 <p class="alert alert-success">The customer accepted your offer of {{ jod(bid.total) }}.
-                  @if (r.contractId) { <a class="btn btn-primary btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
+                  @if (r.contractId) { <a class="btn btn-dark btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
                 </p>
               } @else if (bid.status === 'rejected') {
                 <p class="alert alert-info">The customer chose another offer.</p>

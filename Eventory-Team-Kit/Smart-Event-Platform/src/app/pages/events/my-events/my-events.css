@@ -1,0 +1,5 @@
+/* My events. Shared classes from ui.css and ../events.css. */
+.event-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.event-link { color: var(--fg); text-decoration: none; }
+.event-link:hover { text-decoration: underline; }
+.alert h2 { font-size: var(--text-base); }

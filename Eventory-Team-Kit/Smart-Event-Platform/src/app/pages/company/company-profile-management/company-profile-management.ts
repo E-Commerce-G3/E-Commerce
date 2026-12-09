@@ -24,7 +24,7 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
   selector: 'app-company-profile-management',
   imports: [FormsModule],
   templateUrl: './company-profile-management.html',
-  styleUrl: './company-profile-management.css',
+  styleUrls: ['../dash-page.css', './company-profile-management.css'],
 })
 export class CompanyProfileManagement {
   private readonly auth = inject(AuthService);
@@ -96,7 +96,7 @@ export class CompanyProfileManagement {
       if (!created) throw new Error('not created');
       await this.load();
     } catch {
-      this.errorMessage.set('تعذر إنشاء ملف الشركة. إذا وُجد أكثر من ملف لحسابك، تواصل مع الإدارة.');
+      this.errorMessage.set("Couldn't create the company profile. If your account has more than one profile, contact the admin team.");
     } finally {
       this.saving.set(false);
     }
@@ -125,7 +125,7 @@ export class CompanyProfileManagement {
       (this.isProvider() && !d.categoryId)
     ) {
       form.form.markAllAsTouched();
-      this.errorMessage.set('تحقق من الحقول المطلوبة وروابط الصور قبل الحفظ.');
+      this.errorMessage.set('Check the required fields and the image links before saving.');
       return;
     }
 
@@ -150,9 +150,9 @@ export class CompanyProfileManagement {
       );
       this.company.set(saved);
       this.fill(saved);
-      this.successMessage.set('تم حفظ ملف الشركة.');
+      this.successMessage.set('Company profile saved.');
     } catch {
-      this.errorMessage.set('لم يُحفظ ملف الشركة. تحقق من الاتصال وحاول مرة أخرى.');
+      this.errorMessage.set("The company profile wasn't saved. Check your connection and try again.");
     } finally {
       this.saving.set(false);
     }

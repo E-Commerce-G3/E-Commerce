@@ -1,102 +1,110 @@
-<section class="flow-page" aria-labelledby="requirements-heading">
-  <header class="flow-heading">
+<section class="page ev-page" aria-labelledby="requirements-heading">
+  <header class="ev-head">
     <div><h1 id="requirements-heading">Event requirements</h1><p>{{ event()?.name }}</p></div>
-    @if (event(); as entry) {
-      <a class="flow-button secondary" [routerLink]="['/events', entry.id]">Event details</a>
-    } @else {
-      <a class="flow-button secondary" routerLink="/events">My events</a>
-    }
+    <div class="ev-actions">
+      @if (event(); as entry) {
+        <a class="btn btn-outline" [routerLink]="['/events', entry.id]">Event details</a>
+      } @else {
+        <a class="btn btn-outline" routerLink="/events">My events</a>
+      }
+    </div>
   </header>
 
-  @if (error()) { <p class="flow-message flow-error" role="alert">{{ error() }}</p> }
-  @if (message()) { <p class="flow-message flow-success" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
 
   @if (loading()) {
-    <p class="flow-message" role="status">Loading requirements…</p>
+    <div class="ev-split" role="status" aria-busy="true">
+      <span class="sr-only">Loading requirements…</span>
+      <div class="skeleton sk-main"></div>
+      <div class="skeleton sk-side"></div>
+    </div>
   } @else if (event(); as currentEvent) {
-    <details class="flow-card" #designer (toggle)="$event">
-      <summary>AI layout and equipment suggestions</summary>
+    <details class="disclosure" #designer (toggle)="$event">
+      <summary>Layout and equipment suggestions <span class="badge badge-info">AI</span></summary>
       @if (designer.open) {
         <app-event-planner embeddedTool="designer" [sourceEvent]="currentEvent" />
       }
     </details>
-    <div class="flow-grid">
-      <section class="flow-stack" aria-labelledby="checklist-heading">
-        <div class="flow-card">
-          <div class="row-heading">
+    <div class="ev-split">
+      <section class="card" aria-labelledby="checklist-heading">
+        <div class="card-top">
+          <div>
             <h2 id="checklist-heading">Checklist</h2>
-
-            <button class="flow-button" type="button" [disabled]="!changed() || saving()" (click)="save()">
-              {{ saving() ? 'Saving…' : 'Save checklist' }}
-            </button>
+            <p class="meta">Tick items off as you book them, and link each one to a catalog item.</p>
           </div>
-          <ul class="flow-list">
-            @for (entry of entries(); track entry.id) {
-              <li class="flow-card">
-                <div class="row-heading">
-                  <label class="check-option">
-                    <input type="checkbox" [checked]="entry.fulfilled" [disabled]="saving()" (change)="toggle(entry, $any($event.target).checked)" />
-                    {{ entry.label }} × {{ entry.quantity }}
-                  </label>
-                </div>
-                @for (item of entry.links; track linkKey(item)) {
-                  <div class="flow-actions">
-                    <span class="flow-badge">{{ item.name }}@if (linksMissing().has(linkKey(item))) { · No longer listed }</span>
-                    <button class="flow-button secondary" type="button" [disabled]="saving()" (click)="unlink(entry, item)">Unlink</button>
-                  </div>
-                }
-                <div class="flow-actions">
-                  <button class="flow-button secondary" type="button" [disabled]="saving()" (click)="edit(entry)">Edit</button>
-                  <button class="flow-button secondary" type="button" [disabled]="saving()" (click)="openSearch(entry)">Find catalog item</button>
-                  <button class="flow-button secondary danger" type="button" [disabled]="saving()" (click)="removeEntry(entry)">Remove</button>
-                </div>
-              </li>
-            } @empty {
-              <li class="muted">Add your first requirement to begin planning.</li>
-            }
-          </ul>
+          <button class="btn btn-primary" type="button" [disabled]="!changed() || saving()" (click)="save()">
+            {{ saving() ? 'Saving…' : 'Save checklist' }}
+          </button>
         </div>
+        <ul class="req-list">
+          @for (entry of entries(); track entry.id) {
+            <li class="req" [class.done]="entry.fulfilled">
+              <label class="check">
+                <input type="checkbox" [checked]="entry.fulfilled" [disabled]="saving()" (change)="toggle(entry, $any($event.target).checked)" />
+                <span><strong>{{ entry.label }}</strong> <span class="meta">× {{ entry.quantity }}</span></span>
+              </label>
+              @if (entry.links.length) {
+                <div class="links">
+                  @for (item of entry.links; track linkKey(item)) {
+                    <span class="link-chip">
+                      {{ item.name }}@if (linksMissing().has(linkKey(item))) { <span class="state-warn"> · No longer listed</span> }
+                      <button class="chip-remove" type="button" [attr.aria-label]="'Unlink ' + item.name" [disabled]="saving()" (click)="unlink(entry, item)">×</button>
+                    </span>
+                  }
+                </div>
+              }
+              <div class="ev-actions">
+                <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="openSearch(entry)">Find catalog item</button>
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="edit(entry)">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="removeEntry(entry)">Remove</button>
+              </div>
+            </li>
+          } @empty {
+            <li class="panel meta">Add your first requirement to begin planning.</li>
+          }
+        </ul>
       </section>
 
-      <div class="flow-stack">
-        <form class="flow-card flow-form" [formGroup]="checklist" (ngSubmit)="addOrUpdate()">
+      <div class="ev-stack">
+        <form class="side-card" [formGroup]="checklist" (ngSubmit)="addOrUpdate()">
           <h2>{{ editing() ? 'Edit requirement' : 'Add requirement' }}</h2>
-          <div class="flow-field">
+          <div class="field" [class.invalid]="checklist.controls.label.touched && checklist.controls.label.invalid">
             <label for="requirement-name">Requirement name</label>
             <input id="requirement-name" formControlName="label" required maxlength="120" />
           </div>
-          <div class="flow-field">
+          <div class="field" [class.invalid]="checklist.controls.quantity.touched && checklist.controls.quantity.invalid">
             <label for="requirement-quantity">Quantity</label>
             <input id="requirement-quantity" type="number" min="1" step="1" formControlName="quantity" required />
           </div>
-          <div class="flow-actions">
-            <button class="flow-button" type="submit" [disabled]="saving()">{{ editing() ? 'Update requirement' : 'Add requirement' }}</button>
+          <div class="ev-actions">
+            <button class="btn btn-dark" type="submit" [disabled]="saving()">{{ editing() ? 'Update requirement' : 'Add requirement' }}</button>
             @if (editing()) {
-              <button class="flow-button secondary" type="button" (click)="resetEdit()">Cancel</button>
+              <button class="btn btn-ghost" type="button" (click)="resetEdit()">Cancel</button>
             }
           </div>
         </form>
 
         @if (linking()) {
-          <section class="flow-card" aria-labelledby="find-item-heading">
-            <h2 id="find-item-heading">Find a catalog item</h2>
-            <form class="flow-form" (submit)="$event.preventDefault(); search()">
-              <div class="flow-field">
+          <section class="card" aria-labelledby="find-item-heading">
+            <div class="card-top">
+              <h2 id="find-item-heading">Find a catalog item</h2>
+              <button class="btn-icon" type="button" aria-label="Close search" (click)="closeSearch()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <form class="search-row" (submit)="$event.preventDefault(); search()">
+              <div class="field">
                 <label for="catalog-query">Product or service name</label>
                 <input id="catalog-query" type="search" [formControl]="searchText" />
               </div>
-              <div class="flow-actions">
-                <button class="flow-button" type="submit" [disabled]="searching()">Search</button>
-                <button class="flow-button secondary" type="button" (click)="closeSearch()">Close</button>
-              </div>
+              <button class="btn btn-dark" type="submit" [disabled]="searching()">Search</button>
             </form>
-            @if (searching()) { <p role="status">Searching catalogs…</p> }
-            @if (searchNotice()) { <p class="muted" role="status">{{ searchNotice() }}</p> }
-            <ul class="flow-list">
+            @if (searching()) { <p class="loading-row" role="status"><span class="spinner"></span> Searching catalogs…</p> }
+            @if (searchNotice()) { <p class="body-meta" role="status">{{ searchNotice() }}</p> }
+            <ul class="ev-rows">
               @for (result of results(); track linkKey(result)) {
-                <li class="row-heading">
-                  <span>{{ result.name }} <small class="muted">{{ result.resource }}</small></span>
-                  <button class="flow-button secondary" type="button" [disabled]="saving()" (click)="link(result)">Link item</button>
+                <li>
+                  <span>{{ result.name }} <small class="meta">{{ result.resource }}</small></span>
+                  <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="link(result)">Link item</button>
                 </li>
               }
             </ul>
@@ -105,6 +113,10 @@
       </div>
     </div>
   } @else {
-    <button class="flow-button secondary" type="button" (click)="retry()">Try again</button>
+    <div class="empty-state">
+      <h2>This event isn't available</h2>
+      <p>It may have been removed, or the events service didn't respond.</p>
+      <button class="btn btn-outline" type="button" (click)="retry()">Retry</button>
+    </div>
   }
 </section>

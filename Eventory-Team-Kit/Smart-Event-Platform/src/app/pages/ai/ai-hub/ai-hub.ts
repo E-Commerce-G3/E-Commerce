@@ -22,11 +22,12 @@ const AUDIENCES: { key: AiRouteInfo['audience']; title: string; note: string }[]
   imports: [RouterLink, LocaleSwitcher],
   template: `
     <div class="hub stack-8">
-      <header class="stack-3">
-        <p class="eyebrow">Eventory AI</p>
-        <h1>AI tools</h1>
-        <p class="lead">Smart helpers that work with the real products, services and venues on Eventory.</p>
-        <div class="stack-1"><app-locale-switcher /><p class="body-meta">Prices on AI pages follow this currency. {{ ratesNote }}</p></div>
+      <header class="hub-head">
+        <div class="stack-2">
+          <h1>AI tools</h1>
+          <p class="lead">Smart helpers that work with the real products, services and venues on Eventory.</p>
+        </div>
+        <div class="hub-currency stack-1"><app-locale-switcher /><p class="body-meta">Prices on AI pages follow this currency. {{ ratesNote }}</p></div>
       </header>
       @for (group of groups(); track group.key) {
         @if (group.entries.length) {
@@ -38,10 +39,10 @@ const AUDIENCES: { key: AiRouteInfo['audience']; title: string; note: string }[]
             <ul class="hub-grid">
               @for (entry of group.entries; track entry.link) {
                 <li>
-                  <a class="card card-link stack-2" [routerLink]="entry.link">
-                    <span class="hub-title">{{ entry.title }}</span>
+                  <a class="card card-link hub-card" [routerLink]="entry.link">
+                    <span class="hub-title">{{ entry.title }} <span class="hub-arrow" aria-hidden="true">→</span></span>
                     <span class="body-muted">{{ entry.summary }}</span>
-                    <span class="body-meta">Brief feature {{ entry.brief.join(', ') }}</span>
+                    <span class="body-meta hub-brief">Brief feature {{ entry.brief.join(', ') }}</span>
                   </a>
                 </li>
               }
@@ -52,10 +53,20 @@ const AUDIENCES: { key: AiRouteInfo['audience']; title: string; note: string }[]
     </div>
   `,
   styles: `
-    .hub { max-inline-size: var(--container-max); margin-inline: auto; padding: var(--space-8) var(--container-gutter-phone); }
-    .hub-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-    .hub-grid a { display: flex; flex-direction: column; block-size: 100%; text-decoration: none; color: inherit; }
-    .hub-title { font-weight: 600; font-size: var(--text-lg); }
+    .hub { max-inline-size: var(--container-max); margin-inline: auto; }
+    .hub-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-6); }
+    .hub-head h1 { font-size: var(--text-3xl, 2rem); }
+    .hub-head .lead { color: var(--muted); max-inline-size: 60ch; }
+    .hub-currency { max-inline-size: 360px; }
+    h2 { font-size: var(--text-xl); }
+    .hub-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    .hub-card { display: flex; flex-direction: column; gap: var(--space-2); block-size: 100%; text-decoration: none; color: inherit; }
+    .hub-title { display: flex; justify-content: space-between; gap: var(--space-3); font-weight: 600; font-size: var(--text-base); }
+    .hub-arrow { color: var(--muted); transition: transform var(--motion-base) var(--ease-standard); }
+    .hub-card:hover .hub-arrow { color: var(--fg); transform: translateX(3px); }
+    [dir='rtl'] .hub-arrow { transform: scaleX(-1); }
+    [dir='rtl'] .hub-card:hover .hub-arrow { transform: scaleX(-1) translateX(3px); }
+    .hub-brief { margin-block-start: auto; padding-block-start: var(--space-2); }
     h1, h2, p { margin: 0; }
   `,
 })

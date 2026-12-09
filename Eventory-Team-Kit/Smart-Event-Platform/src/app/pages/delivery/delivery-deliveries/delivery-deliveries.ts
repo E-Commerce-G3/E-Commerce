@@ -72,7 +72,7 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
   selector: 'app-delivery-deliveries',
   imports: [StatusBadge],
   templateUrl: './delivery-deliveries.html',
-  styleUrl: '../delivery.css',
+  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
 })
 export class DeliveryDeliveries {
   private readonly workspace = inject(DeliveryWorkspace);

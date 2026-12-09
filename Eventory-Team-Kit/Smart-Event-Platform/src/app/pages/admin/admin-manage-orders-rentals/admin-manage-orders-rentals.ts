@@ -11,7 +11,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'app-admin-manage-orders-rentals',
   templateUrl: './admin-manage-orders-rentals.html',
-  styleUrls: ['./admin-manage-orders-rentals.css', './admin-manage-orders-rentals-data.css', './admin-manage-orders-rentals-dialog.css'],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-orders-rentals.css'],
 })
 export class AdminManageOrdersRentals {
   private readonly ordersApi = inject(OrdersApi);

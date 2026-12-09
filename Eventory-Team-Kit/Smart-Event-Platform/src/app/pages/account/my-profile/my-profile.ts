@@ -17,7 +17,7 @@ type LoadState = 'loading' | 'ready' | 'missing' | 'error';
   selector: 'app-my-profile',
   imports: [FormsModule, RouterLink],
   templateUrl: './my-profile.html',
-  styleUrl: './my-profile.css',
+  styleUrls: ['../account.css', './my-profile.css'],
 })
 export class MyProfile {
   private readonly auth = inject(AuthService);
@@ -72,9 +72,9 @@ export class MyProfile {
       });
       this.fill(this.record);
       this.state.set('ready');
-      this.successMessage.set('تم إنشاء ملفك الشخصي.');
+      this.successMessage.set('Your profile was created.');
     } catch {
-      this.errorMessage.set('تعذر إنشاء الملف الشخصي. حاول مرة أخرى.');
+      this.errorMessage.set('The profile couldn\'t be created. Try again.');
     } finally {
       this.saving.set(false);
     }
@@ -86,7 +86,7 @@ export class MyProfile {
 
     if (form.invalid || !this.record) {
       form.form.markAllAsTouched();
-      this.errorMessage.set('تحقق من الحقول المطلوبة قبل المتابعة.');
+      this.errorMessage.set('Check the required fields before you continue.');
       return;
     }
 
@@ -102,9 +102,9 @@ export class MyProfile {
         addresses: latest.addresses ?? [],
       });
       this.fill(this.record);
-      this.successMessage.set('تم حفظ التغييرات.');
+      this.successMessage.set('Changes saved.');
     } catch {
-      this.errorMessage.set('لم تُحفظ التغييرات. تحقق من الاتصال وحاول مرة أخرى.');
+      this.errorMessage.set('Your changes weren\'t saved. Check your connection and try again.');
     } finally {
       this.saving.set(false);
     }
@@ -116,15 +116,15 @@ export class MyProfile {
     const { current, next, confirm } = this.password;
     if (form.invalid || !current || next.length < 8) {
       form.form.markAllAsTouched();
-      this.passwordError.set('أدخل كلمة المرور الحالية وكلمة مرور جديدة من 8 أحرف على الأقل.');
+      this.passwordError.set('Enter your current password and a new password of at least 8 characters.');
       return;
     }
     if (next !== confirm) {
-      this.passwordError.set('كلمتا المرور الجديدتان غير متطابقتين.');
+      this.passwordError.set('The new passwords don\'t match.');
       return;
     }
     if (next === current) {
-      this.passwordError.set('اختر كلمة مرور مختلفة عن الحالية.');
+      this.passwordError.set('Choose a password different from your current one.');
       return;
     }
 
@@ -133,17 +133,17 @@ export class MyProfile {
       await this.auth.changePassword(current, next);
       form.resetForm();
       this.password = { current: '', next: '', confirm: '' };
-      this.passwordSuccess.set('تم تغيير كلمة المرور.');
+      this.passwordSuccess.set('Password changed.');
     } catch (error) {
       const code = error instanceof FirebaseError ? error.code : '';
       this.passwordError.set(
         code === 'auth/wrong-password' || code === 'auth/invalid-credential'
-          ? 'كلمة المرور الحالية غير صحيحة.'
+          ? 'Your current password is incorrect.'
           : code === 'auth/weak-password'
-            ? 'كلمة المرور الجديدة ضعيفة. اختر كلمة أقوى.'
+            ? 'The new password is too weak. Choose a stronger one.'
             : code === 'auth/too-many-requests'
-              ? 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'
-              : 'لم تتغير كلمة المرور. تحقق من الاتصال وحاول مرة أخرى.',
+              ? 'Too many attempts. Wait a moment and try again.'
+              : 'The password wasn\'t changed. Check your connection and try again.',
       );
     } finally {
       this.changingPassword.set(false);

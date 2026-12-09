@@ -13,7 +13,7 @@ type LoadState = 'loading' | 'ready' | 'error' | 'unavailable';
 @Component({
   selector: 'app-admin-manage-services-venues',
   templateUrl: './admin-manage-services-venues.html',
-  styleUrls: ['./admin-manage-services-venues.css', './admin-manage-services-venues-data.css', './admin-manage-services-venues-dialog.css'],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-services-venues.css'],
 })
 export class AdminManageServicesVenues {
   private readonly servicesApi = inject(ServicesApi);

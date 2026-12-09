@@ -47,11 +47,7 @@ type BusinessRole = 'company' | 'serviceProvider' | 'delivery' | 'unknown';
 @Component({
   selector: 'app-admin-manage-companies',
   templateUrl: './admin-manage-companies.html',
-  styleUrls: [
-    './admin-manage-companies.css',
-    './admin-manage-companies-data.css',
-    './admin-manage-companies-dialog.css',
-  ],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-companies.css'],
 })
 export class AdminManageCompanies {
   protected readonly rows = signal<CompanyAccountRow[]>([]);

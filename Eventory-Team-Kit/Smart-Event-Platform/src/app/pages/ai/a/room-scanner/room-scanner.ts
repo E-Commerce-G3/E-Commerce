@@ -61,7 +61,7 @@ interface ScanResult {
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Scanning…' : 'Scan the room' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">The AI is looking at your photo. This can take up to a minute.</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>The AI is looking at your photo. This can take up to a minute.</span>}
         </div>
         @if (error()) {<p class="field-error wide" role="alert">{{ error() }}</p>}
       </form>

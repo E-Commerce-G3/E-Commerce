@@ -12,13 +12,13 @@ import { DEFAULT_OPTIONS, enhance, loadImage } from '../../../ai/b/enhancer/imag
   selector: 'app-product-ai',
   template: `
     <details class="ai-panel" [open]="startOpen()" [attr.aria-busy]="!!busy()">
-      <summary>Start from a photo: AI fills the form and improves the photo <span class="ai-eyebrow">AI</span></summary>
+      <summary>Start from a photo: AI fills the form and improves the photo <span class="badge badge-info">AI</span></summary>
       <div class="ai-form">
-        <div class="ai-field wide" [class.invalid]="error()">
+        <div class="field ai-field wide" [class.invalid]="error()">
           <label for="ai-photo">Product photo</label>
           <input id="ai-photo" type="file" accept="image/png,image/jpeg,image/webp" (change)="pick($event)" />
         </div>
-        <div class="ai-field wide">
+        <div class="field ai-field wide">
           <label for="ai-notes">Notes for the AI (optional)</label>
           <input id="ai-notes" #notes maxlength="300" placeholder="e.g. 10 units, white, for weddings" />
         </div>
@@ -26,50 +26,50 @@ import { DEFAULT_OPTIONS, enhance, loadImage } from '../../../ai/b/enhancer/imag
           <img class="ai-photo" [src]="enhanced() || photo()" alt="Your product photo" />
         }
         <div class="ai-actions">
-          <button type="button" class="btn btn-primary" [disabled]="!photo() || busy()" (click)="fill(notes.value)">
+          <button type="button" class="btn btn-dark" [disabled]="!photo() || busy()" (click)="fill(notes.value)">
             {{ busy() === 'fill' ? 'Writing the listing…' : 'Fill the form from this photo' }}
           </button>
-          <button type="button" class="btn" [disabled]="!photo() || busy()" (click)="improve()">
+          <button type="button" class="btn btn-outline" [disabled]="!photo() || busy()" (click)="improve()">
             {{ busy() === 'improve' ? 'Reviewing the photo…' : 'Improve this photo' }}
           </button>
           @if (busy()) {
-            <span class="muted" role="status">This can take about 30 seconds.</span>
+            <span class="loading-row" role="status"><span class="spinner"></span> This can take about 30 seconds.</span>
           }
         </div>
       </div>
 
       @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
+        <p class="alert alert-danger" role="alert">{{ error() }}</p>
       }
       @if (busy()) {
         <div class="skeleton ai-wait" aria-hidden="true"></div>
       }
       @if (filled(); as d) {
-        <p role="status">
+        <p class="alert alert-success" role="status">
           The AI filled in the name, description, category, offer type, condition, prices and
           specifications. Check them before you save. Add the quantity and photo links yourself.
         </p>
         @if (d.pricing.basis) {
-          <p class="muted">How the prices were chosen: {{ d.pricing.basis }}</p>
+          <p class="body-meta">How the prices were chosen: {{ d.pricing.basis }}</p>
         }
       }
       @if (advice(); as a) {
         <div class="ai-result" aria-live="polite">
           <p><strong>Photo quality: {{ a.quality }}.</strong> {{ a.issues.join('. ') }}</p>
           @if (a.tips.length) {
-            <p class="muted">For your next photo: {{ a.tips.join(' · ') }}</p>
+            <p class="body-meta">For your next photo: {{ a.tips.join(' · ') }}</p>
           }
-          <p class="muted">The photo above shows the fixes. Products are saved with photo links: download it, upload it to your image host and add its link under "Photo links".</p>
+          <p class="body-meta">The photo above shows the fixes. Products are saved with photo links: download it, upload it to your image host and add its link under "Photo links".</p>
           <div class="ai-actions">
-            <a class="btn btn-primary" [href]="enhanced()" download="eventory-product.jpg">Download the improved photo</a>
-            <button type="button" class="btn" (click)="enhanced.set('')">Show the original</button>
+            <a class="btn btn-dark" [href]="enhanced()" download="eventory-product.jpg">Download the improved photo</a>
+            <button type="button" class="btn btn-outline" (click)="enhanced.set('')">Show the original</button>
           </div>
         </div>
       }
     </details>
   `,
-  styleUrls: ['../../../saif-ui.css', '../../../saif-ai.css'],
-  styles: `:host { max-inline-size: none; margin-block-end: var(--space-4); }`,
+  styleUrls: ['../../../saif-ai.css'],
+  styles: `:host { display: block; margin-block-end: var(--space-4); } .ai-panel { margin-block-start: 0; border-color: var(--border); background: var(--surface-warm); } details.ai-panel > summary { font-weight: 600; }`,
 })
 export class ProductAi {
   /** A draft the form shows for review; nothing is saved until the company presses Save. */

@@ -16,7 +16,7 @@
       <label for="notes">Anything the photo doesn't show (optional)</label>
       <input id="notes" maxlength="500" [(ngModel)]="notes" placeholder="e.g. Sold in sets of 10, aluminium frame, 45 cm seat height" />
     </div>
-    <div><button type="button" class="btn btn-primary" (click)="run()" [disabled]="!!busy() || !photo()">{{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Draft the listing' }}</button></div>
+    <div><button type="button" class="btn" [class.btn-primary]="!draft()" [class.btn-dark]="!!draft()" (click)="run()" [disabled]="!!busy() || !photo()">{{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Draft the listing' }}</button></div>
     @if (error() && !draft()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
   </section>
 

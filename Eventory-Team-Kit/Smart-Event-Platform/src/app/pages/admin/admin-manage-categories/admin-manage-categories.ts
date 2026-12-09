@@ -19,7 +19,7 @@ const inUse = (usage: CategoryUsage) => usage.products.length + usage.services.l
   selector: 'app-admin-manage-categories',
   imports: [FormsModule],
   templateUrl: './admin-manage-categories.html',
-  styleUrls: ['./admin-manage-categories.css', './admin-manage-categories-dialog.css'],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-categories.css'],
 })
 export class AdminManageCategories {
   // P7's category seed uses the product/service values requested for the real catalog.

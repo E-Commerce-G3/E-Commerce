@@ -51,7 +51,7 @@ import { AiCards } from '../../../../shared/ai/ai-cards';
             <div class="card stack-2">
               <p>No similar products are listed on Eventory yet.</p>
               <div class="row">
-                <a routerLink="/rfqs/new" class="btn btn-primary btn-sm">Ask suppliers for a quote</a>
+                <a routerLink="/rfqs/new" class="btn btn-dark btn-sm">Ask suppliers for a quote</a>
                 <a routerLink="/products" class="btn btn-secondary btn-sm">Browse all products</a>
               </div>
             </div>

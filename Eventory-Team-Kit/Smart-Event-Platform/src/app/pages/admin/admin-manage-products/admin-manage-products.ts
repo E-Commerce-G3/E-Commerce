@@ -19,11 +19,7 @@ type ProductDraft = {
 @Component({
   selector: 'app-admin-manage-products',
   templateUrl: './admin-manage-products.html',
-  styleUrls: [
-    './admin-manage-products.css',
-    './admin-manage-products-data.css',
-    './admin-manage-products-dialog.css',
-  ],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-products.css'],
 })
 export class AdminManageProducts {
   protected readonly products = signal<Product[]>([]);

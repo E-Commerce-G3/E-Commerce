@@ -1,66 +1,39 @@
-/* Page 43 — Manage Rentals (GHA-08). Dense dashboard table; shared classes in ui.css. */
-
-:host { display: flex; flex-direction: column; gap: var(--space-5); }
-
-h1 { margin: 0; font-size: var(--text-2xl); font-weight: 500; line-height: var(--leading-tight); }
-h2 { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-p { margin: 0; }
-
-.page-head { display: flex; flex-direction: column; gap: var(--space-1); }
-
-.filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.filter {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  min-block-size: 40px; padding-inline: var(--space-4);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--bg); color: var(--fg); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer;
-}
-.filter[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-on); }
-.filter:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.count { min-inline-size: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in oklab, currentColor, transparent 85%); font-size: var(--text-xs); text-align: center; }
+/* Page 43 — Manage Rentals (GHA-08). Dense dashboard table; shared classes in ui.css and ../dash-page.css. */
 
 .notice:empty { display: none; }
-.notice { color: var(--success); font-size: var(--text-sm); font-weight: 500; }
 
-.table { inline-size: 100%; border-collapse: collapse; background: var(--bg); border-radius: var(--radius-md); box-shadow: var(--elev-ring); overflow: hidden; font-size: var(--text-sm); }
-.table th { padding: var(--space-3) var(--space-4); background: var(--surface); color: var(--muted); font-size: var(--text-xs); font-weight: 500; text-align: start; }
-.table td { padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--border-soft); vertical-align: middle; }
-.table .num { text-align: end; white-space: nowrap; }
-.table tr.is-open td { background: color-mix(in oklab, var(--accent), transparent 95%); }
-.table tr.sub td { border-block-start: none; padding-block-start: 0; }
+.table tr.is-open td { background: var(--surface-warm); }
+.table tr.sub td { padding-block-start: 0; background: var(--surface-warm); }
+.table tr.sub:hover { background: none; }
 
-.row-toggle { padding: var(--space-2) 0; border: none; background: none; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
-.row-toggle:hover { color: var(--accent); }
-.row-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.row-toggle { min-block-size: 44px; padding: 0; border: none; background: none; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.row-toggle:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 .late { color: var(--danger); }
-.late-tag { margin-inline-start: var(--space-1); font-size: var(--text-xs); font-weight: 700; }
+.late-tag { margin-inline-start: var(--space-2); }
 
 .actions { white-space: nowrap; text-align: end; }
 .actions .btn + .btn { margin-inline-start: var(--space-2); }
 
-.return-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); }
+.return-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
 .return-form .field { flex: 1 1 260px; }
 .row-buttons { display: flex; gap: var(--space-2); }
 
-.details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); }
+.details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
 .details dt { font-size: var(--text-xs); color: var(--muted); }
 .details dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
-.mono { font-family: var(--font-mono, monospace); font-size: var(--text-xs); }
-
-.empty { align-items: flex-start; }
+.mono { font-family: var(--font-mono); font-size: var(--text-xs); }
 
 /* Tablet and phone: each row becomes a card. */
 @media (max-width: 899px) {
+  .table-wrap { border: 0; background: none; overflow: visible; }
   .table, .table tbody, .table tr, .table td { display: block; inline-size: 100%; }
   .table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .table { background: none; box-shadow: none; }
-  .table tr:not(.sub) { margin-block-start: var(--space-4); padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-ring); }
-  .table td { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; border: none; }
+  .table tr:not(.sub) { margin-block-start: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+  .table td, .table-wrap .table td:first-child { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; border: none; }
   .table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: var(--text-xs); }
-  .table .num { text-align: end; }
-  .table tr.is-open td { background: none; }
+  .table tr.is-open td, .table tr.sub td { background: none; }
   .table tr.sub td { padding: var(--space-2) 0 0; }
-  .table td.actions { justify-content: flex-start; padding-block-start: var(--space-3); }
+  .table td.actions { flex-wrap: wrap; justify-content: flex-start; padding-block-start: var(--space-3); }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -71,7 +71,7 @@ function validImage(value: string): boolean {
   selector: 'app-company-manage-services',
   imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './company-manage-services.html',
-  styleUrl: './company-manage-services.css',
+  styleUrls: ['../dash-page.css', './company-manage-services.css'],
 })
 export class CompanyManageServices {
   private readonly resources = {

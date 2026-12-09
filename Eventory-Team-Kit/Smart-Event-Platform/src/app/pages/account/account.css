@@ -1,0 +1,22 @@
+/* Account pages (my profile, addresses, reviews). Airbnb redesign (Agent B, 2026-12-09).
+   Builds on ui.css (.page-narrow, .card, .field, .btn, .alert, .empty-state, .sheet). Tokens only. */
+:host { display: block; }
+.acc { display: flex; flex-direction: column; gap: var(--space-8); }
+.acc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.acc-head h1 { font-size: var(--text-3xl, 2rem); }
+.acc-head p { margin-block-start: var(--space-1); color: var(--muted); }
+.acc-crumb { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-decoration: underline; }
+.card { display: flex; flex-direction: column; gap: var(--space-4); }
+.card h2 { font-size: var(--text-lg); }
+.field > span:first-child { font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
+.field b { color: var(--danger); }
+.field small, .opt { color: var(--muted); font-weight: 400; }
+.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.sk-block { block-size: 240px; border-radius: var(--radius-md); }
+.sk-line { block-size: 112px; border-radius: var(--radius-md); }
+.sheet h2 { font-size: var(--text-xl); }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); padding-block-start: var(--space-4); }
+@media (max-width: 639px) {
+  .acc { gap: var(--space-6); }
+  .form-actions .btn, .sheet-actions .btn { flex: 1 1 auto; }
+}

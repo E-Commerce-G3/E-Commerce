@@ -15,12 +15,13 @@ import { RentalsApi } from '../../../services/rentals-api';
 import { firstValueFrom } from 'rxjs';
 import { locationLabel } from '../../booking-flow/booking-rules';
 import { BookingSummary } from '../../booking-flow/booking-summary';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
 
 @Component({
   selector: 'app-event-details',
-  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage],
+  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage, StatusBadge],
   templateUrl: './event-details.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './event-details.css'],
 })
 export class EventDetails implements OnInit {
   private readonly auth = inject(AuthService);

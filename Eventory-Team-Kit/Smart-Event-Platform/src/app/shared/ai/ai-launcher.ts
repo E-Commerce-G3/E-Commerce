@@ -17,12 +17,12 @@ import { AiChat } from './ai-chat';
       <aside class="ai-panel" role="dialog" aria-modal="false" aria-labelledby="ai-panel-title">
         <header class="ai-panel-head">
           <h2 id="ai-panel-title">Eventory AI</h2>
-          <a class="btn btn-ghost btn-sm" routerLink="/ai" (click)="open.set(false)">All AI tools</a>
-          <button type="button" class="btn btn-ghost btn-sm" aria-label="Close the AI assistant" (click)="open.set(false)">✕</button>
+          <a class="link-btn" routerLink="/ai" (click)="open.set(false)">All AI tools</a>
+          <button type="button" class="btn-icon" aria-label="Close the AI assistant" (click)="open.set(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         </header>
         <div class="ai-tabs" role="tablist" aria-label="Assistant">
-          <button type="button" role="tab" class="btn btn-secondary btn-sm" [attr.aria-selected]="mode() === 'shop'" (click)="mode.set('shop')">Shopping</button>
-          <button type="button" role="tab" class="btn btn-secondary btn-sm" [attr.aria-selected]="mode() === 'support'" (click)="mode.set('support')">Support</button>
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'shop'" (click)="mode.set('shop')">Shopping</button>
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'support'" (click)="mode.set('support')">Support</button>
         </div>
         @if (mode() === 'shop') {
           <app-ai-chat
@@ -49,7 +49,7 @@ import { AiChat } from './ai-chat';
     }
     <button
       type="button"
-      class="btn btn-primary ai-fab"
+      class="btn btn-dark ai-fab"
       [attr.aria-expanded]="open()"
       aria-controls="ai-panel-title"
       (click)="open.set(!open())"
@@ -59,16 +59,28 @@ import { AiChat } from './ai-chat';
   `,
   styles: `
     .ai-fab { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 40;
-      box-shadow: var(--elev-raised); border-radius: var(--radius-pill); }
+      min-block-size: 48px; padding-inline: var(--space-5); box-shadow: var(--elev-raised); border-radius: var(--radius-pill); }
     .ai-panel { position: fixed; inset-inline-end: var(--space-4); inset-block-end: calc(var(--space-4) + 56px); z-index: 40;
       inline-size: min(420px, calc(100vw - 2 * var(--space-4))); block-size: min(640px, calc(100vh - 140px));
       display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
       background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elev-raised); }
-    .ai-panel-head { display: flex; align-items: center; gap: var(--space-2); }
+    .ai-panel-head { display: flex; align-items: center; gap: var(--space-3); }
     .ai-panel-head h2 { margin: 0; margin-inline-end: auto; font-size: var(--text-lg); }
+    .ai-panel-head .btn-icon svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .ai-panel-chat { flex: 1; min-block-size: 0; }
-    .ai-tabs { display: flex; gap: var(--space-2); }
-    .ai-tabs button[aria-selected='true'] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+    .ai-tabs { display: flex; gap: var(--space-6); border-block-end: 1px solid var(--border); }
+    .ai-tabs button { position: relative; min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--muted);
+      font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
+    .ai-tabs button:hover, .ai-tabs button[aria-selected='true'] { color: var(--fg); }
+    .ai-tabs button[aria-selected='true'] { font-weight: 600; }
+    .ai-tabs button[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px; background: var(--fg); }
+    .ai-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    @media (max-width: 639px) {
+      .ai-panel { inset: auto 0 0 0; inline-size: 100%; block-size: 88dvh; border-end-start-radius: 0; border-end-end-radius: 0; }
+      .ai-panel { z-index: 65; }
+      .ai-fab { inset-block-end: calc(var(--space-4) + 64px); }
+      .ai-panel + .ai-fab { display: none; }
+    }
   `,
 })
 export class AiLauncher {

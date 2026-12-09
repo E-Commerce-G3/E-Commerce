@@ -1,60 +1,64 @@
-<section class="flow-page flow-narrow" aria-labelledby="event-form-heading">
-  <header class="flow-heading">
-    <h1 id="event-form-heading">{{ editId ? 'Edit event' : 'Create an event' }}</h1>
-    <a routerLink="/events" class="flow-button secondary">My events</a>
+<section class="page-narrow ev-page" aria-labelledby="event-form-heading">
+  <header class="ev-head">
+    <div>
+      <h1 id="event-form-heading">{{ editId ? 'Edit event' : 'Create an event' }}</h1>
+      <p>The basics first: you can link bookings, orders and rentals afterwards.</p>
+    </div>
+    <div class="ev-actions">
+      <a routerLink="/events" class="btn btn-outline">My events</a>
+    </div>
   </header>
-  @if (error()) { <p class="flow-message flow-error" role="alert">{{ error() }}</p> }
+  @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
   @if (loading()) {
-    <p class="flow-message" role="status">Loading the event…</p>
+    <div class="skeleton sk-form" role="status" aria-label="Loading the event…"></div>
   } @else if (available()) {
-    <form class="flow-card flow-form" [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="busy()">
-
-      <div class="flow-form-row">
-        <div class="flow-field">
+    <form class="card" [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="busy()">
+      <div class="form-grid">
+        <div class="field" [class.invalid]="form.controls.name.touched && form.controls.name.invalid">
           <label for="event-name">Event name</label>
           <input id="event-name" formControlName="name" required maxlength="100"
             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" />
         </div>
-        <div class="flow-field">
+        <div class="field" [class.invalid]="form.controls.type.touched && form.controls.type.invalid">
           <label for="event-type">Event type</label>
           <input id="event-type" formControlName="type" required maxlength="80"
             [attr.aria-invalid]="form.controls.type.touched && form.controls.type.invalid" />
         </div>
-        <div class="flow-field">
+        <div class="field" [class.invalid]="form.controls.date.touched && form.controls.date.invalid">
           <label for="event-date">Date</label>
           <input id="event-date" type="date" formControlName="date" [attr.min]="editId ? null : firstDate" required />
         </div>
-        <div class="flow-field">
+        <div class="field" [class.invalid]="form.controls.location.touched && form.controls.location.invalid">
           <label for="event-location">Location</label>
           <input id="event-location" formControlName="location" required maxlength="180"
             [attr.aria-invalid]="form.controls.location.touched && form.controls.location.invalid" />
         </div>
-        <div class="flow-field">
+        <div class="field" [class.invalid]="form.controls.attendees.touched && form.controls.attendees.invalid">
           <label for="event-attendees">Attendees</label>
           <input id="event-attendees" type="number" formControlName="attendees" min="1" step="1" required />
         </div>
-        <div class="flow-field">
+        <div class="field" [class.invalid]="form.controls.budget.touched && form.controls.budget.invalid">
           <label for="event-budget">Budget (JOD)</label>
           <input id="event-budget" type="number" formControlName="budget" min="0" step="0.01" required />
         </div>
+        <div class="field span-all">
+          <label for="event-description">Description <span class="opt">(optional)</span></label>
+          <textarea id="event-description" formControlName="description" maxlength="1000"></textarea>
+        </div>
+        <div class="field span-all" [class.invalid]="form.controls.image.touched && form.controls.image.invalid">
+          <label for="event-photo">Venue photo URL <span class="opt">(optional)</span></label>
+          <input id="event-photo" type="url" formControlName="image" />
+        </div>
       </div>
-      <div class="flow-field">
-        <label for="event-description">Description (optional)</label>
-        <textarea id="event-description" formControlName="description" maxlength="1000"></textarea>
-      </div>
-      <div class="flow-field">
-        <label for="event-photo">Venue photo URL (optional)</label>
-        <input id="event-photo" type="url" formControlName="image" />
-      </div>
-      <div class="flow-actions">
-        <button type="submit" class="flow-button" [disabled]="busy()">
+      <div class="form-actions">
+        <a class="btn btn-ghost" routerLink="/events">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">
           {{ busy() ? 'Saving…' : editId ? 'Save changes' : 'Create event' }}
         </button>
-        <a class="flow-button secondary" routerLink="/events">Cancel</a>
       </div>
     </form>
-    <details class="flow-card" #feasibility (toggle)="$event">
-      <summary>Check feasibility before booking</summary>
+    <details class="disclosure" #feasibility (toggle)="$event">
+      <summary>Check feasibility before booking <span class="badge badge-info">AI</span></summary>
       @if (feasibility.open) {
         <app-event-planner embeddedTool="feasibility" [draft]="{
           type: form.controls.type.value, guests: form.controls.attendees.value,
@@ -64,6 +68,10 @@
       }
     </details>
   } @else {
-    <button type="button" class="flow-button secondary" (click)="load()">Try again</button>
+    <div class="empty-state">
+      <h2>This event isn't available</h2>
+      <p>It may have been removed, or the events service didn't respond.</p>
+      <button type="button" class="btn btn-outline" (click)="load()">Retry</button>
+    </div>
   }
 </section>

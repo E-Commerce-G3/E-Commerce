@@ -25,7 +25,7 @@ interface MonthRow { month: string; ordersCreated: number; rentalsStarting: numb
   selector: 'app-admin-reports-analytics',
   imports: [RouterLink],
   templateUrl: './admin-reports-analytics.html',
-  styleUrls: ['./admin-reports-analytics.css', './admin-reports-analytics-data.css'],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-reports-analytics.css'],
 })
 export class AdminReportsAnalytics {
   private readonly companiesApi = inject(CompaniesApi);

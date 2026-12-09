@@ -52,7 +52,7 @@ interface ActivityEntry {
   selector: 'app-admin-dashboard-home',
   imports: [DatePipe, RouterLink],
   templateUrl: './admin-dashboard-home.html',
-  styleUrls: ['./admin-dashboard-home.css', './admin-dashboard-activity.css'],
+  styleUrls: ['../../company/dash-page.css', './admin-dashboard-home.css', './admin-dashboard-activity.css'],
 })
 export class AdminDashboardHome {
   protected readonly metrics = signal<DashboardMetric[]>([

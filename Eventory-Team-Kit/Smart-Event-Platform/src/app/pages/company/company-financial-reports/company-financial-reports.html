@@ -1,57 +1,80 @@
-<main class="reports-page" dir="rtl">
-  <header class="reports-heading">
-    <div><p class="eyebrow">مساحة الشركة</p><h1>التقارير المالية</h1><p>المبيعات وإيرادات التأجير والحجوزات لشركتك.</p></div>
-    <a [routerLink]="base + '/dashboard'">العودة إلى لوحة التحكم</a>
+<div class="dash">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">{{ isProvider ? 'Service provider workspace' : 'Company workspace' }}</p>
+      <h1>Financial reports</h1>
+      <p>Sales, rental and booking revenue for your {{ isProvider ? 'services' : 'company' }}.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline" [routerLink]="base + '/dashboard'">Back to dashboard</a>
+    </div>
   </header>
 
-  <form class="period-form" (ngSubmit)="applyPeriod()">
-    <div><h2>تحديد الفترة</h2><p>بداية الفترة لا تتجاوز نهايتها.</p></div>
-    <label for="report-start">من <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
-    <label for="report-end">إلى <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
-    <button class="primary-button" type="submit">تطبيق الفترة</button>
-    @if (period()) { <button class="primary-button" type="button" (click)="clearPeriod()">كل التواريخ</button> }
-    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+  <form class="card period" (ngSubmit)="applyPeriod()">
+    <div class="period-copy">
+      <h2>Period</h2>
+      <p class="body-meta">The start can't be after the end.</p>
+    </div>
+    <div class="field" [class.invalid]="periodError()">
+      <label for="report-start">From</label>
+      <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
+    </div>
+    <div class="field" [class.invalid]="periodError()">
+      <label for="report-end">To</label>
+      <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
+    </div>
+    <div class="period-actions">
+      <button class="btn btn-dark" type="submit">Apply</button>
+      @if (period()) { <button class="btn btn-ghost" type="button" (click)="clearPeriod()">All dates</button> }
+    </div>
+    @if (periodError()) { <p class="field-error period-error" role="alert">{{ periodError() }}</p> }
   </form>
 
   @if (loading()) {
-    <section class="state-panel" role="status" aria-busy="true">جار تحميل التقرير المالي…</section>
+    <section class="stack-4" role="status" aria-busy="true">
+      <span class="sr-only">Loading the financial report…</span>
+      <div class="stat-grid">@for (i of [1, 2, 3]; track i) { <div class="skeleton sk-stat"></div> }</div>
+      <div class="stack-2">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div>
+    </section>
   } @else if (loadError()) {
-    <section class="state-panel" role="alert">
-      <h2>تعذر تحميل التقرير</h2><p>تحقق من توفر خدمات الفريق ثم أعد المحاولة.</p>
-      <button class="primary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    <section class="alert alert-danger" role="alert">
+      <p><strong>Couldn't load the report.</strong> Check that the team services are available, then try again.</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
     </section>
   } @else if (noCompany()) {
-    <section class="state-panel" role="status">
-      <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
-      <a [routerLink]="base + '/profile'">فتح ملف الشركة</a>
+    <section class="empty-state" role="status">
+      <h2>No company profile is linked to your account</h2>
+      <p>Create your company profile to see your revenue.</p>
+      <a class="btn btn-outline" [routerLink]="base + '/profile'">Open company profile</a>
     </section>
   } @else if (totals(); as t) {
-    <section class="totals-grid" aria-label="ملخص التقرير">
+    <section class="stat-grid" aria-label="Report summary">
       @if (!isProvider) {
-        <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>طلبات مؤكدة أو مشحونة أو مسلّمة، بعد حصة شريك التوصيل (15%)</p></article>
-        <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>تأجيرات معتمدة أو مسلّمة أو مرتجعة، بعد حصة شريك التوصيل (15%)</p></article>
+        <article class="stat"><span class="stat-label">Sales</span><strong class="stat-value">{{ money(t.sales) }} <small>JOD</small></strong><span class="stat-delta">Confirmed, shipped and delivered orders, after the delivery partner's 15% share</span></article>
+        <article class="stat"><span class="stat-label">Rental revenue</span><strong class="stat-value">{{ money(t.rentals) }} <small>JOD</small></strong><span class="stat-delta">Approved, delivered and returned rentals, after the delivery partner's 15% share</span></article>
       } @else {
-        <article><span>إيرادات الحجوزات</span><strong>{{ money(t.bookings) }} <small>JOD</small></strong><p>حجوزات معتمدة أو مكتملة</p></article>
+        <article class="stat"><span class="stat-label">Booking revenue</span><strong class="stat-value">{{ money(t.bookings) }} <small>JOD</small></strong><span class="stat-delta">Approved and completed bookings</span></article>
       }
-      <article class="overall"><span>الإجمالي</span><strong>{{ money(t.total) }} <small>JOD</small></strong><p>{{ t.total === null ? 'تعذر تحميل أحد المصادر' : 'المعلّق والملغى والمرفوض لا يُحتسب' }}</p></article>
+      <article class="stat overall"><span class="stat-label">Total</span><strong class="stat-value">{{ money(t.total) }} <small>JOD</small></strong><span class="stat-delta">{{ t.total === null ? "One of the sources couldn't be loaded" : 'Pending, cancelled and rejected records are not counted' }}</span></article>
     </section>
 
-    <section class="table-panel">
-      <div class="table-heading"><div><h2>التقرير حسب الشهر</h2><p>القيم بالدينار الأردني.</p></div>
-        <span>{{ period() ? period()!.start + ' — ' + period()!.end : 'كل التواريخ' }}</span>
+    <section class="stack-4">
+      <div class="card-head">
+        <div><h2>By month</h2><p>Amounts in Jordanian dinars (JOD).</p></div>
+        <span class="badge badge-info">{{ period() ? period()!.start + ' – ' + period()!.end : 'All dates' }}</span>
       </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th scope="col">الشهر</th>@if (!isProvider) {<th scope="col">المبيعات (JOD)</th><th scope="col">التأجير (JOD)</th>} @else {<th scope="col">الحجوزات (JOD)</th>}<th scope="col">الإجمالي (JOD)</th></tr></thead>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Month</th>@if (!isProvider) {<th scope="col" class="num">Sales (JOD)</th><th scope="col" class="num">Rentals (JOD)</th>} @else {<th scope="col" class="num">Bookings (JOD)</th>}<th scope="col" class="num">Total (JOD)</th></tr></thead>
           <tbody>
             @for (row of months(); track row.month) {
-              <tr><th scope="row">{{ row.month }}</th>@if (!isProvider) {<td>{{ money(row.sales) }}</td><td>{{ money(row.rentals) }}</td>} @else {<td>{{ money(row.bookings) }}</td>}<td>{{ money(row.total) }}</td></tr>
+              <tr><th scope="row" class="cell-title">{{ row.month }}</th>@if (!isProvider) {<td class="num">{{ money(row.sales) }}</td><td class="num">{{ money(row.rentals) }}</td>} @else {<td class="num">{{ money(row.bookings) }}</td>}<td class="num"><strong>{{ money(row.total) }}</strong></td></tr>
             } @empty {
-              <tr><td [attr.colspan]="isProvider ? 3 : 4" class="empty-cell">لا توجد إيرادات محتسبة في هذه الفترة.</td></tr>
+              <tr><td [attr.colspan]="isProvider ? 3 : 4" class="empty-cell">No counted revenue in this period.</td></tr>
             }
           </tbody>
         </table>
       </div>
     </section>
   }
-</main>
+</div>

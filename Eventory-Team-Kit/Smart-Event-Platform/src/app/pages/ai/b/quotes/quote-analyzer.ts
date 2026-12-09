@@ -76,7 +76,7 @@ Customer is liable for any damage at full replacement cost.`;
           <h2>Next step</h2>
           <p class="body-muted">Want suppliers to compete for your event? Send one request to several of them and compare their offers here.</p>
           <div class="row">
-            <a routerLink="/rfqs/new" class="btn btn-primary btn-sm">Request quotes from suppliers</a>
+            <a routerLink="/rfqs/new" class="btn btn-dark btn-sm">Request quotes from suppliers</a>
             <a routerLink="/contracts" class="btn btn-secondary btn-sm">My contracts</a>
           </div>
         </section>

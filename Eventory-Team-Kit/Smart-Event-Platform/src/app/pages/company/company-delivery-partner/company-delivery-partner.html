@@ -1,10 +1,12 @@
-<section class="delivery-page" aria-labelledby="delivery-partner-title">
-  <header class="page-heading">
+<section class="dash" aria-labelledby="delivery-partner-title">
+  <header class="page-head">
     <div>
       <h1 id="delivery-partner-title">Delivery partner</h1>
       <p>Your delivery partner prepares and delivers your orders and rentals. Customers pay your price + {{ percent }}%, and that {{ percent }}% goes to the partner.</p>
     </div>
-    <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <div class="page-actions">
+      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    </div>
   </header>
 
   @if (notice()) {
@@ -16,28 +18,32 @@
 
   @switch (state()) {
     @case ('loading') {
-      <p class="panel state" role="status">Loading delivery providers…</p>
+      <div class="stack-2" role="status" aria-busy="true">
+        <span class="sr-only">Loading delivery providers…</span>
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+      </div>
     }
     @case ('no-company') {
-      <div class="panel state">
+      <div class="empty-state">
         <h2>Company profile unavailable</h2>
         <p>This page needs one company profile linked to your account.</p>
+        <a class="btn btn-outline" routerLink="/company/profile">Open company profile</a>
       </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn't load delivery providers</h2>
-        <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+      <div class="alert alert-danger" role="alert">
+        <p><strong>We couldn't load delivery providers.</strong> Check your connection and try again.</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
       </div>
     }
     @case ('ready') {
-      <div class="panel">
+      <div class="card">
         <h2>Current partner</h2>
         @if (partnership(); as current) {
           <div class="item">
             <div>
               <h3>{{ partner()?.name || 'Provider #' + current.providerId }}</h3>
-              <p class="muted">
+              <p class="body-meta">
                 @switch (current.status) {
                   @case ('pending') { Request sent {{ current.requestedAt | date: 'mediumDate' }}. Waiting for their answer. }
                   @case ('accepted') { Your partner since {{ current.respondedAt | date: 'mediumDate' }}. }
@@ -51,36 +57,36 @@
                 {{ current.status === 'accepted' ? 'Partner' : current.status === 'pending' ? 'Pending' : 'Declined' }}
               </span>
               @if (current.status === 'accepted' && !confirmEnd()) {
-                <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="confirmEnd.set(true)">End partnership</button>
+                <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="confirmEnd.set(true)">End partnership</button>
               } @else if (current.status === 'accepted') {
-                <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="confirmEnd.set(false)">Keep partner</button>
-                <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="clear()">Confirm end</button>
+                <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="confirmEnd.set(false)">Keep partner</button>
+                <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="clear()">Confirm end</button>
               } @else if (current.status === 'pending') {
-                <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="clear()">Withdraw request</button>
+                <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="clear()">Withdraw request</button>
               }
             </div>
           </div>
         } @else {
-          <p class="muted">You have no delivery partner yet. Choose one below.</p>
+          <p class="body-meta">You have no delivery partner yet. Choose one below.</p>
         }
       </div>
 
-      <div class="panel">
+      <div class="card">
         <h2>Delivery providers</h2>
         @if (!providers().length) {
-          <p class="muted">No approved delivery providers yet.</p>
+          <p class="panel body-meta">No approved delivery providers yet. Check back soon.</p>
         } @else {
           <ul class="list">
             @for (provider of providers(); track provider.id) {
               <li class="item">
                 <div>
                   <h3>{{ provider.name }}</h3>
-                  <p class="muted">{{ provider.location || 'Location not provided' }}@if (provider.description) { · {{ provider.description }} }</p>
+                  <p class="body-meta">{{ provider.location || 'Location not provided' }}@if (provider.description) { · {{ provider.description }} }</p>
                 </div>
                 @if (partnership()?.providerId === provider.id && partnership()?.status !== 'declined') {
-                  <span class="muted">{{ partnership()?.status === 'accepted' ? 'Your partner' : 'Request sent' }}</span>
+                  <span class="badge badge-info">{{ partnership()?.status === 'accepted' ? 'Your partner' : 'Request sent' }}</span>
                 } @else {
-                  <button class="btn btn-primary" type="button" [disabled]="saving() || partnership()?.status === 'accepted'" (click)="choose(provider)">
+                  <button class="btn btn-dark btn-sm" type="button" [disabled]="saving() || partnership()?.status === 'accepted'" (click)="choose(provider)">
                     {{ saving() ? 'Saving…' : 'Send request' }}
                   </button>
                 }
@@ -88,7 +94,7 @@
             }
           </ul>
           @if (partnership()?.status === 'accepted') {
-            <p class="muted">End your current partnership before choosing another provider.</p>
+            <p class="body-meta">End your current partnership before choosing another provider.</p>
           }
         }
       </div>

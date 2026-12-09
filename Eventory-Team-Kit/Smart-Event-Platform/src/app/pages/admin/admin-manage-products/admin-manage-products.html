@@ -1,17 +1,15 @@
-<main class="products-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Products</p>
+<section class="dash products-page" aria-labelledby="page-title">
 
-  <header class="page-header">
+  <header class="page-head">
     <div>
       <p class="eyebrow">Catalog administration</p>
       <h1 id="page-title">Manage Products</h1>
       <p class="page-description">Review product records directly from Saif’s Products API.</p>
     </div>
-    <span class="page-status">{{ isLoading() ? 'Loading products' : loadError() ? 'API unavailable' : products().length + ' API records' }}</span>
+    <span class="badge badge-muted page-status" [attr.data-state]="loadError() ? 'error' : isLoading() ? null : 'ready'">{{ isLoading() ? 'Loading products' : loadError() ? 'API unavailable' : products().length + ' API records' }}</span>
   </header>
 
   <aside class="dependency-notice" role="note">
-    <span class="notice-icon" aria-hidden="true">i</span>
     <div>
       <h2>Product references use their recorded IDs</h2>
       <p>
@@ -23,30 +21,30 @@
   </aside>
 
   @if (actionMessage()) {
-    <p class="action-message" role="status">{{ actionMessage() }}</p>
+    <p class="alert alert-success" role="status">{{ actionMessage() }}</p>
   }
   @if (actionError()) {
-    <p class="action-error" role="alert">{{ actionError() }}</p>
+    <p class="alert alert-danger" role="alert">{{ actionError() }}</p>
   }
   @if (companyLoadError()) {
     <p class="source-note" role="status">{{ companyLoadError() }}</p>
   }
 
   <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading">
+    <div class="card-head">
       <div>
         <h2 id="statistics-title">Product statistics</h2>
         <p>Counts reflect the product records returned by the API.</p>
       </div>
     </div>
     @if (isLoading()) {
-      <div class="state-panel" role="status">Loading product statistics…</div>
+      <div class="stat-grid" role="status" aria-busy="true"><span class="sr-only">Loading product statistics…</span>@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-stat"></div> }</div>
     } @else if (loadError()) {
-      <div class="state-panel state-error" role="alert">{{ loadError() }}</div>
+      <div class="alert alert-danger state-panel" role="alert">{{ loadError() }}</div>
     } @else {
-      <div class="stats-grid">
+      <div class="stat-grid">
         @for (stat of statistics(); track stat.label) {
-          <article class="stat-card">
+          <article class="stat">
             <h3>{{ stat.label }}</h3>
             <p class="stat-value">{{ stat.value }}</p>
           </article>
@@ -55,13 +53,13 @@
     }
   </section>
 
-  <section class="products-panel" aria-labelledby="products-title">
-    <div class="panel-heading">
+  <section class="card products-panel" aria-labelledby="products-title">
+    <div class="card-head">
       <div>
         <p class="eyebrow">Marketplace catalog</p>
         <h2 id="products-title">Products</h2>
       </div>
-      <span class="status-badge">{{ isLoading() ? 'Loading' : filteredProducts().length + ' shown' }}</span>
+      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredProducts().length + ' shown' }}</span>
     </div>
 
     <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
@@ -96,26 +94,26 @@
           }
         </select>
       </label>
-      <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+      <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
     </fieldset>
 
     @if (isLoading()) {
-      <div class="state-panel" role="status">Loading products…</div>
+      <div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading products…</span>@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div>
     } @else if (loadError()) {
-      <div class="state-panel state-error" role="alert">
-        <strong>{{ loadError() }}</strong>
-        <button class="button button-secondary" type="button" (click)="loadProducts()">Retry</button>
+      <div class="alert alert-danger state-panel" role="alert">
+        <p><strong>{{ loadError() }}</strong></p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="loadProducts()">Retry</button>
       </div>
     } @else if (products().length === 0) {
-      <div class="state-panel" role="status">
-        <strong>No product records were returned.</strong>
-        <span>The API responded successfully with an empty list.</span>
+      <div class="empty-state state-panel" role="status">
+        <h3>No product records were returned</h3>
+        <p>The API responded successfully with an empty list.</p>
       </div>
     } @else if (filteredProducts().length === 0) {
-      <div class="state-panel" role="status">No products match these filters.</div>
+      <div class="empty-state state-panel" role="status"><h3>No products match these filters</h3><button class="btn btn-outline btn-sm" type="button" (click)="resetFilters()">Reset filters</button></div>
     } @else {
-      <div class="table-scroll">
-        <table>
+      <div class="table-wrap">
+        <table class="table">
           <caption class="sr-only">Products with recorded company and category IDs, offer type, prices, and quantity</caption>
           <thead>
             <tr>
@@ -124,8 +122,8 @@
               <th scope="col">Category ID</th>
               <th scope="col">Offer type</th>
               <th scope="col">Price (JOD)</th>
-              <th scope="col">Quantity</th>
-              <th scope="col">Actions</th>
+              <th scope="col" class="num">Quantity</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -134,21 +132,21 @@
                 <td><strong>{{ product.name }}</strong><span class="cell-detail">{{ product.description || 'No description' }}</span></td>
                 <td>{{ companyLabel(product.companyId) }}</td>
                 <td><code>{{ product.categoryId || '—' }}</code></td>
-                <td><span class="status-badge">{{ product.offerType || 'Unspecified' }}</span></td>
+                <td><span class="badge badge-muted">{{ product.offerType || 'Unspecified' }}</span></td>
                 <td>{{ priceSummary(product) }}</td>
-                <td>{{ product.quantity }}</td>
-                <td class="row-actions">
-                  <button class="button button-secondary" type="button" (click)="showDetails(product)">Details</button>
-                  <button class="button button-secondary" type="button" (click)="startEdit(product)">Edit</button>
+                <td class="num">{{ product.quantity }}</td>
+                <td><div class="row-actions">
+                  <button class="btn btn-ghost" type="button" (click)="showDetails(product)">Details</button>
+                  <button class="btn btn-outline" type="button" (click)="startEdit(product)">Edit</button>
                   <button
-                    class="button button-danger"
+                    class="btn btn-danger"
                     type="button"
                     [disabled]="checkingDeleteId() === product.id || deletingId() === product.id"
                     (click)="requestDelete(product)"
                   >
                     {{ checkingDeleteId() === product.id ? 'Checking…' : deletingId() === product.id ? 'Removing…' : 'Remove' }}
                   </button>
-                </td>
+                </div></td>
               </tr>
             }
           </tbody>
@@ -160,17 +158,17 @@
       A delete request is sent only after confirmation.
     </p>
   </section>
-</main>
+</section>
 
 @if (details(); as product) {
-  <div class="modal-backdrop" role="presentation">
-    <section class="product-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
-      <div class="dialog-heading">
+  <div class="sheet-backdrop" role="presentation">
+    <section class="sheet product-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <div class="sheet-head">
         <div>
           <p class="eyebrow">Product details</p>
           <h2 id="details-title">{{ product.name }}</h2>
         </div>
-        <button class="icon-button" type="button" aria-label="Close details" (click)="closeDetails()">×</button>
+        <button class="btn-icon" type="button" aria-label="Close details" (click)="closeDetails()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <dl class="detail-grid">
         <div><dt>Product ID</dt><dd><code>{{ product.id }}</code></dd></div>
@@ -186,20 +184,21 @@
         <div class="detail-full"><dt>Rental terms</dt><dd>{{ product.rentalTerms || 'Not provided' }}</dd></div>
       </dl>
       <div class="dialog-actions">
-        <button class="button button-secondary" type="button" (click)="closeDetails()">Close</button>
-        <button class="button button-primary" type="button" (click)="startEdit(product)">Edit details</button>
+        <button class="btn btn-outline" type="button" (click)="closeDetails()">Close</button>
+        <button class="btn btn-primary" type="button" (click)="startEdit(product)">Edit details</button>
       </div>
     </section>
   </div>
 }
 
 @if (editingProduct(); as product) {
-  <div class="modal-backdrop" role="presentation">
-    <section class="product-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">
-      <p class="eyebrow">Product administration</p>
-      <h2 id="edit-title">Edit {{ product.name }}</h2>
+  <div class="sheet-backdrop" role="presentation">
+    <section class="sheet product-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <div class="sheet-head"><div><p class="eyebrow">Product administration</p>
+      <h2 id="edit-title">Edit {{ product.name }}</h2></div>
+      <button class="btn-icon" type="button" aria-label="Close" [disabled]="savingProductId() === product.id" (click)="cancelEdit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="dialog-note">Offer type, category, company, availability, and listing visibility are not changed here.</p>
-      @if (editError()) { <p class="action-error" role="alert">{{ editError() }}</p> }
+      @if (editError()) { <p class="alert alert-danger" role="alert">{{ editError() }}</p> }
       @if (editDraft(); as draft) {
         <div class="form-grid">
           <label class="form-field detail-full">
@@ -229,8 +228,8 @@
         </div>
       }
       <div class="dialog-actions">
-        <button class="button button-secondary" type="button" [disabled]="savingProductId() === product.id" (click)="cancelEdit()">Cancel</button>
-        <button class="button button-primary" type="button" [disabled]="savingProductId() === product.id" (click)="saveEdit()">
+        <button class="btn btn-outline" type="button" [disabled]="savingProductId() === product.id" (click)="cancelEdit()">Cancel</button>
+        <button class="btn btn-primary" type="button" [disabled]="savingProductId() === product.id" (click)="saveEdit()">
           {{ savingProductId() === product.id ? 'Saving…' : 'Save changes' }}
         </button>
       </div>
@@ -239,15 +238,15 @@
 }
 
 @if (deleteCandidate(); as product) {
-  <div class="modal-backdrop" role="presentation">
-    <section class="product-dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-      <p class="eyebrow">Remove product</p>
-      <h2 id="delete-title">Remove {{ product.name }}?</h2>
+  <div class="sheet-backdrop" role="presentation">
+    <section class="sheet product-dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="sheet-head"><div><p class="eyebrow">Remove product</p>
+      <h2 id="delete-title">Remove {{ product.name }}?</h2></div></div>
       <p>This removes the product record from Saif’s Products API. This action cannot be undone.</p>
-      @if (deleteError()) { <p class="action-error" role="alert">{{ deleteError() }}</p> }
+      @if (deleteError()) { <p class="alert alert-danger" role="alert">{{ deleteError() }}</p> }
       <div class="dialog-actions">
-        <button class="button button-secondary" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>
-        <button class="button button-danger" type="button" [disabled]="deletingId() === product.id" (click)="confirmDelete()">
+        <button class="btn btn-outline" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>
+        <button class="btn btn-danger" type="button" [disabled]="deletingId() === product.id" (click)="confirmDelete()">
           {{ deletingId() === product.id ? 'Removing…' : 'Remove product' }}
         </button>
       </div>

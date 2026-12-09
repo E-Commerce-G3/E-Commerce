@@ -1,76 +1,97 @@
-<main class="dashboard-page" dir="rtl">
-  <header class="dashboard-heading">
+<div class="dash">
+  <header class="page-head">
     <div>
-      <p class="eyebrow">{{ audience === 'provider' ? 'مساحة مزوّد الخدمة' : 'مساحة الشركة' }}</p>
-      <h1>{{ data()?.company?.name || 'نظرة عامة' }}</h1>
-      <p>مؤشرات النشاط والعمليات المرتبطة بشركتك.</p>
+      <p class="eyebrow">{{ audience === 'provider' ? 'Service provider workspace' : 'Company workspace' }}</p>
+      <h1>{{ data()?.company?.name || 'Overview' }}</h1>
+      <p>Activity and key figures for your {{ audience === 'provider' ? 'services' : 'business' }}.</p>
     </div>
-    <a [routerLink]="base + '/profile'">إدارة الملف</a>
+    <div class="page-actions">
+      <a class="btn btn-outline" [routerLink]="base + '/profile'">Manage profile</a>
+    </div>
   </header>
 
-  <form class="period-form" (ngSubmit)="applyPeriod()">
-    <div><h2>الفترة</h2><p>{{ period() ? period()!.start + ' — ' + period()!.end : 'كل التواريخ' }}</p></div>
-    <label for="dashboard-start">من <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
-    <label for="dashboard-end">إلى <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
-    <button class="primary-button" type="submit">تطبيق الفترة</button>
-    @if (period()) { <button class="secondary-button" type="button" (click)="clearPeriod()">كل التواريخ</button> }
-    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+  <form class="card period" (ngSubmit)="applyPeriod()">
+    <div class="period-copy">
+      <h2>Period</h2>
+      <p class="body-meta">{{ period() ? period()!.start + ' – ' + period()!.end : 'All dates' }}</p>
+    </div>
+    <div class="field" [class.invalid]="periodError()">
+      <label for="dashboard-start">From</label>
+      <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
+    </div>
+    <div class="field" [class.invalid]="periodError()">
+      <label for="dashboard-end">To</label>
+      <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
+    </div>
+    <div class="period-actions">
+      <button class="btn btn-dark" type="submit">Apply</button>
+      @if (period()) { <button class="btn btn-ghost" type="button" (click)="clearPeriod()">All dates</button> }
+    </div>
+    @if (periodError()) { <p class="field-error period-error" role="alert">{{ periodError() }}</p> }
   </form>
 
   @if (loading()) {
-    <section class="state-panel" role="status" aria-busy="true">جار تحميل مؤشرات الشركة…</section>
+    <section class="stat-grid" role="status" aria-busy="true" aria-label="Loading figures">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-stat"></div> }
+    </section>
   } @else if (loadError()) {
-    <section class="state-panel" role="alert">
-      <h2>تعذر تحميل المؤشرات</h2><p>تعذر الوصول إلى خدمات الفريق.</p>
-      <button class="primary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    <section class="alert alert-danger" role="alert">
+      <p><strong>Couldn't load your figures.</strong> The team services didn't respond.</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
     </section>
   } @else if (noCompany()) {
-    <section class="state-panel" role="status">
-      <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
-      <p>أنشئ ملف الشركة أولًا لعرض المؤشرات.</p>
-      <a class="primary-button" [routerLink]="base + '/profile'">فتح ملف الشركة</a>
+    <section class="empty-state" role="status">
+      <h2>No company profile is linked to your account</h2>
+      <p>Create your company profile first to see your figures.</p>
+      <a class="btn btn-primary" [routerLink]="base + '/profile'">Open company profile</a>
     </section>
   } @else {
     @if (partialFailure()) {
-      <p class="period-error" role="alert">تعذر تحميل بعض المصادر؛ تظهر المؤشرات غير المتاحة بعلامة —.</p>
+      <p class="alert alert-warn" role="alert">Some sources didn't load. Figures that aren't available show as —.</p>
     }
-    <section class="metric-grid" aria-label="مؤشرات الشركة">
+    <section class="stat-grid" aria-label="Key figures">
       @for (metric of metrics(); track metric.label) {
-        <article class="metric-card">
-          <span>{{ metric.label }}</span>
-          @if (metric.value === null) { <strong aria-label="غير متاح">—</strong> } @else { <strong>{{ metric.value }}</strong> }
-          <p>{{ metric.note }}</p>
+        <article class="stat">
+          <span class="stat-label">{{ metric.label }}</span>
+          @if (metric.value === null) { <strong class="stat-value" aria-label="Not available">—</strong> } @else { <strong class="stat-value">{{ metric.value }}</strong> }
+          <span class="stat-delta">{{ metric.note }}</span>
         </article>
       }
     </section>
 
-    <section class="dashboard-grid">
-      <article class="panel">
-        <div class="panel-heading"><div><h2>بانتظار إجراء</h2><p>طلبات تحتاج قرارًا من شركتك.</p></div><a [routerLink]="base + '/reports'">فتح التقارير</a></div>
-        <ul class="work-list">
+    <section class="dash-grid">
+      <article class="card">
+        <div class="card-head">
+          <div><h2>Needs your action</h2><p>Requests waiting for your decision.</p></div>
+          <a class="btn btn-ghost btn-sm" [routerLink]="base + '/reports'">Open reports</a>
+        </div>
+        <ul class="list-rows">
           @for (item of pendingWork(); track item.label) {
-            <li><a [routerLink]="item.route">{{ item.label }}</a><strong>{{ item.value ?? '—' }}</strong></li>
+            <li><a [routerLink]="item.route">{{ item.label }}</a><span class="badge" [class.badge-warn]="item.value">{{ item.value ?? '—' }}</span></li>
           }
         </ul>
       </article>
       @if (audience === 'company') {
-      <article class="panel">
-        <h2>المنتجات الأكثر طلبًا</h2>
+      <article class="card">
+        <div class="card-head"><div><h2>Top products</h2><p>Units in confirmed orders.</p></div></div>
         @if (topProducts().length) {
-          <ul class="work-list">
-            @for (product of topProducts(); track product.name) { <li><span>{{ product.name }}</span><strong>{{ product.quantity }}</strong></li> }
+          <ul class="list-rows">
+            @for (product of topProducts(); track product.name) { <li><span>{{ product.name }}</span><strong class="num">{{ product.quantity }}</strong></li> }
           </ul>
         } @else {
-          <div class="empty-panel" role="status"><p>لا توجد طلبات مؤكدة في هذه الفترة.</p></div>
+          <p class="panel body-meta" role="status">No confirmed orders in this period.</p>
         }
       </article>
       }
     </section>
 
-    <nav class="quick-links" aria-label="إدارة أعمال الشركة">
-      @for (link of quickLinks; track link.route) {
-        <a [routerLink]="link.route">{{ link.label }}</a>
-      }
+    <nav class="quick" aria-label="Manage your business">
+      <h2>Shortcuts</h2>
+      <div class="chips">
+        @for (link of quickLinks; track link.route) {
+          <a class="chip" [routerLink]="link.route">{{ link.label }}</a>
+        }
+      </div>
     </nav>
   }
-</main>
+</div>

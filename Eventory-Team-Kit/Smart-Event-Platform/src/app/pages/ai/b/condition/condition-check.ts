@@ -45,7 +45,7 @@ export interface ConditionResult {
               @if (a.photoQuality) { <p class="body-meta">Photo: {{ a.photoQuality }}</p> }
               @if (a.rentalAdvice) { <p class="body-meta">Advice: {{ a.rentalAdvice }}</p> }
               @if (showUse()) {
-                <div><button type="button" class="btn btn-primary btn-sm" (click)="use(a)">Use this rating</button></div>
+                <div><button type="button" class="btn btn-dark btn-sm" (click)="use(a)">Use this rating</button></div>
               }
             }
           </div>

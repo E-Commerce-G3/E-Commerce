@@ -44,7 +44,7 @@ import { dateErrors } from '../form-checks';
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Check availability' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">Checking stock for every day…</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>Checking stock for every day…</span>}
         </div>
       </form>
 

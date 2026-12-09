@@ -23,7 +23,7 @@ type InventoryState =
   selector: 'app-company-inventory-management',
   imports: [DatePipe, RouterLink],
   templateUrl: './company-inventory-management.html',
-  styleUrl: './company-inventory-management.css',
+  styleUrls: ['../dash-page.css', './company-inventory-management.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompanyInventoryManagement {

@@ -1,0 +1,5 @@
+/* Event details. Shared classes from ui.css and ../events.css. */
+.event-photo { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-md); }
+.section-title { font-size: var(--text-xl); margin-block-start: var(--space-2); }
+.sk-main { block-size: 360px; border-radius: var(--radius-md); }
+.sk-side { block-size: 220px; border-radius: var(--radius-md); }

@@ -1,32 +1,30 @@
-<main class="dashboard-page">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard</p>
-
-  <header class="page-header">
+<div class="dash">
+  <header class="page-head">
     <div>
       <p class="eyebrow">Platform overview</p>
-      <h1 id="dashboard-title">Admin Dashboard</h1>
-      <p class="page-description">Live record counts from the connected team APIs.</p>
+      <h1 id="dashboard-title">Admin dashboard</h1>
+      <p>Live record counts from the connected team APIs. Counts update when this page opens.</p>
     </div>
-    <span class="connection-badge">Counts update when this page opens</span>
   </header>
 
-  <section class="section" aria-labelledby="statistics-title">
-    <div class="section-heading">
+  <section class="stack-4" aria-labelledby="statistics-title">
+    <div class="card-head">
       <div>
         <h2 id="statistics-title">Platform statistics</h2>
         <p>Unavailable data stays separate from a real zero count.</p>
       </div>
     </div>
 
-    <div class="stats-grid">
+    <div class="stat-grid">
       @for (metric of metrics(); track metric.key) {
-        <article class="stat-card" [class.stat-card-unavailable]="metric.state === 'unavailable'">
-          <div class="stat-card-top">
-            <span class="metric-icon" aria-hidden="true">{{ metric.label.slice(0, 2).toUpperCase() }}</span>
+        <article class="stat" [class.stat-unavailable]="metric.state === 'unavailable'">
+          <div class="stat-top">
+            <h3 class="stat-label">{{ metric.label }}</h3>
             <span
-              class="status-pill"
-              [class.status-connected]="metric.state === 'ready'"
-              [class.status-error]="metric.state === 'error'"
+              class="badge"
+              [class.badge-success]="metric.state === 'ready'"
+              [class.badge-danger]="metric.state === 'error'"
+              [class.badge-muted]="metric.state !== 'ready' && metric.state !== 'error'"
             >
               @if (metric.state === 'loading') {
                 Checking
@@ -39,21 +37,20 @@
               }
             </span>
           </div>
-          <h3>{{ metric.label }}</h3>
           @if (metric.state === 'loading') {
-            <p class="metric-value metric-loading" role="status">Loading…</p>
+            <div class="skeleton sk-value" role="status" aria-label="Loading…"></div>
           } @else if (metric.state === 'ready') {
-            <p class="metric-value">{{ metric.value }}@if (metric.unit) {<small> {{ metric.unit }}</small>}</p>
+            <p class="stat-value">{{ metric.value }}@if (metric.unit) {<small> {{ metric.unit }}</small>}</p>
             @if (metric.note) {
-              <p class="metric-caption">{{ metric.note }}</p>
+              <p class="stat-delta">{{ metric.note }}</p>
             } @else if (metric.value === 0) {
-              <p class="metric-caption">The API returned no records.</p>
+              <p class="stat-delta">The API returned no records.</p>
             } @else {
-              <p class="metric-caption">Records returned by the owner’s API.</p>
+              <p class="stat-delta">Records returned by the owner’s API.</p>
             }
           } @else {
-            <p class="metric-value metric-unavailable" aria-label="Not available">—</p>
-            <p class="metric-caption" role="status">{{ metric.note }}</p>
+            <p class="stat-value" aria-label="Not available">—</p>
+            <p class="stat-delta" role="status">{{ metric.note }}</p>
           }
           <p class="data-note">{{ metric.source }}</p>
         </article>
@@ -61,36 +58,33 @@
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="multi-event-title">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">AI feature 27</p>
-        <h2 id="multi-event-title">Multi-event overview</h2>
-        <p>Compare events linked to the signed-in account, including clashes, budgets, readiness, and priorities.</p>
-      </div>
-      <a class="btn btn-primary" routerLink="/ai/events/all">Open event overview</a>
+  <section class="card feature-card" aria-labelledby="multi-event-title">
+    <div>
+      <h2 id="multi-event-title">Multi-event overview <span class="badge badge-info">AI feature 27</span></h2>
+      <p class="body-meta">Compare events linked to the signed-in account, including clashes, budgets, readiness and priorities. This organizer view is account-scoped; it doesn't combine events across platform users.</p>
     </div>
-    <p class="metric-caption">This organizer view is account-scoped; it does not combine events across platform users.</p>
+    <a class="btn btn-dark" routerLink="/ai/events/all">Open event overview</a>
   </section>
 
-  <section class="lower-grid">
-    <article class="panel activity-panel" aria-labelledby="activity-title">
-      <div class="panel-heading">
+  <section class="dash-grid lower-grid">
+    <article class="card" aria-labelledby="activity-title">
+      <div class="card-head">
         <div>
-          <p class="eyebrow">Latest updates</p>
           <h2 id="activity-title">Recent activity</h2>
+          <p>Latest orders and rentals.</p>
         </div>
       </div>
       @if (activity().state === 'loading') {
-        <p class="metric-caption" role="status">Loading recent orders and rentals…</p>
+        <div class="stack-2" role="status" aria-busy="true">
+          <span class="sr-only">Loading recent orders and rentals…</span>
+          @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }
+        </div>
       } @else if (activity().state === 'error') {
-        <div class="empty-state" role="alert">
-          <h3>Activity could not be loaded</h3>
-          <p>The Commerce and Rental APIs could not be reached. Reopen the dashboard to retry.</p>
+        <div class="alert alert-danger" role="alert">
+          <p><strong>Activity couldn't be loaded.</strong> The Commerce and Rental APIs couldn't be reached. Reopen the dashboard to retry.</p>
         </div>
       } @else if (activity().entries.length === 0) {
         <div class="empty-state" role="status">
-          <span class="empty-icon" aria-hidden="true">…</span>
           <h3>No dated activity yet</h3>
           <p>New orders and rentals with a creation time appear here.</p>
         </div>
@@ -99,19 +93,19 @@
           @for (entry of activity().entries; track entry.key) {
             <li>
               <a [routerLink]="entry.route">{{ entry.label }}</a>
-              <span>{{ entry.detail }}</span>
-              <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
+              <span class="cell-sub">{{ entry.detail }}</span>
+              <time class="cell-sub" [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
             </li>
           }
         </ul>
       }
     </article>
 
-    <nav class="panel quick-panel" aria-labelledby="quick-links-title">
-      <div class="panel-heading">
+    <nav class="card" aria-labelledby="quick-links-title">
+      <div class="card-head">
         <div>
-          <p class="eyebrow">Administration</p>
           <h2 id="quick-links-title">Quick links</h2>
+          <p>Jump to an admin area.</p>
         </div>
       </div>
       <div class="quick-links">
@@ -119,10 +113,10 @@
           <a class="quick-link" [routerLink]="link.route">
             <span class="quick-icon" aria-hidden="true">{{ link.initials }}</span>
             <span>{{ link.label }}</span>
-            <span class="link-arrow" aria-hidden="true">→</span>
+            <span class="link-arrow" aria-hidden="true">›</span>
           </a>
         }
       </div>
     </nav>
   </section>
-</main>
+</div>

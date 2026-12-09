@@ -42,7 +42,7 @@ interface OrderRow {
   selector: 'app-company-manage-orders',
   imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
   templateUrl: './company-manage-orders.html',
-  styleUrl: './company-manage-orders.css',
+  styleUrls: ['../dash-page.css', './company-manage-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompanyManageOrders {

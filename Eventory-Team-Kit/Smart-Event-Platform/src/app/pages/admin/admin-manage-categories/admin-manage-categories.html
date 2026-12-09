@@ -1,10 +1,6 @@
-<section class="categories-page" aria-labelledby="page-title">
-  <p class="breadcrumb">
-    Eventory <span aria-hidden="true">/</span> Admin dashboard
-    <span aria-hidden="true">/</span> Categories
-  </p>
+<section class="dash categories-page" aria-labelledby="page-title">
 
-  <header class="page-header">
+  <header class="page-head">
     <div>
       <p class="eyebrow">Catalog management</p>
       <h1 id="page-title">Manage Categories</h1>
@@ -12,49 +8,50 @@
         Organize the equipment and service categories used by the catalog.
       </p>
     </div>
-    <button class="button button-primary" type="button" (click)="openCreateModal()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      Add Category
-    </button>
+    <div class="page-actions">
+      <button class="btn btn-primary" type="button" (click)="openCreateModal()">
+        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        Add category
+      </button>
+    </div>
   </header>
 
   @if (notice(); as currentNotice) {
     <div
-      class="notice"
-      [class.notice-success]="currentNotice.kind === 'success'"
-      [class.notice-error]="currentNotice.kind === 'error'"
-      [class.notice-info]="currentNotice.kind === 'info'"
+      class="alert notice"
+      [class.alert-success]="currentNotice.kind === 'success'"
+      [class.alert-danger]="currentNotice.kind === 'error'"
+      [class.alert-info]="currentNotice.kind === 'info'"
       [attr.role]="currentNotice.kind === 'error' ? 'alert' : 'status'"
       aria-live="polite"
     >
       <span>{{ currentNotice.message }}</span>
       <button
-        class="notice-close"
+        class="btn-icon notice-close"
         type="button"
         aria-label="Dismiss message"
         (click)="notice.set(null)"
       >
-        ×
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
   }
 
-  <div class="decision-banner" role="status">
-    <span class="banner-icon" aria-hidden="true">i</span>
+  <div class="alert alert-info decision-banner" role="status">
     <div>
       <strong>Approved category types: product and service</strong>
-      <p>
+      <p class="body-meta">
         Categories with other types are excluded from this list and left unchanged in the shared API.
       </p>
     </div>
   </div>
   @if (hiddenUnverifiedCount() > 0) {
-    <div class="notice notice-info" role="status">
+    <div class="alert alert-info" role="status">
       {{ hiddenUnverifiedCount() }} unverified sample records are hidden from the catalog list; none were changed or deleted.
     </div>
   }
 
-  <section class="filter-panel" aria-label="Category filters">
+  <section class="card filters filter-panel" aria-label="Category filters">
     <label class="search-field">
       <span class="sr-only">Search categories by name</span>
       <input
@@ -81,7 +78,7 @@
     </label>
 
     <button
-      class="button button-secondary reset-button"
+      class="btn btn-outline reset-button"
       type="button"
       [disabled]="!hasActiveFilters"
       (click)="resetFilters()"
@@ -91,7 +88,7 @@
   </section>
 
   @if (!canCheckCategoryUsage) {
-    <div class="deletion-banner" role="status">
+    <div class="alert alert-warn deletion-banner" role="status">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3 22 20H2L12 3Z" />
         <path d="M12 9v5m0 3h.01" />
@@ -103,65 +100,61 @@
     </div>
   }
 
-  <section class="table-card" aria-label="Categories">
-    <div class="table-heading">
+  <section class="card table-card" aria-label="Categories">
+    <div class="card-head table-heading">
       <div>
         <h2>Categories</h2>
         <p>Categories currently stored in the Administration API.</p>
       </div>
       @if (!isLoading() && !loadError()) {
-        <span class="result-count">{{ filteredCategories().length }} shown</span>
+        <span class="badge badge-muted">{{ filteredCategories().length }} shown</span>
       }
     </div>
 
     @if (isLoading()) {
-      <div class="state-panel" role="status" aria-live="polite">
-        <span class="spinner" aria-hidden="true"></span>
-        <strong>Loading categories…</strong>
-        <p>Connecting to the Administration API.</p>
+      <div class="stack-2" role="status" aria-live="polite" aria-busy="true">
+        <span class="sr-only">Loading categories… Connecting to the Administration API.</span>
+        @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }
       </div>
     } @else if (loadError()) {
-      <div class="state-panel state-error" role="alert">
-        <span class="state-symbol" aria-hidden="true">!</span>
-        <strong>Categories could not be loaded</strong>
-        <p>{{ loadError() }}</p>
-        <button class="button button-primary" type="button" (click)="loadCategories()">
-          Try again
+      <div class="alert alert-danger state-panel" role="alert">
+        <p><strong>Categories couldn't be loaded.</strong> {{ loadError() }}</p>
+        <button class="btn btn-outline btn-sm" type="button" (click)="loadCategories()">
+          Retry
         </button>
       </div>
     } @else if (categories().length === 0) {
-      <div class="state-panel">
+      <div class="empty-state state-panel">
         <span class="empty-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24">
             <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
             <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.5" />
           </svg>
         </span>
-        <strong>No categories yet</strong>
+        <h3>No categories yet</h3>
         <p>
           The API has no categories to display. Adding categories will be available after the team
           approves their types.
         </p>
       </div>
     } @else if (filteredCategories().length === 0) {
-      <div class="state-panel">
-        <span class="state-symbol" aria-hidden="true">⌕</span>
-        <strong>No matching categories</strong>
+      <div class="empty-state state-panel">
+        <h3>No matching categories</h3>
         <p>Try another name or reset the filters.</p>
-        <button class="button button-secondary" type="button" (click)="resetFilters()">
+        <button class="btn btn-outline btn-sm" type="button" (click)="resetFilters()">
           Reset filters
         </button>
       </div>
     } @else {
-      <div class="table-scroll" role="region" aria-label="Categories table" tabindex="0">
-        <table>
+      <div class="table-wrap" role="region" aria-label="Categories table" tabindex="0">
+        <table class="table">
           <thead>
             <tr>
               <th scope="col">Category image</th>
               <th scope="col">Category name</th>
               <th scope="col">Type</th>
               <th scope="col">Description</th>
-              <th scope="col" class="actions-heading">Actions</th>
+              <th scope="col" class="actions-heading"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -192,13 +185,13 @@
                 </td>
                 <td class="category-name">{{ category.name || 'Untitled category' }}</td>
                 <td>
-                  <span class="type-chip">{{ category.type || 'Type not set' }}</span>
+                  <span class="badge badge-muted">{{ category.type || 'Type not set' }}</span>
                 </td>
                 <td class="description-cell">{{ category.description || 'No description' }}</td>
                 <td>
                   <div class="row-actions">
                     <button
-                      class="icon-button"
+                      class="btn-icon"
                       type="button"
                       [attr.aria-label]="'Edit ' + category.name"
                       title="Edit category"
@@ -209,7 +202,7 @@
                       </svg>
                     </button>
                     <button
-                      class="icon-button icon-button-danger"
+                      class="btn-icon icon-button-danger"
                       type="button"
                       [attr.aria-label]="'Delete ' + category.name"
                       title="Delete category"
@@ -231,16 +224,16 @@
 </section>
 
 @if (modalMode) {
-  <div class="modal-backdrop" (click)="closeFormModal()">
+  <div class="sheet-backdrop" (click)="closeFormModal()">
     <section
-      class="modal"
+      class="sheet modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="category-modal-title"
       (click)="$event.stopPropagation()"
       tabindex="-1"
     >
-      <header class="modal-header">
+      <header class="sheet-head">
         <div>
           <p class="eyebrow">Category details</p>
           <h2 id="category-modal-title">
@@ -248,20 +241,20 @@
           </h2>
         </div>
         <button
-          class="icon-button modal-close"
+          class="btn-icon modal-close"
           type="button"
           aria-label="Close dialog"
           [disabled]="isSubmitting()"
           (click)="closeFormModal()"
         >
-          ×
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </header>
 
       <form #categoryFormRef="ngForm" (ngSubmit)="saveCategory(categoryFormRef)" novalidate>
         <div class="form-grid">
           <label class="form-field form-field-full">
-            <span>Category name <em>*</em></span>
+            <span>Category name <b aria-hidden="true">*</b></span>
             <input
               #nameControl="ngModel"
               [(ngModel)]="draft.name"
@@ -283,7 +276,7 @@
           </label>
 
           <label class="form-field">
-            <span>Category type <em>*</em></span>
+            <span>Category type <b aria-hidden="true">*</b></span>
             <select
               #typeControl="ngModel"
               [(ngModel)]="draft.type"
@@ -351,12 +344,12 @@
           </p>
         }
         @if (formError) {
-          <p class="form-error" role="alert">{{ formError }}</p>
+          <p class="alert alert-danger" role="alert">{{ formError }}</p>
         }
 
         <footer class="modal-actions">
           <button
-            class="button button-secondary"
+            class="btn btn-outline"
             type="button"
             [disabled]="isSubmitting()"
             (click)="closeFormModal()"
@@ -364,7 +357,7 @@
             Cancel
           </button>
           <button
-            class="button button-primary"
+            class="btn btn-primary"
             type="submit"
             [disabled]="isSubmitting() || !hasApprovedTypes || categoryFormRef.invalid"
           >
@@ -381,9 +374,9 @@
 }
 
 @if (deleteTarget; as categoryToDelete) {
-  <div class="modal-backdrop" (click)="closeDeleteModal()">
+  <div class="sheet-backdrop" (click)="closeDeleteModal()">
     <section
-      class="modal delete-modal"
+      class="sheet modal delete-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-modal-title"
@@ -391,17 +384,14 @@
       (click)="$event.stopPropagation()"
       tabindex="-1"
     >
-      <span class="delete-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
-      </span>
-      <h2 id="delete-modal-title">Delete category?</h2>
+      <div class="sheet-head"><h2 id="delete-modal-title">Delete category?</h2></div>
       <p id="delete-modal-description">
         You selected <strong>{{ categoryToDelete.name }}</strong>.
       </p>
       <p class="form-blocker" role="status">{{ deleteBlockedReason }}</p>
       <footer class="modal-actions">
         <button
-          class="button button-secondary"
+          class="btn btn-outline"
           type="button"
           [disabled]="isDeleting()"
           (click)="closeDeleteModal()"
@@ -409,7 +399,7 @@
           Cancel
         </button>
         <button
-          class="button button-danger"
+          class="btn btn-danger"
           type="button"
           [disabled]="!canCheckCategoryUsage || isDeleting()"
           (click)="confirmDelete()"

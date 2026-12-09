@@ -24,7 +24,7 @@ import { contractFromRental } from '../advanced/contract-drafts';
       <app-advanced-data-note />
       @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
       @if (state() === 'loading') {
-        <p class="body-muted" role="status">Loading…</p>
+        <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
       } @else if (state() === 'noAccount') {
         <p class="alert alert-danger" role="alert">{{ role === 'company' ? 'No company profile is linked to this account.' : 'Log in to see your contracts.' }}</p>
       } @else {

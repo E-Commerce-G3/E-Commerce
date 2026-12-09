@@ -40,7 +40,7 @@ interface Selected {
         <p class="lead">How reliable each supplier is, from real rentals, bookings, reviews and listings. Each score says how much data it rests on.</p>
       </header>
 
-      @if (error()) {<p class="field-error" role="alert">{{ error() }} <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></p>}
+      @if (error()) {<div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>}
       @if (busy() && !rows().length) {<p class="ai-working" role="status">Scoring suppliers…</p>}
 
       @if (rows().length) {
@@ -80,7 +80,7 @@ interface Selected {
           @if (s.strengths.length) {<div class="stack-2"><h3>Strengths</h3><ul>@for (x of s.strengths; track $index) {<li>{{ x }}</li>}</ul></div>}
           @if (s.improvements.length) {<div class="stack-2"><h3>How the supplier can improve</h3><ul>@for (x of s.improvements; track $index) {<li>{{ x }}</li>}</ul></div>}
           <p class="ai-form-actions">
-            @if (s.inCompanies) {<a class="btn btn-primary btn-sm" [routerLink]="'/companies/' + s.id">View the company</a>}
+            @if (s.inCompanies) {<a class="btn btn-dark btn-sm" [routerLink]="'/companies/' + s.id">View the company</a>}
             <a class="btn btn-secondary btn-sm" routerLink="/products">Browse products</a>
             <a class="btn btn-secondary btn-sm" routerLink="/ai/compare">Compare offers</a>
           </p>

@@ -24,7 +24,7 @@ export const EVENT_PAGES: EventPageInfo[] = [
   template: `
     <nav class="ai-tabs" aria-label="Event tools">
       @for (p of pages; track p.path) {
-        <a class="btn btn-secondary btn-sm" [class.btn-primary]="p.path === current()" [attr.aria-current]="p.path === current() ? 'page' : null" [routerLink]="'/' + p.path">{{ p.title }}</a>
+        <a [attr.aria-current]="p.path === current() ? 'page' : null" [routerLink]="'/' + p.path">{{ p.title }}</a>
       }
     </nav>
   `,

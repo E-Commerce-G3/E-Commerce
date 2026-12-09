@@ -7,7 +7,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-admin-manage-bookings',
   templateUrl: './admin-manage-bookings.html',
-  styleUrls: ['./admin-manage-bookings.css', './admin-manage-bookings-dialog.css'],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-bookings.css'],
 })
 export class AdminManageBookings {
   private readonly bookingsApi = inject(BookingsApi);

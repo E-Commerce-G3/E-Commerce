@@ -44,12 +44,7 @@ const accountTypeLabels: Record<AccountType, string> = {
   selector: 'app-admin-manage-users',
   imports: [RouterLink],
   templateUrl: './admin-manage-users.html',
-  styleUrls: [
-    './admin-manage-users.css',
-    './admin-manage-users-data.css',
-    './admin-manage-users-dialog.css',
-    './admin-manage-users-ai.css',
-  ],
+  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-users.css'],
 })
 export class AdminManageUsers {
   private readonly authService = inject(AuthService);

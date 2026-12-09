@@ -1,0 +1,4 @@
+/* Manage bookings (provider). Shared classes from ui.css and ../dash-page.css. */
+.booking-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.sk-card { block-size: 160px; border-radius: var(--radius-md); }
+.row-actions { margin-block-start: var(--space-3); }

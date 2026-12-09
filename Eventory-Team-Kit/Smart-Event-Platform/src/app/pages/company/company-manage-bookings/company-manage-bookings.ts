@@ -10,7 +10,7 @@ import { BookingSummary } from '../../booking-flow/booking-summary';
   selector: 'app-company-manage-bookings',
   imports: [BookingSummary],
   templateUrl: './company-manage-bookings.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../dash-page.css', './company-manage-bookings.css'],
 })
 export class CompanyManageBookings implements OnInit {
   private readonly auth = inject(AuthService);

@@ -42,7 +42,7 @@ const REFRESH_MS = 60_000;
         <div class="ai-form-actions">
           <div class="ai-tabs" role="tablist" aria-label="Filter alerts">
             @for (f of filters; track f) {
-              <button class="btn btn-secondary btn-sm" type="button" role="tab" [attr.aria-selected]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
+              <button type="button" role="tab" [attr.aria-selected]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
             }
           </div>
           <button class="btn btn-secondary btn-sm" type="button" (click)="load()" [disabled]="busy()">Check now</button>
@@ -59,7 +59,7 @@ const REFRESH_MS = 60_000;
               <h2>{{ a.title }}</h2>
               <p>{{ a.detail }}</p>
               <p class="ai-form-actions">
-                <a class="btn btn-primary btn-sm" [routerLink]="a.link" (click)="markRead(a)">Open</a>
+                <a class="btn btn-dark btn-sm" [routerLink]="a.link" (click)="markRead(a)">Open</a>
                 @if (!isRead(a)) {<button class="btn btn-secondary btn-sm" type="button" (click)="markRead(a)">Mark as read</button>}
               </p>
             </li>
@@ -147,6 +147,6 @@ export class EventAlertsPage {
   }
 
   protected color(level: Alert['level']) {
-    return level === 'urgent' ? 'var(--danger)' : level === 'warning' ? 'var(--warning, #c58a00)' : 'var(--accent)';
+    return level === 'urgent' ? 'var(--danger)' : level === 'warning' ? 'var(--warn)' : 'var(--fg)';
   }
 }

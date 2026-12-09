@@ -44,9 +44,9 @@ interface DashboardResult {
           <p><a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/ai/events' }">Log in</a></p>
         </div>
       } @else if (busy() && !result()) {
-        <p class="ai-working" role="status">Loading your events and asking the AI for next steps…</p>
+        <p class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>Loading your events and asking the AI for next steps…</p>
       } @else if (error()) {
-        <p class="field-error" role="alert">{{ error() }} <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></p>
+        <div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>
       } @else if (result(); as r) {
         @if (!r.events.length) {
           <div class="card ai-result stack-3">

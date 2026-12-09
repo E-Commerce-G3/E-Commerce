@@ -3,7 +3,7 @@
   <app-advanced-data-note />
 
   @switch (state()) {
-    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('loading') { <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p> }
     @case ('missing') { <p class="alert alert-danger" role="alert">This request doesn't exist or isn't yours.</p> }
     @case ('error') { <p class="alert alert-danger" role="alert">The request could not be loaded. Refresh to try again.</p> }
     @case ('ready') {
@@ -110,7 +110,7 @@
                     </div>
                     <div class="row">
                       <button type="button" class="btn btn-secondary btn-sm" (click)="sendMessage(b)" [disabled]="!!busy()">Send message</button>
-                      <button type="button" class="btn btn-primary btn-sm" (click)="accept(b)" [disabled]="!!busy() || b.validUntil < today">
+                      <button type="button" class="btn btn-dark btn-sm" (click)="accept(b)" [disabled]="!!busy() || b.validUntil < today">
                         {{ busy() === 'accept' + b.id ? 'Accepting…' : 'Accept this offer' }}
                       </button>
                     </div>
