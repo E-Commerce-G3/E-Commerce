@@ -1,11 +1,27 @@
-/* Page 09 — Wishlist (Airbnb saved listings). Shared: .grid-listings, .listing-card, .heart,
-   .empty-state, .skeleton. Tokens only. */
-.page-head { margin-block-end: var(--space-6); }
-.page-head h1 { margin-block-end: var(--space-1); }
-.kind { text-transform: capitalize; }
-.listing-title .listing-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.no-photo { display: grid; place-items: center; block-size: 100%; color: var(--meta); font-size: var(--text-sm); }
-.heart:disabled { opacity: 0.6; cursor: progress; }
-.empty-icon { fill: none; stroke: currentColor; stroke-width: 1.6; }
-.sk-photo { aspect-ratio: 4 / 3; min-block-size: 0; }
-.sk-line { block-size: 14px; min-block-size: 0; inline-size: 60%; }
+/* Page 09 — Wishlist, redesign v2 (Airbnb wishlists). Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; }
+.head { margin-block-end: var(--space-8); }
+.head h1 { margin: 0 0 var(--space-1); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.head .lead { margin: 0; color: var(--muted); }
+
+.group + .group { margin-block-start: var(--space-12); }
+.group h2 { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-5); font-size: var(--text-xl); font-weight: 600; text-transform: capitalize; }
+.group h2 span { color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+
+.saved { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.media { position: relative; margin-block-end: var(--space-2); }
+.heart {
+  position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3);
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--accent-on); cursor: pointer;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+.heart ::ng-deep svg { fill: var(--accent); }
+.heart:hover { transform: scale(1.08); }
+.heart:active { transform: scale(0.92); }
+.heart:disabled { opacity: 0.6; cursor: default; }
+.title { margin: 0; overflow: hidden; font-size: var(--text-base); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.title a { color: var(--fg); text-decoration: none; }
+.title a:hover { text-decoration: underline; }
+.note { margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }

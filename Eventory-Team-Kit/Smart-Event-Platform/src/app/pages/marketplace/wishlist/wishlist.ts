@@ -10,7 +10,7 @@ import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
 import { WishlistsApi } from '../../../services/wishlists-api';
-import { Reveal } from '../../saif-reveal';
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
 import {
   PRODUCT_ITEM_TYPE,
 } from '../../company/company-manage-products/product-options';
@@ -35,9 +35,9 @@ interface SavedCard {
 // Page 09 — Wishlist. Owner: P4 — Saif. Task: SAI-07 in tasks/saif.md.
 @Component({
   selector: 'app-wishlist',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid],
   templateUrl: './wishlist.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './wishlist.css'],
+  styleUrls: ['./wishlist.css'],
 })
 export class Wishlist {
   private readonly wishlistsApi = inject(WishlistsApi);
@@ -72,6 +72,13 @@ export class Wishlist {
   constructor() {
     this.load();
   }
+
+  /** Redesign v2 (view only): saved cards grouped by their type label, in first-seen order. */
+  protected readonly groups = computed(() => {
+    const map = new Map<string, SavedCard[]>();
+    for (const card of this.cards()) map.set(card.type, [...(map.get(card.type) ?? []), card]);
+    return [...map].map(([type, cards]) => ({ type, cards }));
+  });
 
   protected load(): void {
     this.state.set('loading');

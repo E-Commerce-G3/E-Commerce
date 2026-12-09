@@ -1,91 +1,92 @@
-<!-- Page 08 — Compare Products · Owner: P4 — Saif · Task: SAI-06 (tasks/saif.md) -->
-<header class="page-head">
-  <h1>Compare products</h1>
-  <p class="lead">Put up to {{ max }} products side by side, then let the AI pick the best offer for your event.</p>
+<!-- Page 08 — Compare Products · Owner: P4 — Saif · Task: SAI-06 (tasks/saif.md) · Redesign v2:
+     header with the product picker, then the comparison (photo cards over aligned spec rows) beside a
+     sticky AI recommendation panel. -->
+<header class="head">
+  <div>
+    <h1>Compare products</h1>
+    <p class="lead">Put up to {{ max }} products side by side, then let the AI pick the best offer for your event.</p>
+  </div>
 </header>
 
 @switch (state()) {
   @case ('loading') {
-    <div class="skeleton sk-table" role="status" aria-label="Loading products"></div>
+    <ui-skeleton-grid variant="row" [count]="6" />
   }
   @case ('error') {
-    <div class="empty-state" role="alert">
-      <h2>Products could not be loaded</h2>
+    <ui-empty-state icon="alert" title="Products could not be loaded">
       <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
-    </div>
+    </ui-empty-state>
   }
   @default {
     <div class="picker-row">
-    <div class="field picker">
-      <label for="compare-picker">Add a product</label>
-      <select id="compare-picker" #picker [disabled]="selected().length >= max" (change)="add(picker)">
-        <option value="">Choose a product</option>
-        @for (p of options(); track p.id) {
-          <option [value]="p.id">{{ p.name }}</option>
-        }
-      </select>
-    </div>
-    <p class="badge" role="status">{{ selected().length }} of {{ max }} selected</p>
+      <div class="field picker">
+        <label for="compare-picker">Add a product</label>
+        <select id="compare-picker" #picker [disabled]="selected().length >= max" (change)="add(picker)">
+          <option value="">Choose a product</option>
+          @for (p of options(); track p.id) {
+            <option [value]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </div>
+      <p class="slots" role="status">
+        @for (i of slots(); track i) { <span class="slot" [class.filled]="i < selected().length"></span> }
+        {{ selected().length }} of {{ max }} selected
+      </p>
     </div>
 
     @if (!selected().length) {
-      <div class="empty-state">
-        <h2>Nothing to compare yet</h2>
-        <p>Choose products above to compare them side by side.</p>
+      <ui-empty-state icon="grid" title="Nothing to compare yet" text="Choose products above to compare them side by side.">
         <a class="btn btn-outline" routerLink="/products">Browse products</a>
-      </div>
+      </ui-empty-state>
     } @else {
-      <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
-        <table>
-          <thead>
-            <tr>
-              <td></td>
-              @for (p of selected(); track p.id) {
-                <th scope="col">
-                  @if (p.images?.[0]) {
-                    <img [src]="p.images[0]" alt="" />
-                  }
-                  <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-                  <button
-                    type="button"
-                    class="link-btn"
-                    [attr.aria-label]="'Remove ' + p.name"
-                    (click)="remove(p.id)"
-                  >
-                    Remove
-                  </button>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track row.label) {
+      <div class="layout">
+        <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
+          <table>
+            <thead>
               <tr>
-                <th scope="row">{{ row.label }}</th>
-                @for (value of row.values; track $index) {
-                  <td>{{ value }}</td>
+                <td></td>
+                @for (p of selected(); track p.id) {
+                  <th scope="col">
+                    <div class="col-card">
+                      <ui-photo [src]="p.images?.[0]" [label]="p.name" />
+                      <button type="button" class="remove" [attr.aria-label]="'Remove ' + p.name" (click)="remove(p.id)">
+                        <ui-icon name="close" [size]="14" />
+                      </button>
+                      <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+                    </div>
+                  </th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.label) {
+                <tr>
+                  <th scope="row">{{ row.label }}</th>
+                  @for (value of row.values; track $index) {
+                    <td>{{ value }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-      <section class="ai-panel" aria-labelledby="ai-title" [attr.aria-busy]="aiBusy()">
-        <h2 id="ai-title">Which offer suits you best? <span class="ai-eyebrow">AI</span></h2>
+        <aside class="rail">
+      <section class="ai-panel ai-card" aria-labelledby="ai-title" [attr.aria-busy]="aiBusy()">
+        <h2 id="ai-title"><ui-icon name="sparkles" [size]="20" /> Which offer suits you best? <span class="ai-eyebrow">AI</span></h2>
         @if (selected().length < 2) {
           <p class="muted">Add at least one more product to get an AI recommendation.</p>
         } @else {
           <p class="muted">Tell us how you will use it. The AI ranks these products on total price, stock for your dates, rating and terms.</p>
           <form class="ai-form" (submit)="askAi($event)" novalidate>
-            <div class="ai-field">
+            <div class="field ai-field">
               <label for="ai-mode">I want to</label>
               <select id="ai-mode" name="mode" [(ngModel)]="aiMode">
                 <option value="rent" [disabled]="!aiCanRent()">Rent{{ aiCanRent() ? '' : ' (not all can be rented)' }}</option>
                 <option value="buy" [disabled]="!aiCanBuy()">Buy{{ aiCanBuy() ? '' : ' (not all are for sale)' }}</option>
               </select>
             </div>
-            <div class="ai-field" [class.invalid]="aiErrors()['quantity']">
+            <div class="field ai-field" [class.invalid]="aiErrors()['quantity']">
               <label for="ai-qty">Quantity</label>
               <input id="ai-qty" name="qty" type="number" min="1" step="1" [(ngModel)]="aiQuantity"
                 [attr.aria-invalid]="!!aiErrors()['quantity']" />
@@ -94,7 +95,7 @@
               }
             </div>
             @if (aiMode === 'rent') {
-              <div class="ai-field" [class.invalid]="aiErrors()['startDate']">
+              <div class="field ai-field" [class.invalid]="aiErrors()['startDate']">
                 <label for="ai-start">Start date</label>
                 <input id="ai-start" name="start" type="date" [min]="today" [(ngModel)]="aiStart"
                   [attr.aria-invalid]="!!aiErrors()['startDate']" />
@@ -102,7 +103,7 @@
                   <span class="error">{{ aiErrors()['startDate'] }}</span>
                 }
               </div>
-              <div class="ai-field" [class.invalid]="aiErrors()['endDate']">
+              <div class="field ai-field" [class.invalid]="aiErrors()['endDate']">
                 <label for="ai-end">End date</label>
                 <input id="ai-end" name="end" type="date" [min]="aiStart || today" [(ngModel)]="aiEnd"
                   [attr.aria-invalid]="!!aiErrors()['endDate']" />
@@ -111,7 +112,7 @@
                 }
               </div>
             }
-            <div class="ai-field wide">
+            <div class="field ai-field wide">
               <label for="ai-criteria">What matters most to you? (optional)</label>
               <input id="ai-criteria" name="criteria" maxlength="400" [(ngModel)]="aiCriteria"
                 placeholder="e.g. lowest total price, best rating" />
@@ -156,6 +157,8 @@
           }
         }
       </section>
+        </aside>
+      </div>
     }
   }
 }

@@ -12,7 +12,7 @@ import { ProductsApi } from '../../../services/products-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
-import { Reveal } from '../../saif-reveal';
+import { UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   MAX_RATING,
@@ -68,9 +68,9 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 // Services, venues and catering come from Lujain's services (integration 2026-12-09).
 @Component({
   selector: 'app-advanced-search',
-  imports: [RouterLink, Reveal, AiCards, MoneyPipe],
+  imports: [RouterLink, AiCards, MoneyPipe, UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid],
   templateUrl: './advanced-search.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', '../products-listing/products-listing.css', './advanced-search.css'],
+  styleUrls: ['./advanced-search.css'],
 })
 export class AdvancedSearch {
   // AI Visual Product Search (brief feature 15): a photo → similar Eventory products.

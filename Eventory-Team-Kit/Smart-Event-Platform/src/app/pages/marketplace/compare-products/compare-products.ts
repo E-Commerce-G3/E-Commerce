@@ -37,13 +37,20 @@ const isSize = (key: string) => key.trim().toLowerCase() === 'size';
 
 // Page 08 — Compare Products. Owner: P4 — Saif. Task: SAI-06 in tasks/saif.md.
 // The selection lives in the URL (?ids=1,2), so a comparison can be reloaded and shared.
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-compare-products',
-  imports: [RouterLink, FormsModule, AiCards],
+  imports: [RouterLink, FormsModule, AiCards, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid],
   templateUrl: './compare-products.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', './compare-products.css'],
+  styleUrls: ['../../saif-ai.css', './compare-products.css'],
 })
 export class CompareProducts {
+  /** Redesign v2 (view only): one dot per comparison slot. */
+  protected slots(): number[] {
+    return Array.from({ length: this.max }, (_, i) => i);
+  }
+
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);

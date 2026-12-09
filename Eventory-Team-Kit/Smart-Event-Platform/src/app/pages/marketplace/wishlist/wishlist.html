@@ -1,5 +1,6 @@
-<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) · Airbnb redesign -->
-<header class="page-head">
+<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) · Redesign v2 (Airbnb wishlists):
+     title with count, saved items grouped by type, heart on the photo removes an item. -->
+<header class="head">
   <h1>Wishlist</h1>
   @if (state() === 'ready' && cards().length) {
     <p class="lead">{{ cards().length }} saved {{ cards().length === 1 ? 'item' : 'items' }}</p>
@@ -8,66 +9,56 @@
 
 @switch (state()) {
   @case ('loading') {
-    <div class="grid-listings" role="status" aria-label="Loading your wishlist">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <div class="stack-2"><div class="skeleton sk-photo"></div><div class="skeleton sk-line"></div></div>
-      }
-    </div>
+    <ui-skeleton-grid [count]="8" />
   }
   @case ('error') {
-    <div class="empty-state" role="alert">
-      <h2>Your wishlist could not be loaded</h2>
+    <ui-empty-state icon="alert" title="Your wishlist could not be loaded">
       <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
-    </div>
+    </ui-empty-state>
   }
   @default {
     @if (removeError()) {
       <p class="alert alert-danger" role="alert">{{ removeError() }}</p>
     }
     @if (!cards().length) {
-      <div class="empty-state">
-        <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-        <h2>Create your first wishlist</h2>
-        <p>As you browse, tap Save on anything you like and it will appear here.</p>
-        <a class="btn btn-dark" routerLink="/products">Start exploring</a>
-      </div>
+      <ui-empty-state icon="heart" title="Create your first wishlist" text="As you browse, tap Save on anything you like and it will appear here.">
+        <a class="btn btn-primary" routerLink="/products">Start exploring</a>
+      </ui-empty-state>
     } @else {
-      <ul class="grid-listings">
-        @for (card of cards(); track card.key) {
-          <li class="listing-card" [appReveal]="$index">
-            <div class="listing-media">
-              @if (card.image && !brokenImages().has(card.image)) {
-                <img [src]="card.image" alt="" loading="lazy" (error)="imageFailed(card.image)" />
-              } @else {
-                <div class="no-photo">No photo yet</div>
-              }
-              <button
-                type="button"
-                class="heart"
-                aria-pressed="true"
-                [disabled]="!!removing()"
-                [attr.aria-label]="'Remove ' + card.title + ' from wishlist'"
-                (click)="remove(card)"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-              </button>
-            </div>
-            <div class="listing-body">
-              <p class="listing-sub kind">{{ card.type }}</p>
-              <h2 class="listing-title">
-                @if (card.link) {
-                  <a class="listing-link" [routerLink]="card.link">{{ card.title }}</a>
-                } @else {
-                  <span>{{ card.title }}</span>
+      @for (group of groups(); track group.type) {
+        <section class="group" [attr.aria-label]="group.type">
+          <h2>{{ group.type }} <span>{{ group.cards.length }}</span></h2>
+          <ul class="grid-listings">
+            @for (card of group.cards; track card.key) {
+              <li class="saved">
+                <div class="media">
+                  <ui-photo [src]="card.image" [label]="card.title" />
+                  <button
+                    type="button"
+                    class="heart"
+                    aria-pressed="true"
+                    [disabled]="!!removing()"
+                    [attr.aria-label]="'Remove ' + card.title + ' from wishlist'"
+                    (click)="remove(card)"
+                  >
+                    <ui-icon name="heart" [size]="22" />
+                  </button>
+                </div>
+                <h3 class="title">
+                  @if (card.link) {
+                    <a [routerLink]="card.link">{{ card.title }}</a>
+                  } @else {
+                    <span>{{ card.title }}</span>
+                  }
+                </h3>
+                @if (card.note) {
+                  <p class="note">{{ card.note }}</p>
                 }
-              </h2>
-              @if (card.note) {
-                <p class="listing-sub">{{ card.note }}</p>
-              }
-            </div>
-          </li>
-        }
-      </ul>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
   }
 }

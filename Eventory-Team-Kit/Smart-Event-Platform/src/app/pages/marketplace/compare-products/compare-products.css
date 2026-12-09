@@ -1,33 +1,44 @@
-/* Page 08 — Compare Products. Table in a hairline frame with sticky row labels. Tokens only. */
-.page-head { margin-block-end: var(--space-6); }
-.page-head h1 { margin-block-end: var(--space-1); }
+/* Page 08 — Compare Products, redesign v2: picker row, comparison table with photo column cards,
+   sticky AI recommendation rail. AI form/result classes come from saif-ai.css. Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1440px; margin-inline: auto; }
+.head { margin-block-end: var(--space-6); }
+.head h1 { margin: 0 0 var(--space-1); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.head .lead { margin: 0; color: var(--muted); }
 
-.picker-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-block-end: var(--space-6); }
+.picker-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-6); margin-block-end: var(--space-8); }
 .picker { inline-size: min(100%, 380px); }
-.picker-row .badge { margin-block-end: var(--space-3); }
+.slots { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+.slot { inline-size: 10px; block-size: 10px; border: 1.5px solid var(--border); border-radius: 50%; }
+.slot.filled { border-color: var(--fg); background: var(--fg); }
+.slots .slot:last-of-type { margin-inline-end: var(--space-2); }
 
-.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-8); align-items: start; }
+.rail { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6)); }
+.ai-card { margin: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elev-raised); }
+.ai-card h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--text-lg); font-weight: 600; }
+.ai-card ::ng-deep .ai-form { grid-template-columns: 1fr; }
+
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-th, td {
-  min-inline-size: 200px; padding: var(--space-4) var(--space-5);
-  border-block-end: 1px solid var(--border-soft);
-  text-align: start; vertical-align: top; overflow-wrap: anywhere;
-}
+th, td { min-inline-size: 200px; padding: var(--space-4) var(--space-5); border-block-end: 1px solid var(--border-soft); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 tbody tr:last-child > * { border-block-end: 0; }
 tbody tr:hover td { background: var(--surface-warm); }
-thead th { font-weight: 600; }
-thead th a { display: block; margin-block-end: var(--space-2); font-size: var(--text-base); color: var(--fg); text-decoration: none; }
-thead th a:hover { text-decoration: underline; }
 tbody th {
-  position: sticky; inset-inline-start: 0; z-index: 1;
-  min-inline-size: 140px; background: var(--bg);
-  color: var(--muted); font-weight: 600;
-  box-shadow: inset -1px 0 0 var(--border-soft);
+  position: sticky; inset-inline-start: 0; z-index: 1; min-inline-size: 140px;
+  background: var(--bg); color: var(--muted); font-weight: 600; box-shadow: inset -1px 0 0 var(--border-soft);
 }
 tbody td { font-weight: 500; }
-thead img {
-  display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 4 / 3;
-  margin-block-end: var(--space-3); border-radius: var(--radius-md); object-fit: cover;
+.col-card { position: relative; display: grid; gap: var(--space-3); }
+.col-card a { color: var(--fg); font-size: var(--text-base); font-weight: 600; text-decoration: none; }
+.col-card a:hover { text-decoration: underline; }
+.remove {
+  position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2);
+  display: grid; place-items: center; inline-size: 28px; block-size: 28px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--bg); color: var(--fg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); cursor: pointer;
 }
-.ai-panel h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }
-.sk-table { min-block-size: 320px; }
+.remove:hover { transform: scale(1.06); }
+
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; }
+}
