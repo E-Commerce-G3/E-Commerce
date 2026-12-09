@@ -66,6 +66,15 @@
         </section>
       }
 
+      @if (rentable()) {
+        <app-rent-or-buy-panel
+          [productId]="p.id"
+          [productName]="p.name"
+          [cardQuantity]="advisorQuantity()"
+          [cardDays]="advisorDays()"
+        />
+      }
+
       @if (bookedPeriods().length) {
         <section class="stack-2" aria-labelledby="booked-title">
           <h2 id="booked-title">Already booked</h2>
@@ -178,6 +187,7 @@
                 <dd>{{ money(q.totalDue) }}</dd>
               </div>
             </dl>
+            <app-currency-note />
           } @else if (hint()) {
             <p class="body-meta">{{ hint() }}</p>
           }

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -28,7 +29,6 @@ const NEXT_STEP: Record<string, string> = {
   cancelled: 'This rental was cancelled.',
 };
 
-const jod = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const longDate = new Intl.DateTimeFormat('en', {
   weekday: 'short',
   day: 'numeric',
@@ -39,7 +39,7 @@ const longDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-rental-confirmation',
-  imports: [RouterLink, StatusBadge],
+  imports: [RouterLink, StatusBadge, CurrencyNote],
   templateUrl: './rental-confirmation.html',
   styleUrl: './rental-confirmation.css',
 })
@@ -101,8 +101,10 @@ export class RentalConfirmation {
       });
   }
 
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
   protected money(value: number): string {
-    return `${jod.format(value)} JOD`;
+    return this.locale.format(value);
   }
 
   protected dateLabel(iso: string): string {

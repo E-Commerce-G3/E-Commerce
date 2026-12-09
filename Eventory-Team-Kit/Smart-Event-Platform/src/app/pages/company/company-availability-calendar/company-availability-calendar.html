@@ -75,6 +75,85 @@
       }
     }
 
+    <section class="card ask" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask about availability</h2>
+      <form class="ask-form" novalidate (submit)="ask($event)">
+        <div class="field" [class.invalid]="askInvalid()">
+          <label for="ask-text">
+            @if (isEquipment()) { What do you need of {{ item()!.productName }}? } @else { What do you need? }
+          </label>
+          <textarea
+            id="ask-text"
+            name="ask-text"
+            rows="2"
+            maxlength="600"
+            placeholder="e.g. 20 units from Dec 20 to Dec 22"
+            [value]="askText()"
+            (input)="askText.set($any($event.target).value)"
+            [attr.aria-invalid]="askInvalid() ? true : null"
+            [attr.aria-describedby]="askInvalid() ? 'ask-help ask-error' : 'ask-help'"
+          ></textarea>
+          <p class="field-help" id="ask-help">
+            {{ isEquipment() ? 'The selected equipment is sent with your question: just give the quantity and dates.' : 'Include the item, how many and the dates.' }}
+          </p>
+          <p class="field-error" id="ask-error">{{ askInvalid() }}</p>
+        </div>
+        <div class="ask-actions">
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="askBusy()">
+            {{ askBusy() ? 'Checking…' : 'Check availability' }}
+          </button>
+          @if (asked()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="clearAsked()">Clear</button>
+          }
+        </div>
+      </form>
+
+      @if (askBusy()) {
+        <p class="body-meta" role="status">Checking stock for every day… this can take up to a minute</p>
+      }
+      @if (askError()) {
+        <p class="alert alert-danger" role="alert">{{ askError() }}</p>
+      }
+
+      @if (answer(); as a) {
+        <div class="answer" aria-live="polite">
+          <p class="body-meta">
+            {{ a.request.quantity }} × {{ a.request.item }} · {{ answerDate(a.request.startDate) }} – {{ answerDate(a.request.endDate) }} ({{ a.request.days }} {{ a.request.days === 1 ? 'day' : 'days' }})
+          </p>
+          <p><span class="badge" [class.badge-success]="a.status === 'available'" [class.badge-info]="a.status === 'split'" [class.badge-warn]="a.status === 'partial'" [class.badge-danger]="a.status === 'unavailable'">{{ answerLabel[a.status] }}</span></p>
+          <p>{{ a.reply }}</p>
+          @if (localFree(); as l) {
+            <p class="local">On this calendar: {{ l.free }} of {{ l.total }} {{ l.name }} free on every asked day.</p>
+          }
+          @if (asked()) {
+            <p class="body-meta">The asked days are outlined on the calendar.</p>
+          }
+          @if (a.candidates.length) {
+            <div class="table-wrap">
+              <table class="candidates">
+                <caption class="sr-only">Every matching item</caption>
+                <thead>
+                  <tr><th scope="col">Item</th><th scope="col">Company</th><th scope="col" class="num">Free for all days</th><th scope="col" class="num">Price per day</th></tr>
+                </thead>
+                <tbody>
+                  @for (c of a.candidates; track $index) {
+                    <tr>
+                      <td>{{ c.name }}</td>
+                      <td>{{ c.company }}</td>
+                      <td class="num">{{ c.availableForAllDays }} of {{ c.stock }}</td>
+                      <td class="num">{{ c.dailyPrice | money }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      } @else if (!askBusy() && !askError()) {
+        <p class="body-muted">Ask in your own words. The answer checks stock for every day and outlines those days below.</p>
+      }
+    </section>
+
     <div class="calendar card">
       <div class="weekdays" aria-hidden="true">
         @for (w of weekdays; track w) {
@@ -84,7 +163,7 @@
       <ol class="days" [attr.aria-label]="title() + ', ' + (item()?.name ?? '')">
         @for (c of cells(); track $index) {
           @if (c) {
-            <li class="day" [class]="c.state" [class.past]="c.past" [class.today]="c.today" [attr.aria-label]="c.label">
+            <li class="day" [class]="c.state" [class.past]="c.past" [class.today]="c.today" [class.asked]="c.asked" [attr.aria-label]="c.label">
               <span class="num" aria-hidden="true">{{ c.day }}</span>
               @if (c.free) {
                 <span class="units" aria-hidden="true">{{ c.free }}</span>

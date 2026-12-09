@@ -67,6 +67,8 @@ svg {
 .icon-btn.active { color: var(--accent); }
 
 .auth-btn { margin-inline-start: var(--space-2); }
+.header-currency { margin-inline-end: var(--space-1); }
+.mobile-currency { display: none; }
 .auth-btn + .auth-btn { margin-inline-start: 0; }
 
 .search-icon, .menu-btn, .mobile-menu { display: none; }
@@ -132,6 +134,9 @@ svg {
   .header-inner > .search { display: none; }
   .search-icon { display: inline-flex; }
   .actions { margin-inline-start: auto; }
+  /* Room for the currency switcher: tighter gaps; guests keep Login (Register is in the account menu). */
+  .header-inner, .main-nav { gap: var(--space-4); }
+  .auth-btn + .auth-btn { display: none; }
 }
 
 @media (max-width: 1023px) {
@@ -141,18 +146,17 @@ svg {
   .footer-brand { grid-column: 1 / -1; }
 }
 
-/* ─── Phone: hamburger ─────────────────────────────────────────── */
-@media (max-width: 767px) {
-  :host { --header-h: 56px; }
-  .header-inner, .site-main, .site-footer { padding-inline: var(--container-gutter-phone); }
-  .main-nav, .account, .auth-btn { display: none; }
+/* ─── Tablet and phone: hamburger (the full nav and the currency switcher don't fit) ─── */
+@media (max-width: 1023px) {
+  .main-nav, .account, .auth-btn, .header-currency { display: none; }
+  .mobile-currency { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .mobile-currency-label { color: var(--muted); font-size: var(--text-sm); }
   .menu-btn { display: inline-flex; }
-  .site-main { padding-block: var(--space-6); }
 
   .mobile-menu {
     display: flex; flex-direction: column; gap: var(--space-4);
     max-block-size: calc(100dvh - var(--header-h)); overflow-y: auto;
-    padding: var(--space-4) var(--container-gutter-phone) var(--space-6);
+    padding: var(--space-4) var(--container-gutter-tablet) var(--space-6);
     border-block-start: 1px solid var(--border-soft);
   }
   .mobile-menu .search { max-inline-size: none; margin: 0; }
@@ -162,4 +166,12 @@ svg {
   .mobile-account .panel-title { padding-inline: 0; }
   .mobile-account a { padding-inline: 0; }
   .mobile-auth { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+}
+
+/* ─── Phone ─────────────────────────────────────────── */
+@media (max-width: 767px) {
+  :host { --header-h: 56px; }
+  .header-inner, .site-main, .site-footer { padding-inline: var(--container-gutter-phone); }
+  .site-main { padding-block: var(--space-6); }
+  .mobile-menu { padding-inline: var(--container-gutter-phone); }
 }

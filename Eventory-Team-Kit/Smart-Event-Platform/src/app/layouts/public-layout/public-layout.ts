@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AiLauncher } from '../../shared/ai/ai-launcher';
 import { Logo } from '../../shared/logo/logo';
+import { LocaleSwitcher } from '../../shared/i18n/locale';
 import { Session } from '../../shared/session';
 
 interface NavLink {
@@ -17,7 +18,7 @@ interface NavLink {
 // Login/Register; customers get their account links; companies and admins get their dashboard.
 @Component({
   selector: 'app-public-layout',
-  imports: [AiLauncher, Logo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AiLauncher, LocaleSwitcher, Logo, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.css',
   host: { '(document:keydown.escape)': 'closeAll()', '(document:click)': 'onDocumentClick($event)' },

@@ -113,6 +113,7 @@
           <div><dt>Deposit <span class="body-meta">(refundable)</span></dt><dd>{{ money(r.deposit) }}</dd></div>
           <div class="total"><dt>Total</dt><dd>{{ money(r.totalPrice + r.deposit) }}</dd></div>
         </dl>
+        <app-currency-note />
         <p class="body-meta">{{ paymentNote() }}</p>
       </section>
     </div>

@@ -16,6 +16,7 @@
     </form>
 
     <div class="actions">
+      <app-locale-switcher class="header-currency" [compact]="true" />
       <a class="icon-btn search-icon" routerLink="/search" routerLinkActive="active" aria-label="Search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </a>
@@ -120,6 +121,10 @@
           <button type="button" class="btn btn-secondary" (click)="signOut()">Log out</button>
         </div>
       }
+      <div class="mobile-currency">
+        <span class="mobile-currency-label">Display currency</span>
+        <app-locale-switcher [compact]="true" />
+      </div>
       <nav aria-label="Main" (click)="closeAll()">
         @for (item of mainLinks; track item.link) {
           <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>

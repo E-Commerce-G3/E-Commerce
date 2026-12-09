@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, from, map, of, switchMap } from 'rxjs';
@@ -6,7 +7,7 @@ import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { rentalDays, todayIso } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
-import { NEXT_STEP, isOverdue, longDateLabel, money } from '../rental-format';
+import { NEXT_STEP, isOverdue, longDateLabel } from '../rental-format';
 import { RentalProduct, RentalProducts } from '../rental-products';
 import { RentalCustomers } from '../rental-customer';
 import { RentalCompanies, RentalCompany } from '../rental-companies';
@@ -20,7 +21,7 @@ type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
 @Component({
   selector: 'app-rental-order-details',
-  imports: [RouterLink, StatusBadge],
+  imports: [RouterLink, StatusBadge, CurrencyNote],
   templateUrl: './rental-order-details.html',
   styleUrl: './rental-order-details.css',
 })
@@ -79,7 +80,9 @@ export class RentalOrderDetails {
     }
   });
 
-  protected readonly money = money;
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
+  protected readonly money = (value: number): string => this.locale.format(value);
   protected readonly dateLabel = longDateLabel;
 
   constructor() {

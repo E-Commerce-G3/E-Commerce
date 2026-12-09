@@ -1,8 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NewRental } from '../../../models/rental';
+import { NewRental, Rental } from '../../../models/rental';
+import { AdvancedStore } from '../../ai/b/advanced/advanced-store';
+import type { Contract } from '../../ai/b/advanced/advanced-models';
+import { contractFromRental } from '../../ai/b/advanced/contract-drafts';
 import { RentalsApi } from '../../../services/rentals-api';
 import { CartsApi } from '../../../services/carts-api';
 import {
@@ -33,9 +37,8 @@ import { CustomerEvent, RentalEvents } from '../rental-events';
 // this page's product, dates and quantity (one product per rental; a cart with several items is
 // checked out one item at a time). After the rental is created, that item leaves the cart.
 
-type SubmitError = '' | 'address' | 'conflict' | 'failed';
+type SubmitError = '' | 'address' | 'terms' | 'conflict' | 'failed';
 
-const jod = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const longDate = new Intl.DateTimeFormat('en', {
   weekday: 'short',
   day: 'numeric',
@@ -46,7 +49,7 @@ const longDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-rental-checkout',
-  imports: [RouterLink],
+  imports: [RouterLink, CurrencyNote],
   templateUrl: './rental-checkout.html',
   styleUrl: './rental-checkout.css',
 })
@@ -92,6 +95,21 @@ export class RentalCheckout {
   protected readonly quote = computed(() =>
     this.valid() ? quoteRental(this.product()!, this.request()) : null,
   );
+
+  // Brief 24 · Digital contracts & rental deposits, inline: the customer reviews the deposit and the
+  // standard contract terms (the same draft Agent B's contract pages use) and accepts them here.
+  // After the rental is created, a draft contract linked to it is saved for the company to sign
+  // (/company/contracts); the customer then signs it under My contracts. Display data only.
+  private readonly contractStore = inject(AdvancedStore);
+  protected readonly termsAccepted = signal(false);
+  protected readonly termsOpen = signal(false);
+  protected readonly contractPreview = computed(() => {
+    const product = this.product();
+    const quote = this.quote();
+    if (!product || !quote) return null;
+    const r = this.request();
+    return contractFromRental(this.draftRental('', product.companyId, product.id, quote.totalPrice, quote.deposit, r), product.name);
+  });
 
   protected readonly selectedAddress = computed(
     () => this.customer()?.addresses.find((a) => a.id === this.addressId()) ?? null,
@@ -177,6 +195,11 @@ export class RentalCheckout {
       document.getElementById('address-group')?.focus();
       return;
     }
+    if (!this.termsAccepted()) {
+      this.submitError.set('terms');
+      document.getElementById('contract-accept')?.focus();
+      return;
+    }
 
     const request = this.request();
     this.submitting.set(true);
@@ -212,7 +235,7 @@ export class RentalCheckout {
         if (eventId && this.events().some((e) => e.id === eventId)) rental.eventId = eventId;
         this.rentalsApi.create(rental).subscribe({
           next: async (created) => {
-            await this.removeFromCart(rental.productId);
+            await Promise.all([this.removeFromCart(rental.productId), this.saveContract(created, product.name)]);
             await this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true });
           },
           error: () => this.fail(),
@@ -222,8 +245,10 @@ export class RentalCheckout {
     });
   }
 
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
   protected money(value: number): string {
-    return `${jod.format(value)} JOD`;
+    return this.locale.format(value);
   }
 
   protected dateLabel(iso: string): string {
@@ -265,6 +290,35 @@ export class RentalCheckout {
       );
     } catch {
       // The cart keeps the item; the customer can remove it there.
+    }
+  }
+
+  protected setTermsAccepted(value: boolean): void {
+    this.termsAccepted.set(value);
+    if (value && this.submitError() === 'terms') this.submitError.set('');
+  }
+
+  private draftRental(id: string, companyId: string, productId: string, totalPrice: number, deposit: number, r: { startDate: string; endDate: string; quantity: number }): Rental {
+    return {
+      id,
+      customerId: this.customer()?.firebaseUid ?? '',
+      companyId,
+      productId,
+      quantity: r.quantity,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      totalPrice,
+      deposit,
+      status: 'pending',
+    };
+  }
+
+  /** Saves the draft contract for the new rental. The rental exists either way. */
+  private async saveContract(rental: Rental, productName: string): Promise<void> {
+    try {
+      await firstValueFrom(this.contractStore.create<Contract>('contracts', contractFromRental(rental, productName)));
+    } catch {
+      // The company can still draft the contract from /company/contracts.
     }
   }
 

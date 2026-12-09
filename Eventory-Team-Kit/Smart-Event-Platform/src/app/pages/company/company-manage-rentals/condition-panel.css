@@ -1,0 +1,11 @@
+/* Page 43 · #11 Condition Checker, inline panel for returned rentals. Kept apart from the
+   page styles so each file stays under the component style budget. */
+
+.condition { display: flex; flex-direction: column; gap: var(--space-4); flex: 1 1 auto; min-inline-size: 0; padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); white-space: normal; }
+.condition-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.condition-title { font-size: var(--text-base); }
+.condition-title:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.confirmed { display: flex; flex-direction: column; gap: var(--space-2); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-soft); }
+.confirmed h3 { margin: 0; font-size: var(--text-base); font-weight: 700; }
+.confirmed ul { margin: 0; padding-inline-start: var(--space-5); }
+.condition .row-buttons { flex-wrap: wrap; }

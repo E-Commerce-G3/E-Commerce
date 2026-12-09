@@ -17,10 +17,13 @@ import {
   RentalRequestError,
   availableQuantity,
   quoteRental,
+  rentalDays,
   todayIso,
   validateRentalRequest,
 } from '../../../services/rental-rules';
 import { RentalProduct, RentalProducts, canRent } from '../rental-products';
+import { RentOrBuyPanel } from './rent-or-buy-panel';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 
 // Page 11 — Rental Details. Owner: P2 — Ghaith. Task: GHA-03 in tasks/ghaith.md.
 // Brief: product name, company, rental price, start and end dates, number of days,
@@ -37,7 +40,6 @@ const ERROR_TEXT: Record<RentalRequestError, string> = {
   invalidQuantity: 'Enter a whole number, 1 or more.',
 };
 
-const jod = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const shortDate = new Intl.DateTimeFormat('en', {
   day: 'numeric',
   month: 'short',
@@ -46,7 +48,7 @@ const shortDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-rental-details',
-  imports: [RouterLink],
+  imports: [RouterLink, CurrencyNote, RentOrBuyPanel],
   templateUrl: './rental-details.html',
   styleUrl: './rental-details.css',
 })
@@ -105,6 +107,13 @@ export class RentalDetails {
     if (!product || !this.rentable() || this.errors().length) return null;
     return quoteRental(product, this.request());
   });
+
+  /** Booking-card values handed to the rent-or-buy advisor (null while invalid). */
+  protected readonly advisorQuantity = computed(() => {
+    const q = this.request().quantity;
+    return Number.isInteger(q) && q >= 1 ? q : null;
+  });
+  protected readonly advisorDays = computed(() => (this.datesValid() ? rentalDays(this.startDate(), this.endDate()) || null : null));
 
   protected readonly startError = computed(() =>
     this.fieldError('start', ['invalidStartDate', 'startInPast']),
@@ -205,8 +214,10 @@ export class RentalDetails {
     });
   }
 
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
   protected money(value: number): string {
-    return `${jod.format(value)} JOD`;
+    return this.locale.format(value);
   }
 
   protected dateLabel(iso: string): string {

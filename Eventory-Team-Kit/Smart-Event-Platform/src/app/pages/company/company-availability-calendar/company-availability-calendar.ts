@@ -1,8 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { catchError, forkJoin, from, map, of, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, from, map, of, switchMap } from 'rxjs';
 import { Rental } from '../../../models/rental';
+import { AiError } from '../../../services/ai-api';
+import { AiApiA, type AvailabilityAnswer } from '../../../services/ai-api.a';
 import { RentalsApi } from '../../../services/rentals-api';
-import { BLOCKING_STATUSES, toIsoDate, todayIso } from '../../../services/rental-rules';
+import {
+  BLOCKING_STATUSES,
+  parseIsoDate,
+  toIsoDate,
+  todayIso,
+} from '../../../services/rental-rules';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
 import { shortDateLabel } from '../../rentals/rental-format';
 import { RentalProduct, RentalProducts } from '../../rentals/rental-products';
@@ -31,7 +39,10 @@ interface CalendarItem {
   key: string;
   kind: ItemKind;
   id: string;
+  /** Label for the selector (equipment adds " (N in stock)"). */
   name: string;
+  /** The raw product or listing name, sent to the availability assistant (#8). */
+  productName: string;
   /** Equipment only: units in stock. */
   quantity: number;
   /** Services, venues and catering only. */
@@ -42,6 +53,8 @@ interface DayInfo {
   state: DayState;
   /** Equipment: "3/4" free units; other items: empty. */
   free: string;
+  /** Equipment: free units as a number (used by the #8 local check). */
+  units?: number;
   pending: number;
   text: string;
 }
@@ -51,8 +64,27 @@ interface CalendarDay extends DayInfo {
   day: number;
   past: boolean;
   today: boolean;
+  /** Inside the dates of the last availability question (#8). */
+  asked: boolean;
   label: string;
 }
+
+/** Inclusive day range of the last availability answer, highlighted on the calendar. */
+interface AskedRange {
+  start: string;
+  end: string;
+}
+
+/** Longest range checked day by day for the local "N of M free" line. */
+const MAX_LOCAL_DAYS = 366;
+
+const ANSWER_LABEL: Record<AvailabilityAnswer['status'], string> = {
+  available: 'Available',
+  split: 'Available if split',
+  partial: 'Partly available',
+  unavailable: 'Not available',
+};
+
 
 /** One row of the month list: a rental (equipment) or a booking (other items). */
 interface MonthEntry {
@@ -89,7 +121,7 @@ const fullDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-company-availability-calendar',
-  imports: [StatusBadge],
+  imports: [StatusBadge, MoneyPipe],
   templateUrl: './company-availability-calendar.html',
   styleUrl: './company-availability-calendar.css',
 })
@@ -98,7 +130,18 @@ export class CompanyAvailabilityCalendar {
   private readonly rentalProducts = inject(RentalProducts);
   private readonly sources = inject(CalendarSources);
   private readonly companies = inject(RentalCompanies);
+  private readonly ai = inject(AiApiA);
   private readonly today = todayIso();
+
+  // #8 Availability Assistant, inline. Equipment items send their product name, so the
+  // question only needs the quantity and dates.
+  protected readonly askText = signal('');
+  protected readonly askBusy = signal(false);
+  protected readonly askError = signal('');
+  protected readonly askInvalid = signal('');
+  protected readonly answer = signal<AvailabilityAnswer | null>(null);
+  protected readonly asked = signal<AskedRange | null>(null);
+  protected readonly answerLabel = ANSWER_LABEL;
 
   protected readonly weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -158,6 +201,7 @@ export class CompanyAvailabilityCalendar {
     const month = start.getUTCMonth();
     const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     const cells: (CalendarDay | null)[] = Array(start.getUTCDay()).fill(null);
+    const range = this.asked();
 
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = toIsoDate(new Date(Date.UTC(year, month, d)));
@@ -166,13 +210,15 @@ export class CompanyAvailabilityCalendar {
       const pendingText = info.pending
         ? `, ${info.pending} pending ${info.pending === 1 ? 'request' : 'requests'}`
         : '';
+      const asked = !!range && range.start <= iso && iso <= range.end;
       cells.push({
         ...info,
         iso,
         day: d,
         past: iso < this.today,
         today: iso === this.today,
-        label: `${fullDate.format(new Date(`${iso}T00:00:00Z`))}: ${info.text}${pendingText}`,
+        asked,
+        label: `${fullDate.format(new Date(`${iso}T00:00:00Z`))}: ${info.text}${pendingText}${asked ? ', in your question' : ''}`,
       });
     }
     return cells;
@@ -213,8 +259,70 @@ export class CompanyAvailabilityCalendar {
         .sort()[0] ?? null,
   );
 
+  /**
+   * When the answer is about the selected equipment: the fewest units free on any asked day,
+   * from this page's own rentals and stock (same rule as the calendar cells).
+   */
+  protected readonly localFree = computed(() => {
+    const answer = this.answer();
+    const range = this.asked();
+    const item = this.item();
+    if (!answer || !range || item?.kind !== 'equipment') return null;
+    if (!sameItem(answer.request.item, item.productName)) return null;
+    let free = item.quantity;
+    let days = 0;
+    for (
+      let day = parseIsoDate(range.start)!;
+      toIsoDate(day) <= range.end && days < MAX_LOCAL_DAYS;
+      day = new Date(day.getTime() + 86_400_000), days++
+    ) {
+      free = Math.min(free, this.equipmentDay(item, toIsoDate(day)).units ?? 0);
+    }
+    return { free, total: item.quantity, name: item.productName };
+  });
+
   constructor() {
     this.load();
+  }
+
+  /** #8: ask the AI availability assistant, then show the asked dates on the calendar. */
+  protected async ask(event: Event): Promise<void> {
+    event.preventDefault();
+    const text = this.askText().trim();
+    if (!text) {
+      this.askInvalid.set('Describe what you need, for example the quantity and dates.');
+      return;
+    }
+    this.askInvalid.set('');
+    this.askError.set('');
+    this.askBusy.set(true);
+    const item = this.item();
+    try {
+      const answer = await firstValueFrom(
+        this.ai.checkAvailability({
+          request: text,
+          item: item?.kind === 'equipment' ? item.productName : undefined,
+        }),
+      );
+      this.answer.set(answer);
+      const start = answer.request?.startDate;
+      const end = answer.request?.endDate || start;
+      if (parseIsoDate(start) && parseIsoDate(end) && start <= end) {
+        this.asked.set({ start, end });
+        this.showMonthOf(start);
+      } else {
+        this.asked.set(null);
+      }
+    } catch (err) {
+      this.askError.set(err instanceof AiError ? err.message : 'The check failed. Try again.');
+    } finally {
+      this.askBusy.set(false);
+    }
+  }
+
+  /** Removes the asked-dates highlight from the calendar. */
+  protected clearAsked(): void {
+    this.asked.set(null);
   }
 
   protected load(): void {
@@ -235,6 +343,7 @@ export class CompanyAvailabilityCalendar {
             kind: 'equipment' as const,
             id: p.id,
             name: `${p.name} (${p.quantity} in stock)`,
+            productName: p.name,
             quantity: p.quantity,
             availableDates: [],
           })),
@@ -243,6 +352,7 @@ export class CompanyAvailabilityCalendar {
             kind: l.kind,
             id: l.id,
             name: l.name,
+            productName: l.name,
             quantity: 0,
             availableDates: l.availableDates,
           })),
@@ -293,6 +403,11 @@ export class CompanyAvailabilityCalendar {
 
   protected readonly dateLabel = shortDateLabel;
 
+  /** Dates from the AI answer: formatted when valid, shown as sent otherwise. */
+  protected answerDate(iso: string | undefined): string {
+    return parseIsoDate(iso) ? shortDateLabel(iso!) : (iso ?? '');
+  }
+
   private equipmentDay(item: CalendarItem, iso: string): DayInfo {
     const covering = this.itemRentals().filter((r) => r.startDate <= iso && iso <= r.endDate);
     const booked = covering
@@ -304,6 +419,7 @@ export class CompanyAvailabilityCalendar {
     return {
       state,
       free: `${free}/${item.quantity}`,
+      units: free,
       pending,
       text: `${free} of ${item.quantity} free`,
     };
@@ -322,6 +438,13 @@ export class CompanyAvailabilityCalendar {
       text: held ? 'booked' : offered ? 'available' : 'not offered',
     };
   }
+}
+
+/** True when the AI's item name and the product name refer to the same item (case-insensitive). */
+function sameItem(asked: string | undefined, productName: string): boolean {
+  const a = (asked ?? '').trim().toLowerCase();
+  const b = productName.trim().toLowerCase();
+  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
 }
 
 function firstOfMonth(iso: string): Date {

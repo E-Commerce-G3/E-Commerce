@@ -84,6 +84,20 @@
                       <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="startReturn(r)">Record return</button>
                     }
                   }
+                  @default {
+                    @if (r.status === 'returned' || r.status === 'returnedEarly') {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [id]="'condition-btn-' + r.id"
+                        [attr.aria-expanded]="conditionId() === r.id"
+                        [attr.aria-controls]="'condition-' + r.id"
+                        (click)="toggleCondition(r.id)"
+                      >
+                        Check condition
+                      </button>
+                    }
+                  }
                 }
               </td>
             </tr>
@@ -109,6 +123,54 @@
                       <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReturn()">Cancel</button>
                     </div>
                   </form>
+                </td>
+              </tr>
+            }
+
+            @if (conditionId() === r.id) {
+              <tr class="sub">
+                <td colspan="7">
+                  <section
+                    class="condition"
+                    [id]="'condition-' + r.id"
+                    [attr.aria-labelledby]="'condition-title-' + r.id"
+                    (keydown.escape)="closeCondition()"
+                  >
+                    <div class="condition-head">
+                      <h2 class="condition-title" [id]="'condition-title-' + r.id" tabindex="-1">
+                        Condition check for #{{ r.id }} · {{ productName(r) }}
+                      </h2>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="closeCondition()">Close</button>
+                    </div>
+
+                    @if (!photoPicked()[r.id]) {
+                      <p class="body-muted">Upload a clear photo of the returned item.</p>
+                    }
+                    <app-condition-check
+                      [productName]="productName(r)"
+                      (change)="conditionPhoto(r.id, $event)"
+                      (result)="useCondition(r.id, $event)"
+                    />
+
+                    @if (conditions()[r.id]; as c) {
+                      <div class="confirmed" aria-live="polite">
+                        <h3>Confirmed rating: {{ conditionLabels[c.rating] }}</h3>
+                        <p>{{ c.summary }}</p>
+                        @if (c.findings.length) {
+                          <ul>
+                            @for (f of c.findings; track $index) {
+                              <li>{{ f }}</li>
+                            }
+                          </ul>
+                        }
+                        <p class="body-meta">Kept on this page for this session only. Record it where it belongs:</p>
+                        <div class="row-buttons">
+                          <a routerLink="/company/contracts" class="btn btn-secondary btn-sm">Record in the contract</a>
+                          <button type="button" class="btn btn-primary btn-sm" (click)="recordOnUnit(r, c)">Record on a tracked unit</button>
+                        </div>
+                      </div>
+                    }
+                  </section>
                 </td>
               </tr>
             }

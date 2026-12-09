@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, from, of, switchMap } from 'rxjs';
 import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { todayIso } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
-import { ACTIVE_STATUSES, isOverdue, money, shortDateLabel } from '../rental-format';
+import { ACTIVE_STATUSES, isOverdue, shortDateLabel } from '../rental-format';
 import { RentalProduct, RentalProducts } from '../rental-products';
 import { RentalCustomers } from '../rental-customer';
 
@@ -27,7 +28,7 @@ interface RentalRow {
 
 @Component({
   selector: 'app-my-rentals',
-  imports: [RouterLink, StatusBadge],
+  imports: [RouterLink, StatusBadge, CurrencyNote],
   templateUrl: './my-rentals.html',
   styleUrl: './my-rentals.css',
 })
@@ -68,7 +69,9 @@ export class MyRentals {
     this.tab() === 'current' ? this.current() : this.past(),
   );
 
-  protected readonly money = money;
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
+  protected readonly money = (value: number): string => this.locale.format(value);
   protected readonly dateLabel = shortDateLabel;
 
   constructor() {

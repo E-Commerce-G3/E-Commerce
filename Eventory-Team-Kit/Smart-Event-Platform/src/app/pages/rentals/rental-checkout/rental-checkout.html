@@ -131,6 +131,59 @@
           </div>
         </section>
       }
+      @if (contractPreview(); as k) {
+        <section class="card contract" aria-labelledby="contract-title">
+          <div class="contract-head">
+            <h2 id="contract-title">Contract and deposit</h2>
+            <span class="badge badge-muted">Step before confirming</span>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Refundable deposit</dt>
+              <dd>{{ money(k.deposit.amount) }}</dd>
+            </div>
+            <div>
+              <dt>Rental and delivery</dt>
+              <dd>{{ money(k.total) }}</dd>
+            </div>
+          </dl>
+          <ul class="contract-points">
+            <li><strong>Deposit:</strong> paid when both sides sign, held by {{ p.companyName }}, and refunded within 7 days of return minus any documented damage.</li>
+            <li><strong>Cancellation:</strong> free up to 7 days before {{ dateLabel(r.startDate) }}. Later cancellations keep part or all of the deposit.</li>
+            <li><strong>Condition:</strong> the equipment's condition is recorded at delivery and at return. Normal wear is fine.</li>
+            @for (term of p.rentalTerms; track term) {
+              <li><strong>{{ p.companyName }}:</strong> {{ term }}</li>
+            }
+          </ul>
+          <button type="button" class="btn btn-ghost btn-sm" aria-controls="contract-full" [attr.aria-expanded]="termsOpen()" (click)="termsOpen.set(!termsOpen())">
+            {{ termsOpen() ? 'Hide full terms' : 'Read full terms' }}
+          </button>
+          @if (termsOpen()) {
+            <div id="contract-full" class="contract-full stack-3">
+              <div><h3>Cancellation policy</h3><p class="body-muted">{{ k.cancellationPolicy }}</p></div>
+              <div><h3>Payment terms</h3><p class="body-muted">{{ k.paymentTerms }}</p></div>
+              <div><h3>Rental conditions</h3><p class="body-muted">{{ k.conditions }}</p></div>
+            </div>
+          }
+          <label class="accept" [class.invalid]="submitError() === 'terms'">
+            <input
+              id="contract-accept"
+              type="checkbox"
+              [checked]="termsAccepted()"
+              (change)="setTermsAccepted($any($event.target).checked)"
+              aria-describedby="contract-error contract-help"
+            />
+            <span>I've read the contract terms and the deposit of {{ money(k.deposit.amount) }}, and I accept them.</span>
+          </label>
+          <p id="contract-error" class="field-error" aria-live="polite">
+            {{ submitError() === 'terms' ? 'Accept the contract terms to confirm your rental.' : '' }}
+          </p>
+          <p id="contract-help" class="body-meta">
+            After you confirm, {{ p.companyName }} signs the contract and you sign it under
+            <a routerLink="/contracts">My contracts</a>.
+          </p>
+        </section>
+      }
     </div>
 
     <aside class="side-card" aria-labelledby="summary-title">
@@ -160,6 +213,7 @@
           <dd>{{ money(q.totalDue) }}</dd>
         </div>
       </dl>
+      <app-currency-note />
 
       @switch (submitError()) {
         @case ('conflict') {
@@ -172,6 +226,11 @@
               }
             </p>
             <a class="btn btn-secondary btn-sm" [routerLink]="backToDetails()">Change dates or quantity</a>
+          </div>
+        }
+        @case ('terms') {
+          <div class="alert alert-danger" role="alert">
+            <p>Accept the contract and deposit terms first.</p>
           </div>
         }
         @case ('failed') {

@@ -1,5 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { CONDITION_LABELS } from '../../ai/b/advanced/advanced-models';
+import { ConditionCheck, type ConditionResult } from '../../ai/b/condition/condition-check';
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { UsersApi } from '../../../services/users-api';
@@ -43,9 +46,9 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge],
+  imports: [StatusBadge, RouterLink, ConditionCheck],
   templateUrl: './company-manage-rentals.html',
-  styleUrl: './company-manage-rentals.css',
+  styleUrls: ['./company-manage-rentals.css', './condition-panel.css'],
 })
 export class CompanyManageRentals {
   private readonly rentalsApi = inject(RentalsApi);
@@ -68,6 +71,17 @@ export class CompanyManageRentals {
   protected readonly returningId = signal<string | null>(null);
   protected readonly returnDate = signal('');
   protected readonly notice = signal('');
+
+  // #11 Condition Checker, inline for returned rentals. Results stay on this page for the
+  // session only: the rentals API has no condition field, so nothing is written to it.
+  private readonly router = inject(Router);
+  protected readonly conditionLabels = CONDITION_LABELS;
+  /** Rental whose condition panel is open (one at a time). */
+  protected readonly conditionId = signal<string | null>(null);
+  /** Rentals whose panel already received a photo (hides the empty-state line). */
+  protected readonly photoPicked = signal<Record<string, true>>({});
+  /** Ratings confirmed with "Use this rating", by rental id. */
+  protected readonly conditions = signal<Record<string, ConditionResult>>({});
 
   protected readonly filters = computed(() =>
     FILTERS.map((f) => ({
@@ -147,6 +161,44 @@ export class CompanyManageRentals {
 
   protected overdue(r: Rental): boolean {
     return isOverdue(r, this.today);
+  }
+
+  /** Opens the condition panel under this rental (closing any other) or closes it. */
+  protected toggleCondition(id: string): void {
+    if (this.conditionId() === id) return this.closeCondition();
+    // A reopened panel starts a fresh checker with no photo, so show the empty-state hint again.
+    this.photoPicked.update(({ [id]: _removed, ...rest }) => rest);
+    this.conditionId.set(id);
+    setTimeout(() => document.getElementById(`condition-title-${id}`)?.focus());
+  }
+
+  /** Closes the condition panel and returns focus to its "Check condition" button. */
+  protected closeCondition(): void {
+    const id = this.conditionId();
+    this.conditionId.set(null);
+    if (id) setTimeout(() => document.getElementById(`condition-btn-${id}`)?.focus());
+  }
+
+  /** The file input inside <app-condition-check> bubbles its change event to the host. */
+  protected conditionPhoto(id: string, event: Event): void {
+    if ((event.target as HTMLInputElement | null)?.type === 'file') {
+      this.photoPicked.update((picked) => ({ ...picked, [id]: true }));
+    }
+  }
+
+  protected useCondition(id: string, result: ConditionResult): void {
+    this.conditions.update((all) => ({ ...all, [id]: result }));
+  }
+
+  /** Same hand-off as the standalone checker (condition-page.ts toUnit). */
+  protected recordOnUnit(r: Rental, c: ConditionResult): void {
+    void this.router.navigate(['/company/equipment'], {
+      queryParams: {
+        product: r.productId,
+        condition: c.rating,
+        note: [c.summary, ...c.findings].join('\n').slice(0, 900),
+      },
+    });
   }
 
   protected toggle(id: string): void {
