@@ -1,9 +1,8 @@
 <!-- Page 27 · Event Details · Owner: P3 Abdallah · Redesign v2 (Airbnb listing page: photo, sections, sticky rail) -->
-<section class="page ev-page" aria-labelledby="event-detail-heading">
+<section class="page ev-page" [attr.aria-label]="event()?.name || 'Event details'">
   <ui-page-header [title]="event()?.name || 'Event details'" [description]="event() ? event()!.type + ' · ' + event()!.date : ''">
     <a class="btn btn-outline" routerLink="/events">My events</a>
   </ui-page-header>
-  <span id="event-detail-heading" class="sr-only">{{ event()?.name || 'Event details' }}</span>
 
   @if (loading()) {
     <div class="detail-layout" aria-busy="true">

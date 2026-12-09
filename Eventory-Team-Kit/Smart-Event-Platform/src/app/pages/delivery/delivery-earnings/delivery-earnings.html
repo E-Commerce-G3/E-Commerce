@@ -1,11 +1,10 @@
 <!-- Delivery earnings · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Earnings") -->
-<section class="dash" aria-labelledby="earnings-title">
+<section class="dash" aria-label="Earnings">
   <ui-page-header title="Earnings" [description]="'Customers pay each company\'s price + ' + percent + '%. That ' + percent + '% is yours, for preparing and delivering the items.'">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="earnings-title" class="sr-only">Earnings</span>
 
   @switch (state()) {
     @case ('loading') {

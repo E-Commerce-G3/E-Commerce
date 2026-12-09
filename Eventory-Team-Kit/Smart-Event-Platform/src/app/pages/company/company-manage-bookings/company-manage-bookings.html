@@ -1,11 +1,10 @@
 <!-- Page 46 · Manage Bookings (provider) · Owner: P3 Abdallah · ABD-12 · Redesign v2 (Airbnb hosting "Reservations") -->
-<section class="dash" aria-labelledby="manage-bookings-heading">
+<section class="dash" aria-label="Bookings">
   <ui-page-header title="Bookings" description="Accept or reject booking requests for your services, venues and catering.">
     <button class="btn btn-outline" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="manage-bookings-heading" class="sr-only">Bookings</span>
 
   @if (error()) {
     <div class="alert alert-danger notice" role="alert">

@@ -1,12 +1,11 @@
 <!-- Page 39 · My Addresses · Owner: P6 Amani · Redesign v2 (Airbnb account settings) -->
-<section class="page-narrow acc" aria-labelledby="addresses-title">
+<section class="page-narrow acc" aria-label="Addresses">
   <ui-page-header title="Addresses" description="Manage your delivery addresses and event locations.">
     <a headerMeta class="acc-crumb" routerLink="/account/profile"><ui-icon name="chevron-left" [size]="14" /> Profile</a>
     @if (state() === 'ready') {
       <button class="btn btn-primary" type="button" (click)="openAddForm()"><ui-icon name="plus" [size]="16" /> Add address</button>
     }
   </ui-page-header>
-  <span id="addresses-title" class="sr-only">Addresses</span>
 
   @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
   @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }

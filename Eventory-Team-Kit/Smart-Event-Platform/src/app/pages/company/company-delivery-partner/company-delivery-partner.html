@@ -1,11 +1,10 @@
 <!-- Delivery partner (company) · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Co-hosts") -->
-<section class="dash" aria-labelledby="delivery-partner-title">
+<section class="dash" aria-label="Delivery partner">
   <ui-page-header title="Delivery partner" [description]="'Your delivery partner prepares and delivers your orders and rentals. Customers pay your price + ' + percent + '%, and that ' + percent + '% goes to the partner.'">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="delivery-partner-title" class="sr-only">Delivery partner</span>
 
   @if (notice()) {
     <p class="alert alert-success notice" role="status">{{ notice() }}</p>

@@ -1,9 +1,8 @@
 <!-- Page 25 · My Events · Owner: P3 Abdallah · Redesign v2 (Airbnb "Trips") -->
-<section class="page ev-page" aria-labelledby="my-events-heading">
+<section class="page ev-page" aria-label="My events">
   <ui-page-header title="My events" description="Plan each event, link bookings, orders and rentals, and track its budget.">
     <a class="btn btn-primary" routerLink="/events/create"><ui-icon name="plus" [size]="16" /> Create event</a>
   </ui-page-header>
-  <span id="my-events-heading" class="sr-only">My events</span>
 
   @if (error()) {
     <div class="alert alert-danger ev-notice" role="alert">

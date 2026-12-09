@@ -1,7 +1,7 @@
 <!-- Page 53 · Admin Manage Companies · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash companies-page" aria-labelledby="page-title">
+<section class="dash companies-page" aria-label="Manage Companies">
   <ui-page-header title="Manage Companies" description="Review companies (sell and rent), service providers and delivery providers, and their listing visibility.">
-    <span headerMeta class="eyebrow" id="page-title">Account administration</span>
+    <span headerMeta class="eyebrow">Account administration</span>
     <button class="btn btn-outline" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
       <ui-icon name="clock" [size]="16" /> {{ isLoading() ? 'Loading…' : 'Refresh list' }}
     </button>

@@ -1,5 +1,5 @@
 <!-- Page 48 · Manage Orders · Owner: P1 Ahmad · AHM-09 · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash" aria-labelledby="manage-heading">
+<section class="dash" aria-label="Orders">
   @let listing = state();
   <ui-page-header title="Orders" [description]="(companyId() ? name() + ' · ' : '') + 'Confirm, ship and deliver purchase orders for your products.'">
     @if (companyId()) {
@@ -9,7 +9,6 @@
       </button>
     }
   </ui-page-header>
-  <span id="manage-heading" class="sr-only">Orders</span>
 
   @if (feedback(); as update) {
     <div class="alert notice-stack" [class.alert-danger]="update.tone === 'error'" [class.alert-success]="update.tone !== 'error'"

@@ -1,11 +1,10 @@
 <!-- Delivery dashboard · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Today") -->
-<section class="dash" aria-labelledby="delivery-dashboard-title">
+<section class="dash" aria-label="Delivery dashboard">
   <ui-page-header title="Delivery dashboard" [description]="(data()?.provider?.name || 'Your delivery business') + ' · You prepare and deliver your partner companies\' orders and rentals.'">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="delivery-dashboard-title" class="sr-only">Delivery dashboard</span>
 
   @switch (state()) {
     @case ('loading') {

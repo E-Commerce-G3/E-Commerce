@@ -1,9 +1,8 @@
 <!-- Page 40 · My Reviews · Owner: P6 Amani · Redesign v2 (Airbnb "Reviews by you") -->
-<section class="page-narrow acc" aria-labelledby="reviews-title">
+<section class="page-narrow acc" aria-label="Reviews">
   <ui-page-header title="Reviews" description="Manage the reviews you've written.">
     <a headerMeta class="acc-crumb" routerLink="/account/profile"><ui-icon name="chevron-left" [size]="14" /> Profile</a>
   </ui-page-header>
-  <span id="reviews-title" class="sr-only">Reviews</span>
 
   @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
   @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }

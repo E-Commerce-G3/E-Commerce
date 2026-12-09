@@ -1,11 +1,10 @@
 <!-- Delivery partner companies · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash" aria-labelledby="delivery-partners-title">
+<section class="dash" aria-label="Partner companies">
   <ui-page-header title="Partner companies" description="Companies whose orders and rentals you prepare and deliver.">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="delivery-partners-title" class="sr-only">Partner companies</span>
 
   @switch (state()) {
     @case ('loading') {

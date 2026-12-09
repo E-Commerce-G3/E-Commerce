@@ -1,7 +1,7 @@
 <!-- Page 52 · Admin Manage Users · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash users-page" aria-labelledby="page-title">
+<section class="dash users-page" aria-label="Manage Users">
   <ui-page-header title="Manage Users" description="Review accounts, profiles and access.">
-    <span headerMeta class="eyebrow" id="page-title">Account administration</span>
+    <span headerMeta class="eyebrow">Account administration</span>
     <button class="btn btn-outline" type="button" [disabled]="isLoading()" (click)="loadAccounts()">
       <ui-icon name="clock" [size]="16" /> {{ isLoading() ? 'Loading…' : 'Refresh list' }}
     </button>

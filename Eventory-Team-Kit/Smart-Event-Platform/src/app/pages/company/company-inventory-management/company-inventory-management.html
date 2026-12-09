@@ -1,5 +1,5 @@
 <!-- Page 44 · Inventory Management · Owner: P1 Ahmad · AHM-08 · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash" aria-labelledby="inventory-heading">
+<section class="dash" aria-label="Inventory">
   @let current = state();
   <ui-page-header
     title="Inventory"
@@ -12,7 +12,6 @@
       </button>
     }
   </ui-page-header>
-  <span id="inventory-heading" class="sr-only">Inventory</span>
 
   @switch (current.kind) {
     @case ('no-company') {

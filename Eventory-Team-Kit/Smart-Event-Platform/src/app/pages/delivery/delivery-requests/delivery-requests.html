@@ -1,11 +1,10 @@
 <!-- Delivery partner requests · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Reservations") -->
-<section class="dash" aria-labelledby="delivery-requests-title">
+<section class="dash" aria-label="Partner requests">
   <ui-page-header title="Partner requests" description="Companies that want you to prepare and deliver their orders and rentals. You receive 15% of their prices.">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
-  <span id="delivery-requests-title" class="sr-only">Partner requests</span>
 
   @if (notice()) {
     <p class="alert alert-success notice" role="status">{{ notice() }}</p>

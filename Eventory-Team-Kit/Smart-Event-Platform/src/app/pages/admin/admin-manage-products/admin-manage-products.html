@@ -1,7 +1,7 @@
 <!-- Page 57 · Admin Manage Products · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash products-page" aria-labelledby="page-title">
+<section class="dash products-page" aria-label="Manage Products">
   <ui-page-header title="Manage Products" description="Review product records directly from Saif’s Products API.">
-    <span headerMeta class="eyebrow" id="page-title">Catalog administration</span>
+    <span headerMeta class="eyebrow">Catalog administration</span>
     <span class="badge badge-muted" [attr.data-state]="loadError() ? 'error' : isLoading() ? null : 'ready'">{{ isLoading() ? 'Loading products' : loadError() ? 'API unavailable' : products().length + ' API records' }}</span>
   </ui-page-header>
 

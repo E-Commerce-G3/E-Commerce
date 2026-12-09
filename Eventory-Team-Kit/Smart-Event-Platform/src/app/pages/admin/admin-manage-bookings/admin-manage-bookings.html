@@ -1,7 +1,7 @@
 <!-- Page 56 · Admin Manage Bookings (monitoring) · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash bookings-page" aria-labelledby="page-title">
+<section class="dash bookings-page" aria-label="Manage Bookings">
   <ui-page-header title="Manage Bookings" description="Monitor bookings returned by the shared Booking & Events API.">
-    <span headerMeta class="eyebrow" id="page-title">Booking monitoring</span>
+    <span headerMeta class="eyebrow">Booking monitoring</span>
     <span class="badge badge-muted" [attr.data-state]="state()">{{ state() === 'ready' ? bookings().length + ' bookings' : state() }}</span>
   </ui-page-header>
 

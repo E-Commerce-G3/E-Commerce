@@ -1,9 +1,8 @@
 <!-- Page 26 · Create / Edit Event · Owner: P3 Abdallah · Redesign v2 (Airbnb listing editor) -->
-<section class="page-narrow ev-page" aria-labelledby="event-form-heading">
+<section class="page-narrow ev-page" [attr.aria-label]="editId ? 'Edit event' : 'Create an event'">
   <ui-page-header [title]="editId ? 'Edit event' : 'Create an event'" description="The basics first: you can link bookings, orders and rentals afterwards.">
     <a routerLink="/events" class="btn btn-outline">My events</a>
   </ui-page-header>
-  <span id="event-form-heading" class="sr-only">{{ editId ? 'Edit event' : 'Create an event' }}</span>
 
   @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
   @if (loading()) {

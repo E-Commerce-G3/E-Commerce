@@ -1,5 +1,5 @@
 <!-- Page 28 · Event Requirements · Owner: P3 Abdallah · Redesign v2 (Airbnb listing editor: checklist + sticky rail) -->
-<section class="page ev-page" aria-labelledby="requirements-heading">
+<section class="page ev-page" aria-label="Event requirements">
   <ui-page-header title="Event requirements" [description]="event()?.name || ''">
     @if (event(); as entry) {
       <a class="btn btn-outline" [routerLink]="['/events', entry.id]">Event details</a>
@@ -7,7 +7,6 @@
       <a class="btn btn-outline" routerLink="/events">My events</a>
     }
   </ui-page-header>
-  <span id="requirements-heading" class="sr-only">Event requirements</span>
 
   @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
