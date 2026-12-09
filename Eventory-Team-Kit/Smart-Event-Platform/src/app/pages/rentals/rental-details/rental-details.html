@@ -6,7 +6,7 @@
     <button type="button" class="btn btn-primary" (click)="reload()">Try again</button>
   </section>
 } @else if (product() === undefined) {
-  <p class="state" role="status">Loading…</p>
+  <div class="state loading-row" role="status"><span class="spinner"></span> Loading…</div>
 } @else if (product() === null) {
   <section class="state card">
     <h1>Product not found</h1>
@@ -15,6 +15,15 @@
   </section>
 } @else {
   @let p = product()!;
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/products">Equipment</a><span aria-hidden="true">›</span>
+    <a [routerLink]="['/products', p.id]">{{ p.name }}</a><span aria-hidden="true">›</span>
+    <span aria-current="page">Rent</span>
+  </nav>
+  <header class="title-row">
+    <h1>Rent {{ p.name }}</h1>
+    <p class="body-muted">{{ p.condition }} · {{ p.quantity }} in stock</p>
+  </header>
   <div class="layout">
     <article class="info">
       <div class="photo">
@@ -25,13 +34,13 @@
         }
       </div>
 
-      <header class="stack-2">
-        <p class="eyebrow">Rent equipment</p>
-        <h1>{{ p.name }}</h1>
-        <p class="body-muted">
-          by <a [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a>
-        </p>
-      </header>
+      <div class="host-row">
+        <span class="host-avatar" aria-hidden="true">{{ (p.companyName || '?').charAt(0) }}</span>
+        <div>
+          <p class="host-name">Rented by <a [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a></p>
+          <p class="body-meta">Delivered and collected by the company's delivery partner</p>
+        </div>
+      </div>
 
       <p class="lead">{{ p.description }}</p>
 
@@ -160,7 +169,7 @@
           @if (rentalsState() === 'error') {
             <div class="alert alert-danger" role="alert">
               <p>We couldn't check availability.</p>
-              <button type="button" class="btn btn-secondary" (click)="loadRentals()">Try again</button>
+              <button type="button" class="btn btn-outline btn-sm" (click)="loadRentals()">Try again</button>
             </div>
           }
 
@@ -195,9 +204,10 @@
             <p class="body-meta">{{ hint() }}</p>
           }
 
-          <button type="submit" class="btn btn-primary btn-block" [disabled]="rentalsState() !== 'ready'">
-            Continue to checkout
+          <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="rentalsState() !== 'ready'">
+            Reserve
           </button>
+          <p class="body-meta center">You won't be charged yet. The company reviews your request first.</p>
         </form>
       }
     </aside>
