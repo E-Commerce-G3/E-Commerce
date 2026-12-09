@@ -8,6 +8,8 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   'auth/user-not-found': 'Wrong email or password.',
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/user-disabled': 'This account has been disabled. Contact the Eventory team.',
+  'auth/user-token-expired': 'Your session expired. Log in again.',
+  'auth/invalid-user-token': 'Your session expired. Log in again.',
   'auth/too-many-requests': 'Too many attempts. Wait a moment and try again.',
   'auth/network-request-failed': 'Check your internet connection and try again.',
   'auth/email-already-in-use': 'An account with this email already exists. Log in instead.',

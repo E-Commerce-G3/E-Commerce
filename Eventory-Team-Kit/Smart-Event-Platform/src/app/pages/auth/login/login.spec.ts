@@ -15,6 +15,9 @@ const CUSTOMER_ACCESS = {
 
 class FakeAuthService {
   readonly currentUser = signal<User | null>(null);
+  readonly deviceLocked = signal(false);
+  readonly deviceUnlockEnabled = signal(false);
+  readonly deviceUnlockAvailable = vi.fn().mockResolvedValue(false);
   readonly login = vi.fn<(email: string, password: string) => Promise<SessionAccess>>();
   readonly loginWithGoogle = vi.fn();
   readonly resetPassword = vi.fn<(email: string) => Promise<void>>();

@@ -15,11 +15,35 @@
       <p class="banner" role="status">{{ noticeMessage() }}</p>
     }
 
-    @if (currentUser() && !busy()) {
+    @if (deviceLocked()) {
+      <p class="banner" role="status">Your remembered Eventory session is locked in this tab.</p>
+      <div class="session-actions" [attr.aria-busy]="deviceBusy()">
+        @if (deviceAvailable()) {
+          <button class="button button-primary" type="button" [disabled]="deviceBusy()" (click)="unlockDevice()">
+            Unlock with this device
+          </button>
+        } @else if (deviceAvailable() === false) {
+          <p class="field-hint">Device verification is unavailable on this browser or device.</p>
+        }
+        <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="signOut()">
+          Log in with password or Google instead
+        </button>
+      </div>
+    } @else if (currentUser() && !busy()) {
       <p class="banner" role="status">Signed in as {{ currentUser()?.email }}.</p>
       <div class="session-actions">
-        <button class="button button-primary" type="button" (click)="continueSession()">Continue</button>
-        <button class="button button-outline" type="button" (click)="signOut()">Sign out</button>
+        <button class="button button-primary" type="button" [disabled]="deviceBusy()" (click)="continueSession()">Continue</button>
+        <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="signOut()">Sign out</button>
+      </div>
+      <div class="session-actions" [attr.aria-busy]="deviceBusy()">
+        @if (deviceUnlockEnabled()) {
+          <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="lockDevice()">Lock this tab</button>
+          <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="disableDevice()">Turn off device unlock</button>
+        } @else if (deviceAvailable()) {
+          <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="enrollDevice()">Set up device unlock</button>
+        } @else if (deviceAvailable() === false) {
+          <p class="field-hint">Device verification is unavailable on this browser or device.</p>
+        }
       </div>
     } @else {
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()" novalidate>
@@ -64,6 +88,12 @@
       </button>
 
       <p class="auth-switch">New here? <a routerLink="/register">Create an account</a></p>
+    }
+    @if (deviceBusy()) {
+      <button class="button button-outline" type="button" (click)="cancelDeviceAction()">Cancel device verification</button>
+    }
+    @if (deviceLocked() || (currentUser() && (deviceAvailable() || deviceUnlockEnabled()))) {
+      <p class="field-hint">This optional browser lock uses your device’s fingerprint, face or PIN to unlock a remembered Firebase session. Full sign-out requires your normal login again.</p>
     }
   </div>
 </section>

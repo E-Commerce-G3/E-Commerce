@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -60,10 +60,20 @@ export class Login {
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly currentUser = this.auth.currentUser;
+  protected readonly deviceLocked = this.auth.deviceLocked;
+  protected readonly deviceUnlockEnabled = this.auth.deviceUnlockEnabled;
+  protected readonly deviceAvailable = signal<boolean | null>(null);
+  protected readonly deviceBusy = signal(false);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly noticeMessage = signal('');
+  private deviceOperation?: AbortController;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.deviceOperation?.abort());
+    void this.auth.deviceUnlockAvailable().then((available) => this.deviceAvailable.set(available));
+  }
 
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
@@ -170,6 +180,62 @@ export class Login {
       await this.auth.logout();
     } catch {
       this.errorMessage.set('Couldn’t sign out. Try again.');
+    }
+  }
+
+  protected enrollDevice(): void {
+    void this.runDeviceAction(async (signal) => {
+      const enrolled = await this.auth.enrollDeviceUnlock(signal);
+      this.noticeMessage.set(enrolled ? 'Device unlock is on.' : 'Device unlock was not set up.');
+    });
+  }
+
+  protected unlockDevice(): void {
+    void this.runDeviceAction(async (signal) => {
+      const access = await this.auth.unlockRememberedSession(signal);
+      if (access) {
+        await this.goToDestination(access);
+      } else {
+        this.errorMessage.set('Couldn’t verify this device. Try again or log in another way.');
+      }
+    });
+  }
+
+  protected disableDevice(): void {
+    void this.runDeviceAction(async (signal) => {
+      await this.auth.disableDeviceUnlock(signal);
+      this.noticeMessage.set('Device unlock is off.');
+    });
+  }
+
+  protected lockDevice(): void {
+    this.clearMessages();
+    this.auth.lockDeviceSession();
+  }
+
+  protected cancelDeviceAction(): void {
+    this.deviceOperation?.abort();
+  }
+
+  private async runDeviceAction(action: (signal: AbortSignal) => Promise<void>): Promise<void> {
+    if (this.deviceBusy() || this.busy()) return;
+    const operation = new AbortController();
+    this.deviceOperation = operation;
+    this.clearMessages();
+    this.deviceBusy.set(true);
+    try {
+      await action(operation.signal);
+    } catch (error) {
+      if (operation.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+        this.noticeMessage.set('Device verification cancelled.');
+      } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        this.noticeMessage.set('Device verification was interrupted or unavailable. Try again or use your normal login.');
+      } else {
+        this.errorMessage.set(friendlyAuthError(error));
+      }
+    } finally {
+      this.deviceOperation = undefined;
+      this.deviceBusy.set(false);
     }
   }
 

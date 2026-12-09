@@ -22,6 +22,21 @@ Inject `AuthService` from `services/auth` in your Angular component or service.
   changes the existing RTDB `users/{uid}/status`. It requires an administrator
   whose Firebase uid is listed under `admins/` in the console.
 
+### Device unlock (ABD-06)
+
+From the account menu, open **Device unlock** while signed in to enroll or turn it
+off. The browser chooses the available platform verification method (for example,
+Windows Hello, Touch ID, Face ID or a device PIN). Eventory stores a WebAuthn
+credential ID per Firebase UID in this browser and requests device verification
+again in a new tab or after a reload. An unlocked tab can be locked from the same page.
+
+Device unlock is a client-side gate on a remembered Firebase session. It requires
+a live token refresh and current account and admin records from Firebase. WebAuthn
+credentials are scoped to the browser's site, and no assertion or biometric data
+is sent to Firebase. Full sign-out, an expired session or unavailable verification
+can be handled through regular email/password or Google login. Turning off device
+unlock removes Eventory's local enrollment for the account.
+
 Registration writes Firebase Auth and RTDB first. The MockAPI user profile syncs
 when `environment.api.auth` is configured. The same user can resubmit the form
 with their original account type and credentials to retry profile sync. For a company or provider, registration also attempts to create a listing on Amani’s configured Companies API after syncing the user profile.

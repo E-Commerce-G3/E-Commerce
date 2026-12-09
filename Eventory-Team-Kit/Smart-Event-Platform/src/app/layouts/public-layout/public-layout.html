@@ -69,6 +69,7 @@
               }
             }
             @if (session.role() !== 'guest' && session.role() !== 'loading') {
+              <a class="btn btn-ghost" routerLink="/login" (click)="closeAll()">Device unlock</a>
               <button type="button" class="sign-out" (click)="signOut()">Log out</button>
             }
           </div>
@@ -115,6 +116,7 @@
           @if (session.dashboardLink(); as dashboard) {
             <a class="btn btn-primary" [routerLink]="dashboard" (click)="closeAll()">Dashboard</a>
           }
+          <a class="btn btn-secondary" routerLink="/login" (click)="closeAll()">Device unlock</a>
           <button type="button" class="btn btn-secondary" (click)="signOut()">Log out</button>
         </div>
       }
