@@ -120,3 +120,9 @@ hr {
     scroll-behavior: auto !important;
   }
 }
+
+/* Phones: keep the AI launcher above the public layout's bottom tab bar (64px). */
+@media (max-width: 767px) {
+  app-public-layout .ai-fab.ai-fab { inset-block-end: calc(64px + var(--space-4)); }
+  app-public-layout .ai-panel.ai-panel { inset-block-end: calc(64px + var(--space-4) + 56px); }
+}

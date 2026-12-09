@@ -22,11 +22,11 @@
 
 :root {
   /* Height of the sticky public header; sticky elements and scroll targets sit below it. */
-  --header-h: 80px;
+  --header-h: 125px;
 }
 
 @media (max-width: 767px) {
-  :root { --header-h: 64px; }
+  :root { --header-h: 117px; }
 }
 
 html {
