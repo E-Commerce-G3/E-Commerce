@@ -1,0 +1,307 @@
+<main class="catalog">
+  @if (!detail()) {
+    <header class="intro">
+      <h1>{{ heading().title }}</h1>
+      <p>{{ heading().summary }}</p>
+      @if (api().isDemo) {
+        <small>Demo listings</small>
+      }
+    </header>
+    @if (result().state === 'ready') {
+      <section class="filters" aria-label="Filter listings">
+        <label
+          >Search
+          <input
+            type="search"
+            (input)="query.set($event.target.value)"
+            [value]="query()"
+            placeholder="Search listings"
+        /></label>
+        @if (kind() !== 'catering') {
+          <label
+            >Location <input (input)="location.set($event.target.value)" [value]="location()"
+          /></label>
+          <label
+            >{{ kind() === 'venues' ? 'Event type' : 'Category' }}
+            <select
+              #categorySelect
+              (change)="category.set(categorySelect.value)"
+              [value]="category()"
+            >
+              <option value="">All</option>
+              @for (value of categories(); track value) {
+                <option [value]="value">{{ categoryLabel(value) }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (kind() === 'venues') {
+          <label
+            >Amenity <input (input)="amenity.set($event.target.value)" [value]="amenity()"
+          /></label>
+        }
+        @if (kind() !== 'services') {
+          <label
+            >Guests
+            <input
+              type="number"
+              min="1"
+              step="1"
+              (input)="guests.set($event.target.value)"
+              [value]="guests()"
+          /></label>
+        }
+        <label
+          >{{ kind() === 'catering' ? 'Max JOD per guest' : 'Max price (JOD)' }}
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            (input)="budget.set($event.target.value)"
+            [value]="budget()"
+          />
+        </label>
+        <label
+          >Available on <input type="date" (input)="date.set($event.target.value)" [value]="date()"
+        /></label>
+        <button type="button" class="secondary" (click)="reset()">Clear filters</button>
+      </section>
+      @if (invalidNumbers()) {
+        <p role="alert" class="error">
+          Enter a non-negative price and a positive whole guest count.
+        </p>
+      }
+      <p class="count" aria-live="polite">{{ filtered().length }} listings</p>
+      <div class="grid">
+        @for (entry of filtered(); track entry.id) {
+          <article class="card">
+            @if (entry.images?.[0]; as photo) {
+              <img [src]="photo" [alt]="entry.name" loading="lazy" />
+            }
+            <div class="card-body">
+              <h2>
+                <a [routerLink]="['/', kind(), entry.id]">{{ entry.name }}</a>
+              </h2>
+              @if (locationText(entry)) {
+                <p>{{ locationText(entry) }}</p>
+              }
+              @if ('capacity' in entry) {
+                <p>Up to {{ entry.capacity }} guests</p>
+              }
+              @if ('minimumOrder' in entry) {
+                <p>Minimum {{ entry.minimumOrder }} guests</p>
+              }
+              @if (ratingFor(entry.id); as rating) {
+                <p aria-label="Average customer rating">{{ rating }} / 5</p>
+              }
+              @if (providerName(entry.companyId); as provider) {
+                <p>{{ provider }}</p>
+              }
+              <strong>{{ price(entry) }} JOD{{ kind() === 'catering' ? ' per guest' : '' }}</strong>
+            </div>
+          </article>
+        } @empty {
+          @if (!invalidNumbers()) {
+            <p>No listings match your filters.</p>
+          }
+        }
+      </div>
+    }
+  } @else {
+    <a class="back" [routerLink]="['/', kind()]">← {{ heading().title }}</a>
+    @if (item(); as entry) {
+      <header class="intro detail-intro">
+        <h1>{{ entry.name }}</h1>
+        @if (providerName(entry.companyId); as provider) {
+          <p>{{ provider }}</p>
+        }
+        @if (api().isDemo) {
+          <small>Demo listing</small>
+        }
+        @if (locationText(entry)) {
+          <p>{{ locationText(entry) }}</p>
+        }
+      </header>
+      <div class="detail">
+        <div>
+          @if (entry.images?.length) {
+            <img
+              class="main-photo"
+              [src]="entry.images.includes(activePhoto()) ? activePhoto() : entry.images[0]"
+              [alt]="entry.name"
+            />
+            @if (entry.images.length > 1) {
+              <div class="thumbnails" aria-label="Listing photos">
+                @for (photo of entry.images; track $index) {
+                  <button type="button" class="secondary" (click)="activePhoto.set(photo)">
+                    Photo {{ $index + 1 }}
+                  </button>
+                }
+              </div>
+            }
+          }
+          @if ('capacity' in entry) {
+            <section class="card card-body" aria-labelledby="room-scanner-title">
+              <h2 id="room-scanner-title">AI Room Scanner</h2>
+              <p>Upload a photo to estimate the room's size and explore seating options.</p>
+              <a class="secondary" routerLink="/ai/room-scanner">Scan a room photo</a>
+            </section>
+          }
+          @if (description(entry)) {
+            <section>
+              <h2>Overview</h2>
+              <p>{{ description(entry) }}</p>
+            </section>
+          }
+          @if ('capacity' in entry) {
+            <section>
+              <h2>About the venue</h2>
+              <p>Up to {{ entry.capacity }} guests</p>
+              @if (entry.eventTypes?.length) {
+                <p>Event types · {{ entry.eventTypes?.join(', ') }}</p>
+              }
+              @if (entry.amenities?.length) {
+                <p>Amenities · {{ entry.amenities.join(', ') }}</p>
+              }
+              @if (entry.services?.length) {
+                <p>Services · {{ entry.services?.join(', ') }}</p>
+              }
+              @if (entry.equipment?.length) {
+                <p>Equipment · {{ entry.equipment?.join(', ') }}</p>
+              }
+              @if (entry.terms) {
+                <h3>Booking terms</h3>
+                <p>{{ entry.terms }}</p>
+              }
+              <div class="card card-body" aria-labelledby="layout-optimizer-title">
+                <h3 id="layout-optimizer-title">AI Venue Layout Optimizer</h3>
+                <p>Enter the room dimensions and guest count to preview a seating plan.</p>
+                <a class="secondary" routerLink="/ai/plan/layout">Plan the seating layout</a>
+              </div>
+            </section>
+          }
+          @if ('menu' in entry) {
+            <section>
+              <h2>Menu</h2>
+              @if (menu(entry).length) {
+                <ul>
+                  @for (option of menu(entry); track $index) {
+                    <li>{{ option }}</li>
+                  }
+                </ul>
+              } @else {
+                <p>Menu details are unavailable.</p>
+              }
+            </section>
+          }
+          @if (packages(); as offers) {
+            @if (offers.length) {
+              <section>
+                <h2>Packages from this provider</h2>
+                @for (offer of offers; track offer.id) {
+                  <article class="card card-body">
+                    <h3>{{ offer.name }}</h3>
+                    <p>{{ offer.description }}</p>
+                    @if (labels(offer.items ?? []).length) {
+                      <p>{{ labels(offer.items).join(', ') }}</p>
+                    }
+                    <strong>{{ offer.price }} JOD</strong>
+                  </article>
+                }
+              </section>
+            }
+          } @else {
+            <p>Packages could not be loaded.</p>
+          }
+          <section>
+            <h2>Customer reviews</h2>
+            @switch (reviewState().status) {
+              @case ('loading') {
+                <p role="status">Loading reviews…</p>
+              }
+              @case ('error') {
+                <p>Reviews could not be loaded.</p>
+              }
+              @case ('ready') {
+                @if (ratingFor(entry.id); as rating) {
+                  <p>Average rating · {{ rating }} / 5</p>
+                }
+                @for (review of reviewsFor(entry.id); track review.id) {
+                  <article class="card card-body">
+                    <strong>{{ review.rating }} / 5</strong>
+                    <p>{{ review.review }}</p>
+                  </article>
+                } @empty {
+                  <p>No reviews yet.</p>
+                }
+              }
+            }
+          </section>
+        </div>
+        <aside class="card card-body booking">
+          <h2>{{ price(entry) }} JOD{{ kind() === 'catering' ? ' per guest' : '' }}</h2>
+          @if ('minimumOrder' in entry) {
+            <p>Minimum {{ entry.minimumOrder }} guests</p>
+          }
+          <h3>Available dates</h3>
+          @if (entry.availableDates?.length) {
+            <ul>
+              @for (day of entry.availableDates; track $index) {
+                <li>
+                  <time [attr.datetime]="day">{{ day }}</time>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>No dates listed.</p>
+          }
+          <a class="action" [routerLink]="['/', kind(), entry.id, 'book']">Book</a>
+          @if (!api().isDemo) {
+            @if (!signedInUid()) {
+              <a
+                class="secondary wishlist-action"
+                routerLink="/login"
+                [queryParams]="{ returnUrl: wishlistReturnUrl() }"
+              >
+                Sign in to save
+              </a>
+            } @else if (saved().key === wishlistKey()) {
+              @if (saved().status === 'error') {
+                <button class="secondary wishlist-action" type="button" (click)="retryWishlist()">
+                  Retry wishlist
+                </button>
+              } @else {
+                <button
+                  class="secondary wishlist-action"
+                  type="button"
+                  [disabled]="wishlistBusy() || saved().status === 'loading'"
+                  [attr.aria-pressed]="!!saved().item"
+                  (click)="toggleWishlist()"
+                >
+                  {{ saved().item ? 'Remove from wishlist' : 'Save to wishlist' }}
+                </button>
+              }
+              @if (wishlistNotice(); as notice) {
+                @if (notice.key === wishlistKey()) {
+                  <p role="alert" class="error">{{ notice.message }}</p>
+                }
+              }
+            }
+          }
+        </aside>
+      </div>
+    }
+  }
+  @switch (result().state) {
+    @case ('loading') {
+      <p role="status">Loading listings…</p>
+    }
+    @case ('missing') {
+      <p role="status">This listing is unavailable.</p>
+    }
+    @case ('error') {
+      <p role="alert" class="error">Listings could not be loaded.</p>
+      <button class="secondary" type="button" (click)="retry()">Try again</button>
+    }
+  }
+</main>

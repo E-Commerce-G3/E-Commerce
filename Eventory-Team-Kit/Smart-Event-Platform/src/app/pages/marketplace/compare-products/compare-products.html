@@ -1,3 +1,156 @@
-<!-- Page 08 — Compare Products · Owner: P4 — Saif · Task(s): SAI-06 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 08 — Compare Products · Owner: P4 — Saif · Task: SAI-06 (tasks/saif.md) -->
+<h1>Compare products</h1>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="skeleton" role="status" aria-label="Loading products"></div>
+  }
+  @case ('error') {
+    <div class="empty" role="alert">
+      <p>Products could not be loaded.</p>
+      <button type="button" class="btn" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    <label class="picker">
+      Add a product
+      <select #picker [disabled]="selected().length >= max" (change)="add(picker)">
+        <option value="">Choose a product</option>
+        @for (p of options(); track p.id) {
+          <option [value]="p.id">{{ p.name }}</option>
+        }
+      </select>
+    </label>
+    <p class="muted" role="status">{{ selected().length }} of {{ max }} selected</p>
+
+    @if (!selected().length) {
+      <div class="empty">
+        <p>Choose products above to compare them side by side.</p>
+        <a class="btn" routerLink="/products">Browse products</a>
+      </div>
+    } @else {
+      <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
+        <table>
+          <thead>
+            <tr>
+              <td></td>
+              @for (p of selected(); track p.id) {
+                <th scope="col">
+                  @if (p.images?.[0]) {
+                    <img [src]="p.images[0]" alt="" />
+                  }
+                  <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.aria-label]="'Remove ' + p.name"
+                    (click)="remove(p.id)"
+                  >
+                    Remove
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.label) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                @for (value of row.values; track $index) {
+                  <td>{{ value }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <section class="ai-panel" aria-labelledby="ai-title" [attr.aria-busy]="aiBusy()">
+        <p class="ai-eyebrow">AI</p>
+        <h2 id="ai-title">Which offer suits you best?</h2>
+        @if (selected().length < 2) {
+          <p class="muted">Add at least one more product to get an AI recommendation.</p>
+        } @else {
+          <p class="muted">Tell us how you will use it. The AI ranks these products on total price, stock for your dates, rating and terms.</p>
+          <form class="ai-form" (submit)="askAi($event)" novalidate>
+            <div class="ai-field">
+              <label for="ai-mode">I want to</label>
+              <select id="ai-mode" name="mode" [(ngModel)]="aiMode">
+                <option value="rent" [disabled]="!aiCanRent()">Rent{{ aiCanRent() ? '' : ' (not all can be rented)' }}</option>
+                <option value="buy" [disabled]="!aiCanBuy()">Buy{{ aiCanBuy() ? '' : ' (not all are for sale)' }}</option>
+              </select>
+            </div>
+            <div class="ai-field" [class.invalid]="aiErrors()['quantity']">
+              <label for="ai-qty">Quantity</label>
+              <input id="ai-qty" name="qty" type="number" min="1" step="1" [(ngModel)]="aiQuantity"
+                [attr.aria-invalid]="!!aiErrors()['quantity']" />
+              @if (aiErrors()['quantity']) {
+                <span class="error">{{ aiErrors()['quantity'] }}</span>
+              }
+            </div>
+            @if (aiMode === 'rent') {
+              <div class="ai-field" [class.invalid]="aiErrors()['startDate']">
+                <label for="ai-start">Start date</label>
+                <input id="ai-start" name="start" type="date" [min]="today" [(ngModel)]="aiStart"
+                  [attr.aria-invalid]="!!aiErrors()['startDate']" />
+                @if (aiErrors()['startDate']) {
+                  <span class="error">{{ aiErrors()['startDate'] }}</span>
+                }
+              </div>
+              <div class="ai-field" [class.invalid]="aiErrors()['endDate']">
+                <label for="ai-end">End date</label>
+                <input id="ai-end" name="end" type="date" [min]="aiStart || today" [(ngModel)]="aiEnd"
+                  [attr.aria-invalid]="!!aiErrors()['endDate']" />
+                @if (aiErrors()['endDate']) {
+                  <span class="error">{{ aiErrors()['endDate'] }}</span>
+                }
+              </div>
+            }
+            <div class="ai-field wide">
+              <label for="ai-criteria">What matters most to you? (optional)</label>
+              <input id="ai-criteria" name="criteria" maxlength="400" [(ngModel)]="aiCriteria"
+                placeholder="e.g. lowest total price, best rating" />
+            </div>
+            <div class="ai-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="aiBusy()">
+                {{ aiBusy() ? 'Comparing…' : 'Ask AI' }}
+              </button>
+              @if (aiBusy()) {
+                <span class="muted" role="status">The AI is comparing. This can take about 20 seconds.</span>
+              }
+            </div>
+          </form>
+
+          @if (aiError()) {
+            <p class="error" role="alert">{{ aiError() }}</p>
+          }
+          @if (aiBusy()) {
+            <div class="skeleton ai-wait" aria-hidden="true"></div>
+          }
+          @if (aiResult(); as r) {
+            <p class="sr-only" role="status">The AI ranked {{ r.offers.length }} offers.</p>
+            <div class="ai-result">
+              <p class="ai-summary">{{ r.summary }}</p>
+              <ol class="ai-ranking">
+                @for (o of r.offers; track o.card.id) {
+                  <li>
+                    <p><strong>#{{ o.rank }} {{ o.offer.name }}</strong> · {{ o.verdict }}</p>
+                    @if (!o.offer.enoughStock) {
+                      <span class="badge">Not enough stock for {{ aiQuantity }}</span>
+                    }
+                    <ul>
+                      @for (reason of o.reasons; track $index) {
+                        <li>{{ reason }}</li>
+                      }
+                    </ul>
+                    <app-ai-cards [cards]="[o.card]" [compact]="true" />
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+}

@@ -1,0 +1,37 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+  background: var(--bg);
+}
+
+.auth-header {
+  padding: var(--space-5) clamp(var(--space-6), 5vw, var(--space-12));
+  border-block-end: 1px solid var(--border-soft);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+main {
+  display: grid;
+}
+
+main > router-outlet {
+  display: none;
+}
+
+/* Dark mode for the auth pages (Login/Register follow prefers-color-scheme). */
+@media (prefers-color-scheme: dark) {
+  :host {
+    background: #0f1114;
+    --logo-color: #f1f4f7;
+  }
+
+  .auth-header {
+    border-block-end-color: #3a3d42;
+  }
+}

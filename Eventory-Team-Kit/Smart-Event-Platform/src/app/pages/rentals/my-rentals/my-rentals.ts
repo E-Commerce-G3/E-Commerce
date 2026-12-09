@@ -1,33 +1,114 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
+import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { Rental } from '../../../models/rental';
+import { RentalsApi } from '../../../services/rentals-api';
+import { todayIso } from '../../../services/rental-rules';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { ACTIVE_STATUSES, isOverdue, shortDateLabel } from '../rental-format';
+import { RentalProduct, RentalProducts } from '../rental-products';
+import { RentalCustomers } from '../rental-customer';
 
-// Page 14 — My Rentals. Owner: P2 — Ghaith. Task(s): GHA-06 in tasks/ghaith.md.
-// TODO(P2 Ghaith): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 14 — My Rentals. Owner: P2 — Ghaith. Task: GHA-06 in tasks/ghaith.md.
+// Brief: all rental transactions, pickup and return dates, order and return status, past history.
+// Lists the signed-in customer's rentals: the same Firebase uid Checkout saves as `customerId`
+// (Abdallah's AuthService). Product names come from Saif's Products API.
+
+type LoadState = 'loading' | 'ready' | 'error';
+type Tab = 'current' | 'past';
+
+interface RentalRow {
+  rental: Rental;
+  name: string;
+  overdue: boolean;
+  /** Return column: "Due Dec 22", "Returned Nov 13", "Overdue since Dec 22" or "—". */
+  returnText: string;
+}
+
 @Component({
   selector: 'app-my-rentals',
-  imports: [PagePlaceholder],
+  imports: [RouterLink, StatusBadge, CurrencyNote],
   templateUrl: './my-rentals.html',
   styleUrl: './my-rentals.css',
 })
 export class MyRentals {
-  protected readonly assignment: PageAssignment = {
-    number: '14',
-    title: 'My Rentals',
-    owner: 'P2 — Ghaith',
-    area: 'Rental Management',
-    briefSection: 'Rental Management (brief pages 11–15)',
-    intendedUser: 'Customer (signed in)',
-    route: '/account/rentals',
-    responsibilities: [
-      'List the signed-in customer\'s rentals (customerId = Firebase uid).',
-      'Show pickup/delivery and return dates, rental status and return status.',
-      'Show current rentals and past rental history.',
-      'Link each rental to Rental Order Details (page 15).',
-    ],
-    ownResources: 'rentals (Rental API — Ghaith)',
-    sharedResources: 'products (Saif), companies (Amani), users (Abdallah)',
-    relatedPages: 'Rental Order Details (Ghaith), My Profile (Amani)',
-    tasks: 'GHA-06',
-    taskFile: 'tasks/ghaith.md',
-  };
+  private readonly rentalsApi = inject(RentalsApi);
+  private readonly rentalProducts = inject(RentalProducts);
+  private readonly customers = inject(RentalCustomers);
+  private readonly today = todayIso();
+
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly tab = signal<Tab>('current');
+  private readonly rentals = signal<Rental[]>([]);
+  /** Empty when the Products API can't be reached; names then fall back to ids. */
+  private readonly products = signal<Record<string, RentalProduct>>({});
+
+  private readonly rows = computed<RentalRow[]>(() =>
+    this.rentals().map((rental) => ({
+      rental,
+      name: this.products()[rental.productId]?.name ?? `Product ${rental.productId}`,
+      overdue: isOverdue(rental, this.today),
+      returnText: this.returnText(rental),
+    })),
+  );
+
+  protected readonly current = computed(() =>
+    this.rows()
+      .filter((row) => ACTIVE_STATUSES.includes(row.rental.status))
+      .sort((a, b) => a.rental.startDate.localeCompare(b.rental.startDate)),
+  );
+
+  protected readonly past = computed(() =>
+    this.rows()
+      .filter((row) => !ACTIVE_STATUSES.includes(row.rental.status))
+      .sort((a, b) => b.rental.endDate.localeCompare(a.rental.endDate)),
+  );
+
+  protected readonly shown = computed(() =>
+    this.tab() === 'current' ? this.current() : this.past(),
+  );
+
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
+  protected readonly money = (value: number): string => this.locale.format(value);
+  protected readonly dateLabel = shortDateLabel;
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    forkJoin({
+      // No uid means no session: the customerGuard normally sends guests to /login first.
+      rentals: from(this.customers.currentUid()).pipe(
+        switchMap((uid) => (uid ? this.rentalsApi.listByCustomer(uid) : of([]))),
+      ),
+      products: this.rentalProducts.byId().pipe(catchError(() => of({}))),
+    }).subscribe({
+      next: ({ rentals, products }) => {
+        this.products.set(products);
+        this.rentals.set(rentals);
+        this.state.set('ready');
+      },
+      error: () => this.state.set('error'),
+    });
+  }
+
+  /** Arrow keys move between the two tabs (WAI-ARIA tabs pattern). */
+  protected onTabKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next: Tab = this.tab() === 'current' ? 'past' : 'current';
+    this.tab.set(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  }
+
+  private returnText(rental: Rental): string {
+    if (rental.returnDate) return `Returned ${shortDateLabel(rental.returnDate)}`;
+    if (isOverdue(rental, this.today)) return `Overdue since ${shortDateLabel(rental.endDate)}`;
+    if (rental.status === 'rejected' || rental.status === 'cancelled') return '—';
+    return `Due ${shortDateLabel(rental.endDate)}`;
+  }
 }

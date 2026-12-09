@@ -66,7 +66,7 @@ You create this project on mockapi.io (no live project exists yet; never invent 
 | Relationships | Referenced by `products.categoryId` and `services.categoryId`. |
 | Expected CRUD | Create/Update/Delete: Manage Categories (56). Read: Saif and Lujain listings/filters, 42, 45. |
 | Validation | Name required and unique within a type; deleting a category in use needs a team rule. |
-| Notes | `type` values (product / service) are a team decision. |
+| Notes | `type` is `product` or `service`; 18 catalog categories were seeded on 2026-12-09. Legacy sample rows are preserved and hidden from the admin list. |
 
 | Field | Proposed type |
 |---|---|
@@ -130,19 +130,19 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 |---|---|---|
 | [RUA-01](#rua-01--administration-api-project-models-and-data-access) | Administration API project, models and data access | 03, 51, 56, 59 (supporting) |
 | [RUA-02](#rua-02--manage-categories-page) | Manage Categories page | 56 |
-| [RUA-03](#rua-03--admin-dashboard-home-page) | Admin Dashboard Home page | 51 |
-| [RUA-04](#rua-04--manage-users-page) | Manage Users page | 52 |
+| [RUA-03](#rua-03--admin-dashboard-home-page) | Admin Dashboard Home and Multi-Event entry (#27) | 51 |
+| [RUA-04](#rua-04--manage-users-page) | Manage Users and Team Collaboration entry (#26) | 52 |
 | [RUA-05](#rua-05--manage-companies-page-approval) | Manage Companies page (approval) | 53 |
 | [RUA-06](#rua-06--manage-products-page-admin) | Manage Products page (admin) | 54 |
 | [RUA-07](#rua-07--manage-services--venues-page-admin) | Manage Services & Venues page (admin) | 55 |
 | [RUA-08](#rua-08--manage-orders--rentals-page-admin) | Manage Orders & Rentals page (admin) | 57 |
 | [RUA-09](#rua-09--manage-bookings-page-admin) | Manage Bookings page (admin) | 58 |
-| [RUA-10](#rua-10--reports--analytics-page-admin) | Reports & Analytics page (admin) | 59 |
+| [RUA-10](#rua-10--reports--analytics-page-admin) | Reports & Analytics and Post-Event Report entry (#30) | 59 |
 
 ## RUA-01 — Administration API project, models and data access
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 03 Contact Us, 51 Admin Dashboard Home, 56 Manage Categories, 59 Reports & Analytics (supporting task)
 
 ### Objective
@@ -151,7 +151,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 
 ### Prerequisites
 
-- Agreed `categories.type` values.
+- Category types `product` and `service` and the catalog seed list selected by P7 on 2026-12-09.
 
 ### Required Reading
 
@@ -174,7 +174,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 ### Functional Requirements
 
 - Create the project with both resources and documented fields.
-- Seed the brief's equipment categories (Furniture & Venue Setup, Sound & Lighting, Screens & Display, Stages/Platforms/Exhibition, Decoration & Styling, Photography & Documentation, Other) and service categories as agreed.
+- Seed the brief's seven equipment categories and the selected Eventory service categories.
 
 ### Required UI Elements
 
@@ -228,7 +228,7 @@ Create the Administration MockAPI project (`categories`, `contactMessages`) and 
 ## RUA-02 — Manage Categories page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 56 Manage Categories
 
 ### Objective
@@ -313,7 +313,8 @@ Add, edit and delete product and service categories.
 ## RUA-03 — Admin Dashboard Home page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** IN_PROGRESS
+**Outstanding:** The sales metric still needs a team-approved rule for which order statuses count. Account statistics use Abdallah's admin-only `AuthService.listAccounts()`.
 **Project Brief Page(s):** 51 Admin Dashboard Home
 
 ### Objective
@@ -345,6 +346,8 @@ Platform-wide statistics.
 ### Functional Requirements
 
 - Users, companies, products, services, orders, rentals, bookings and sales counts/totals.
+- Add a clear entry point to AI feature #27 at `/ai/events/all`.
+- Explain that feature #27 summarizes events for the signed-in account; it is not a platform-wide admin aggregation.
 
 ### Required UI Elements
 
@@ -369,6 +372,7 @@ Platform-wide statistics.
 ### Acceptance Criteria
 
 - [ ] Figures match underlying data.
+- [ ] Feature #27 is reachable from the dashboard and its account-scoped data is described accurately.
 - [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
 - [ ] Loading, empty and error states are handled.
 - [ ] Layout is responsive and uses design-system tokens only.
@@ -398,7 +402,8 @@ Platform-wide statistics.
 ## RUA-04 — Manage Users page
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** IN_PROGRESS
+**Testing prerequisite:** Ruaa's Firebase UID must be listed under RTDB `admins/` before protected account actions can be tested.
 **Project Brief Page(s):** 52 Manage Users
 
 ### Objective
@@ -432,6 +437,8 @@ View and manage customer accounts.
 
 - List customer profiles with RTDB account type and status.
 - Suspend or reactivate by changing RTDB `users/{uid}/status` through Abdallah's auth service.
+- Add an entry point to AI feature #26 at `/ai/events/team` for planning role-based event tasks.
+- Keep the event team plan separate from account records; it is saved in the browser until shared team storage is approved.
 
 ### Required UI Elements
 
@@ -457,6 +464,7 @@ View and manage customer accounts.
 ### Acceptance Criteria
 
 - [ ] Suspended users are blocked at login (ABD-04).
+- [ ] The feature #26 entry point describes its event-planning purpose and local browser storage without implying it edits user accounts.
 - [ ] No status stored in MockAPI.
 - [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
 - [ ] Loading, empty and error states are handled.
@@ -487,7 +495,8 @@ View and manage customer accounts.
 ## RUA-05 — Manage Companies page (approval)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** The shared CompaniesApi does not allow updates to listing visibility (`companies.status`), and AuthService cannot enumerate pending RTDB accounts that have no company record. The local Login page is still a placeholder; verify Ruaa's UID in RTDB `admins/` before testing account actions.
 **Project Brief Page(s):** 53 Manage Companies
 
 ### Objective
@@ -575,7 +584,7 @@ Approve or suspend companies and service providers and manage company records.
 ## RUA-06 — Manage Products page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 54 Manage Products
 
 ### Objective
@@ -660,7 +669,8 @@ Review and manage listed products.
 ## RUA-07 — Manage Services & Venues page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Listing edit/remove and visibility fields need an owner-approved contract; the page remains read-only until then.
 **Project Brief Page(s):** 55 Manage Services & Venues
 
 ### Objective
@@ -745,7 +755,8 @@ Manage listed services, venues and catering.
 ## RUA-08 — Manage Orders & Rentals page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
+**Blocked by:** Ahmad's orders model/API service and Ghaith's rentals model/API service are not integrated on this branch. Confirm monitoring-only fields and status/payment/date semantics with the owners.
 **Project Brief Page(s):** 57 Manage Orders & Rentals
 
 ### Objective
@@ -830,7 +841,8 @@ Monitor purchase and rental transactions.
 ## RUA-09 — Manage Bookings page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** REVIEW
+**Blocked by:** Recorded type and status strings are displayed as-is; no workflow actions are enabled.
 **Project Brief Page(s):** 58 Manage Bookings
 
 ### Objective
@@ -915,7 +927,8 @@ Monitor venue, catering and service bookings.
 ## RUA-10 — Reports & Analytics page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** TODO
+**Status:** IN_PROGRESS
+**Outstanding:** Financial totals remain unavailable until the team approves sales, revenue, payment-status, and cross-resource date definitions.
 **Project Brief Page(s):** 59 Reports & Analytics
 
 ### Objective
@@ -947,6 +960,8 @@ Platform reports across all areas.
 ### Functional Requirements
 
 - Reports on sales, rentals, bookings, companies, providers and customers; period filters.
+- Add an entry point to AI feature #30 at `/ai/events/report` for one completed event's planned and actual figures.
+- Keep manually entered post-event results separate from platform-wide API totals.
 - Brief note: reports about everything on the website.
 
 ### Required UI Elements
@@ -972,6 +987,7 @@ Platform reports across all areas.
 ### Acceptance Criteria
 
 - [ ] Totals match records for test data.
+- [ ] The feature #30 entry point describes its single-event inputs and does not present AI estimates as platform totals.
 - [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
 - [ ] Loading, empty and error states are handled.
 - [ ] Layout is responsive and uses design-system tokens only.

@@ -1,3 +1,299 @@
-<!-- Page 10 — Advanced Search · Owner: P4 — Saif · Task(s): SAI-08 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 10 — Advanced Search · Owner: P4 — Saif · Task: SAI-08 (tasks/saif.md) -->
+<h1>Search</h1>
+
+<form class="search" role="search" (submit)="search($event, q)">
+  <input #q type="search" aria-label="Search products and companies" [value]="query()" />
+  <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<details class="ai-panel photo-search" [attr.aria-busy]="photoBusy()">
+  <summary>Search by photo <span class="ai-eyebrow">AI</span></summary>
+  <p class="muted">Saw a chair, light or stage you liked somewhere else? Choose a photo and the AI finds similar products on Eventory.</p>
+  <div class="ai-form">
+    <div class="ai-field">
+      <label for="photo-offer">I want to</label>
+      <select id="photo-offer" #photoOfferSelect (change)="photoOffer = $any(photoOfferSelect.value)">
+        <option value="">Rent or buy</option>
+        <option value="rent">Rent</option>
+        <option value="sale">Buy</option>
+      </select>
+    </div>
+    <div class="ai-field" [class.invalid]="photoError()">
+      <label for="photo">Photo of the item (PNG, JPG or WebP)</label>
+      <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" [disabled]="photoBusy()" (change)="pickPhoto($event)" />
+    </div>
+    @if (photo()) {
+      <img class="ai-photo" [src]="photo()" alt="Your photo" />
+    }
+    @if (photoBusy()) {
+      <p class="muted ai-actions" role="status">Searching for similar products. This can take about 30 seconds.</p>
+    } @else if (photo()) {
+      <div class="ai-actions">
+        <button type="button" class="btn" (click)="searchByPhoto()">Search again</button>
+      </div>
+    }
+  </div>
+  @if (photoError()) {
+    <p class="error" role="alert">{{ photoError() }}</p>
+  }
+  @if (photoBusy()) {
+    <div class="skeleton ai-wait" aria-hidden="true"></div>
+  }
+  @if (photoResult(); as r) {
+    <p class="sr-only" role="status">Found {{ r.cards.length }} similar products.</p>
+    <div class="ai-result">
+      <p class="ai-summary">We think it's: <strong>{{ r.itemType }}</strong></p>
+      <p>{{ r.description }}</p>
+      @if (r.attributes.length) {
+        <p>
+          @for (a of r.attributes; track a) {
+            <span class="badge">{{ a }}</span>
+          }
+        </p>
+      }
+      @if (r.cards.length) {
+        <app-ai-cards [cards]="r.cards" />
+      } @else {
+        <div class="empty">
+          <p>No similar products are listed on Eventory yet.</p>
+          <a class="btn" routerLink="/products">Browse all products</a>
+        </div>
+      }
+    </div>
+  }
+</details>
+
+<div class="types" role="group" aria-label="Result type">
+  @for (t of types; track t.id) {
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="type() === t.id"
+      (click)="go({ type: t.id })"
+    >
+      {{ t.label }}
+    </button>
+  }
+</div>
+
+@if (type() === 'services') {
+  @if (catalogState() === 'idle') {
+    <div class="empty">
+      <button type="button" class="btn btn-primary" (click)="loadCatalog()">Search services, venues and catering</button>
+    </div>
+  } @else if (catalogState() === 'loading') {
+    <div class="grid" role="status" aria-label="Loading results">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton"></div>
+      }
+    </div>
+  } @else if (catalogState() === 'error') {
+    <div class="empty" role="alert">
+      <p>Services could not be loaded.</p>
+      <button type="button" class="btn" (click)="loadCatalog()">Try again</button>
+    </div>
+  } @else {
+    <p class="count" role="status">{{ catalogResults().length }} found</p>
+    <ul class="grid">
+      @for (item of catalogResults(); track item.key) {
+        <li class="card" [appReveal]="$index">
+          <div class="body">
+            <p class="muted">{{ item.kind }}</p>
+            <h2><a [routerLink]="item.route">{{ item.name }}</a></h2>
+            <p class="price">{{ item.priceLabel }}</p>
+            @if (item.location) {
+              <p class="muted">{{ item.location }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (!catalogResults().length) {
+      <div class="empty">
+        <p>No services, venues or catering match your search.</p>
+        <a class="btn" routerLink="/services">Browse services</a>
+      </div>
+    }
+  }
+} @else {
+  <button
+    type="button"
+    class="btn toggle"
+    aria-controls="filters"
+    [attr.aria-expanded]="filtersOpen()"
+    (click)="filtersOpen.set(!filtersOpen())"
+  >
+    Filters
+  </button>
+
+  <div class="layout">
+    <form
+      id="filters"
+      class="filters"
+      [class.open]="filtersOpen()"
+      aria-label="Filters"
+      (submit)="$event.preventDefault()"
+    >
+      <label>
+        Location
+        <select [value]="filters().location" (change)="set('location', value($event))">
+          <option value="">All locations</option>
+          @for (l of locations(); track l) {
+            <option [value]="l">{{ l }}</option>
+          }
+        </select>
+      </label>
+      @if (type() === 'products') {
+        <label>
+          Category
+          <select [value]="filters().categoryId" (change)="set('categoryId', value($event))">
+            <option value="">All categories</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Company
+          <select [value]="filters().companyId" (change)="set('companyId', value($event))">
+            <option value="">All companies</option>
+            @for (c of companies(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Sale or rent
+          <select [value]="filters().offer" (change)="set('offer', offer($event))">
+            <option value="">Sale and rent</option>
+            <option value="sale">For sale</option>
+            <option value="rent">For rent</option>
+          </select>
+        </label>
+        <label [class.has-error]="priceError()">
+          Lowest price (JOD)
+          <input
+            type="number"
+            min="0"
+            [value]="filters().minPrice ?? ''"
+            [attr.aria-invalid]="priceError()"
+            (input)="set('minPrice', number($event))"
+          />
+        </label>
+        <label [class.has-error]="priceError()">
+          Highest price (JOD)
+          <input
+            type="number"
+            min="0"
+            [value]="filters().maxPrice ?? ''"
+            [attr.aria-invalid]="priceError()"
+            (input)="set('maxPrice', number($event))"
+          />
+        </label>
+        @if (priceError()) {
+          <p class="error" role="alert">
+            Use prices of 0 or more, with the lowest not above the highest.
+          </p>
+        }
+        <label>
+          Rating
+          <select [value]="filters().minRating" (change)="set('minRating', number($event) ?? 0)">
+            <option value="0">Any rating</option>
+            @for (r of ratings; track r) {
+              <option [value]="r">{{ r }} and up</option>
+            }
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select #order [value]="sort()" (change)="go({ sort: order.value || null })">
+            <option value="">Default order</option>
+            <option value="priceLow">Price: low to high</option>
+            <option value="priceHigh">Price: high to low</option>
+            <option value="rating">Rating</option>
+            <option value="popularity">Popularity</option>
+          </select>
+        </label>
+      }
+      <button type="button" class="btn" (click)="reset()">Clear filters</button>
+    </form>
+
+    <section aria-label="Results">
+      @if (type() === 'companies') {
+        <p class="count" role="status">{{ companyResults().length }} found</p>
+        <ul class="grid">
+          @for (c of companyResults(); track c.id) {
+            <li class="card" [appReveal]="$index">
+              <div class="body">
+                <h2><a [routerLink]="['/companies', c.id]">{{ c.name }}</a></h2>
+                <p class="muted">{{ c.location }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (!companyResults().length) {
+          <div class="empty"><p>No companies match your search.</p></div>
+        }
+      } @else if (state() === 'loading') {
+        <div class="grid" role="status" aria-label="Loading results">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton"></div>
+          }
+        </div>
+      } @else if (state() === 'error') {
+        <div class="empty" role="alert">
+          <p>Search could not be loaded.</p>
+          <button type="button" class="btn" (click)="load()">Try again</button>
+        </div>
+      } @else {
+        <p class="count" role="status">
+          {{ productResults().length }} found
+          @if (query()) {
+            for “{{ query() }}”
+          }
+        </p>
+        <ul class="grid">
+          @for (p of productResults().slice(0, limit()); track p.id) {
+            <li class="card" [appReveal]="$index">
+              <span class="tag">{{ offerLabel(p.offerType) }}</span>
+              @if (p.images?.[0]) {
+                <img class="photo" [src]="p.images[0]" alt="" loading="lazy" />
+              } @else {
+                <div class="photo no-photo">No photo</div>
+              }
+              <div class="body">
+                <h2><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h2>
+                <p class="muted">{{ p.companyName }}</p>
+                <p class="price">
+                  @if (p.offerType !== 'rent') {
+                    <span>Buy {{ p.salePrice }} JOD</span>
+                  }
+                  @if (p.offerType !== 'sale') {
+                    <span>Rent {{ p.dailyRentalPrice }} JOD / day</span>
+                  }
+                </p>
+                <p class="meta">
+                  <span>{{
+                    p.rating === null ? 'No reviews yet' : '★ ' + p.rating.toFixed(1)
+                  }}</span>
+                  <span class="badge" [class.ok]="p.available">{{
+                    p.available ? 'Available' : 'Unavailable'
+                  }}</span>
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (!productResults().length) {
+          <div class="empty">
+            <p>No products match your search.</p>
+            <button type="button" class="btn" (click)="reset()">Clear filters</button>
+          </div>
+        }
+        @if (productResults().length > limit()) {
+          <button type="button" class="btn" (click)="more()">Show more</button>
+        }
+      }
+    </section>
+  </div>
+}

@@ -32,3 +32,9 @@
 .state-panel { text-align: center; color: var(--fg-2); }
 @media (max-width: 767px) { .account-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .profile-form, .activity-section { padding: var(--space-4); } .activity-grid { grid-template-columns: 1fr; } }
 @media (max-width: 767px) { .profile-form { grid-template-columns: 1fr; } .password-section { align-items: stretch; flex-direction: column; } }
+.password-section { display: grid; align-items: start; justify-content: stretch; }
+.password-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-block-start: var(--space-4); }
+.password-form .field input { background: var(--bg); color: var(--fg); }
+.password-form .field input.ng-invalid.ng-touched { border-color: var(--danger); }
+.password-form .form-feedback, .password-form .form-actions { grid-column: 1 / -1; }
+@media (max-width: 767px) { .password-form { grid-template-columns: 1fr; } }

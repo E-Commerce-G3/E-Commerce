@@ -1,31 +1,303 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { Company } from '../../../models/company';
+import type { Product } from '../../../models/product';
+import { CompaniesApi } from '../../../services/companies-api';
+import { OrdersApi } from '../../../services/orders-api';
+import { ProductsApi } from '../../../services/products-api';
+import { RentalsApi } from '../../../services/rentals-api';
 
-// Page 54 — Manage Products. Owner: P7 — Ruaa. Task(s): RUA-06 in tasks/ruaa.md.
-// TODO(P7 Ruaa): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+type ProductDraft = {
+  name: string;
+  description: string;
+  salePrice: string;
+  dailyRentalPrice: string;
+  weeklyRentalPrice: string;
+  quantity: string;
+};
+
 @Component({
   selector: 'app-admin-manage-products',
-  imports: [PagePlaceholder],
   templateUrl: './admin-manage-products.html',
-  styleUrl: './admin-manage-products.css',
+  styleUrls: [
+    './admin-manage-products.css',
+    './admin-manage-products-data.css',
+    './admin-manage-products-dialog.css',
+  ],
 })
 export class AdminManageProducts {
-  protected readonly assignment: PageAssignment = {
-    number: '54',
-    title: 'Manage Products',
-    owner: 'P7 — Ruaa',
-    area: 'Admin Dashboard',
-    briefSection: 'Admin Dashboard (brief pages 51–59)',
-    intendedUser: 'Admin',
-    route: '/admin/products',
-    responsibilities: [
-      'Review and manage products listed for sale and rent.',
-      'Use Saif\'s products resource directly — no adminProducts copy.',
-    ],
-    ownResources: 'categories (Administration API — Ruaa)',
-    sharedResources: 'products (Saif), companies (Amani)',
-    relatedPages: 'Manage Products — Company (Saif), Manage Categories (Ruaa)',
-    tasks: 'RUA-06',
-    taskFile: 'tasks/ruaa.md',
-  };
+  protected readonly products = signal<Product[]>([]);
+  protected readonly companies = signal<Company[]>([]);
+  protected readonly isLoading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly companyLoadError = signal('');
+  protected readonly actionMessage = signal('');
+  protected readonly actionError = signal('');
+  protected readonly search = signal('');
+  protected readonly companyFilter = signal('');
+  protected readonly categoryFilter = signal('');
+  protected readonly offerFilter = signal('');
+  protected readonly details = signal<Product | null>(null);
+  protected readonly editingProduct = signal<Product | null>(null);
+  protected readonly editDraft = signal<ProductDraft | null>(null);
+  protected readonly editError = signal('');
+  protected readonly savingProductId = signal('');
+  protected readonly deleteCandidate = signal<Product | null>(null);
+  protected readonly deleteError = signal('');
+  protected readonly checkingDeleteId = signal('');
+  protected readonly deletingId = signal('');
+
+  protected readonly companyIds = computed(() => [...new Set(this.products().map(({ companyId }) => companyId))].sort());
+  protected readonly categoryIds = computed(() => [...new Set(this.products().map(({ categoryId }) => categoryId))].sort());
+  protected readonly offerTypes = computed(() => [...new Set(this.products().map(({ offerType }) => offerType))].sort());
+  protected readonly statistics = computed(() => [
+    { label: 'Total products', value: this.products().length },
+    ...this.offerTypes().map((offerType) => ({
+      label: `Recorded “${offerType}” offers`,
+      value: this.products().filter((product) => product.offerType === offerType).length,
+    })),
+  ]);
+
+  protected readonly filteredProducts = computed(() => {
+    const query = this.search().trim().toLocaleLowerCase();
+    return this.products().filter((product) => {
+      const searchable = [product.name, product.description, product.companyId, product.categoryId]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase();
+      return (
+        (!query || searchable.includes(query)) &&
+        (!this.companyFilter() || product.companyId === this.companyFilter()) &&
+        (!this.categoryFilter() || product.categoryId === this.categoryFilter()) &&
+        (!this.offerFilter() || product.offerType === this.offerFilter())
+      );
+    });
+  });
+
+  constructor(
+    private readonly productsApi: ProductsApi,
+    private readonly companiesApi: CompaniesApi,
+    private readonly ordersApi: OrdersApi,
+    private readonly rentalsApi: RentalsApi,
+  ) {
+    this.loadProducts();
+    this.loadCompanies();
+  }
+
+  protected loadProducts(): void {
+    this.isLoading.set(true);
+    this.loadError.set('');
+    this.productsApi.list().subscribe({
+      next: (products) => {
+        this.products.set(products);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.loadError.set('Could not load products from Saif’s API. Check the connection and retry.');
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  protected resetFilters(): void {
+    this.search.set('');
+    this.companyFilter.set('');
+    this.categoryFilter.set('');
+    this.offerFilter.set('');
+  }
+
+  protected setSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setCompanyFilter(event: Event): void {
+    this.companyFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected setCategoryFilter(event: Event): void {
+    this.categoryFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected setOfferFilter(event: Event): void {
+    this.offerFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected companyLabel(companyId: string): string {
+    return this.companies().find((company) => company.id === companyId)?.name || companyId || 'Unavailable';
+  }
+
+  protected priceSummary(product: Product): string {
+    if (product.offerType === 'sale') return `${this.money(product.salePrice)} sale`;
+    if (product.offerType === 'rent') {
+      return `${this.money(product.dailyRentalPrice)} / day · ${this.money(product.weeklyRentalPrice)} / week`;
+    }
+    if (product.offerType === 'both') {
+      return `${this.money(product.salePrice)} sale · ${this.money(product.dailyRentalPrice)} / day`;
+    }
+    return `Sale ${this.money(product.salePrice)} · day ${this.money(product.dailyRentalPrice)} · week ${this.money(product.weeklyRentalPrice)}`;
+  }
+
+  protected showDetails(product: Product): void {
+    this.actionMessage.set('');
+    this.actionError.set('');
+    this.details.set(product);
+  }
+
+  protected closeDetails(): void {
+    this.details.set(null);
+  }
+
+  protected startEdit(product: Product): void {
+    this.details.set(null);
+    this.editError.set('');
+    this.editingProduct.set(product);
+    this.editDraft.set({
+      name: product.name,
+      description: product.description,
+      salePrice: String(product.salePrice),
+      dailyRentalPrice: String(product.dailyRentalPrice),
+      weeklyRentalPrice: String(product.weeklyRentalPrice),
+      quantity: String(product.quantity),
+    });
+  }
+
+  protected updateDraft(field: keyof ProductDraft, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
+    this.editDraft.update((draft) => (draft ? { ...draft, [field]: value } : draft));
+  }
+
+  protected cancelEdit(): void {
+    this.editingProduct.set(null);
+    this.editDraft.set(null);
+    this.editError.set('');
+  }
+
+  protected async saveEdit(): Promise<void> {
+    const product = this.editingProduct();
+    const draft = this.editDraft();
+    if (!product || !draft) return;
+
+    const offerType = product.offerType;
+    if (!['sale', 'rent', 'both'].includes(offerType)) {
+      this.editError.set('This offer type has no approved editing rule yet. Ask the product owner to confirm it.');
+      return;
+    }
+
+    const quantity = Number(draft.quantity);
+    const salePrice = this.optionalPrice(draft.salePrice);
+    const dailyRentalPrice = this.optionalPrice(draft.dailyRentalPrice);
+    const weeklyRentalPrice = this.optionalPrice(draft.weeklyRentalPrice);
+    if (!draft.name.trim()) {
+      this.editError.set('Product name is required.');
+      return;
+    }
+    if (draft.quantity.trim() === '' || !Number.isSafeInteger(quantity) || quantity < 0) {
+      this.editError.set('Quantity must be a whole number of zero or more.');
+      return;
+    }
+    if (
+      [draft.salePrice, draft.dailyRentalPrice, draft.weeklyRentalPrice].some(
+        (value) => value.trim() !== '' && this.optionalPrice(value) === null,
+      )
+    ) {
+      this.editError.set('Prices must be zero or more.');
+      return;
+    }
+    if (
+      (offerType !== 'rent' && salePrice === null) ||
+      (offerType !== 'sale' && (dailyRentalPrice === null || weeklyRentalPrice === null))
+    ) {
+      this.editError.set('Enter non-negative prices required by this product’s recorded offer type.');
+      return;
+    }
+
+    const changes = {
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      quantity,
+      salePrice: salePrice ?? product.salePrice,
+      dailyRentalPrice: dailyRentalPrice ?? product.dailyRentalPrice,
+      weeklyRentalPrice: weeklyRentalPrice ?? product.weeklyRentalPrice,
+    };
+    this.savingProductId.set(product.id);
+    this.editError.set('');
+    this.actionError.set('');
+    try {
+      const updated = await firstValueFrom(this.productsApi.update(product.id, changes));
+      this.products.update((products) => products.map((item) => (item.id === updated.id ? updated : item)));
+      this.editingProduct.set(null);
+      this.editDraft.set(null);
+      this.actionMessage.set(`Saved changes to ${updated.name}.`);
+    } catch {
+      this.editError.set('The product was not updated. Check the API connection and retry.');
+    } finally {
+      this.savingProductId.set('');
+    }
+  }
+
+  protected async requestDelete(product: Product): Promise<void> {
+    this.actionError.set('');
+    this.actionMessage.set('');
+    this.deleteError.set('');
+    this.checkingDeleteId.set(product.id);
+    try {
+      const [orders, rentals] = await Promise.all([
+        firstValueFrom(this.ordersApi.list()),
+        firstValueFrom(this.rentalsApi.list()),
+      ]);
+      const hasOrderReference = orders.some((order) => order.items.some((item) => item.productId === product.id));
+      const hasRentalReference = rentals.some((rental) => rental.productId === product.id);
+      if (hasOrderReference || hasRentalReference) {
+        const references = [hasOrderReference ? 'an order' : '', hasRentalReference ? 'a rental' : '']
+          .filter(Boolean)
+          .join(' and ');
+        this.actionError.set(`This product is referenced by ${references}; removal is blocked to protect transaction records.`);
+        return;
+      }
+      this.deleteCandidate.set(product);
+    } catch {
+      this.actionError.set('Orders or rentals could not be checked. Product removal is blocked for safety.');
+    } finally {
+      this.checkingDeleteId.set('');
+    }
+  }
+
+  protected cancelDelete(): void {
+    this.deleteCandidate.set(null);
+    this.deleteError.set('');
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const product = this.deleteCandidate();
+    if (!product) return;
+    this.deletingId.set(product.id);
+    this.deleteError.set('');
+    try {
+      await firstValueFrom(this.productsApi.delete(product.id));
+      this.products.update((products) => products.filter((item) => item.id !== product.id));
+      this.deleteCandidate.set(null);
+      this.actionMessage.set(`${product.name} was removed.`);
+    } catch {
+      this.deleteError.set('The product was not removed. Check the API connection and retry.');
+    } finally {
+      this.deletingId.set('');
+    }
+  }
+
+  private loadCompanies(): void {
+    this.companiesApi.getCompanies().subscribe({
+      next: (companies) => this.companies.set(companies),
+      error: () => this.companyLoadError.set('Company names are unavailable; showing company IDs.'),
+    });
+  }
+
+  private optionalPrice(value: string): number | null {
+    if (value.trim() === '') return null;
+    const price = Number(value);
+    return Number.isFinite(price) && price >= 0 ? price : null;
+  }
+
+  private money(amount: number): string {
+    return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)} JOD`;
+  }
 }

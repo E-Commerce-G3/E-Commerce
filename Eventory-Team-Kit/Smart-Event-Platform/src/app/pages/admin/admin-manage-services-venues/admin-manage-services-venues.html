@@ -1,3 +1,101 @@
-<!-- Page 55 — Manage Services & Venues · Owner: P7 — Ruaa · Task(s): RUA-07 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="catalog-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Services &amp; venues</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Catalog administration</p>
+      <h1 id="page-title">Manage Services &amp; Venues</h1>
+      <p class="page-description">Review services, venues, and catering offers from the team APIs.</p>
+    </div>
+  </header>
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div><h2 id="statistics-title">Catalog overview</h2><p>Each count reflects its own API response.</p></div>
+    </div>
+    <div class="stats-grid">
+      @for (type of listingTypes; track type.key) {
+        <article class="stat-card">
+          <span class="status-badge" [attr.data-state]="state(type.key)">{{ state(type.key) }}</span>
+          <h3>Total {{ type.label }}</h3>
+          <p class="stat-value">{{ count(type.key) }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="catalog-panel" aria-labelledby="listings-title">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Marketplace catalog</p><h2 id="listings-title">Listings</h2></div>
+      <span class="status-badge" [attr.data-state]="state(activeType())">{{ activeListing().label }} · {{ state(activeType()) }}</span>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Listing type">
+      @for (type of listingTypes; track type.key) {
+        <button class="tab" type="button" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">
+          {{ type.label }}
+        </button>
+      }
+    </div>
+
+    <div class="listing-content" aria-live="polite">
+      <p class="listing-description">{{ activeListing().description }}</p>
+      <div class="filters">
+        <label class="search-field"><span>Search {{ activeListing().label.toLowerCase() }}</span>
+          <input type="search" placeholder="Name or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </label>
+        @if (activeType() === 'services') {
+          <label><span>Category ID</span><select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+            <option value="">All categories</option>
+            @for (category of categoryOptions(); track category) { <option [value]="category">{{ category }}</option> }
+          </select></label>
+        }
+        <label><span>Provider ID</span><select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
+          <option value="">All providers</option>
+          @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ provider }}</option> }
+        </select></label>
+        <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption>{{ activeListing().label }} from the configured team API</caption>
+          <thead><tr><th scope="col">Listing</th><th scope="col">Provider ID</th><th scope="col">Category / location</th><th scope="col">Price</th><th scope="col">Capacity / minimum</th><th scope="col">Actions</th></tr></thead>
+          <tbody>
+            @if (state(activeType()) === 'loading') {
+              <tr><td colspan="6"><div class="table-message" role="status">Loading {{ activeListing().label.toLowerCase() }}…</div></td></tr>
+            } @else if (state(activeType()) === 'error') {
+              <tr><td colspan="6"><div class="table-message error" role="alert"><strong>Couldn’t load this listing type.</strong><button class="button button-secondary" type="button" (click)="load(activeType())">Try again</button></div></td></tr>
+            } @else if (state(activeType()) === 'unavailable') {
+              <tr><td colspan="6"><div class="table-message" role="status"><strong>Data source unavailable.</strong><span>This service is configured to use demo fallback data, so the admin page withholds it.</span></div></td></tr>
+            } @else if (visibleRecords().length === 0) {
+              <tr><td colspan="6"><div class="table-message">No matching {{ activeListing().label.toLowerCase() }} were returned.</div></td></tr>
+            } @else {
+              @for (item of visibleRecords(); track item.id) {
+                <tr>
+                  <td><strong>{{ item.name }}</strong><small>{{ item.id }}</small></td>
+                  <td>{{ item.companyId || 'Not recorded' }}</td>
+              <td>{{ contextValue(item) }}</td>
+                  <td>{{ primaryValue(item) }}</td>
+                  <td>{{ dimensionValue(item) }}</td>
+                  <td><button class="button button-secondary" type="button" (click)="showDetails(item)">Details</button></td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-footnote">Listing visibility and edit/remove actions are withheld until their fields and moderation rules are approved by the resource owners. Category values are shown exactly as stored.</p>
+    </div>
+  </section>
+
+  @if (selectedListing(); as item) {
+    <div class="modal-backdrop" role="presentation" (click)="closeDetails()">
+      <section class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+        <div class="dialog-heading"><div><p class="eyebrow">Listing details</p><h2 id="details-title">{{ item.name }}</h2></div><button class="icon-button" type="button" aria-label="Close details" (click)="closeDetails()">×</button></div>
+        <dl>@for (line of detailLines(item); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl>
+        <p class="panel-footnote">This view is read-only until the team approves listing moderation fields.</p>
+      </section>
+    </div>
+  }
+</section>

@@ -1,0 +1,10 @@
+{
+  "/api/passkeys/**": {
+    "target": "http://127.0.0.1:4315",
+    "secure": false
+  },
+  "/api/stripe/**": {
+    "target": "http://127.0.0.1:4242",
+    "secure": false
+  }
+}

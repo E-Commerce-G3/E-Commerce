@@ -1,3 +1,173 @@
-<!-- Page 44 — Inventory Management · Owner: P1 — Ahmad · Task(s): AHM-08 (tasks/ahmad.md) -->
-<!-- TODO(P1 Ahmad): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="inventory" aria-labelledby="inventory-heading">
+  @let current = state();
+  <header class="page-heading">
+    <div>
+      <h1 id="inventory-heading">Inventory Management</h1>
+      @if (companyId(); as company) {
+        <p>{{ companyNames().get(company) || 'Company #' + company }}
+          @if (current.kind === 'ready') {
+            · As of {{ current.today * 86400000 | date:'mediumDate':'UTC' }}
+          }
+        </p>
+      }
+    </div>
+    @if (companyId()) {
+      <button class="button secondary" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">Refresh inventory</button>
+    }
+  </header>
+
+  @switch (current.kind) {
+    @case ('no-company') {
+      <div class="panel state">
+        <h2>Company profile unavailable</h2>
+        <p>Inventory requires one company profile linked to your account.</p>
+      </div>
+    }
+    @case ('loading') {
+      <p class="panel state" role="status">Loading inventory…</p>
+    }
+    @case ('error') {
+      <div class="panel state">
+        <h2>We couldn’t load inventory</h2>
+        <p role="alert">Stock requires the catalog, orders, and rentals. Try again to load all three.</p>
+        <button class="button primary" type="button" (click)="refresh()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (current.omittedProducts || hasUnverified()) {
+        <p class="panel notice" role="status">Some inventory data is incomplete. Available totals exclude unverified products.</p>
+      }
+      @if (!rows().length) {
+        <div class="panel state">
+          <h2>No inventory found</h2>
+          <p>Check the company ID or add products in Manage Products.</p>
+          <a class="button primary" routerLink="/company/products">Manage products</a>
+        </div>
+      } @else {
+        <dl class="metrics" aria-label="Inventory summary">
+          @for (metric of metrics(); track metric.label) {
+            <div class="panel">
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.value }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (overallocatedCount()) {
+          <p class="panel warning" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
+        }
+
+        <section class="panel listings" aria-labelledby="stock-heading">
+          <h2 id="stock-heading">Product stock</h2>
+          <div class="filters">
+            <div class="field">
+              <label for="stock-search">Search products</label>
+              <input type="search" id="stock-search" #productSearch [value]="search()"
+                placeholder="Product name or ID" (input)="search.set(productSearch.value)">
+            </div>
+            <div class="field">
+              <label for="stock-offer">Offer type</label>
+              <select id="stock-offer" #offers [value]="offer()" (change)="offer.set(offers.value)">
+                <option value="all">All offers</option>
+                <option value="sale">Sale</option>
+                <option value="rent">Rent</option>
+                <option value="both">Sale and rent</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stock-status">Stock status</label>
+              <select id="stock-status" #statusFilter [value]="status()" (change)="status.set(statusFilter.value)">
+                <option value="all">All statuses</option>
+                @for (option of statusOptions; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="stock-sort">Sort by</label>
+              <select id="stock-sort" #sortControl [value]="sort()" (change)="sort.set(sortControl.value)">
+                <option value="name">Product name</option>
+                <option value="available">Lowest availability</option>
+                <option value="stock">Highest total stock</option>
+              </select>
+            </div>
+          </div>
+
+          @if (results().length) {
+            <p class="hint">Future reservations show the peak overlap of rentals scheduled to start after today.</p>
+            <p class="hint scroll-hint">Scroll across the table to view all stock columns.</p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Inventory table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Offer</th>
+                    <th scope="col">Total stock</th>
+                    <th scope="col">Committed</th>
+                    <th scope="col">Rented</th>
+                    <th scope="col">Available now</th>
+                    <th scope="col">Future reservations</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of results(); track row.product.id) {
+                    <tr>
+                      <th scope="row">
+                        <div class="product">
+                          <div class="thumbnail">
+                            @if (image(row); as url) {
+                              @if (!failedImages().has(url)) {
+                                <img [src]="url" alt="" loading="lazy" (error)="hideImage(url)">
+                              }
+                            }
+                          </div>
+                          <span><strong>{{ titleFor(row) }}</strong><small>ID {{ row.product.id }}</small></span>
+                        </div>
+                      </th>
+                      <td>
+                        @switch (row.product.offerType) {
+                          @case ('sale') { Sale }
+                          @case ('rent') { Rent }
+                          @case ('both') { Sale and rent }
+                          @default { Unverified }
+                        }
+                      </td>
+                      <td>{{ row.baseline ?? '—' }}</td>
+                      <td>
+                        {{ row.committed }}
+                        @if (row.pending) { <small>{{ row.pending }} pending</small> }
+                      </td>
+                      <td>
+                        {{ row.rented }}
+                        @if (row.overdue) { <small>{{ row.overdue }} overdue</small> }
+                        @if (row.reservedNow) { <small>{{ row.reservedNow }} reserved today</small> }
+                      </td>
+                      <td>
+                        <strong>{{ row.available ?? '—' }}</strong>
+                        @if (row.product.offerType !== 'rent' && row.saleAvailable !== null && row.saleAvailable !== row.available) {
+                          <small>{{ row.saleAvailable }} sale-ready</small>
+                        }
+                      </td>
+                      <td>{{ row.futureReserved }}</td>
+                      <td>
+                        <span class="badge" [class]="row.status">{{ labels[row.status] }}</span>
+                        @if (row.overBy) { <small>Peak exceeds stock by {{ row.overBy }}</small> }
+                        @for (issue of row.issues; track issue) { <small>{{ issue }}</small> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="state">
+              <p role="status">No products match these filters.</p>
+              <button class="button secondary" type="button" (click)="reset()">Reset filters</button>
+            </div>
+          }
+        </section>
+      }
+    }
+  }
+</section>

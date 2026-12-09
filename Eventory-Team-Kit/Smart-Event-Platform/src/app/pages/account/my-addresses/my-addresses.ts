@@ -1,172 +1,163 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import type { UserAddress, UserProfile } from '../../../models/user-profile';
 import { AuthService } from '../../../services/auth';
 import { UsersApi } from '../../../services/users-api';
-import type { UserAddress, UserProfile } from '../../../models/user-profile';
-import { pageErrorMessage } from '../../../services/p6-page-logic';
 
-interface AddressCardView {
-  id: string;
-  title: string;
-  details: string[];
-  canonical: boolean;
-  address?: UserAddress;
-}
+type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
-interface AddressDraft {
-  id: string;
-  label: string;
-  city: string;
-  addressLine1: string;
-  addressLine2: string;
-  postalCode: string;
-  country: string;
-  kind: '' | 'delivery' | 'event';
-}
+const emptyDraft = () => ({
+  label: '',
+  kind: 'delivery' as 'delivery' | 'event',
+  city: '',
+  addressLine1: '',
+  addressLine2: '',
+  postalCode: '',
+  country: 'Jordan',
+});
 
+/**
+ * Page 39 (P6 Amani). Addresses live in the signed-in user's MockAPI profile (`users.addresses`,
+ * proposed UserAddress shape in AGENTS.md). Checkout and Rental Checkout read the same list.
+ * Every write re-reads the profile first and replaces only the address list.
+ */
 @Component({
   selector: 'app-my-addresses',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './my-addresses.html',
   styleUrl: './my-addresses.css',
 })
 export class MyAddresses {
   private readonly auth = inject(AuthService);
   private readonly usersApi = inject(UsersApi);
-  private uid = '';
-  private profile?: UserProfile;
 
-  protected readonly addresses = signal<AddressCardView[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly loadError = signal(false);
+  protected readonly addresses = signal<readonly UserAddress[]>([]);
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly saving = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editingAddressId = signal<string | undefined>(undefined);
-  protected readonly deleteCandidate = signal<AddressCardView | undefined>(undefined);
+  protected readonly deleteCandidate = signal<UserAddress | undefined>(undefined);
   protected readonly actionMessage = signal('');
-  protected readonly draft: AddressDraft = this.emptyDraft();
+  protected readonly actionError = signal('');
+  protected draft = emptyDraft();
+  private uid = '';
 
   constructor() {
     void this.load();
   }
 
+  protected async load(): Promise<void> {
+    this.state.set('loading');
+    try {
+      this.uid = (await this.auth.ready())?.uid ?? '';
+      if (!this.uid) throw new Error('signed out');
+      const profile = await this.usersApi.findByFirebaseUid(this.uid);
+      this.addresses.set(profile?.addresses ?? []);
+      this.state.set(profile ? 'ready' : 'missing');
+    } catch {
+      this.state.set('error');
+    }
+  }
+
+  protected details(address: UserAddress): string[] {
+    return [
+      address.addressLine1,
+      address.addressLine2,
+      [address.city, address.postalCode].filter(Boolean).join(' '),
+      address.country,
+    ].filter((line): line is string => !!line?.trim());
+  }
+
   protected openAddForm(): void {
+    this.draft = emptyDraft();
     this.editingAddressId.set(undefined);
-    this.resetDraft();
-    this.draft.id = crypto.randomUUID();
+    this.actionError.set('');
     this.formOpen.set(true);
   }
 
-  protected openEditForm(address: AddressCardView): void {
-    if (!address.canonical || !address.address) {
-      this.actionMessage.set('العنوان محفوظ بصيغة Checkout القديمة. اعتمد الفريق تحويله قبل التعديل.');
-      return;
-    }
+  protected openEditForm(address: UserAddress): void {
+    this.draft = {
+      label: address.label,
+      kind: address.kind ?? 'delivery',
+      city: address.city,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2 ?? '',
+      postalCode: address.postalCode ?? '',
+      country: address.country ?? '',
+    };
     this.editingAddressId.set(address.id);
-    this.draft.id = address.address.id;
-    this.draft.label = address.address.label;
-    this.draft.city = address.address.city;
-    this.draft.addressLine1 = address.address.addressLine1;
-    this.draft.addressLine2 = address.address.addressLine2 ?? '';
-    this.draft.postalCode = address.address.postalCode ?? '';
-    this.draft.country = address.address.country ?? '';
-    this.draft.kind = address.address.kind ?? '';
+    this.actionError.set('');
     this.formOpen.set(true);
   }
 
   protected closeForm(): void {
+    if (this.saving()) return;
     this.formOpen.set(false);
     this.editingAddressId.set(undefined);
-    this.resetDraft();
   }
 
-  protected requestDelete(address: AddressCardView): void {
+  protected async saveAddress(form: NgForm): Promise<void> {
+    this.actionError.set('');
+    this.actionMessage.set('');
+    const draft = this.draft;
+    if (form.invalid || ![draft.label, draft.city, draft.addressLine1].every((v) => v.trim())) {
+      form.form.markAllAsTouched();
+      this.actionError.set('أدخل اسم العنوان والمدينة والشارع.');
+      return;
+    }
+    const editingId = this.editingAddressId();
+    const address: UserAddress = {
+      id: editingId ?? crypto.randomUUID(),
+      label: draft.label.trim(),
+      kind: draft.kind,
+      city: draft.city.trim(),
+      addressLine1: draft.addressLine1.trim(),
+      ...(draft.addressLine2.trim() ? { addressLine2: draft.addressLine2.trim() } : {}),
+      ...(draft.postalCode.trim() ? { postalCode: draft.postalCode.trim() } : {}),
+      ...(draft.country.trim() ? { country: draft.country.trim() } : {}),
+    };
+    const saved = await this.write((list) =>
+      editingId ? list.map((entry) => (entry.id === editingId ? address : entry)) : [...list, address],
+    );
+    if (saved) {
+      this.formOpen.set(false);
+      this.editingAddressId.set(undefined);
+      this.actionMessage.set('تم حفظ العنوان.');
+    }
+  }
+
+  protected requestDelete(address: UserAddress): void {
     this.deleteCandidate.set(address);
   }
 
   protected cancelDelete(): void {
-    this.deleteCandidate.set(undefined);
-  }
-
-  protected saveAddress(form: NgForm): void {
-    this.actionMessage.set('');
-    if (form.invalid || !this.profile || !this.uid) {
-      form.form.markAllAsTouched();
-      this.actionMessage.set('أكمل الحقول المطلوبة وتأكد من تحميل ملفك.');
-      return;
-    }
-    if (!this.draft.id) this.draft.id = crypto.randomUUID();
-    // The UserAddress type exists, but shared-contracts still marks users.addresses open
-    // and P1 checkout expects line1/line2. Never persist until the team resolves that shape.
-    this.actionMessage.set('لم يُحفظ شيء. نموذج UserAddress جاهز، لكن صيغة العنوان المشتركة لم تُعتمد بعد.');
+    if (!this.saving()) this.deleteCandidate.set(undefined);
   }
 
   protected async confirmDelete(): Promise<void> {
+    const target = this.deleteCandidate();
+    if (!target) return;
+    const saved = await this.write((list) => list.filter((entry) => entry.id !== target.id));
     this.deleteCandidate.set(undefined);
-    this.actionMessage.set('لم يُحذف أي عنوان؛ ينتظر الحذف اعتماد عقد users.addresses وتوافق Checkout.');
+    if (saved) this.actionMessage.set('تم حذف العنوان. الطلبات السابقة تحتفظ بعناوينها.');
   }
 
-  private async load(): Promise<void> {
-    this.loading.set(true);
-    this.loadError.set(false);
+  /** Re-reads the profile, applies the change to its current address list and saves it. */
+  private async write(change: (list: readonly UserAddress[]) => UserAddress[]): Promise<boolean> {
+    this.saving.set(true);
+    this.actionError.set('');
     try {
-      const user = await this.auth.ready();
-      if (!user) throw new Error('سجّل الدخول لعرض عناوينك.');
-      this.uid = this.auth.currentUid() ?? user.uid;
-      if (this.uid !== user.uid) throw new Error('تعذر التحقق من الحساب الحالي.');
-      this.profile = await this.usersApi.findByFirebaseUid(this.uid) ?? undefined;
-      if (!this.profile) throw new Error('لا يوجد ملف مستخدم مرتبط بهذا الحساب.');
-      this.addresses.set(addressViews(this.profile.addresses));
-    } catch (error) {
-      this.loadError.set(true);
-      this.actionMessage.set(pageErrorMessage(error, 'تعذر تحميل العناوين من ملف المستخدم الحالي.'));
+      const latest: UserProfile | null = await this.usersApi.findByFirebaseUid(this.uid);
+      if (!latest) throw new Error('missing profile');
+      const updated = await this.usersApi.update(latest.id, { addresses: change(latest.addresses ?? []) });
+      this.addresses.set(updated.addresses ?? []);
+      return true;
+    } catch {
+      this.actionError.set('لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.');
+      return false;
     } finally {
-      this.loading.set(false);
+      this.saving.set(false);
     }
   }
-
-  private emptyDraft(): AddressDraft {
-    return { id: '', label: '', city: '', addressLine1: '', addressLine2: '', postalCode: '', country: '', kind: '' };
-  }
-
-  private resetDraft(): void {
-    Object.assign(this.draft, this.emptyDraft());
-  }
-}
-
-function addressViews(entries: readonly UserAddress[] | undefined): AddressCardView[] {
-  if (!Array.isArray(entries)) return [];
-  return entries.flatMap<AddressCardView>((entry, index) => {
-    if (!entry || typeof entry !== 'object') return [];
-    const raw = entry as unknown as Record<string, unknown>;
-    const id = text(raw['id']) || `address-${index}`;
-    const label = text(raw['label']) || `عنوان ${index + 1}`;
-    const city = text(raw['city']);
-    const canonicalLine = text(raw['addressLine1']);
-    if (canonicalLine && city) {
-      const address = entry as UserAddress;
-      return [{
-        id,
-        title: label,
-        details: [canonicalLine, text(raw['addressLine2']), text(raw['city']), text(raw['postalCode']), text(raw['country'])].filter(Boolean),
-        canonical: true,
-        address,
-      }];
-    }
-    // P1 checkout's existing read adapter uses line1/line2/city. Show this verified legacy
-    // shape, but keep it read-only until the shared contract is reconciled.
-    const legacyLine = text(raw['line1']);
-    if (legacyLine && city) {
-      return [{
-        id,
-        title: label,
-        details: [legacyLine, text(raw['line2']), city].filter(Boolean),
-        canonical: false,
-      }];
-    }
-    return [];
-  });
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }

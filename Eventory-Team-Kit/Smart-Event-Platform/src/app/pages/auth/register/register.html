@@ -1,3 +1,200 @@
-<!-- Page 37 — Register · Owner: P3 — Abdallah · Task(s): ABD-03 (tasks/abdallah.md) -->
-<!-- TODO(P3 Abdallah): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="auth-page" aria-labelledby="register-heading">
+  <div class="auth-card">
+    @if (reviewPending()) {
+      <div class="done-panel" role="status">
+        <span class="auth-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+        </span>
+        <h1 id="register-heading">Thanks! An admin will review your account.</h1>
+        <p class="auth-subtitle">We’ll activate your business account after review. You can log in once it is approved.</p>
+        <a class="button button-primary" routerLink="/login">Go to login</a>
+      </div>
+    } @else {
+      <header class="auth-header">
+        <span class="auth-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+        </span>
+        <h1 id="register-heading">Create an account</h1>
+        <p class="auth-subtitle">
+          @if (completingGoogle()) {
+            You signed in with Google. Finish a few details to start using Eventory.
+          } @else {
+            Join Eventory to plan, sell, rent and book.
+          }
+        </p>
+      </header>
+
+      <div class="progress">
+        <div class="progress-bar" aria-hidden="true">
+          @for (done of progress(); track $index) {
+            <span class="progress-segment" [class.done]="done"></span>
+          }
+        </div>
+        <p class="progress-text" aria-live="polite">Step {{ step() }} of {{ totalSteps() }}</p>
+      </div>
+
+      @if (errorMessage()) {
+        <p class="banner banner-error" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <form class="auth-form" (submit)="$event.preventDefault(); next()" [attr.aria-busy]="busy()" novalidate>
+        @switch (step()) {
+          @case (1) {
+            <fieldset class="choices" [formGroup]="accountForm">
+              <legend>What kind of account do you need?</legend>
+              @for (choice of choices; track choice.value) {
+                <label class="choice">
+                  <input class="visually-hidden" type="radio" name="accountType" formControlName="accountType"
+                    [value]="choice.value" (change)="selectType(choice.value)" />
+                  <span class="choice-icon" aria-hidden="true">
+                    @switch (choice.icon) {
+                      @case ('person') {
+                        <svg class="auth-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                      }
+                      @case ('building') {
+                        <svg class="auth-icon" viewBox="0 0 24 24"><path d="M4 21V5l8-3v19M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01M2 21h20" /></svg>
+                      }
+                      @default {
+                        <svg class="auth-icon" viewBox="0 0 24 24"><path d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5Z" /></svg>
+                      }
+                    }
+                  </span>
+                  <span><strong>{{ choice.title }}</strong><small>{{ choice.description }}</small></span>
+                  <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></svg></span>
+                </label>
+              }
+            </fieldset>
+          }
+
+          @case (2) {
+            <div class="auth-form" [formGroup]="detailsForm">
+              <div class="field">
+                <label for="register-name">Full name</label>
+                <input id="register-name" formControlName="fullName" autocomplete="name" placeholder="Your full name"
+                  [attr.aria-invalid]="showError(detailsForm.controls.fullName)" />
+                @if (showError(detailsForm.controls.fullName)) {
+                  <p class="field-error" role="alert">Enter your name (2 to 100 characters).</p>
+                }
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="register-email">Email</label>
+                  <input id="register-email" type="email" formControlName="email" autocomplete="email"
+                    placeholder="you@example.com" [attr.aria-invalid]="showError(detailsForm.controls.email)" />
+                  @if (showError(detailsForm.controls.email)) {
+                    <p class="field-error" role="alert">Enter a valid email address.</p>
+                  }
+                </div>
+                <div class="field">
+                  <label for="register-phone">Phone @if (!isBusiness()) { <span class="field-hint">(optional)</span> }</label>
+                  <input id="register-phone" type="tel" formControlName="phone" autocomplete="tel"
+                    placeholder="0791234567" [attr.aria-invalid]="showError(detailsForm.controls.phone)" />
+                  @if (showError(detailsForm.controls.phone)) {
+                    <p class="field-error" role="alert">
+                      {{ detailsForm.controls.phone.hasError('required') ? 'Enter a phone number for your business.' : 'Use 7 to 15 digits, with an optional + at the start.' }}
+                    </p>
+                  }
+                </div>
+              </div>
+              @if (!completingGoogle()) {
+                <div class="field">
+                  <label for="register-password">Password</label>
+                  <input id="register-password" type="password" formControlName="password" autocomplete="new-password"
+                    placeholder="At least {{ minPasswordLength }} characters" aria-describedby="password-strength"
+                    [attr.aria-invalid]="showError(detailsForm.controls.password)" />
+                  <div class="meter" [attr.data-strength]="strength()" aria-hidden="true">
+                    @for (segment of meterSegments; track segment) {
+                      <span [class.on]="detailsForm.controls.password.value && segment <= strengthFilled()"></span>
+                    }
+                  </div>
+                  <p id="password-strength" class="field-hint">
+                    @if (detailsForm.controls.password.value) { Password strength: {{ strength() }} } @else { Use letters and numbers. }
+                  </p>
+                  @if (showError(detailsForm.controls.password)) {
+                    <p class="field-error" role="alert">Use at least {{ minPasswordLength }} characters with letters and numbers.</p>
+                  }
+                </div>
+                <div class="field">
+                  <label for="register-confirm">Confirm password</label>
+                  <input id="register-confirm" type="password" formControlName="confirmPassword" autocomplete="new-password"
+                    placeholder="Type the password again"
+                    [attr.aria-invalid]="showError(detailsForm.controls.confirmPassword) || showMismatch()" />
+                  @if (showMismatch()) {
+                    <p class="field-error" role="alert">The two passwords are not the same.</p>
+                  } @else if (showError(detailsForm.controls.confirmPassword)) {
+                    <p class="field-error" role="alert">Type your password again.</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @default {
+            <div class="auth-form" [formGroup]="companyForm">
+              <div class="field">
+                <label for="register-company">Company name</label>
+                <input id="register-company" formControlName="companyName" autocomplete="organization"
+                  placeholder="Your business name" [attr.aria-invalid]="showError(companyForm.controls.companyName)" />
+                @if (showError(companyForm.controls.companyName)) {
+                  <p class="field-error" role="alert">Enter your company name.</p>
+                }
+              </div>
+              @if (isProvider()) {
+                <div class="field">
+                  <label for="register-category">Service you offer</label>
+                  <select id="register-category" formControlName="categoryId"
+                    [attr.aria-invalid]="showError(companyForm.controls.categoryId)">
+                    <option value="" disabled>Choose one category</option>
+                    @for (category of serviceCategories() ?? []; track category.id) {
+                      <option [value]="category.id">{{ category.name }}</option>
+                    }
+                  </select>
+                  @if (serviceCategories() === null) {
+                    <p class="field-error" role="alert">Categories could not be loaded. Refresh the page to try again.</p>
+                  } @else if (showError(companyForm.controls.categoryId)) {
+                    <p class="field-error" role="alert">Choose the service you offer.</p>
+                  }
+                </div>
+              }
+              <div class="field">
+                <label for="register-city">City</label>
+                <input id="register-city" formControlName="city" autocomplete="address-level2" placeholder="Amman"
+                  [attr.aria-invalid]="showError(companyForm.controls.city)" />
+                @if (showError(companyForm.controls.city)) {
+                  <p class="field-error" role="alert">Enter your city.</p>
+                }
+              </div>
+              <div class="field">
+                <label for="register-description">Description</label>
+                <textarea id="register-description" formControlName="description" rows="4"
+                  placeholder="What do you offer?" [attr.aria-invalid]="showError(companyForm.controls.description)"></textarea>
+                @if (showError(companyForm.controls.description)) {
+                  <p class="field-error" role="alert">Write 10 to 500 characters about your business.</p>
+                }
+              </div>
+              <div class="field">
+                <label for="register-logo">Logo URL <span class="field-hint">(optional)</span></label>
+                <input id="register-logo" type="url" formControlName="logo" placeholder="https://…"
+                  [attr.aria-invalid]="showError(companyForm.controls.logo)" />
+                @if (showError(companyForm.controls.logo)) {
+                  <p class="field-error" role="alert">The logo link must start with https://.</p>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <div class="actions">
+          @if (step() > 1) {
+            <button class="button button-outline" type="button" [disabled]="busy()" (click)="back()">Back</button>
+          }
+          <button class="button button-primary" type="submit" [disabled]="busy()">
+            @if (busy()) { Please wait… } @else if (isLastStep()) { Create account } @else { Next }
+          </button>
+        </div>
+      </form>
+
+      <p class="auth-switch">Already registered? <a routerLink="/login">Log in</a></p>
+    }
+  </div>
+</section>

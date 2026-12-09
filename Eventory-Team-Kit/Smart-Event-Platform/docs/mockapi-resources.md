@@ -1,9 +1,9 @@
 # MockAPI projects and resources
 
-**10 projects, 17 resources.** Each member owns at most two projects. Owners create their projects on mockapi.io themselves; nothing has been created yet and no URLs are invented here.
+**MockAPI resource registry.** Eventory Auth hosts the shared `booking-events` resource alongside `users`. Base URLs below record the teammate endpoints verified by read-only requests.
 
 - **Field names** come from the PDF (pages 2–4) with the `AGENTS.md` overrides applied (notably: `users` has no `password`, `role` or `status`). They are **approved**.
-- **Field types** are **proposed** (the source documents don't define them). Confirm them as a team and record changes in `AGENTS.md`; values marked "TBD (team decision)" are open (`docs/shared-contracts.md`).
+- **Field types** are proposed unless a decision is recorded in `AGENTS.md`. Ahmad authorized the Commerce contract on 2026-12-08. Values marked "TBD (team decision)" remain open.
 
 ## Projects and base URL checklist
 
@@ -11,16 +11,18 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 
 | Done | Owner | Project | Environment key | Resources | Setup task | Base URL |
 |:---:|---|---|---|---|---|---|
-| [ ] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | _fill in_ |
-| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | _fill in_ |
-| [ ] | P3 Abdallah | Booking & Events API | `events` | `bookings`, `events` | ABD-07 | _fill in_ |
-| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | _fill in_ |
-| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | _fill in_ |
-| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | _fill in_ |
-| [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | _fill in_ |
-| [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | _fill in_ |
-| [ ] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | _fill in_ |
-| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | _fill in_ |
+| [ ] | P1 Ahmad | Commerce API | `commerce` | `carts`, `orders` | AHM-01 | `https://6b183053130972d84bdd1bcd.mockapi.io` |
+| [ ] | P2 Ghaith | Rental API | `rentals` | `rentals` | GHA-01 | `https://6b18246b130972d84bdd0bb0.mockapi.io` |
+| [x] | P3 Abdallah | Booking & Events API (shared project) | `events` | `booking-events` | ABD-07 | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
+| [ ] | P3 Abdallah | Auth API (profiles only) | `auth` | `users` | ABD-01 | `https://6b1831ff130972d84bdd1e43.mockapi.io/auth` |
+| [ ] | P4 Saif | Products API | `products` | `products`, `reviews` | SAI-01 | `https://6b18257e130972d84bdd0d83.mockapi.io` |
+| [ ] | P4 Saif | Engagement API | `engagement` | `wishlists`, `comments` | SAI-01 | `https://6b182626130972d84bdd0e1f.mockapi.io` |
+| [ ] | P5 Lujain | Services API | `services` | `services`, `packages` | LUJ-01 | `https://6b184561024dcaf4a4c13399.mockapi.io/api/v1` |
+| [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
+| [x] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | `https://6b184949024dcaf4a4c13861.mockapi.io` |
+| [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | `https://6b1837b4130972d84bdd260d.mockapi.io` |
+
+AHM-10 verified HTTP 200 and JSON arrays for all sixteen collection endpoints using read-only GET requests. Four collections (`reviews`, `wishlists`, `comments`, `contactMessages`) were empty during verification.
 
 A MockAPI base URL normally looks like `https://<project-id>.mockapi.io/<prefix>`; resources are appended as `/<resource>`. Before starting, check that each MockAPI account supports the number of projects assigned to it.
 
@@ -34,53 +36,61 @@ Dependency order, not a requirement to work one after another (agree on field na
 4. Lujain — Services (`services`, `packages`) and Venues & Catering (`venues`, `catering`)
 5. Ahmad — Commerce (`carts`, `orders`)
 6. Ghaith — Rentals (`rentals`)
-7. Abdallah — Booking & Events (`bookings`, `events`)
+7. Abdallah — Booking & Events (`booking-events` in the Auth project)
 
 ## Resources
 
 ### Commerce API — P1 Ahmad (`api.commerce`)
 
+Ahmad authorized the Commerce decisions for AHM-01 on 2026-12-08. See the [Commerce contract in AGENTS.md](../AGENTS.md#commerce-contract-ahm-01-authorized-by-ahmad-on-2026-12-08). Resource URLs are `{environment.api.commerce}/carts` and `{environment.api.commerce}/orders`, with `/:id` for item requests.
+
 #### `carts`
 
-Items a customer intends to buy (and, depending on the open cart/rental decision, rent).
-
-- **Endpoints:** `{environment.api.commerce}/carts` and `{environment.api.commerce}/carts/:id`
-- **Relationships:** `customerId` → Firebase uid (`users.firebaseUid`); items reference `products` ids.
-- **CRUD:** Create/Update: Product Details (07, Saif) adds items, Shopping Cart (30) edits quantities. Read: 30, 31. Delete: 30 removes items; cleared after a successful order (32).
-- **Validation:** Quantity is a positive integer not above the product's available stock; rental dates (if any) are valid and end after start.
-- **Used by:** Saif (Product Details adds items)
-- **Notes:** Shape of `items` and the meaning of `type` / `rentalDates` for rental items are team decisions.
-
-| Field | Proposed type |
+| Field | Type and meaning |
 |---|---|
-| `id` | string — generated by MockAPI |
-| `customerId` | string — Firebase uid |
-| `items` | array — item shape TBD (team decision) |
-| `quantity` | number — integer ≥ 1 |
-| `type` | string — values TBD (team decision) |
-| `rentalDates` | object/array — shape TBD (team decision) |
+| `id` | MockAPI-generated string |
+| `createdAt` | MockAPI-generated ISO date-time |
+| `customerId` | Firebase uid |
+| `items` | Non-empty array of `{ productId, quantity }`; quantities are positive integers and product IDs are unique per record |
+| `quantity` | Positive integer, calculated by the service as the sum of item quantities |
+| `type` | `sale` or `rent` |
+| `rentalDates` | Null for sales. For rentals, `{ startDate, endDate }` in `YYYY-MM-DD` with end after start |
+
+Product Details (07) and Shopping Cart (30) use [CartsApi](../src/app/services/carts-api.ts). Call `listByCustomer(customerId)`, `getById(id)`, `create(draft)`, `update(id, selection)`, or `delete(id)`. Create takes the customer ID and selection. Update replaces the selection and preserves the customer ID. Delete the cart record when its last line is removed. Rental selections use one date range per record and go through Rental Checkout (12). Callers read Saif's products to validate stock.
 
 #### `orders`
 
-Completed purchase transactions with mock payment.
-
-- **Endpoints:** `{environment.api.commerce}/orders` and `{environment.api.commerce}/orders/:id`
-- **Relationships:** `customerId` → Firebase uid; items reference `products` (and their `companyId`); `eventId` → `events`.
-- **CRUD:** Create: Payment (32). Read: 33, 34, 35 (customer), 41, 44, 48, 49 (company), 51, 57, 59 (admin), 28 (event details). Update status: Manage Orders (48). Delete: none (cancel through status).
-- **Validation:** Total is a non-negative number; address present; status is one of the agreed values; never real card data.
-- **Used by:** Ghaith, Abdallah, Amani, Ruaa
-- **Notes:** `payment` holds a mock summary only, never real card data. Proposed statuses: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`.
-
-| Field | Proposed type |
+| Field | Type and meaning |
 |---|---|
-| `id` | string — generated by MockAPI |
-| `customerId` | string — Firebase uid |
-| `items` | array — item shape TBD (team decision) |
-| `totalPrice` | number — JOD |
-| `address` | object/string — shape TBD (team decision) |
-| `payment` | object — mock summary only, shape TBD (team decision) |
-| `status` | string — proposed order status |
-| `eventId` | string — `events` MockAPI id, optional |
+| `id` | MockAPI-generated string |
+| `createdAt` | MockAPI-generated ISO date-time |
+| `customerId` | Firebase uid |
+| `items` | Non-empty array of `{ productId, companyId, productName, quantity, unitPrice }`. Product and company IDs are MockAPI IDs. All items belong to the same company. Quantities are positive integers and unit prices are non-negative JOD amounts |
+| `totalPrice` | Non-negative JOD total for this seller |
+| `address` | Checkout snapshot `{ line1: string, city: string, line2?: string }` |
+| `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }`, or the paid `stripeSandbox` summary in [Stripe Sandbox](stripe-sandbox.md#order-and-reporting-contract) |
+| `status` | `pending`, `confirmed`, `shipped`, `delivered`, or `cancelled` |
+| `eventId` | Optional MockAPI event ID; absent links are stored as null |
+| `checkoutRef` | Optional purchase-attempt reference (UUID from AHM-04). One shared reference for all sellers in the attempt. Older orders may omit it |
+
+Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending` and creates one order per seller. Use `OrdersApi.listByCheckout(customerId, checkoutRef)` to reconcile the exact reference within one customer’s orders after an interrupted response. The reference is a lookup aid. MockAPI provides no uniqueness constraint or transactional behavior. `updateStatus(id, status, { companyId, expectedStatus, approval })` re-fetches before writing and requires exact seller ownership and an allowed transition. A pending-to-confirmed change also requires the matching approval returned by `InventoryApi.validatePurchase`. Reapplying the current status returns the saved order. The only field sent by this operation is `status`.
+
+The Sandbox server creates Stripe orders after verifying the stored Checkout Session and PaymentIntent against the original amount and currency. It uses the same one-order-per-seller and `checkoutRef` contracts. Reporting should group repeated Stripe transaction totals by Checkout Session ID.
+
+- **Amani and Ghaith** use `OrdersApi.listByCompany(companyId)` for reports and inventory. It reads the shared orders and checks the nested item company IDs.
+- **Ruaa** uses `OrdersApi.list()` for monitoring, and **Abdallah** uses `listByEvent(eventId)` for Event Details. Customer pages use `listByCustomer(customerId)` and `getById(id)`. See [OrdersApi](../src/app/services/orders-api.ts).
+
+Order Confirmation (33) uses the route order's customer and persisted `checkoutRef` to load the matching receipt. The repeated `orderIds` parameters are hints, and a legacy order without a reference is shown on its own. The receipt uses stored item names, quantities, prices, and order totals. It derives historical delivery from the recorded total less the subtotal when non-negative and shows a negative difference as a recorded adjustment. Product images and company names enrich this read-only view when available.
+
+My Orders (34) reads `OrdersApi.listByCustomer(customerId)` and keeps each persisted seller order separate. It uses the stored snapshots for product names, quantities and totals. The page sorts by creation date and applies search, status filtering and eight-row pagination to the customer’s loaded history. Company names use optional enrichment, with the stored seller ID as fallback.
+
+Order Details (35) reads one customer-owned order by ID with `OrdersApi.getById`. It uses the same receipt calculation and optional product/seller enrichment as Order Confirmation. The order ID determines the page contents even when the order has a `checkoutRef`. Progress represents the saved current status and cancelled orders show a separate state. A linked event, when stored, is displayed by its reference.
+
+Inventory Management (44) derives availability through the read-only `InventoryApi`. It reads catalog stock from Products, filters seller references within Orders, and reads Rentals by the exact company ID. Cart, Checkout and Payment use this same inventory calculation. See the [Inventory contract](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08) for status, date and approval rules.
+
+Manage Orders (48) reads `OrdersApi.listByCompany(companyId)` and keeps the order for that seller separate from other orders in the same checkout. Mixed-seller records are excluded from this workflow. It reads customer contact information through exact `users.firebaseUid` matching and uses the delivery address stored on the order.
+
+Both services return observables. Customer and event lookups check exact IDs and convert MockAPI's no-match 404 to an empty list. Missing record IDs keep their HTTP 404. Lists skip the existing empty-item test fixtures, and loading one by ID reports that it has no items. An empty Commerce URL raises a configuration error on subscription.
 
 ### Rental API — P2 Ghaith (`api.rentals`)
 
@@ -93,7 +103,7 @@ Equipment rental transactions from request to return.
 - **CRUD:** Create: Rental Checkout (12). Read: 13, 14, 15, 43, 47 (Ghaith), 44 (Ahmad), 28 (Abdallah), 38, 41, 49 (Amani), 51, 57, 59 (Ruaa). Update status/dates: Manage Rentals (43). Delete: none (cancel through status).
 - **Validation:** Dates valid, end after start, not in the past; quantity ≤ available quantity for the whole period (no overlap beyond stock); totals non-negative.
 - **Used by:** Ahmad, Abdallah, Saif, Amani, Ruaa
-- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`.
+- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`. AHM-08 uses these existing values for stock calculations. Approved reservations use a half-open date range. Delivered rentals keep occupying stock until their status is changed to a return or cancellation. No rental writes are made by Inventory Management.
 
 | Field | Proposed type |
 |---|---|
@@ -113,11 +123,16 @@ Equipment rental transactions from request to return.
 
 ### Booking & Events API — P3 Abdallah (`api.events`)
 
+Both record types use `booking-events` in the existing Eventory Auth project. Include
+`recordType=booking` or `recordType=event` when listing records. Each record has a
+MockAPI-generated ID. `BookingsApi` and `EventsApi` apply the discriminator and the
+respective filters for Angular callers.
+
 #### `bookings`
 
 Service, venue and catering booking requests.
 
-- **Endpoints:** `{environment.api.events}/bookings` and `{environment.api.events}/bookings/:id`
+- **Endpoints:** `{environment.api.events}/booking-events?recordType=booking` and `{environment.api.events}/booking-events/:id`
 - **Relationships:** `providerId` → `companies`; `itemId` → `services`, `venues` or `catering` (per `bookingType`); `packageId` → `packages`; `eventId` → `events`.
 - **CRUD:** Create: 18, 22, 25. Read: 19, 28, 46 (Abdallah), 47 (Ghaith), 38, 41, 49 (Amani), 51, 58, 59 (Ruaa). Update status: Manage Bookings (46). Delete: none (cancel through status).
 - **Validation:** Date not in the past and within the item's available dates; guests ≥ 1, ≤ venue capacity, ≥ catering minimum order; price non-negative.
@@ -138,12 +153,13 @@ Service, venue and catering booking requests.
 | `price` | number — JOD |
 | `status` | string — proposed booking status |
 | `eventId` | string — `events` MockAPI id, optional |
+| `details` | optional booking form metadata: `eventType`, `location`, `notes`, and `menuItems` |
 
-#### `events`
+#### Event records
 
 Customer events that group requirements, orders, rentals and bookings.
 
-- **Endpoints:** `{environment.api.events}/events` and `{environment.api.events}/events/:id`
+- **Endpoints:** `{environment.api.events}/booking-events?recordType=event` and `{environment.api.events}/booking-events/:id`
 - **Relationships:** `customerId` → Firebase uid; referenced by `orders.eventId`, `rentals.eventId`, `bookings.eventId`.
 - **CRUD:** Create: 26. Read: 27, 28, 29. Update: 27/28 (edit), 29 (requirements). Delete: 27.
 - **Validation:** Name required; date valid; attendees positive integer; budget non-negative number.
@@ -162,7 +178,7 @@ Customer events that group requirements, orders, rentals and bookings.
 | `budget` | number — JOD |
 | `description` | string |
 | `image` | string — image URL, optional |
-| `requirements` | array — checklist shape TBD (team decision) |
+| `requirements` | array — checklist entries with `id`, `label`, `quantity`, `fulfilled`, and optional catalog links in the provisional shape documented in AGENTS.md |
 
 ### Auth API (profiles only) — P3 Abdallah (`api.auth`)
 
@@ -170,7 +186,8 @@ Customer events that group requirements, orders, rentals and bookings.
 
 MockAPI profile data linked to a Firebase account. **No `password`, `role` or `status`** (AGENTS.md).
 
-- **Endpoints:** `{environment.api.auth}/users` and `{environment.api.auth}/users/:id`
+- **Endpoints:** `{environment.api.auth}/users` and `{environment.api.auth}/users/:id`. The configured base already includes the `/auth` prefix.
+- **Checkout (31):** Read by exact `firebaseUid`. MockAPI may return HTTP 404 when the filter has no match. Checkout validates the returned uid and reads compatible address entries with `line1`, `city`, optional `line2` and optional display `label`. Manual checkout details stay in memory and are never written to `users`.
 - **Relationships:** `firebaseUid` is the join key to Firebase Auth and RTDB `users/{uid}`. Every `customerId` / `userId` elsewhere holds this uid.
 - **CRUD:** Create: Register (37). Read: lookup `GET /users?firebaseUid=<uid>` (check filter), used by most members. Update: My Profile (38), My Addresses (39). Delete: none agreed.
 - **Validation:** Valid email; phone pattern; name required; never store passwords, roles or approval status here.
@@ -184,7 +201,7 @@ MockAPI profile data linked to a Firebase account. **No `password`, `role` or `s
 | `name` | string |
 | `email` | string — email |
 | `phone` | string — phone (RTDB rule pattern: optional `+`, 7–15 digits) |
-| `addresses` | array — address shape TBD (team decision) |
+| `addresses` | `UserAddress[]` — provisional shape documented in AGENTS.md for AMA-06 review |
 
 ### Products API — P4 Saif (`api.products`)
 
@@ -376,6 +393,7 @@ Public company / service provider profiles.
 
 - **Endpoints:** `{environment.api.companies}/companies` and `{environment.api.companies}/companies/:id`
 - **Relationships:** `userId` → owner's Firebase uid. `companyId` / `providerId` everywhere hold this record's `id`.
+- **Commerce reads:** Look up display names by company record ID. For authenticated seller integration, query `/companies?userId=<uid>` and require exactly one record with the exact owner UID before using its MockAPI `id`. A missing match returns HTTP 404 in the current API. Account approval remains in Firebase RTDB.
 - **CRUD:** Create: during company/provider registration (37, contract owned by Amani). Read: nearly every member. Update: Company Profile Management (50). Admin manage: Manage Companies (53).
 - **Validation:** Name required; valid contact email/phone; status only `visible` or `hidden`.
 - **Used by:** Ahmad, Ghaith, Abdallah, Saif, Lujain, Ruaa
@@ -386,14 +404,16 @@ Public company / service provider profiles.
 | `id` | string — generated by MockAPI |
 | `userId` | string — Firebase uid |
 | `name` | string |
-| `type` | string — TBD (team decision) |
+| `type` | string — business category; empty on signup |
 | `logo` | string — image URL |
 | `coverImage` | string — image URL |
 | `description` | string |
-| `location` | string/object — TBD (team decision) |
-| `contactInfo` | object — TBD (team decision) |
-| `status` | string — `visible` | `hidden` (agreed: listing visibility only) |
-| `gallery` | array of strings — image URLs (proposed) |
+| `location` | string |
+| `contactInfo` | JSON string encoding an object with `email` and optional `phone` |
+| `status` | string — `visible` or `hidden` (listing visibility only) |
+| `gallery` | JSON string encoding an array of image URLs |
+
+Use `JSON.parse()` when reading `contactInfo` or `gallery` and `JSON.stringify()` when saving them.
 
 ### Administration API — P7 Ruaa (`api.admin`)
 
@@ -404,15 +424,15 @@ Product and service categories used for browsing and filtering.
 - **Endpoints:** `{environment.api.admin}/categories` and `{environment.api.admin}/categories/:id`
 - **Relationships:** Referenced by `products.categoryId` and `services.categoryId`.
 - **CRUD:** Create/Update/Delete: Manage Categories (56). Read: Saif and Lujain listings/filters, 42, 45.
-- **Validation:** Name required and unique within a type; deleting a category in use needs a team rule.
+- **Validation:** Name required and unique within a type; deletion is blocked while any product or service references the category.
 - **Used by:** Saif, Lujain
-- **Notes:** `type` values (product / service) are a team decision.
+- **Notes:** `type` is `product` or `service` (P7 decision recorded in AGENTS.md, 2026-12-09). The original 32 unrecognized sample records remain unchanged and are excluded by the admin category page.
 
 | Field | Proposed type |
 |---|---|
 | `id` | string — generated by MockAPI |
 | `name` | string |
-| `type` | string — values TBD (team decision) |
+| `type` | string — `product` or `service` |
 | `image` | string — image URL |
 | `description` | string |
 
@@ -442,7 +462,7 @@ Messages submitted through Contact Us.
 - **Reuse the owner's service** in `src/app/services/` and model in `src/app/models/`. While waiting for one, build the UI against the documented fields with temporary in-component sample objects and delete them when integrating. Never create a substitute MockAPI resource or a different contract.
 - **IDs:** `customerId` and `userId` hold the **Firebase uid**. `companyId` and `providerId` hold the `companies` record's MockAPI `id`. Every other reference holds the target record's MockAPI `id`. `users.firebaseUid` links a MockAPI profile to its Firebase account.
 - **Accounts:** account type and approval status live only in Firebase RTDB `users/{uid}`, never in MockAPI. `companies.status` is listing visibility (`visible` | `hidden`).
-- **Never store** real passwords or real payment details in MockAPI. Payments are mock only. Base currency is **JOD**.
+- **Never store** passwords, card details or payment credentials in MockAPI. Payments are test only. Base currency is **JOD**.
 - **Validate** every email, date and quantity field before sending it.
 - **Test safely:** use clearly fake test records; never run destructive tests against shared data other members rely on.
 - **Limitations:** MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices see changes only after re-fetching, and concurrent updates are not atomic.

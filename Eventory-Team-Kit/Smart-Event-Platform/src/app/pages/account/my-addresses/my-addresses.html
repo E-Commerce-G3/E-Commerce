@@ -1,28 +1,38 @@
 <main class="addresses-page" dir="rtl">
   <header class="page-heading">
     <div><p class="eyebrow">حسابي</p><h1>عناويني</h1><p>إدارة عناوين التوصيل ومواقع الفعاليات.</p></div>
-    <button class="primary-button" type="button" (click)="openAddForm()">إضافة عنوان</button>
+    @if (state() === 'ready') {
+      <button class="primary-button" type="button" (click)="openAddForm()">إضافة عنوان</button>
+    }
   </header>
 
-  <section class="contract-note" role="status">
-    <h2>العناوين محفوظة داخل users profile</h2>
-    <p>تم ربط القراءة بـ Firebase UID و<code>UsersApi</code>. النموذج المقترح في P3 يستخدم <code>addressLine1/addressLine2</code>، بينما Checkout لدى P1 يقرأ <code>line1/line2/city</code>.</p>
-    <p>نعرض الصيغتين الموجودتين، ونبقي الصيغة القديمة للقراءة فقط. لن نكتب أو نحذف قبل اعتماد تحويل موحد من P1 وP2 وP3.</p>
-  </section>
+  @if (actionError()) { <p class="error-message" role="alert">{{ actionError() }}</p> }
+  @if (actionMessage()) { <p class="contract-state" role="status">{{ actionMessage() }}</p> }
 
-  @if (actionMessage()) { <p class="error-message" role="alert">{{ actionMessage() }}</p> }
-  @if (loading()) {
+  @if (state() === 'loading') {
     <section class="state-panel" role="status" aria-busy="true">جار تحميل العناوين…</section>
-  } @else if (loadError()) {
-    <section class="state-panel" role="alert"><h2>تعذر تحميل العناوين</h2><p>{{ actionMessage() }}</p></section>
+  } @else if (state() === 'error') {
+    <section class="state-panel" role="alert">
+      <h2>تعذر تحميل العناوين</h2><p>تحقق من الاتصال ثم أعد المحاولة.</p>
+      <button class="secondary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    </section>
+  } @else if (state() === 'missing') {
+    <section class="state-panel" role="status">
+      <h2>لا يوجد ملف شخصي بعد</h2>
+      <p>أنشئ ملفك الشخصي أولًا، ثم أضف عناوينك.</p>
+      <a class="primary-button" routerLink="/account/profile">فتح الملف الشخصي</a>
+    </section>
   } @else if (addresses().length) {
     <section class="address-list" aria-label="عناويني">
       @for (address of addresses(); track address.id) {
         <article class="address-card">
-          <div><h2>{{ address.title }}</h2>@for (line of address.details; track $index) { <p>{{ line }}</p> } @if (!address.canonical) { <small class="contract-badge">صيغة قديمة — للقراءة فقط</small> }</div>
+          <div>
+            <h2>{{ address.label }} <small>· {{ address.kind === 'event' ? 'موقع فعالية' : 'توصيل' }}</small></h2>
+            @for (line of details(address); track $index) { <p>{{ line }}</p> }
+          </div>
           <div class="card-actions">
-            <button class="secondary-button" type="button" (click)="openEditForm(address)" [disabled]="!address.canonical">تعديل</button>
-            <button class="text-button danger-action" type="button" (click)="requestDelete(address)">حذف</button>
+            <button class="secondary-button" type="button" [disabled]="saving()" (click)="openEditForm(address)">تعديل</button>
+            <button class="text-button danger-action" type="button" [disabled]="saving()" (click)="requestDelete(address)">حذف</button>
           </div>
         </article>
       }
@@ -30,9 +40,9 @@
   } @else {
     <section class="empty-state" role="status">
       <span class="state-icon" aria-hidden="true">⌖</span>
-      <h2>لا توجد عناوين متاحة للعرض</h2>
-      <p>ستظهر العناوين بعد ربطها بحسابك واعتماد حقولها المشتركة.</p>
-      <button class="secondary-button" type="button" (click)="openAddForm()">تجهيز نموذج الإضافة</button>
+      <h2>لا توجد عناوين محفوظة</h2>
+      <p>أضف عنوانًا لاستخدامه في الدفع واستئجار المعدات.</p>
+      <button class="secondary-button" type="button" (click)="openAddForm()">إضافة عنوان</button>
     </section>
   }
 
@@ -41,17 +51,39 @@
       <div class="section-heading"><div><p class="eyebrow">نموذج العنوان</p><h2 id="address-form-title">{{ editingAddressId() ? 'تعديل عنوان' : 'إضافة عنوان' }}</h2></div>
         <button class="text-button" type="button" (click)="closeForm()">إغلاق</button>
       </div>
-      <p>النموذج يستخدم حقول <code>UserAddress</code> المقترحة؛ زر الحفظ لن يكتب إلى MockAPI قبل اعتماد توافقها مع Checkout.</p>
-      <form #addressForm="ngForm" (ngSubmit)="saveAddress(addressForm)" class="address-form">
-        <label class="field" for="address-label">اسم العنوان <b>*</b><input id="address-label" name="label" [(ngModel)]="draft.label" required /></label>
-        <label class="field" for="address-city">المدينة <b>*</b><input id="address-city" name="city" [(ngModel)]="draft.city" required /></label>
-        <label class="field full" for="address-line-1">العنوان <b>*</b><input id="address-line-1" name="addressLine1" [(ngModel)]="draft.addressLine1" required /></label>
-        <label class="field full" for="address-line-2">تفاصيل إضافية<input id="address-line-2" name="addressLine2" [(ngModel)]="draft.addressLine2" /></label>
-        <label class="field" for="address-postal">الرمز البريدي<input id="address-postal" name="postalCode" [(ngModel)]="draft.postalCode" /></label>
-        <label class="field" for="address-country">الدولة<input id="address-country" name="country" [(ngModel)]="draft.country" /></label>
-        <label class="field" for="address-kind">الاستخدام<select id="address-kind" name="kind" [(ngModel)]="draft.kind"><option value="">غير محدد</option><option value="delivery">توصيل</option><option value="event">فعالية</option></select></label>
-        @if (addressForm.invalid && addressForm.submitted) { <p class="error-message" role="alert">أدخل اسم العنوان والمدينة والعنوان الأساسي.</p> }
-        <div class="form-actions"><button class="primary-button" type="submit">تحقق من النموذج</button></div>
+      <form #addressForm="ngForm" class="address-form" (ngSubmit)="saveAddress(addressForm)" novalidate>
+        <label class="field"><span>اسم العنوان *</span>
+          <input name="label" [(ngModel)]="draft.label" required maxlength="60" placeholder="المنزل" />
+          @if (addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid) { <span class="field-error">اسم العنوان مطلوب.</span> }
+        </label>
+        <label class="field"><span>النوع</span>
+          <select name="kind" [(ngModel)]="draft.kind">
+            <option value="delivery">توصيل</option>
+            <option value="event">موقع فعالية</option>
+          </select>
+        </label>
+        <label class="field"><span>الشارع والمبنى *</span>
+          <input name="addressLine1" [(ngModel)]="draft.addressLine1" required autocomplete="address-line1" />
+          @if (addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid) { <span class="field-error">الشارع مطلوب.</span> }
+        </label>
+        <label class="field"><span>الشقة أو الطابق</span>
+          <input name="addressLine2" [(ngModel)]="draft.addressLine2" autocomplete="address-line2" />
+        </label>
+        <label class="field"><span>المدينة *</span>
+          <input name="city" [(ngModel)]="draft.city" required autocomplete="address-level2" />
+          @if (addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid) { <span class="field-error">المدينة مطلوبة.</span> }
+        </label>
+        <label class="field"><span>الرمز البريدي</span>
+          <input name="postalCode" [(ngModel)]="draft.postalCode" pattern="^[0-9]{5}$" inputmode="numeric" autocomplete="postal-code" />
+          @if (addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid) { <span class="field-error">استخدم 5 أرقام.</span> }
+        </label>
+        <label class="field"><span>الدولة</span>
+          <input name="country" [(ngModel)]="draft.country" autocomplete="country-name" />
+        </label>
+        <div class="dialog-actions">
+          <button class="text-button" type="button" [disabled]="saving()" (click)="closeForm()">إلغاء</button>
+          <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'جار الحفظ…' : 'حفظ العنوان' }}</button>
+        </div>
       </form>
     </section>
   }
@@ -60,10 +92,10 @@
     <section class="dialog-backdrop">
       <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-address-title" aria-describedby="delete-address-description">
         <h2 id="delete-address-title">تأكيد حذف العنوان</h2>
-        <p id="delete-address-description">هل تريد حذف «{{ address.title }}»؟ لن يُرسل الحذف قبل اعتماد صيغة العنوان المشتركة.</p>
+        <p id="delete-address-description">هل تريد حذف «{{ address.label }}»؟ الطلبات السابقة تحتفظ بنسختها من العنوان.</p>
         <div class="dialog-actions">
-          <button class="text-button" type="button" (click)="cancelDelete()">إلغاء</button>
-          <button class="danger-button" type="button" (click)="confirmDelete()">متابعة</button>
+          <button class="text-button" type="button" [disabled]="saving()" (click)="cancelDelete()">إلغاء</button>
+          <button class="danger-button" type="button" [disabled]="saving()" (click)="confirmDelete()">{{ saving() ? 'جار الحذف…' : 'حذف' }}</button>
         </div>
       </div>
     </section>

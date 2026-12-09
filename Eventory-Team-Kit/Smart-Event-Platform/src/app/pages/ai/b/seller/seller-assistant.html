@@ -1,0 +1,88 @@
+<div class="adv-page stack-6">
+  <header class="stack-2">
+    <p class="eyebrow">AI · Brief feature 9</p>
+    <h1>Seller assistant</h1>
+    <p class="lead">Upload a photo of a new product. The AI drafts the listing: name, description, category, keywords, visible specifications and a starting price based on similar products. You review everything before publishing.</p>
+  </header>
+
+  <section class="card stack-4">
+    <h2>1. Photo</h2>
+    <div class="field">
+      <label for="photo">Product photo</label>
+      <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" (change)="pick($event)" />
+    </div>
+    @if (photo()) { <img class="preview" [src]="photo()" alt="The product photo you uploaded" /> }
+    <div class="field">
+      <label for="notes">Anything the photo doesn't show (optional)</label>
+      <input id="notes" maxlength="500" [(ngModel)]="notes" placeholder="e.g. Sold in sets of 10, aluminium frame, 45 cm seat height" />
+    </div>
+    <div><button type="button" class="btn btn-primary" (click)="run()" [disabled]="!!busy() || !photo()">{{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Draft the listing' }}</button></div>
+    @if (error() && !draft()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+  </section>
+
+  @if (draft(); as d) {
+    <form class="card stack-4" (ngSubmit)="publish()" novalidate aria-live="polite">
+      <h2>2. Review and edit</h2>
+      <p class="alert alert-info">Check every field. The AI only sees the photo, and the price is a starting point.</p>
+      <div class="grid-2">
+        <div class="field" [class.invalid]="errors()['name']"><label for="n">Name</label><input id="n" name="n" maxlength="80" [(ngModel)]="form.name" /><p class="field-error">{{ errors()['name'] }}</p></div>
+        <div class="field" [class.invalid]="errors()['categoryId']">
+          <label for="cat">Category <span class="body-meta">(AI suggests "{{ d.category }}")</span></label>
+          <select id="cat" name="cat" [(ngModel)]="form.categoryId">
+            <option value="">Choose…</option>
+            @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+          <p class="field-error">{{ errors()['categoryId'] }}</p>
+        </div>
+        <div class="field">
+          <label for="ot">Offer</label>
+          <select id="ot" name="ot" [(ngModel)]="form.offerType">
+            <option value="sale">Sale only</option><option value="rent">Rent only</option><option value="both">Sale and rent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cond">Condition</label>
+          <select id="cond" name="cond" [(ngModel)]="form.condition"><option value="new">New</option><option value="used">Used</option></select>
+        </div>
+      </div>
+      <app-condition-check [productName]="form.name" (result)="useCondition($event)" />
+      <div class="field" [class.invalid]="errors()['description']"><label for="d">Description</label><textarea id="d" name="d" rows="4" maxlength="1500" [(ngModel)]="form.description"></textarea><p class="field-error">{{ errors()['description'] }}</p></div>
+      <div class="field"><label for="k">Keywords (comma separated)</label><input id="k" name="k" maxlength="300" [(ngModel)]="form.keywords" /></div>
+      <div class="field"><label for="s">Specifications (one "Name: value" per line)</label><textarea id="s" name="s" rows="4" [(ngModel)]="form.specifications"></textarea></div>
+
+      <h3>Price</h3>
+      <p class="body-meta">{{ d.pricing.basis }}.</p>
+      @if (d.pricing.similar.length) {
+        <ul>
+          @for (s of d.pricing.similar; track s.id) {
+            <li><a [routerLink]="['/products', s.id]" target="_blank">{{ s.name }}</a> · {{ s.company }} · sale {{ s.salePrice }} JOD · {{ s.dailyRentalPrice }} JOD/day</li>
+          }
+        </ul>
+      }
+      <div class="grid-2">
+        @if (form.offerType !== 'rent') {
+          <div class="field" [class.invalid]="errors()['salePrice']"><label for="sp">Sale price (JOD)</label><input id="sp" name="sp" type="number" min="0" step="0.5" [(ngModel)]="form.salePrice" /><p class="field-error">{{ errors()['salePrice'] }}</p></div>
+        }
+        @if (form.offerType !== 'sale') {
+          <div class="field" [class.invalid]="errors()['dailyRentalPrice']"><label for="dp">Daily rental (JOD)</label><input id="dp" name="dp" type="number" min="0" step="0.5" [(ngModel)]="form.dailyRentalPrice" /><p class="field-error">{{ errors()['dailyRentalPrice'] }}</p></div>
+          <div class="field" [class.invalid]="errors()['weeklyRentalPrice']"><label for="wp">Weekly rental (JOD)</label><input id="wp" name="wp" type="number" min="0" step="0.5" [(ngModel)]="form.weeklyRentalPrice" /><p class="field-error">{{ errors()['weeklyRentalPrice'] }}</p></div>
+        }
+        <div class="field" [class.invalid]="errors()['quantity']"><label for="q">Stock</label><input id="q" name="q" type="number" min="1" step="1" [(ngModel)]="form.quantity" /><p class="field-error">{{ errors()['quantity'] }}</p></div>
+      </div>
+      <div class="field" [class.invalid]="errors()['images']">
+        <label for="img">Image links (one per line)</label>
+        <textarea id="img" name="img" rows="2" [(ngModel)]="form.images" placeholder="https://…"></textarea>
+        <p class="field-help">The catalog stores image links, not uploads. Host the photo (or an enhanced version from the Image Enhancer) and paste its link.</p>
+        <p class="field-error">{{ errors()['images'] }}</p>
+      </div>
+      @if (form.offerType !== 'sale') {
+        <div class="field"><label for="rt">Rental terms</label><textarea id="rt" name="rt" rows="2" maxlength="1000" [(ngModel)]="form.rentalTerms"></textarea></div>
+      }
+      @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+      <div class="row">
+        <button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish product' }}</button>
+        <a routerLink="/company/products" class="btn btn-ghost">Manage products</a>
+      </div>
+    </form>
+  }
+</div>

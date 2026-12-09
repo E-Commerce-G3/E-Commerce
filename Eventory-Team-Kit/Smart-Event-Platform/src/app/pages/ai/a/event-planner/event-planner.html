@@ -1,0 +1,280 @@
+<div class="ai-page stack-6">
+  @if (!embeddedTool()) {
+  <header class="stack-2">
+    <p class="eyebrow">AI event planner · Brief feature {{ current.brief }}</p>
+    <h1>{{ current.title }}</h1>
+    <p class="lead">{{ current.summary }}</p>
+  </header>
+
+  <nav class="ai-tabs" aria-label="Planner tools">
+    @for (t of tools; track t.tool) {
+      <a class="btn btn-secondary btn-sm" [routerLink]="'/ai/plan/' + t.path" [attr.aria-current]="t.tool === current.tool ? 'page' : null"
+        [class.btn-primary]="t.tool === current.tool">{{ t.title }}</a>
+    }
+  </nav>
+  }
+
+  <form class="card ai-result ai-form" (submit)="run($event)" novalidate>
+    @if (!sourceEvent() && myEvents().length) {
+      <div class="field wide">
+        <label for="mine">Start from one of my events (optional)</label>
+        <select id="mine" name="mine" [ngModel]="selectedEventId" (ngModelChange)="useEvent($event)">
+          <option value="">A new plan</option>
+          @for (e of myEvents(); track e.id) {<option [value]="e.id">{{ e.name }} · {{ e.date }}</option>}
+        </select>
+      </div>
+    }
+    @if (!draft()) {
+    <div class="field" [class.invalid]="errors()['type']">
+      <label for="type">Event type</label>
+      <input id="type" name="type" [(ngModel)]="event.type" maxlength="80" placeholder="Conference, wedding, exhibition…" />
+      <p class="field-error">{{ errors()['type'] }}</p>
+    </div>
+    <div class="field" [class.invalid]="errors()['guests']">
+      <label for="guests">Guests</label>
+      <input id="guests" name="guests" type="number" min="1" step="1" [(ngModel)]="event.guests" />
+      <p class="field-error">{{ errors()['guests'] }}</p>
+    </div>
+    <div class="field" [class.invalid]="errors()['date']">
+      <label for="date">Date (optional)</label>
+      <input id="date" name="date" type="date" [(ngModel)]="event.date" />
+      <p class="field-error">{{ errors()['date'] }}</p>
+    </div>
+    <div class="field" [class.invalid]="errors()['budget']">
+      <label for="budget">Budget, JOD {{ current.tool === 'budget' ? '' : '(optional)' }}</label>
+      <input id="budget" name="budget" type="number" min="0" step="10" [(ngModel)]="event.budget" />
+      <p class="field-error">{{ errors()['budget'] }}</p>
+    </div>
+    <div class="field">
+      <label for="location">Location (optional)</label>
+      <input id="location" name="location" [(ngModel)]="event.location" maxlength="120" placeholder="Amman, indoor hall" />
+    </div>
+    } @else if (errors()['type'] || errors()['guests'] || errors()['date'] || errors()['budget']) {
+      <p class="field-error" role="alert">Check the event type, guest count, date and budget in the event form above.</p>
+    }
+    @if (current.tool === 'designer') {
+      <div class="field" [class.invalid]="errors()['venueArea']">
+        <label for="area">Venue area, m² (optional)</label>
+        <input id="area" name="area" type="number" min="1" [(ngModel)]="event.venueArea" />
+        <p class="field-error">{{ errors()['venueArea'] }}</p>
+      </div>
+      <div class="field">
+        <label for="style">Preferred style (optional)</label>
+        <input id="style" name="style" [(ngModel)]="event.style" maxlength="120" placeholder="Modern, rustic, elegant…" />
+      </div>
+      <div class="field" [class.invalid]="errors()['photo']">
+        <label for="photo">Venue photo (optional)</label>
+        <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" (change)="pickPhoto($any($event.target))" />
+        <p class="field-help">{{ photoName || 'The AI looks at the space when you add a photo.' }}</p>
+        <p class="field-error">{{ errors()['photo'] }}</p>
+      </div>
+    }
+    @if (current.tool === 'schedule') {
+      <div class="field" [class.invalid]="errors()['startTime']">
+        <label for="st">Start time</label>
+        <input id="st" name="st" type="time" [(ngModel)]="startTime" />
+        <p class="field-error">{{ errors()['startTime'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['endTime']">
+        <label for="et">End time</label>
+        <input id="et" name="et" type="time" [(ngModel)]="endTime" />
+        <p class="field-error">{{ errors()['endTime'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['sessions']">
+        <label for="ses">Sessions</label>
+        <input id="ses" name="ses" type="number" min="1" max="30" step="1" [(ngModel)]="sessions" />
+        <p class="field-error">{{ errors()['sessions'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['breaks']">
+        <label for="brk">Breaks</label>
+        <input id="brk" name="brk" type="number" min="0" max="10" step="1" [(ngModel)]="breaks" />
+        <p class="field-error">{{ errors()['breaks'] }}</p>
+      </div>
+      <div class="field wide">
+        <label for="spk">Speakers (comma-separated, optional)</label>
+        <input id="spk" name="spk" [(ngModel)]="speakers" maxlength="1000" placeholder="Lina Haddad, Omar Saleh" />
+      </div>
+    }
+    @if (current.tool === 'layout') {
+      <div class="field" [class.invalid]="errors()['length']">
+        <label for="len">Room length, m</label>
+        <input id="len" name="len" type="number" min="3" max="300" step="0.5" [(ngModel)]="length" />
+        <p class="field-error">{{ errors()['length'] }}</p>
+      </div>
+      <div class="field" [class.invalid]="errors()['width']">
+        <label for="wid">Room width, m</label>
+        <input id="wid" name="wid" type="number" min="3" max="300" step="0.5" [(ngModel)]="width" />
+        <p class="field-error">{{ errors()['width'] }}</p>
+      </div>
+      <div class="field wide">
+        <label for="req">Must include (comma-separated)</label>
+        <input id="req" name="req" [(ngModel)]="requirements" maxlength="300" placeholder="stage, screen, buffet, dance floor" />
+      </div>
+    }
+    @if (current.tool !== 'schedule' && current.tool !== 'layout') {
+      <div class="field wide">
+        <label for="needs">Anything else? (optional)</label>
+        <textarea id="needs" name="needs" rows="2" maxlength="600" [(ngModel)]="event.needs" placeholder="Outdoor, kids, VIP area, live music…"></textarea>
+      </div>
+    }
+    <div class="ai-form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Planning…' : 'Plan it' }}</button>
+      @if (busy()) {<span class="ai-working" role="status">The AI is working with the real catalog. This can take up to two minutes.</span>}
+    </div>
+  </form>
+
+  @if (error()) {<p class="alert alert-danger" role="alert">{{ error() }}</p>}
+
+  @if (result(); as r) {
+    <section class="stack-4" aria-label="Result">
+      @switch (current.tool) {
+        @case ('designer') {
+          <div class="card ai-result stack-3">
+            <h2>Concept</h2>
+            <p>{{ r.concept }}</p>
+            <ul class="ai-list">
+              @for (z of r.layout; track $index) {<li><strong>{{ z.zone }}:</strong> {{ z.arrangement }}</li>}
+            </ul>
+            @if (r.styleTips.length) {<p class="body-muted">Style tips: {{ r.styleTips.join(' · ') }}</p>}
+          </div>
+          <div class="card ai-result stack-3">
+            <h2>Equipment list</h2>
+            <table class="ai-table">
+              <thead><tr><th>Item</th><th>Quantity</th><th>Why</th></tr></thead>
+              <tbody>@for (i of r.items; track $index) {<tr><td>{{ i.item }}</td><td>{{ i.quantity }}</td><td>{{ i.why }}</td></tr>}</tbody>
+            </table>
+          </div>
+          <h2>On Eventory now</h2>
+          <app-ai-cards [cards]="r.cards" />
+        }
+        @case ('budget') {
+          <div class="card ai-result stack-3">
+            <h2>{{ r.budget }} JOD plan</h2>
+            <p>{{ r.summary }}</p>
+            @for (w of r.warnings; track $index) {<p class="alert alert-danger">{{ w }}</p>}
+            <table class="ai-table">
+              <thead><tr><th>Category</th><th>Amount</th><th>Share</th><th>Notes</th></tr></thead>
+              <tbody>
+                @for (a of r.allocation; track $index) {
+                  <tr><td>{{ a.category }}</td><td>{{ a.amount }} JOD</td>
+                    <td><div class="ai-bar" [attr.aria-label]="a.percent + '%'"><span [style.inline-size.%]="a.percent"></span></div> {{ a.percent }}%</td>
+                    <td>{{ a.notes }}</td></tr>
+                }
+              </tbody>
+            </table>
+            <p class="body-meta">Estimated need at Eventory prices: {{ r.estimatedNeed }} JOD{{ r.overBudget ? ' (over budget)' : '' }}.</p>
+          </div>
+          @if (r.savings.length) {
+            <div class="card ai-result stack-2">
+              <h2>Ways to save</h2>
+              <ul>@for (s of r.savings; track $index) {<li>{{ s.idea }}{{ s.saves ? ' (saves about ' + s.saves + ' JOD)' : '' }}</li>}</ul>
+            </div>
+          }
+          <app-ai-cards [cards]="r.cards" />
+        }
+        @case ('schedule') {
+          <div class="card ai-result stack-3">
+            <h2>Timetable, {{ r.start }}–{{ r.end }}</h2>
+            <p class="body-meta">Edit any cell, then save it to one of your events.</p>
+            <table class="ai-table">
+              <thead><tr><th>Start</th><th>End</th><th>Title</th><th>Speaker</th><th><span class="sr-only">Remove</span></th></tr></thead>
+              <tbody>
+                @for (s of slots(); track $index; let i = $index) {
+                  <tr>
+                    <td><input type="time" [value]="s.start" (change)="updateSlot(i, 'start', $any($event.target).value)" [attr.aria-label]="'Row ' + (i + 1) + ' start'" /></td>
+                    <td><input type="time" [value]="s.end" (change)="updateSlot(i, 'end', $any($event.target).value)" [attr.aria-label]="'Row ' + (i + 1) + ' end'" /></td>
+                    <td><input [value]="s.title" maxlength="120" (change)="updateSlot(i, 'title', $any($event.target).value)" [attr.aria-label]="'Row ' + (i + 1) + ' title'" /></td>
+                    <td><input [value]="s.speaker ?? ''" maxlength="80" (change)="updateSlot(i, 'speaker', $any($event.target).value)" [attr.aria-label]="'Row ' + (i + 1) + ' speaker'" /></td>
+                    <td><button type="button" class="btn btn-ghost btn-sm" (click)="removeSlot(i)" [attr.aria-label]="'Remove row ' + (i + 1)">✕</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @for (p of scheduleProblems(); track $index) {<p class="field-error">{{ p }}</p>}
+            <div class="ai-form-actions">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="addSlot()">Add a row</button>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="!canSave()" (click)="saveSchedule()">Save to my event</button>
+              @if (!selectedEventId) {<span class="body-meta">Choose one of your events above to save.{{ myEvents().length ? '' : ' Log in and create an event first.' }}</span>}
+              @if (saveNote()) {<span role="status">{{ saveNote() }}</span>}
+            </div>
+            @if (r.notes.length) {<p class="body-muted">Tips: {{ r.notes.join(' · ') }}</p>}
+          </div>
+        }
+        @case ('feasibility') {
+          <div class="card ai-result stack-3">
+            <p class="eyebrow">Feasibility score</p>
+            <h2>{{ r.score }} / 100</h2>
+            <div class="ai-bar" [class.over]="r.score < 50"><span [style.inline-size.%]="r.score"></span></div>
+            <p>{{ r.verdict }}</p>
+            <p><strong>Budget:</strong> {{ r.budget }}</p>
+            @if (r.challenges.length) {<h3>Challenges</h3><ul>@for (c of r.challenges; track $index) {<li>{{ c }}</li>}</ul>}
+          </div>
+          @if (r.gaps.length) {
+            <div class="card ai-result stack-2">
+              <h2>Resource gaps</h2>
+              <table class="ai-table">
+                <thead><tr><th>Need</th><th>Problem</th><th>What to do</th></tr></thead>
+                <tbody>@for (g of r.gaps; track $index) {<tr><td>{{ g.need }}</td><td>{{ g.problem }}</td><td>{{ g.suggestion }}</td></tr>}</tbody>
+              </table>
+            </div>
+          }
+          @if (r.checked.length) {
+            <div class="card ai-result stack-2">
+              <h2>Stock checked on your date</h2>
+              <ul>@for (c of r.checked; track $index) {<li>{{ c.product }}: {{ c.available }} free of {{ c.requested }} needed {{ c.enough ? '✓' : '(not enough)' }}</li>}</ul>
+            </div>
+          }
+          @if (r.nextSteps.length) {<div class="card ai-result stack-2"><h2>Next steps</h2><ol>@for (s of r.nextSteps; track $index) {<li>{{ s }}</li>}</ol></div>}
+          <app-ai-cards [cards]="r.cards" />
+        }
+        @case ('layout') {
+          <div class="card ai-result stack-3">
+            <h2>{{ r.style | titlecase }} layout · fits about {{ r.capacity }} guests</h2>
+            @if (r.warning) {<p class="alert alert-danger">{{ r.warning }}</p>}
+            <p>{{ r.summary }}</p>
+            <app-floor-plan [length]="r.room.length" [width]="r.room.width" [elements]="r.elements" />
+            <details>
+              <summary>Capacity by seating style ({{ r.room.area }} m²)</summary>
+              <ul>@for (s of r.capacityByStyle | keyvalue; track s.key) {<li>{{ s.key }}: about {{ s.value }} guests</li>}</ul>
+            </details>
+            <h3>Safety</h3><ul>@for (s of r.safety; track $index) {<li>{{ s }}</li>}</ul>
+            <h3>Accessibility</h3><ul>@for (s of r.accessibility; track $index) {<li>{{ s }}</li>}</ul>
+          </div>
+        }
+        @case ('risks') {
+          <div class="card ai-result stack-3">
+            <h2>Risks, most serious first</h2>
+            <p>{{ r.summary }}</p>
+            <ul class="ai-list">
+              @for (k of r.risks; track $index) {
+                <li class="stack-2">
+                  <p><strong>{{ k.risk }}</strong>
+                    <span class="badge" [class]="'badge ' + level(k.likelihood)">likelihood {{ k.likelihood }}</span>
+                    <span class="badge" [class]="'badge ' + level(k.impact)">impact {{ k.impact }}</span></p>
+                  <p><strong>Now:</strong> {{ k.mitigation }}</p>
+                  <p><strong>Backup:</strong> {{ k.backup }}</p>
+                </li>
+              }
+            </ul>
+          </div>
+          @if (r.checklist.length) {<div class="card ai-result stack-2"><h2>Confirm the week before</h2><ul>@for (c of r.checklist; track $index) {<li>{{ c }}</li>}</ul></div>}
+          @if (r.cards.length) {<h2>Backup equipment on Eventory</h2><app-ai-cards [cards]="r.cards" />}
+        }
+        @case ('sustainability') {
+          <div class="card ai-result stack-3">
+            <p class="eyebrow">Green score by default</p>
+            <h2>{{ r.score }} / 100</h2>
+            <div class="ai-bar"><span [style.inline-size.%]="r.score"></span></div>
+            <p>{{ r.summary }}</p>
+            <table class="ai-table">
+              <thead><tr><th>Area</th><th>Action</th><th>Impact</th><th>Cost</th></tr></thead>
+              <tbody>@for (a of r.actions; track $index) {<tr><td>{{ a.area }}</td><td>{{ a.action }}</td><td><span [class]="'badge ' + level(a.impact === 'high' ? 'low' : a.impact === 'low' ? 'high' : 'medium')">{{ a.impact }}</span></td><td>{{ a.costEffect }}</td></tr>}</tbody>
+            </table>
+            @if (r.avoid.length) {<p class="body-muted">Avoid: {{ r.avoid.join(', ') }}</p>}
+          </div>
+          <app-ai-cards [cards]="r.cards" />
+        }
+      }
+    </section>
+  }
+</div>

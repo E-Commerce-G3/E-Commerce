@@ -1,3 +1,137 @@
-<!-- Page 01 — Home Page · Owner: P4 — Saif · Task(s): SAI-09 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 01 — Home Page · Owner: P4 — Saif · Task: SAI-09 (tasks/saif.md) -->
+<section class="hero">
+  <img class="backdrop" src="/images/hero.jpg" alt="" fetchpriority="high" />
+  <p class="eyebrow">The event marketplace</p>
+  <h1>Everything your event needs</h1>
+  <p>Buy or rent equipment, and find venues, services and catering in one place.</p>
+  <form role="search" (submit)="search($event, q)">
+    <input #q type="search" aria-label="Search Eventory" placeholder="Chairs, speakers, tents…" />
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+</section>
+
+<ol class="steps" appReveal>
+  @for (s of steps; track s.title) {
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="s.icon" /></svg>
+      <div>
+        <h3>{{ s.title }}</h3>
+        <p class="muted">{{ s.text }}</p>
+      </div>
+    </li>
+  }
+</ol>
+
+<section>
+  <h2>Equipment categories</h2>
+  <ul class="grid">
+    @for (c of categories(); track c.id) {
+      <li class="card tile" [appReveal]="$index">
+        <img [src]="c.image" alt="" loading="lazy" />
+        <h3><a routerLink="/products">{{ c.name }}</a> <span class="arrow" aria-hidden="true">→</span></h3>
+      </li>
+    }
+  </ul>
+</section>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="skeleton" role="status" aria-label="Loading products"></div>
+  }
+  @case ('error') {
+    <div class="empty" role="alert">
+      <p>Products could not be loaded.</p>
+      <button type="button" class="btn" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    @for (row of productRows(); track row.title) {
+      <section>
+        <div class="heading">
+          <h2>{{ row.title }}</h2>
+          <a routerLink="/products">View all</a>
+        </div>
+        @if (row.items.length) {
+          <ul class="grid">
+            @for (p of row.items; track p.id) {
+              <li class="card product" [appReveal]="$index">
+                <span class="tag">{{ offerLabel(p.offerType) }}</span>
+                @if (p.images?.[0]) {
+                  <img class="photo" [src]="p.images[0]" alt="" loading="lazy" />
+                } @else {
+                  <div class="photo no-photo">No photo</div>
+                }
+                <div class="body">
+                  <h3><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h3>
+                  <p class="price">
+                    {{
+                      row.showRentPrice || p.offerType === 'rent'
+                        ? p.dailyRentalPrice + ' JOD / day'
+                        : p.salePrice + ' JOD'
+                    }}
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ row.empty }}</p>
+        }
+      </section>
+    }
+  }
+}
+
+<section>
+  <h2>Venues, services, catering and packages</h2>
+  <ul class="grid four">
+    @for (s of serviceSections; track s.title) {
+      <li class="card tile" [appReveal]="$index">
+        <img [src]="s.image" alt="" loading="lazy" />
+        <h3><a [routerLink]="s.link">{{ s.title }}</a> <span class="arrow" aria-hidden="true">→</span></h3>
+        <p>{{ s.text }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="featured" appReveal>
+  <h2>Featured companies</h2>
+  <ul class="grid">
+    @for (c of companies(); track c.id) {
+      <li class="card" [appReveal]="$index">
+        <span class="avatar" aria-hidden="true">{{ c.name.split(' ').at(-1)?.charAt(0) }}</span>
+        <h3><a [routerLink]="['/companies', c.id]">{{ c.name }}</a></h3>
+        <p>{{ c.location }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section>
+  <h2>Offers and reviews</h2>
+  <p class="muted">There are no offers right now.</p>
+  @if (latestReviews().length) {
+    <ul class="grid">
+      @for (r of latestReviews(); track r.id) {
+        <li class="card" [appReveal]="$index">
+          <h3><a [routerLink]="['/products', r.targetId]">{{ r.product!.name }}</a></h3>
+          <p>{{ r.rating }} out of {{ maxRating }}</p>
+          <p class="muted">{{ r.review }}</p>
+        </li>
+      }
+    </ul>
+  } @else if (state() === 'ready') {
+    <p class="muted">No reviews yet.</p>
+  }
+</section>
+
+<section class="cta" appReveal>
+  <img class="backdrop" src="/images/conference.jpg" alt="" loading="lazy" />
+  <h2>Planning something big?</h2>
+  <p>Tell us about your event, or read how Eventory works.</p>
+  <p class="links">
+    <a class="btn btn-primary" routerLink="/contact">Contact us</a>
+    <a class="btn" routerLink="/about">About Eventory</a>
+  </p>
+</section>

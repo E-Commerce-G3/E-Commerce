@@ -1,3 +1,256 @@
-<!-- Page 54 — Manage Products · Owner: P7 — Ruaa · Task(s): RUA-06 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="products-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Products</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Catalog administration</p>
+      <h1 id="page-title">Manage Products</h1>
+      <p class="page-description">Review product records directly from Saif’s Products API.</p>
+    </div>
+    <span class="page-status">{{ isLoading() ? 'Loading products' : loadError() ? 'API unavailable' : products().length + ' API records' }}</span>
+  </header>
+
+  <aside class="dependency-notice" role="note">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <div>
+      <h2>Product references use their recorded IDs</h2>
+      <p>
+        Company IDs and category IDs are shown as stored. Current product references do not match the
+        configured Companies and Categories API IDs, so this page does not substitute names or imply a match.
+        Product visibility is not a field in Saif’s Product model.
+      </p>
+    </div>
+  </aside>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-error" role="alert">{{ actionError() }}</p>
+  }
+  @if (companyLoadError()) {
+    <p class="source-note" role="status">{{ companyLoadError() }}</p>
+  }
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Product statistics</h2>
+        <p>Counts reflect the product records returned by the API.</p>
+      </div>
+    </div>
+    @if (isLoading()) {
+      <div class="state-panel" role="status">Loading product statistics…</div>
+    } @else if (loadError()) {
+      <div class="state-panel state-error" role="alert">{{ loadError() }}</div>
+    } @else {
+      <div class="stats-grid">
+        @for (stat of statistics(); track stat.label) {
+          <article class="stat-card">
+            <h3>{{ stat.label }}</h3>
+            <p class="stat-value">{{ stat.value }}</p>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="products-panel" aria-labelledby="products-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Marketplace catalog</p>
+        <h2 id="products-title">Products</h2>
+      </div>
+      <span class="status-badge">{{ isLoading() ? 'Loading' : filteredProducts().length + ' shown' }}</span>
+    </div>
+
+    <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
+      <label class="search-field">
+        <span>Search products</span>
+        <input type="search" placeholder="Search name or description" [value]="search()" (input)="setSearch($event)" />
+      </label>
+      <label>
+        <span>Recorded company ID</span>
+        <select [value]="companyFilter()" (change)="setCompanyFilter($event)">
+          <option value="">All companies</option>
+          @for (companyId of companyIds(); track companyId) {
+            <option [value]="companyId">{{ companyLabel(companyId) }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Recorded category ID</span>
+        <select [value]="categoryFilter()" (change)="setCategoryFilter($event)">
+          <option value="">All category IDs</option>
+          @for (categoryId of categoryIds(); track categoryId) {
+            <option [value]="categoryId">{{ categoryId }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Recorded offer type</span>
+        <select [value]="offerFilter()" (change)="setOfferFilter($event)">
+          <option value="">All recorded types</option>
+          @for (offerType of offerTypes(); track offerType) {
+            <option [value]="offerType">{{ offerType }}</option>
+          }
+        </select>
+      </label>
+      <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+    </fieldset>
+
+    @if (isLoading()) {
+      <div class="state-panel" role="status">Loading products…</div>
+    } @else if (loadError()) {
+      <div class="state-panel state-error" role="alert">
+        <strong>{{ loadError() }}</strong>
+        <button class="button button-secondary" type="button" (click)="loadProducts()">Retry</button>
+      </div>
+    } @else if (products().length === 0) {
+      <div class="state-panel" role="status">
+        <strong>No product records were returned.</strong>
+        <span>The API responded successfully with an empty list.</span>
+      </div>
+    } @else if (filteredProducts().length === 0) {
+      <div class="state-panel" role="status">No products match these filters.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Products with recorded company and category IDs, offer type, prices, and quantity</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Company ID</th>
+              <th scope="col">Category ID</th>
+              <th scope="col">Offer type</th>
+              <th scope="col">Price (JOD)</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of filteredProducts(); track product.id) {
+              <tr>
+                <td><strong>{{ product.name }}</strong><span class="cell-detail">{{ product.description || 'No description' }}</span></td>
+                <td>{{ companyLabel(product.companyId) }}</td>
+                <td><code>{{ product.categoryId || '—' }}</code></td>
+                <td><span class="status-badge">{{ product.offerType || 'Unspecified' }}</span></td>
+                <td>{{ priceSummary(product) }}</td>
+                <td>{{ product.quantity }}</td>
+                <td class="row-actions">
+                  <button class="button button-secondary" type="button" (click)="showDetails(product)">Details</button>
+                  <button class="button button-secondary" type="button" (click)="startEdit(product)">Edit</button>
+                  <button
+                    class="button button-danger"
+                    type="button"
+                    [disabled]="checkingDeleteId() === product.id || deletingId() === product.id"
+                    (click)="requestDelete(product)"
+                  >
+                    {{ checkingDeleteId() === product.id ? 'Checking…' : deletingId() === product.id ? 'Removing…' : 'Remove' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <p class="panel-footnote">
+      Removal checks the orders and rentals APIs first and blocks when any transaction references the product.
+      A delete request is sent only after confirmation.
+    </p>
+  </section>
+</main>
+
+@if (details(); as product) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="product-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Product details</p>
+          <h2 id="details-title">{{ product.name }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Close details" (click)="closeDetails()">×</button>
+      </div>
+      <dl class="detail-grid">
+        <div><dt>Product ID</dt><dd><code>{{ product.id }}</code></dd></div>
+        <div><dt>Company ID</dt><dd><code>{{ product.companyId }}</code></dd></div>
+        <div><dt>Category ID</dt><dd><code>{{ product.categoryId }}</code></dd></div>
+        <div><dt>Recorded offer type</dt><dd>{{ product.offerType }}</dd></div>
+        <div><dt>Sale price</dt><dd>{{ product.salePrice }} JOD</dd></div>
+        <div><dt>Daily rental price</dt><dd>{{ product.dailyRentalPrice }} JOD</dd></div>
+        <div><dt>Weekly rental price</dt><dd>{{ product.weeklyRentalPrice }} JOD</dd></div>
+        <div><dt>Quantity</dt><dd>{{ product.quantity }}</dd></div>
+        <div class="detail-full"><dt>Description</dt><dd>{{ product.description || 'Not provided' }}</dd></div>
+        <div class="detail-full"><dt>Condition</dt><dd>{{ product.condition || 'Not provided' }}</dd></div>
+        <div class="detail-full"><dt>Rental terms</dt><dd>{{ product.rentalTerms || 'Not provided' }}</dd></div>
+      </dl>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" (click)="closeDetails()">Close</button>
+        <button class="button button-primary" type="button" (click)="startEdit(product)">Edit details</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (editingProduct(); as product) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="product-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <p class="eyebrow">Product administration</p>
+      <h2 id="edit-title">Edit {{ product.name }}</h2>
+      <p class="dialog-note">Offer type, category, company, availability, and listing visibility are not changed here.</p>
+      @if (editError()) { <p class="action-error" role="alert">{{ editError() }}</p> }
+      @if (editDraft(); as draft) {
+        <div class="form-grid">
+          <label class="form-field detail-full">
+            <span>Product name <b aria-hidden="true">*</b></span>
+            <input type="text" required maxlength="120" [value]="draft.name" (input)="updateDraft('name', $event)" />
+          </label>
+          <label class="form-field detail-full">
+            <span>Description</span>
+            <textarea rows="4" [value]="draft.description" (input)="updateDraft('description', $event)"></textarea>
+          </label>
+          <label class="form-field">
+            <span>Sale price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.salePrice" (input)="updateDraft('salePrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Daily rental price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.dailyRentalPrice" (input)="updateDraft('dailyRentalPrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Weekly rental price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.weeklyRentalPrice" (input)="updateDraft('weeklyRentalPrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Quantity <b aria-hidden="true">*</b></span>
+            <input type="number" min="0" step="1" required [value]="draft.quantity" (input)="updateDraft('quantity', $event)" />
+          </label>
+        </div>
+      }
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="savingProductId() === product.id" (click)="cancelEdit()">Cancel</button>
+        <button class="button button-primary" type="button" [disabled]="savingProductId() === product.id" (click)="saveEdit()">
+          {{ savingProductId() === product.id ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (deleteCandidate(); as product) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="product-dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <p class="eyebrow">Remove product</p>
+      <h2 id="delete-title">Remove {{ product.name }}?</h2>
+      <p>This removes the product record from Saif’s Products API. This action cannot be undone.</p>
+      @if (deleteError()) { <p class="action-error" role="alert">{{ deleteError() }}</p> }
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>
+        <button class="button button-danger" type="button" [disabled]="deletingId() === product.id" (click)="confirmDelete()">
+          {{ deletingId() === product.id ? 'Removing…' : 'Remove product' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -1,3 +1,249 @@
-<!-- Page 12 — Rental Checkout · Owner: P2 — Ghaith · Task(s): GHA-04 (tasks/ghaith.md) -->
-<!-- TODO(P2 Ghaith): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 12 — Rental Checkout · Owner: P2 — Ghaith · Task: GHA-04 (tasks/ghaith.md) -->
+@if (productState() === 'loading' || customer() === undefined && !customerError()) {
+  <p class="state" role="status">Loading…</p>
+} @else if (productState() === 'error') {
+  <section class="state card" role="alert">
+    <h1>Couldn't load this product</h1>
+    <p class="body-muted">Check your connection, then reload the page.</p>
+  </section>
+} @else if (customerError() || !customer()) {
+  <section class="state card" role="alert">
+    <h1>Couldn't load your account</h1>
+    <p class="body-muted">Sign in again, then come back to this page.</p>
+    <button type="button" class="btn btn-primary" (click)="loadCustomer()">Try again</button>
+  </section>
+} @else if (!valid()) {
+  <section class="state card">
+    <h1>Nothing to check out</h1>
+    <p class="body-muted">This checkout link is missing details or has expired. Choose your dates and quantity again.</p>
+    @if (product()) {
+      <a class="btn btn-primary" [routerLink]="backToDetails()">Back to {{ product()!.name }}</a>
+    } @else {
+      <a class="btn btn-secondary" routerLink="/products">Browse products</a>
+    }
+  </section>
+} @else {
+  @let p = product()!;
+  @let r = request();
+  @let q = quote()!;
+  @let c = customer()!;
+  <header class="page-head stack-2">
+    <a class="back" [routerLink]="backToDetails()">← Change dates or quantity</a>
+    <h1>Review your rental</h1>
+  </header>
+
+  <div class="layout">
+    <div class="review">
+      <section class="card" aria-labelledby="equipment-title">
+        <h2 id="equipment-title">Equipment</h2>
+        <div class="item">
+          <div class="thumb" aria-hidden="true">
+            @if (p.images.length) {
+              <img [src]="p.images[0]" alt="" />
+            }
+          </div>
+          <div class="stack-2">
+            <p class="item-name">{{ p.name }}</p>
+            <p class="body-meta">by {{ p.companyName }}</p>
+          </div>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Quantity</dt>
+            <dd>{{ r.quantity }}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}</dd>
+          </div>
+          <div>
+            <dt>From</dt>
+            <dd>{{ dateLabel(r.startDate) }}</dd>
+          </div>
+          <div>
+            <dt>To</dt>
+            <dd>{{ dateLabel(r.endDate) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="customer-title">
+        <h2 id="customer-title">Your details</h2>
+        <dl class="facts">
+          <div>
+            <dt>Name</dt>
+            <dd>{{ c.name || '—' }}</dd>
+          </div>
+          <div class="wide">
+            <dt>Phone</dt>
+            <dd dir="ltr">{{ c.phone || '—' }}</dd>
+          </div>
+          <div class="wide">
+            <dt>Email</dt>
+            <dd>{{ c.email }}</dd>
+          </div>
+        </dl>
+        <a class="body-meta" routerLink="/account/profile">Edit in My Profile</a>
+      </section>
+
+      <section class="card" aria-labelledby="address-title">
+        <h2 id="address-title">Delivery address</h2>
+        @if (c.addresses.length) {
+          <div
+            id="address-group"
+            class="addresses"
+            [class.invalid]="submitError() === 'address'"
+            role="radiogroup"
+            aria-labelledby="address-title"
+            aria-describedby="address-error"
+            tabindex="-1"
+          >
+            @for (a of c.addresses; track a.id) {
+              <label class="address" [class.selected]="addressId() === a.id">
+                <input type="radio" name="address" [value]="a.id" [checked]="addressId() === a.id" (change)="chooseAddress(a.id)" />
+                <span class="address-text">
+                  <strong>{{ a.label }}</strong>
+                  <span class="body-muted">{{ a.line }}</span>
+                </span>
+              </label>
+            }
+          </div>
+          <p id="address-error" class="field-error" aria-live="polite">
+            {{ submitError() === 'address' ? 'Choose where to deliver the equipment.' : '' }}
+          </p>
+        } @else {
+          <p class="body-muted">You have no saved addresses yet. The company will contact you to arrange delivery.</p>
+        }
+        <a class="body-meta" routerLink="/account/addresses">Manage addresses</a>
+      </section>
+
+      @if (events().length) {
+        <section class="card" aria-labelledby="event-title">
+          <h2 id="event-title">Event</h2>
+          <div class="field">
+            <label for="event">Link this rental to one of your events (optional)</label>
+            <select id="event" [value]="eventId()" (change)="eventId.set($any($event.target).value)">
+              <option value="" [selected]="!eventId()">No event</option>
+              @for (e of events(); track e.id) {
+                <option [value]="e.id" [selected]="e.id === eventId()">{{ e.name }}{{ e.date ? ' · ' + dateLabel(e.date) : '' }}</option>
+              }
+            </select>
+          </div>
+        </section>
+      }
+      @if (contractPreview(); as k) {
+        <section class="card contract" aria-labelledby="contract-title">
+          <div class="contract-head">
+            <h2 id="contract-title">Contract and deposit</h2>
+            <span class="badge badge-muted">Step before confirming</span>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Refundable deposit</dt>
+              <dd>{{ money(k.deposit.amount) }}</dd>
+            </div>
+            <div>
+              <dt>Rental and delivery</dt>
+              <dd>{{ money(k.total) }}</dd>
+            </div>
+          </dl>
+          <ul class="contract-points">
+            <li><strong>Deposit:</strong> paid when both sides sign, held by {{ p.companyName }}, and refunded within 7 days of return minus any documented damage.</li>
+            <li><strong>Cancellation:</strong> free up to 7 days before {{ dateLabel(r.startDate) }}. Later cancellations keep part or all of the deposit.</li>
+            <li><strong>Condition:</strong> the equipment's condition is recorded at delivery and at return. Normal wear is fine.</li>
+            @for (term of p.rentalTerms; track term) {
+              <li><strong>{{ p.companyName }}:</strong> {{ term }}</li>
+            }
+          </ul>
+          <button type="button" class="btn btn-ghost btn-sm" aria-controls="contract-full" [attr.aria-expanded]="termsOpen()" (click)="termsOpen.set(!termsOpen())">
+            {{ termsOpen() ? 'Hide full terms' : 'Read full terms' }}
+          </button>
+          @if (termsOpen()) {
+            <div id="contract-full" class="contract-full stack-3">
+              <div><h3>Cancellation policy</h3><p class="body-muted">{{ k.cancellationPolicy }}</p></div>
+              <div><h3>Payment terms</h3><p class="body-muted">{{ k.paymentTerms }}</p></div>
+              <div><h3>Rental conditions</h3><p class="body-muted">{{ k.conditions }}</p></div>
+            </div>
+          }
+          <label class="accept" [class.invalid]="submitError() === 'terms'">
+            <input
+              id="contract-accept"
+              type="checkbox"
+              [checked]="termsAccepted()"
+              (change)="setTermsAccepted($any($event.target).checked)"
+              aria-describedby="contract-error contract-help"
+            />
+            <span>I've read the contract terms and the deposit of {{ money(k.deposit.amount) }}, and I accept them.</span>
+          </label>
+          <p id="contract-error" class="field-error" aria-live="polite">
+            {{ submitError() === 'terms' ? 'Accept the contract terms to confirm your rental.' : '' }}
+          </p>
+          <p id="contract-help" class="body-meta">
+            After you confirm, {{ p.companyName }} signs the contract and you sign it under
+            <a routerLink="/contracts">My contracts</a>.
+          </p>
+        </section>
+      }
+    </div>
+
+    <aside class="side-card" aria-labelledby="summary-title">
+      <h2 id="summary-title">Cost</h2>
+      <dl class="summary">
+        <div>
+          <dt>
+            @if (q.weeks) {
+              {{ r.quantity }} × ({{ q.weeks }} wk × {{ money(p.weeklyRentalPrice!) }}
+              @if (q.extraDays) { + {{ q.extraDays }} d × {{ money(p.dailyRentalPrice!) }} })
+            } @else {
+              {{ r.quantity }} × {{ money(p.dailyRentalPrice!) }} × {{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}
+            }
+          </dt>
+          <dd>{{ money(q.rentalCost) }}</dd>
+        </div>
+        <div>
+          <dt>Delivery</dt>
+          <dd>Included</dd>
+        </div>
+        <div>
+          <dt>Deposit <span class="body-meta">(refundable)</span></dt>
+          <dd>{{ money(q.deposit) }}</dd>
+        </div>
+        <div class="total">
+          <dt>Total</dt>
+          <dd>{{ money(q.totalDue) }}</dd>
+        </div>
+      </dl>
+      <app-currency-note />
+
+      @switch (submitError()) {
+        @case ('conflict') {
+          <div class="alert alert-danger" role="alert">
+            <p>
+              @if (freeNow() === 0) {
+                Someone just rented the last ones for these dates.
+              } @else {
+                Only {{ freeNow() }} are still free for these dates.
+              }
+            </p>
+            <a class="btn btn-secondary btn-sm" [routerLink]="backToDetails()">Change dates or quantity</a>
+          </div>
+        }
+        @case ('terms') {
+          <div class="alert alert-danger" role="alert">
+            <p>Accept the contract and deposit terms first.</p>
+          </div>
+        }
+        @case ('failed') {
+          <div class="alert alert-danger" role="alert">
+            <p>We couldn't send your request. Check your connection and try again.</p>
+          </div>
+        }
+      }
+
+      <button type="button" class="btn btn-primary btn-block" [disabled]="submitting()" (click)="confirm()">
+        {{ submitting() ? 'Confirming…' : 'Confirm rental' }}
+      </button>
+      <p class="body-meta">The company reviews your request first. Nothing is charged now.</p>
+    </aside>
+  </div>
+}

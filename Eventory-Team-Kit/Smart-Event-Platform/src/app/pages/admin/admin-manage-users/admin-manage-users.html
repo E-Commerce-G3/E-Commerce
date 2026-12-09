@@ -1,3 +1,258 @@
-<!-- Page 52 — Manage Users · Owner: P7 — Ruaa · Task(s): RUA-04 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="users-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Users</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Account administration</p>
+      <h1 id="page-title">Manage Users</h1>
+      <p class="page-description">Review accounts, profiles and access.</p>
+    </div>
+    <button class="button button-secondary" type="button" [disabled]="isLoading()" (click)="loadAccounts()">
+      {{ isLoading() ? 'Loading…' : 'Refresh list' }}
+    </button>
+  </header>
+
+  <section class="team-planner-entry" aria-labelledby="team-planner-title">
+    <div>
+      <p class="eyebrow">AI feature 26 · Team collaboration</p>
+      <h2 id="team-planner-title">Plan an event team</h2>
+      <p>Build a role-based task plan for an event. This planner is separate from account records and saves its draft in this browser.</p>
+    </div>
+    <a class="button button-secondary" routerLink="/ai/events/team">Open team planner</a>
+  </section>
+
+  <div class="dependency-notice" role="note">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <div>
+      <h2>Account status lives in Firebase</h2>
+      <p>
+        Type and status come from Firebase. Profiles are matched by Firebase UID in the Auth API.
+        Changes show after a refresh. They are not pushed live.
+      </p>
+    </div>
+  </div>
+
+  @if (actionError()) {
+    <p class="action-error" role="alert">{{ actionError() }}</p>
+  }
+  @if (notice()) {
+    <p class="action-notice" role="status">{{ notice() }}</p>
+  }
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">User statistics</h2>
+        <p>Counts of Firebase account records.</p>
+      </div>
+    </div>
+    <div class="stats-grid">
+      @for (stat of statistics(); track stat.label) {
+        <article class="stat-card">
+          <div class="stat-card-top">
+            <span class="stat-icon" aria-hidden="true">{{ stat.initials }}</span>
+          </div>
+          <h3>{{ stat.label }}</h3>
+          @if (isLoading()) {
+            <p class="stat-value" role="status">Loading…</p>
+          } @else if (loadError()) {
+            <p class="stat-value" aria-label="Not available">—</p>
+          } @else {
+            <p class="stat-value stat-value-ready">{{ stat.value }}</p>
+          }
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="users-panel" aria-labelledby="users-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Accounts</p>
+        <h2 id="users-title">Users</h2>
+      </div>
+      <span class="status-badge">{{ isLoading() ? 'Loading' : filteredAccounts().length + ' accounts' }}</span>
+    </div>
+
+    <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
+      <label class="search-field">
+        <span>Search users</span>
+        <input type="search" placeholder="Search by name or email" [value]="search()" (input)="setSearch($event)" />
+      </label>
+      <label>
+        <span>Account type</span>
+        <select [value]="typeFilter()" (change)="setTypeFilter($event)">
+          <option value="">All account types</option>
+          @for (type of accountTypes; track type.value) {
+            <option [value]="type.value">{{ type.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Account status</span>
+        <select [value]="statusFilter()" (change)="setStatusFilter($event)">
+          <option value="">All statuses</option>
+          @for (status of accountStatuses; track status.value) {
+            <option [value]="status.value">{{ status.label }}</option>
+          }
+        </select>
+      </label>
+      <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
+    </fieldset>
+
+    @if (isLoading()) {
+      <div class="state-panel" role="status">Loading accounts…</div>
+    } @else if (loadError()) {
+      <div class="state-panel state-error" role="alert">
+        <strong>{{ loadError() }}</strong>
+        <button class="button button-secondary" type="button" (click)="loadAccounts()">Retry</button>
+      </div>
+    } @else if (accounts().length === 0) {
+      <div class="state-panel" role="status">
+        <strong>No accounts are registered yet.</strong>
+        <span>Firebase returned an empty account list.</span>
+      </div>
+    } @else if (filteredAccounts().length === 0) {
+      <div class="state-panel" role="status">No accounts match these filters.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Firebase accounts with type, status and registration date</caption>
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Account type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Registration date</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of filteredAccounts(); track account.uid) {
+              <tr>
+                <td>
+                  <strong>{{ account.fullName || 'Unnamed account' }}</strong>
+                  <span class="cell-detail">{{ account.email }}</span>
+                  @if (account.companyName) {
+                    <span class="cell-detail">{{ account.companyName }}</span>
+                  }
+                </td>
+                <td>{{ typeLabel(account.accountType) }}</td>
+                <td><span class="status-badge" [attr.data-status]="account.status">{{ account.status }}</span></td>
+                <td>{{ registrationDate(account.createdAt) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="button button-secondary" type="button" (click)="openDetails(account)">View details</button>
+                    @if (isSelf(account)) {
+                      <span class="cell-detail">Your account</span>
+                    } @else if (nextAction(account); as action) {
+                      <button
+                        class="button button-secondary"
+                        type="button"
+                        [disabled]="savingUid() === account.uid"
+                        (click)="requestStatusChange(account)"
+                      >
+                        {{ savingUid() === account.uid ? 'Saving…' : action.label }}
+                      </button>
+                      @if (canReject(account)) {
+                        <button
+                          class="button button-secondary button-danger"
+                          type="button"
+                          [disabled]="savingUid() === account.uid"
+                          (click)="requestStatusChange(account, 'rejected')"
+                        >
+                          Reject
+                        </button>
+                      }
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (confirmation(); as request) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <p class="eyebrow">Account status change</p>
+      <h2 id="confirm-title">
+        {{ request.nextStatus === 'suspended' ? 'Suspend this account?' : request.nextStatus === 'rejected' ? 'Reject this application?' : request.account.status === 'suspended' ? 'Reactivate this account?' : 'Approve this account?' }}
+      </h2>
+      <p>
+        {{ request.account.fullName || request.account.email }} will be set to <strong>{{ request.nextStatus }}</strong>.
+        @if (request.nextStatus === 'suspended') {
+          They will be signed out on their next page check and blocked from logging in.
+        } @else if (request.nextStatus === 'rejected') {
+          They can't log in and their listing stays hidden. You can approve them later.
+        }
+      </p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>
+        <button class="button button-primary" type="button" [disabled]="!!savingUid()" (click)="confirmStatusChange()">
+          {{ savingUid() ? 'Saving…' : 'Confirm status change' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (details(); as view) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="confirm-dialog details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <p class="eyebrow">{{ typeLabel(view.account.accountType) }}</p>
+      <h2 id="details-title">{{ view.account.fullName || view.account.email }}</h2>
+      <dl class="details-list">
+        <div><dt>Email</dt><dd>{{ view.account.email }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ view.account.phone || '—' }}</dd></div>
+        <div><dt>Status</dt><dd><span class="status-badge" [attr.data-status]="view.account.status">{{ view.account.status }}</span></dd></div>
+        <div><dt>Registered</dt><dd>{{ registrationDate(view.account.createdAt) }}</dd></div>
+        <div><dt>Firebase UID</dt><dd><code>{{ view.account.uid }}</code></dd></div>
+        <div>
+          <dt>Auth API profile</dt>
+          <dd>
+            @switch (view.profile.state) {
+              @case ('loading') { <span role="status">Loading…</span> }
+              @case ('found') {
+                @if (view.profile.state === 'found') {
+                  Profile #{{ view.profile.value.id }} · {{ view.profile.value.addresses.length }} saved addresses
+                }
+              }
+              @case ('missing') { <span class="state-warn">No profile yet. Registration did not finish. The user can sign up again to retry.</span> }
+              @case ('error') { <span class="state-error">Could not read the profile.</span> }
+            }
+          </dd>
+        </div>
+        @if (view.companies; as companies) {
+          <div>
+            <dt>Company listing</dt>
+            <dd>
+              @switch (companies.state) {
+                @case ('loading') { <span role="status">Loading…</span> }
+                @case ('found') {
+                  @if (companies.state === 'found') {
+                    @for (company of companies.value; track company.id) {
+                      <span class="cell-detail">#{{ company.id }} {{ company.name }} · {{ company.status }}</span>
+                    }
+                    @if (companies.value.length > 1) {
+                      <span class="state-warn">More than one listing uses this owner. Report it to Amani.</span>
+                    }
+                  }
+                }
+                @case ('missing') { <span class="state-warn">No company listing yet. The owner can create it from Company Profile.</span> }
+                @case ('error') { <span class="state-error">{{ companies.state === 'error' ? companies.message : '' }}</span> }
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" (click)="closeDetails()">Close</button>
+      </div>
+    </section>
+  </div>
+}

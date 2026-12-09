@@ -1,81 +1,76 @@
 <main class="dashboard-page" dir="rtl">
   <header class="dashboard-heading">
-    <div><p class="eyebrow">مساحة الشركة</p><h1>نظرة عامة</h1><p>{{ selectedCompanyName() || 'مؤشرات الشركة المرتبطة بالحساب الحالي.' }}</p></div>
-    <a routerLink="/company/profile">إدارة الملف</a>
+    <div>
+      <p class="eyebrow">{{ audience === 'provider' ? 'مساحة مزوّد الخدمة' : 'مساحة الشركة' }}</p>
+      <h1>{{ data()?.company?.name || 'نظرة عامة' }}</h1>
+      <p>مؤشرات النشاط والعمليات المرتبطة بشركتك.</p>
+    </div>
+    <a [routerLink]="base + '/profile'">إدارة الملف</a>
   </header>
 
-  @if (loading()) { <section class="state-panel" role="status" aria-busy="true">جار التحقق من Firebase UID وملفات الشركة…</section> }
-  @else if (contextError()) { <section class="state-panel" role="alert"><h2>تعذر تحديد الشركة المصرح بها</h2><p>{{ contextError() }}</p></section> }
-  @else if (contextState()?.kind === 'signed-out') { <section class="state-panel" role="alert"><h2>يلزم تسجيل الدخول</h2><p>سجّل الدخول بحساب شركة أو مقدم خدمة نشط لعرض بياناته.</p></section> }
-  @else if (contextState()?.kind === 'wrong-account') { <section class="state-panel" role="alert"><h2>هذا الحساب لا يملك مساحة شركة</h2><p>تتطلب لوحة الشركة حسابًا من نوع company أو serviceProvider.</p></section> }
-  @else if (companies().length === 0) { <section class="state-panel" role="status"><h2>لا يوجد ملف شركة مرتبط</h2><p>لم نعثر على شركة تحمل Firebase UID الحالي.</p><a routerLink="/company/profile">مراجعة ملف الشركة</a></section> }
-  @else {
-    @if (companies().length > 1) {
-      <section class="company-picker">
-        <label for="dashboard-company">الشركة</label>
-        <select id="dashboard-company" name="companyId" [ngModel]="selectedCompanyId()" (ngModelChange)="selectCompany($event)">
-          <option value="">اختر شركة</option>
-          @for (company of companies(); track company.id) { <option [value]="company.id">{{ company.name }}</option> }
-        </select>
-      </section>
+  <form class="period-form" (ngSubmit)="applyPeriod()">
+    <div><h2>الفترة</h2><p>{{ period() ? period()!.start + ' — ' + period()!.end : 'كل التواريخ' }}</p></div>
+    <label for="dashboard-start">من <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
+    <label for="dashboard-end">إلى <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
+    <button class="primary-button" type="submit">تطبيق الفترة</button>
+    @if (period()) { <button class="secondary-button" type="button" (click)="clearPeriod()">كل التواريخ</button> }
+    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+  </form>
+
+  @if (loading()) {
+    <section class="state-panel" role="status" aria-busy="true">جار تحميل مؤشرات الشركة…</section>
+  } @else if (loadError()) {
+    <section class="state-panel" role="alert">
+      <h2>تعذر تحميل المؤشرات</h2><p>تعذر الوصول إلى خدمات الفريق.</p>
+      <button class="primary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    </section>
+  } @else if (noCompany()) {
+    <section class="state-panel" role="status">
+      <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
+      <p>أنشئ ملف الشركة أولًا لعرض المؤشرات.</p>
+      <a class="primary-button" [routerLink]="base + '/profile'">فتح ملف الشركة</a>
+    </section>
+  } @else {
+    @if (partialFailure()) {
+      <p class="period-error" role="alert">تعذر تحميل بعض المصادر؛ تظهر المؤشرات غير المتاحة بعلامة —.</p>
     }
-    @if (loadingData()) { <section class="state-panel" role="status" aria-busy="true">جار تحميل بيانات الشركة المختارة…</section> }
-    @else if (!activity()) { <section class="state-panel" role="status">اختر الشركة لعرض بياناتها دون خلط سجلات شركات أخرى.</section> }
-    @else {
-      <section class="integration-note" role="status">
-        <h2>تُحمّل البيانات باستخدام companyId المختار</h2>
-        <p>الطلبات والتأجيرات والحجوزات والكتالوج تُقرأ عبر خدمات مالكيها وتُصفّى بعلاقات الشركة. نتائج فارغة تعني عدم وجود سجلات؛ تعذر المصدر يظهر كغير متاح.</p>
-        <p>مجموع الإيرادات الكلي غير معروض؛ تظهر مجاميع كل مصدر منفصلة حتى يعتمد الفريق قاعدة جمعها.</p>
-      </section>
+    <section class="metric-grid" aria-label="مؤشرات الشركة">
+      @for (metric of metrics(); track metric.label) {
+        <article class="metric-card">
+          <span>{{ metric.label }}</span>
+          @if (metric.value === null) { <strong aria-label="غير متاح">—</strong> } @else { <strong>{{ metric.value }}</strong> }
+          <p>{{ metric.note }}</p>
+        </article>
+      }
+    </section>
 
-      <form class="period-form" (ngSubmit)="applyPeriod()">
-        <div><h2>الفترة</h2><p>الطلبات حسب createdAt، التأجيرات حسب startDate، والحجوزات حسب date. اترك التاريخين فارغين لعرض كل الفترات.</p></div>
-        <label for="dashboard-start">من <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" /></label>
-        <label for="dashboard-end">إلى <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" /></label>
-        <button class="primary-button" type="submit">تطبيق الفترة</button>
-        @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
-        @if (selectedPeriod()) { <p class="period-confirmation" role="status">الفترة: {{ selectedPeriod() }}</p> }
-      </form>
-
-      @if (sourceErrors().length) { <section class="source-errors" role="alert"><h2>بعض المصادر غير متاحة</h2>@for (error of sourceErrors(); track error) { <p>{{ error }}</p> }</section> }
-
-      <section class="metric-grid" aria-label="مؤشرات الشركة">
-        @for (metric of metrics; track metric.id) {
-          <article class="metric-card"><span>{{ metric.label }}</span><strong>{{ metricValue(metric.id) }}</strong><p>{{ metricState(metric.id) }}</p></article>
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-heading"><div><h2>بانتظار إجراء</h2><p>طلبات تحتاج قرارًا من شركتك.</p></div><a [routerLink]="base + '/reports'">فتح التقارير</a></div>
+        <ul class="work-list">
+          @for (item of pendingWork(); track item.label) {
+            <li><a [routerLink]="item.route">{{ item.label }}</a><strong>{{ item.value ?? '—' }}</strong></li>
+          }
+        </ul>
+      </article>
+      @if (audience === 'company') {
+      <article class="panel">
+        <h2>المنتجات الأكثر طلبًا</h2>
+        @if (topProducts().length) {
+          <ul class="work-list">
+            @for (product of topProducts(); track product.name) { <li><span>{{ product.name }}</span><strong>{{ product.quantity }}</strong></li> }
+          </ul>
+        } @else {
+          <div class="empty-panel" role="status"><p>لا توجد طلبات مؤكدة في هذه الفترة.</p></div>
         }
-      </section>
+      </article>
+      }
+    </section>
 
-      <section class="dashboard-grid">
-        <article class="panel">
-          <div class="panel-heading"><div><h2>الإيرادات حسب الفترة</h2><p>لكل تاريخ، تظهر بنود الشركة ومبالغ التأجير والحجوزات كلٌ على حدة.</p></div><a routerLink="/company/reports">فتح التقارير</a></div>
-          @if (revenueByDate() === null) { <div class="empty-panel" role="status">تعذر تحميل أحد مصادر الإيراد؛ راجع حالات API أعلاه.</div> }
-          @else if (revenueByDate()?.length) { <div class="revenue-list">@for (row of revenueByDate(); track row.date) { <div class="revenue-row"><strong>{{ row.date }}</strong><span>المبيعات: {{ row.sales | number:'1.0-3' }} JOD</span><span>التأجير: {{ row.rentals | number:'1.0-3' }} JOD</span><span>الحجوزات: {{ row.bookings | number:'1.0-3' }} JOD</span></div> }</div> }
-          @else { <div class="empty-panel" role="status"><h3>لا توجد معاملات مؤهلة للفترة</h3><p>لا توجد سجلات مرتبطة بالشركة بعد تطبيق استبعاد الحالات الملغاة والمرفوضة.</p></div> }
-        </article>
-        <article class="panel">
-          <h2>المنتجات الأكثر طلبًا</h2>
-          @if (topProducts() === null) { <div class="empty-panel" role="status">قائمة المنتجات غير متاحة لأن Orders API تعذر تحميله.</div> }
-          @else if (topProducts()?.length) { <ol class="top-products">@for (product of topProducts(); track product.id) { <li><span>{{ product.name }}</span><strong>{{ product.quantity }}</strong></li> }</ol> }
-          @else { <div class="empty-panel" role="status">لا توجد بنود طلبات للشركة ضمن الفترة.</div> }
-        </article>
-        <article class="panel service-panel">
-          <h2>الكتالوج المرتبط بالشركة</h2>
-          <div class="catalog-counts">
-            <p>الخدمات: <strong>{{ sourceCount(activity()?.services) }}</strong></p>
-            <p>الباقات: <strong>{{ sourceCount(activity()?.packages) }}</strong></p>
-            <p>القاعات: <strong>{{ sourceCount(activity()?.venues) }}</strong></p>
-            <p>الضيافة: <strong>{{ sourceCount(activity()?.catering) }}</strong></p>
-          </div>
-        </article>
-      </section>
-
-      <nav class="quick-links" aria-label="إدارة أعمال الشركة">
-        <a routerLink="/company/orders">الطلبات <span>P1</span></a>
-        <a routerLink="/company/rentals">التأجيرات <span>P2</span></a>
-        <a routerLink="/company/bookings">الحجوزات <span>P3</span></a>
-        <a routerLink="/company/products">المنتجات <span>P4</span></a>
-        <a routerLink="/company/services">الخدمات <span>P5</span></a>
-      </nav>
-    }
+    <nav class="quick-links" aria-label="إدارة أعمال الشركة">
+      @for (link of quickLinks; track link.route) {
+        <a [routerLink]="link.route">{{ link.label }}</a>
+      }
+    </nav>
   }
 </main>

@@ -2,7 +2,13 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, defer, map, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import type { Company, CompanyQuery, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
+import type {
+  Company,
+  CompanyQuery,
+  CompanyVisibility,
+  CreateCompanyInput,
+  UpdateCompanyInput,
+} from '../models/company';
 import { companyApiErrorKind, companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
 
 /**
@@ -21,7 +27,6 @@ export class CompaniesApi {
 
       return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
         map((companies) => companies.map(companyFromApiDto)),
-        map((companies) => query.status ? companies.filter((company) => company.status === query.status) : companies),
       );
     });
   }
@@ -54,7 +59,23 @@ export class CompaniesApi {
       return throwError(() => new Error('اسم الشركة مطلوب.'));
     }
     return defer(() =>
-      this.http.patch<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, companyToApiDto(company)),
+      // MockAPI CORS allows PUT but not PATCH, and its PUT keeps fields that are not sent.
+      this.http.put<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, companyToApiDto(company)),
+    ).pipe(map(companyFromApiDto));
+  }
+
+  /**
+   * Listing visibility only (AGENTS.md, "Changes from the PDF" 4); account approval stays in RTDB.
+   * Integration 2026-12-09: used by the admin Manage Companies page (53). Company pages keep using
+   * updateCompany(), which cannot change visibility.
+   */
+  setVisibility(id: string, status: CompanyVisibility): Observable<Company> {
+    if (!id.trim()) return throwError(() => new Error('A company id is required.'));
+    if (status !== 'visible' && status !== 'hidden') {
+      return throwError(() => new Error('Visibility must be visible or hidden.'));
+    }
+    return defer(() =>
+      this.http.put<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, { status }),
     ).pipe(map(companyFromApiDto));
   }
 

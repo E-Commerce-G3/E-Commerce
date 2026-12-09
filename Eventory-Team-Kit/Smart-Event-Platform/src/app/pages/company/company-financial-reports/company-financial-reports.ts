@@ -1,53 +1,95 @@
-import { Component, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isValidDateRange } from '../../../utils/date-range';
-import { P6CompanyContext, type CompanyContextResult } from '../../../services/p6-company-context';
-import { P6CompanyActivityApi, type P6CompanyActivity, type SourceResult } from '../../../services/p6-company-activity';
-import { buildFinancialRows, type P6FinancialRow } from '../../../services/p6-page-logic';
-import type { Company } from '../../../models/company';
+import {
+  CompanyMetrics,
+  bookingTotal,
+  rentalTotal,
+  salesTotal,
+  type CompanyData,
+  type Period,
+} from '../company-metrics';
 
+interface MonthRow {
+  month: string;
+  sales: number;
+  rentals: number;
+  bookings: number;
+  total: number;
+}
+
+/** Page 49 (P6 Amani). Revenue of the signed-in company only; definitions in company-metrics.ts. */
 @Component({
   selector: 'app-company-financial-reports',
-  imports: [FormsModule, RouterLink, DecimalPipe],
+  imports: [FormsModule, RouterLink],
   templateUrl: './company-financial-reports.html',
   styleUrl: './company-financial-reports.css',
 })
 export class CompanyFinancialReports {
-  private readonly context = inject(P6CompanyContext);
-  private readonly activityApi = inject(P6CompanyActivityApi);
-  private uid = '';
+  private readonly metricsSource = inject(CompanyMetrics);
+  /** Page 49 serves /company (sales, rentals) and /provider (bookings), integration 2026-12-09. */
+  protected readonly base = inject(Router).url.startsWith('/provider') ? '/provider' : '/company';
+  protected readonly isProvider = this.base === '/provider';
 
-  protected readonly contextState = signal<CompanyContextResult | null>(null);
-  protected readonly companies = signal<Company[]>([]);
-  protected readonly selectedCompanyId = signal('');
-  protected readonly selectedCompanyName = signal('');
-  protected readonly activity = signal<P6CompanyActivity | null>(null);
   protected readonly startDate = signal('');
   protected readonly endDate = signal('');
-  protected readonly selectedPeriod = signal('');
+  protected readonly period = signal<Period | null>(null);
   protected readonly periodError = signal('');
   protected readonly loading = signal(true);
-  protected readonly loadingData = signal(false);
-  protected readonly contextError = signal('');
+  protected readonly loadError = signal(false);
+  protected readonly noCompany = signal(false);
+  protected readonly data = signal<CompanyData | null>(null);
+
+  protected readonly totals = computed(() => {
+    const data = this.data();
+    const period = this.period();
+    if (!data) return null;
+    // Each account type counts only its own business; the other sources are 0.
+    const sales = this.isProvider ? 0 : data.orders.ok ? salesTotal(data.orders.records, period) : null;
+    const rentals = this.isProvider ? 0 : data.rentals.ok ? rentalTotal(data.rentals.records, period) : null;
+    const bookings = !this.isProvider ? 0 : data.bookings.ok ? bookingTotal(data.bookings.records, period) : null;
+    const total = sales === null || rentals === null || bookings === null ? null : round(sales + rentals + bookings);
+    return { sales, rentals, bookings, total };
+  });
+
+  protected readonly months = computed<MonthRow[]>(() => {
+    const data = this.data();
+    if (!data) return [];
+    const period = this.period();
+    const keys = new Set<string>();
+    const add = (date: string | undefined) => date && /^\d{4}-\d{2}/.test(date) && keys.add(date.slice(0, 7));
+    if (data.orders.ok) data.orders.records.forEach((o) => add(o.createdAt));
+    if (data.rentals.ok) data.rentals.records.forEach((r) => add(r.startDate));
+    if (data.bookings.ok) data.bookings.records.forEach((b) => add(b.date));
+    return [...keys]
+      .sort()
+      .map((month) => {
+        const range = monthRange(month, period);
+        if (!range) return null;
+        const sales = !this.isProvider && data.orders.ok ? salesTotal(data.orders.records, range) : 0;
+        const rentals = !this.isProvider && data.rentals.ok ? rentalTotal(data.rentals.records, range) : 0;
+        const bookings = this.isProvider && data.bookings.ok ? bookingTotal(data.bookings.records, range) : 0;
+        return { month, sales, rentals, bookings, total: round(sales + rentals + bookings) };
+      })
+      .filter((row): row is MonthRow => !!row && row.total > 0);
+  });
 
   constructor() {
-    void this.loadContext();
+    void this.load();
   }
 
-  protected async selectCompany(id: string): Promise<void> {
-    const company = this.companies().find((candidate) => candidate.id === id && candidate.userId === this.uid);
-    this.selectedCompanyId.set(company?.id ?? '');
-    this.selectedCompanyName.set(company?.name ?? '');
-    this.activity.set(null);
-    this.selectedPeriod.set('');
-    if (!company) return;
-    this.loadingData.set(true);
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.loadError.set(false);
     try {
-      this.activity.set(await this.activityApi.loadCompany(company.id));
+      const data = await this.metricsSource.load();
+      this.noCompany.set(!data);
+      this.data.set(data);
+    } catch {
+      this.loadError.set(true);
     } finally {
-      this.loadingData.set(false);
+      this.loading.set(false);
     }
   }
 
@@ -56,72 +98,33 @@ export class CompanyFinancialReports {
     const end = this.endDate();
     if (!isValidDateRange(start, end)) {
       this.periodError.set('أدخل تاريخي بداية ونهاية صالحين، واجعل البداية قبل النهاية أو في اليوم نفسه.');
-      this.selectedPeriod.set('');
       return;
     }
-
     this.periodError.set('');
-    this.selectedPeriod.set(`${start} — ${end}`);
+    this.period.set({ start, end });
   }
 
-  protected totals(): { sales: string; rentals: string; bookings: string } {
-    const data = this.activity();
-    if (!data || !this.selectedPeriod()) return { sales: '—', rentals: '—', bookings: '—' };
-    const rows = this.reportRows();
-    return {
-      sales: this.totalLabel(data.orders, rows.totals.sales),
-      rentals: this.totalLabel(data.rentals, rows.totals.rentals),
-      bookings: this.totalLabel(data.bookings, rows.totals.bookings),
-    };
+  protected clearPeriod(): void {
+    this.startDate.set('');
+    this.endDate.set('');
+    this.period.set(null);
+    this.periodError.set('');
   }
 
-  protected reportRows(): ReturnType<typeof buildFinancialRows> {
-    const data = this.activity();
-    if (!data || !this.selectedPeriod()) return buildFinancialRows('', '', '', { orders: [], rentals: [], bookings: [] });
-    return buildFinancialRows(this.selectedCompanyId(), this.startDate(), this.endDate(), {
-      orders: data.orders.state === 'loaded' ? data.orders.records : [],
-      rentals: data.rentals.state === 'loaded' ? data.rentals.records : [],
-      bookings: data.bookings.state === 'loaded' ? data.bookings.records : [],
-    });
+  protected money(value: number | null): string {
+    return value === null ? '—' : value.toFixed(3).replace(/\.?0+$/, '');
   }
+}
 
-  protected sourceErrors(): string[] {
-    const data = this.activity();
-    if (!data) return [];
-    return Object.entries({ orders: data.orders, rentals: data.rentals, bookings: data.bookings })
-      .filter(([, result]) => result.state === 'error')
-      .map(([name, result]) => `${name}: ${result.state === 'error' ? result.message : ''}`);
-  }
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
 
-  protected isEmpty(): boolean {
-    const data = this.activity();
-    return Boolean(data && this.selectedPeriod() && !this.sourceErrors().length && !this.reportRows().rows.length);
-  }
-
-  protected kindLabel(kind: P6FinancialRow['kind']): string {
-    return kind === 'order' ? 'بيع' : kind === 'rental' ? 'تأجير' : 'حجز';
-  }
-
-  private async loadContext(): Promise<void> {
-    this.loading.set(true);
-    this.contextError.set('');
-    try {
-      const result = await this.context.load();
-      this.contextState.set(result);
-      if (result.kind === 'ready') {
-        this.uid = result.uid;
-        this.companies.set(result.companies);
-        if (result.companies.length === 1) await this.selectCompany(result.companies[0].id);
-      }
-    } catch (error) {
-      this.contextError.set(error instanceof Error ? error.message : 'تعذر التحقق من هوية الشركة.');
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
-  private totalLabel<T>(source: SourceResult<T>, amount: number): string {
-    if (source.state === 'error') return 'غير متاح';
-    return new Intl.NumberFormat('ar-JO', { style: 'currency', currency: 'JOD', maximumFractionDigits: 3 }).format(amount);
-  }
+/** The month's days, clipped to the selected period; null when they do not overlap. */
+function monthRange(month: string, period: Period | null): Period | null {
+  const start = month + '-01';
+  const end = month + '-31';
+  if (!period) return { start, end };
+  const clipped = { start: start > period.start ? start : period.start, end: end < period.end ? end : period.end };
+  return clipped.start <= clipped.end ? clipped : null;
 }

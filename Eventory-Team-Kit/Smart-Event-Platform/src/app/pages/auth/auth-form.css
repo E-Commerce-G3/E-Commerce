@@ -1,164 +1,295 @@
+/*
+ * Shared look for Login (36) and Register (37). Page-specific rules live in each component.
+ * The --c-* names alias the project design system (design-system/tokens.css), so these pages follow
+ * the same flat accent, pill buttons and 8px inputs as the rest of Eventory. Dark mode overrides
+ * only these aliases; every rule below reads them, so light, dark and RTL need no extra CSS.
+ */
 :host {
+  --c-bg: var(--surface);
+  --c-surface: var(--bg);
+  --c-text: var(--fg);
+  --c-muted: var(--fg-2);
+  --c-border: var(--border);
+  --c-accent: var(--accent);
+  --c-accent-hover: var(--accent-hover);
+  --c-accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --c-on-accent: var(--accent-on);
+  --c-success: var(--success);
+  --c-warning: var(--warn);
+  --c-danger: var(--danger);
+  --shadow: 0 12px 40px color-mix(in srgb, #1c1e21 10%, transparent);
+  --radius: var(--radius-md);
+  --speed: var(--motion-base, 200ms);
+  --ease: var(--ease-standard, ease);
+
   display: grid;
+  color: var(--c-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --c-bg: #0f1114;
+    --c-surface: #1c1e21;
+    --c-text: #f1f4f7;
+    --c-muted: #b0b8c1;
+    --c-border: #3a3d42;
+    --c-accent: #4d9bff;
+    --c-accent-hover: #6aaeff;
+    --c-accent-soft: color-mix(in srgb, #4d9bff 16%, transparent);
+    --c-on-accent: #0f1114;
+    --shadow: 0 12px 40px rgb(0 0 0 / 45%);
+  }
 }
 
 .auth-page {
   display: grid;
   place-items: center;
+  min-block-size: 100%;
   padding: var(--space-8) var(--space-6);
-  background: var(--surface);
+  background:
+    radial-gradient(60rem 30rem at 50% 0%, var(--c-accent-soft), transparent 70%),
+    var(--c-bg);
 }
 
 .auth-card {
   display: grid;
   align-content: start;
-  gap: var(--space-6);
+  gap: var(--space-5);
   inline-size: min(100%, 28rem);
-  padding: clamp(var(--space-6), 5vw, var(--space-12));
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg);
+  padding: clamp(var(--space-6), 5vw, var(--space-8));
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  box-shadow: var(--shadow);
+  animation: card-in var(--speed) var(--ease) both;
 }
 
-.auth-page-register .auth-card {
-  inline-size: min(100%, 38rem);
+.auth-header {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
 }
 
-.auth-card h1 {
+.auth-badge {
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.auth-badge svg,
+.auth-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.auth-header h1 {
   margin: 0;
-  font-size: clamp(var(--text-xl), 5vw, var(--text-2xl));
+  font-size: var(--text-2xl);
   line-height: var(--leading-tight);
 }
 
-.auth-card p {
+.auth-subtitle {
   margin: 0;
+  color: var(--c-muted);
 }
 
-.auth-switch,
-.field-help,
-.field label span {
-  color: var(--fg-2);
-}
-
-.auth-card form,
-.field,
-.form-row {
+.auth-form {
   display: grid;
-}
-
-.auth-card form,
-.form-row {
   gap: var(--space-4);
 }
 
-@media (min-width: 40rem) {
-  .form-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-
-@media (max-width: 39.99rem) {
-  .auth-page {
-    align-items: start;
-    padding: var(--space-6) var(--space-4);
-  }
-}
-
 .field {
+  display: grid;
   gap: var(--space-2);
 }
 
-.field label {
+.field label,
+.choices legend {
+  color: var(--c-text);
   font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: var(--space-12);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
+  min-block-size: 2.9rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--c-surface);
+  color: var(--c-text);
   font: inherit;
+  transition: border-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
-.field :is(input, select):focus-visible {
-  border-color: var(--accent);
+.field textarea {
+  resize: vertical;
 }
 
-.field [aria-invalid='true'] {
-  border-color: var(--danger);
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px var(--c-accent-soft);
 }
 
-.field small,
-.field-help,
-.notice {
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.field-hint {
+  color: var(--c-muted);
   font-size: var(--text-sm);
 }
 
-.field small,
-.field:has([aria-invalid='true']) label {
-  color: color-mix(in srgb, var(--danger), var(--fg) 24%);
+.field-error {
+  margin: 0;
+  color: var(--c-danger);
+  font-size: var(--text-sm);
 }
 
-.auth-primary {
-  display: grid;
-  place-items: center;
-  min-block-size: var(--space-12);
-  padding: var(--space-3) var(--space-6);
-  border: 0;
+.banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 4px solid var(--c-accent);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent-soft);
+}
+
+.banner-error {
+  border-inline-start-color: var(--c-danger);
+  background: color-mix(in srgb, var(--c-danger) 10%, transparent);
+}
+
+.banner-success {
+  border-inline-start-color: var(--c-success);
+  background: color-mix(in srgb, var(--c-success) 10%, transparent);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.9rem;
+  padding-inline: var(--space-5);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--accent-on);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition: background var(--speed) var(--ease), transform var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
-.auth-primary:hover {
-  background: var(--accent-hover);
-  color: var(--accent-on);
+.button-primary {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
-.auth-primary:disabled {
-  background: var(--border-soft);
-  color: var(--muted);
-  cursor: wait;
+.button-primary:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c-accent) 30%, transparent);
 }
 
-.auth-switch {
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--border-soft);
-  text-align: center;
-  font-size: var(--text-sm);
+.button-outline {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
 }
 
-.auth-secondary {
-  justify-self: center;
-  min-block-size: var(--space-12);
+.button-outline:hover:not(:disabled) {
+  border-color: var(--c-accent);
+  transform: translateY(-1px);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button:focus-visible,
+.link-button:focus-visible,
+.auth-switch a:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
+.link-button {
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-4);
-  background: transparent;
-  color: var(--accent);
+  background: none;
+  color: var(--c-accent);
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.notice {
-  padding: var(--space-3);
-  border-inline-start: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  overflow-wrap: anywhere;
+.auth-switch {
+  margin: 0;
+  color: var(--c-muted);
+  text-align: center;
 }
 
-.notice-error {
-  border-inline-start-color: var(--danger);
+.auth-switch a {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-page {
+    padding: var(--space-4) var(--container-gutter-phone, 16px);
+  }
+
+  .auth-card {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card {
+    animation: none;
+  }
+
+  .button,
+  .field input,
+  .field textarea {
+    transition: none;
+  }
+
+  .button-primary:hover:not(:disabled),
+  .button-outline:hover:not(:disabled) {
+    transform: none;
+  }
 }

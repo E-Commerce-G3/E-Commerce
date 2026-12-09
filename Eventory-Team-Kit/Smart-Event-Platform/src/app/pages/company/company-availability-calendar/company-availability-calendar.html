@@ -1,3 +1,200 @@
-<!-- Page 47 — Availability Calendar · Owner: P2 — Ghaith · Task(s): GHA-09 (tasks/ghaith.md) -->
-<!-- TODO(P2 Ghaith): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 47 — Availability Calendar · Owner: P2 — Ghaith · Task: GHA-09 (tasks/ghaith.md) -->
+<header class="page-head">
+  <h1>Availability</h1>
+  <p class="body-muted">Booked and free dates for your equipment, services, venues and catering.</p>
+</header>
+
+@if (loading()) {
+  <p role="status">Loading availability…</p>
+} @else if (noCompany()) {
+  <div class="card empty">
+    <h2>No company profile linked</h2>
+    <p class="body-muted">This account has no company profile yet. Create it in Company Profile Management.</p>
+  </div>
+} @else {
+  @if (failed().length) {
+    <div class="alert alert-danger" role="alert">
+      <p>We couldn't load your {{ failedText() }}. Everything else is shown below.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  }
+
+  @if (!items().length) {
+    @if (!failed().length) {
+      <div class="card empty">
+        <h2>Nothing to show yet</h2>
+        <p class="body-muted">Add rental equipment, services, venues or catering to see their availability here.</p>
+      </div>
+    }
+  } @else {
+    <div class="toolbar">
+      <div class="field item-field">
+        <label for="item">Item</label>
+        <select id="item" [value]="itemKey()" (change)="itemKey.set($any($event.target).value)">
+          @for (g of groups(); track g.label) {
+            <optgroup [label]="g.label">
+              @for (i of g.items; track i.key) {
+                <option [value]="i.key" [selected]="i.key === itemKey()">{{ i.name }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+      <div class="month-nav">
+        <button type="button" class="btn btn-secondary btn-sm icon" aria-label="Previous month" (click)="shiftMonth(-1)">‹</button>
+        <h2 class="month" aria-live="polite">{{ title() }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm icon" aria-label="Next month" (click)="shiftMonth(1)">›</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="thisMonth()">Today</button>
+      </div>
+    </div>
+
+    <ul class="legend" aria-label="Legend">
+      @if (isEquipment()) {
+        <li><span class="swatch free"></span>Available</li>
+        <li><span class="swatch partial"></span>Partly booked</li>
+        <li><span class="swatch full"></span>Fully booked</li>
+      } @else {
+        <li><span class="swatch free"></span>Available</li>
+        <li><span class="swatch full"></span>Booked</li>
+        <li><span class="swatch off"></span>Not offered</li>
+      }
+      <li><span class="dot" aria-hidden="true"></span>Pending request</li>
+    </ul>
+
+    @if (!isEquipment()) {
+      @let next = nextOffered();
+      @if (!item()!.availableDates.length) {
+        <p class="alert alert-info">This item has no available dates set yet.</p>
+      } @else if (next) {
+        <p class="body-meta">
+          Next available date: {{ dateLabel(next) }}
+          <button type="button" class="btn btn-ghost btn-sm" (click)="showMonthOf(next)">Show</button>
+        </p>
+      } @else {
+        <p class="body-meta">No available dates from today on.</p>
+      }
+    }
+
+    <section class="card ask" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask about availability</h2>
+      <form class="ask-form" novalidate (submit)="ask($event)">
+        <div class="field" [class.invalid]="askInvalid()">
+          <label for="ask-text">
+            @if (isEquipment()) { What do you need of {{ item()!.productName }}? } @else { What do you need? }
+          </label>
+          <textarea
+            id="ask-text"
+            name="ask-text"
+            rows="2"
+            maxlength="600"
+            placeholder="e.g. 20 units from Dec 20 to Dec 22"
+            [value]="askText()"
+            (input)="askText.set($any($event.target).value)"
+            [attr.aria-invalid]="askInvalid() ? true : null"
+            [attr.aria-describedby]="askInvalid() ? 'ask-help ask-error' : 'ask-help'"
+          ></textarea>
+          <p class="field-help" id="ask-help">
+            {{ isEquipment() ? 'The selected equipment is sent with your question: just give the quantity and dates.' : 'Include the item, how many and the dates.' }}
+          </p>
+          <p class="field-error" id="ask-error">{{ askInvalid() }}</p>
+        </div>
+        <div class="ask-actions">
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="askBusy()">
+            {{ askBusy() ? 'Checking…' : 'Check availability' }}
+          </button>
+          @if (asked()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="clearAsked()">Clear</button>
+          }
+        </div>
+      </form>
+
+      @if (askBusy()) {
+        <p class="body-meta" role="status">Checking stock for every day… this can take up to a minute</p>
+      }
+      @if (askError()) {
+        <p class="alert alert-danger" role="alert">{{ askError() }}</p>
+      }
+
+      @if (answer(); as a) {
+        <div class="answer" aria-live="polite">
+          <p class="body-meta">
+            {{ a.request.quantity }} × {{ a.request.item }} · {{ answerDate(a.request.startDate) }} – {{ answerDate(a.request.endDate) }} ({{ a.request.days }} {{ a.request.days === 1 ? 'day' : 'days' }})
+          </p>
+          <p><span class="badge" [class.badge-success]="a.status === 'available'" [class.badge-info]="a.status === 'split'" [class.badge-warn]="a.status === 'partial'" [class.badge-danger]="a.status === 'unavailable'">{{ answerLabel[a.status] }}</span></p>
+          <p>{{ a.reply }}</p>
+          @if (localFree(); as l) {
+            <p class="local">On this calendar: {{ l.free }} of {{ l.total }} {{ l.name }} free on every asked day.</p>
+          }
+          @if (asked()) {
+            <p class="body-meta">The asked days are outlined on the calendar.</p>
+          }
+          @if (a.candidates.length) {
+            <div class="table-wrap">
+              <table class="candidates">
+                <caption class="sr-only">Every matching item</caption>
+                <thead>
+                  <tr><th scope="col">Item</th><th scope="col">Company</th><th scope="col" class="num">Free for all days</th><th scope="col" class="num">Price per day</th></tr>
+                </thead>
+                <tbody>
+                  @for (c of a.candidates; track $index) {
+                    <tr>
+                      <td>{{ c.name }}</td>
+                      <td>{{ c.company }}</td>
+                      <td class="num">{{ c.availableForAllDays }} of {{ c.stock }}</td>
+                      <td class="num">{{ c.dailyPrice | money }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      } @else if (!askBusy() && !askError()) {
+        <p class="body-muted">Ask in your own words. The answer checks stock for every day and outlines those days below.</p>
+      }
+    </section>
+
+    <div class="calendar card">
+      <div class="weekdays" aria-hidden="true">
+        @for (w of weekdays; track w) {
+          <span>{{ w }}</span>
+        }
+      </div>
+      <ol class="days" [attr.aria-label]="title() + ', ' + (item()?.name ?? '')">
+        @for (c of cells(); track $index) {
+          @if (c) {
+            <li class="day" [class]="c.state" [class.past]="c.past" [class.today]="c.today" [class.asked]="c.asked" [attr.aria-label]="c.label">
+              <span class="num" aria-hidden="true">{{ c.day }}</span>
+              @if (c.free) {
+                <span class="units" aria-hidden="true">{{ c.free }}</span>
+              }
+              @if (c.pending) {
+                <span class="dot" aria-hidden="true"></span>
+              }
+            </li>
+          } @else {
+            <li class="blank" aria-hidden="true"></li>
+          }
+        }
+      </ol>
+    </div>
+
+    <section class="card list" aria-labelledby="list-title">
+      <h2 id="list-title">{{ isEquipment() ? 'Rentals' : 'Bookings' }} in {{ title() }}</h2>
+      @if (monthEntries().length) {
+        <ul>
+          @for (e of monthEntries(); track e.id) {
+            <li>
+              <span><strong>#{{ e.id }}</strong> · {{ e.dates }}@if (e.detail) { · {{ e.detail }}}</span>
+              <app-status-badge [status]="e.status" [kind]="isEquipment() ? 'rental' : 'booking'" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="body-muted">
+          {{ isEquipment() ? 'No rentals for this item this month: all units are free.' : 'No bookings for this item this month.' }}
+        </p>
+      }
+    </section>
+  }
+}

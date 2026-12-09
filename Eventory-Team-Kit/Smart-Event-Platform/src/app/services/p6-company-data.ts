@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, defer } from 'rxjs';
+import { Observable, defer, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { filterRecordsByCompanyId } from './p6-company-data-utils';
+import { withCustomerPrices } from './delivery-pricing';
 import { VenuesApi } from './venues-api';
 import { CateringApi } from './catering-api';
 import type { Venue } from '../models/venue';
@@ -81,8 +82,11 @@ export class P6CompanyDataApi {
   private readonly venuesApi = inject(VenuesApi);
   private readonly cateringApi = inject(CateringApi);
 
+  /** Products at customer prices (+15% delivery share, integration 2026-12-09). */
   getProducts(): Observable<P6ProductRecord[]> {
-    return this.readResource(environment.api.products, 'products');
+    return this.readResource<P6ProductRecord>(environment.api.products, 'products').pipe(
+      map((products) => products.map(withCustomerPrices)),
+    );
   }
 
   getReviews(): Observable<P6ReviewRecord[]> {

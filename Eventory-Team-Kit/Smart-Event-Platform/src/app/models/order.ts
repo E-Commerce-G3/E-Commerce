@@ -40,12 +40,34 @@ export interface MockPayment {
   method: 'mockCard' | 'cashOnDelivery';
 }
 
+export interface StripeSandboxPayment {
+  method: 'stripeSandbox';
+  provider: 'stripe';
+  status: 'paid';
+  testMode: true;
+  checkoutSessionId: string;
+  paymentIntentId: string;
+  originalCurrency: 'JOD';
+  originalFils: number;
+  paymentCurrency: 'JOD' | 'USD';
+  paymentMinor: number;
+  transactionPaymentMinor: number;
+  verifiedAt: string;
+}
+
+export type OrderPayment = MockPayment | StripeSandboxPayment;
+
+export function paymentLabel(method: OrderPayment['method']): string {
+  if (method === 'stripeSandbox') return 'Stripe Sandbox';
+  return method === 'mockCard' ? 'Mock card' : 'Cash on delivery';
+}
+
 export interface OrderDraft {
   customerId: string;
   items: OrderItem[];
   totalPrice: number;
   address: OrderAddress;
-  payment: MockPayment;
+  payment: OrderPayment;
   eventId?: string | null;
   checkoutRef?: string;
 }

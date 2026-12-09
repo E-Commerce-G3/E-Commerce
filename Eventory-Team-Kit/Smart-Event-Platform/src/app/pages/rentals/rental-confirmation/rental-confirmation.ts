@@ -1,32 +1,113 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
+import { Rental } from '../../../models/rental';
+import { RentalsApi } from '../../../services/rentals-api';
+import { rentalDays } from '../../../services/rental-rules';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { RentalProduct, RentalProducts } from '../rental-products';
+import { RentalCompanies, RentalCompany, nameOf } from '../rental-companies';
 
-// Page 13 — Rental Confirmation. Owner: P2 — Ghaith. Task(s): GHA-05 in tasks/ghaith.md.
-// TODO(P2 Ghaith): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 13 — Rental Confirmation. Owner: P2 — Ghaith. Task: GHA-05 in tasks/ghaith.md.
+// Brief: rental order number, company, equipment, rental period, cost and order status.
+// The rental and its product are real (Rental API, Saif's Products API); the company name comes
+// from Amani's `companies` (rental-companies.ts, with a stand-in for the old test ids).
+// Owner check (only the customer who made it may see it) needs Abdallah's auth service.
+
+type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
+
+const NEXT_STEP: Record<string, string> = {
+  pending:
+    'The company reviews your request and approves or rejects it. Nothing is charged until then.',
+  approved: 'The company approved your request. They will contact you about delivery.',
+  rejected: 'The company could not accept this request. Try other dates or another company.',
+  delivered: 'The equipment is with you. Return it by the end date.',
+  returned: 'The equipment was returned. Your deposit is refunded after the company checks it.',
+  returnedEarly: 'The equipment was returned early. You pay only for the days you used.',
+  cancelled: 'This rental was cancelled.',
+};
+
+const longDate = new Intl.DateTimeFormat('en', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 @Component({
   selector: 'app-rental-confirmation',
-  imports: [PagePlaceholder],
+  imports: [RouterLink, StatusBadge, CurrencyNote],
   templateUrl: './rental-confirmation.html',
   styleUrl: './rental-confirmation.css',
 })
 export class RentalConfirmation {
-  protected readonly assignment: PageAssignment = {
-    number: '13',
-    title: 'Rental Confirmation',
-    owner: 'P2 — Ghaith',
-    area: 'Rental Management',
-    briefSection: 'Rental Management (brief pages 11–15)',
-    intendedUser: 'Customer (signed in)',
-    route: '/rentals/confirmation/:id',
-    responsibilities: [
-      'Load the rental by its MockAPI id from the route.',
-      'Show the rental order number, company, equipment, rental period, cost and status.',
-      'Link to My Rentals (page 14).',
-    ],
-    ownResources: 'rentals (Rental API — Ghaith)',
-    sharedResources: 'products (Saif), companies (Amani)',
-    relatedPages: 'Rental Checkout (Ghaith), My Rentals (Ghaith)',
-    tasks: 'GHA-05',
-    taskFile: 'tasks/ghaith.md',
-  };
+  private readonly rentalsApi = inject(RentalsApi);
+  private readonly rentalProducts = inject(RentalProducts);
+
+  private readonly id = signal('');
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly rental = signal<Rental | null>(null);
+
+  /** Null while unknown or when the Products API can't be reached; names then fall back to ids. */
+  protected readonly product = signal<RentalProduct | null>(null);
+  private readonly companies = toSignal(inject(RentalCompanies).byId(), {
+    initialValue: {} as Record<string, RentalCompany>,
+  });
+  protected readonly companyName = computed(() => {
+    const rental = this.rental();
+    return rental ? nameOf(this.companies(), rental.companyId) : '';
+  });
+
+  protected readonly days = computed(() => {
+    const rental = this.rental();
+    return rental ? rentalDays(rental.startDate, rental.endDate) : 0;
+  });
+
+  protected readonly nextStep = computed(() => NEXT_STEP[this.rental()?.status ?? ''] ?? '');
+
+  constructor() {
+    inject(ActivatedRoute)
+      .paramMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        this.id.set(params.get('id') ?? '');
+        this.load();
+      });
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    this.rentalsApi
+      .getById(this.id())
+      .pipe(
+        switchMap((rental) =>
+          rental
+            ? this.rentalProducts.get(rental.productId).pipe(
+                catchError(() => of(null)),
+                map((product) => ({ rental, product })),
+              )
+            : of({ rental, product: null }),
+        ),
+      )
+      .subscribe({
+        next: ({ rental, product }) => {
+          this.product.set(product);
+          this.rental.set(rental);
+          this.state.set(rental ? 'ready' : 'notFound');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
+  protected money(value: number): string {
+    return this.locale.format(value);
+  }
+
+  protected dateLabel(iso: string): string {
+    return longDate.format(new Date(`${iso}T00:00:00Z`));
+  }
 }

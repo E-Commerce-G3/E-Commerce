@@ -1,3 +1,63 @@
-<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task(s): SAI-07 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) -->
+<h1>Wishlist</h1>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="skeleton" role="status" aria-label="Loading your wishlist"></div>
+  }
+  @case ('error') {
+    <div class="empty" role="alert">
+      <p>Your wishlist could not be loaded.</p>
+      <button type="button" class="btn" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    @if (removeError()) {
+      <p class="error" role="alert">{{ removeError() }}</p>
+    }
+    @if (!cards().length) {
+      <div class="empty">
+        <p>You have not saved anything yet.</p>
+        <a class="btn" routerLink="/products">Browse products</a>
+      </div>
+    } @else {
+      <ul class="grid">
+        @for (card of cards(); track card.key) {
+          <li class="card" [appReveal]="$index">
+            @if (card.image && !brokenImages().has(card.image)) {
+              <img
+                class="photo"
+                [src]="card.image"
+                alt=""
+                loading="lazy"
+                (error)="imageFailed(card.image)"
+              />
+            } @else {
+              <div class="photo no-photo">No photo</div>
+            }
+            <div class="body">
+              <p class="muted">{{ card.type }}</p>
+              <h2>
+                @if (card.link) {
+                  <a [routerLink]="card.link">{{ card.title }}</a>
+                } @else {
+                  {{ card.title }}
+                }
+              </h2>
+              <p>{{ card.note }}</p>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="!!removing()"
+                [attr.aria-label]="'Remove ' + card.title + ' from wishlist'"
+                (click)="remove(card)"
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

@@ -1,0 +1,64 @@
+<div class="adv-page stack-6">
+  <header class="stack-2">
+    <p class="eyebrow">AI · Brief feature 12</p>
+    <h1>Package builder</h1>
+    <p class="lead">Tell us the event and the number of guests. The AI builds a package from your own products and services with an initial price. Edit anything, then publish it.</p>
+  </header>
+
+  <form class="card stack-4" (ngSubmit)="build()" novalidate>
+    <div class="grid-2">
+      <div class="field"><label for="et">Event type</label><input id="et" name="et" maxlength="80" [(ngModel)]="input.eventType" placeholder="Outdoor wedding" /></div>
+      <div class="field"><label for="at">Attendees</label><input id="at" name="at" type="number" min="1" step="1" [(ngModel)]="input.attendees" /></div>
+      <div class="field"><label for="dy">Rental days</label><input id="dy" name="dy" type="number" min="1" max="30" step="1" [(ngModel)]="input.days" /></div>
+      <div class="field"><label for="bg">Target price (JOD, optional)</label><input id="bg" name="bg" type="number" min="0" step="1" [(ngModel)]="input.budget" /></div>
+    </div>
+    <div class="field"><label for="nt">Notes (optional)</label><input id="nt" name="nt" maxlength="500" [(ngModel)]="input.notes" placeholder="Evening event, needs sound for speeches" /></div>
+    @if (error() && !suggestion()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+    <div><button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'ai' ? 'Building… (up to 30 s)' : 'Build a package' }}</button></div>
+  </form>
+
+  @if (suggestion(); as s) {
+    <form class="card stack-4" (ngSubmit)="publish()" novalidate aria-live="polite">
+      <h2>Review and edit</h2>
+      <div class="field"><label for="pn">Package name</label><input id="pn" name="pn" maxlength="80" [(ngModel)]="name" /></div>
+      <div class="field"><label for="pd">Description</label><textarea id="pd" name="pd" rows="3" maxlength="1000" [(ngModel)]="description"></textarea></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit (JOD)</th><th class="num">Line</th><th></th></tr></thead>
+          <tbody>
+            @for (l of lines; track $index; let i = $index) {
+              <tr>
+                <td>
+                  @if (l.kind === 'custom') { <input class="price" style="inline-size: 14rem; text-align: start" [name]="'ln' + i" [(ngModel)]="l.name" placeholder="Custom item" aria-label="Item name" /> }
+                  @else { {{ l.name }} <span class="badge badge-muted">{{ l.kind }}</span> }
+                  @if (l.note) { <br /><span class="body-meta">{{ l.note }}</span> }
+                </td>
+                <td class="num"><input class="price" type="number" min="1" step="1" [name]="'lq' + i" [(ngModel)]="l.quantity" [attr.aria-label]="'Quantity of ' + l.name" /></td>
+                <td class="num"><input class="price" type="number" min="0" step="0.5" [name]="'lp' + i" [(ngModel)]="l.unitPrice" [attr.aria-label]="'Unit price of ' + l.name" /></td>
+                <td class="num">{{ jod((+l.quantity || 0) * (+l.unitPrice || 0)) }}</td>
+                <td><button type="button" class="btn btn-ghost btn-sm" (click)="remove(i)">Remove</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div><button type="button" class="btn btn-secondary btn-sm" (click)="addCustom()">Add an item</button></div>
+      @if (s.gaps.length) {
+        <p class="alert alert-info">Not in your catalog (consider adding or partnering): {{ s.gaps.join(', ') }}.</p>
+      }
+      <dl class="meta-list">
+        <dt>Items total</dt><dd>{{ jod(subtotal()) }}</dd>
+        <dt>AI suggestion</dt><dd>{{ jod(s.suggestedPrice) }} ({{ s.discountPct }}% package discount) @if (s.overBudget) { <span class="badge badge-warn">Above your target</span> }</dd>
+      </dl>
+      <div class="field"><label for="pp">Package price (JOD)</label><input id="pp" name="pp" type="number" min="0" step="1" [(ngModel)]="price" /></div>
+      @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+      @if (published()) {
+        <p class="alert alert-success" role="status">Published as package #{{ published() }}. Customers see it with your services.</p>
+      }
+      <div class="row">
+        <button type="submit" class="btn btn-primary" [disabled]="!!busy() || !!published()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish package' }}</button>
+        <a routerLink="/provider/services" class="btn btn-ghost">Manage services</a>
+      </div>
+    </form>
+  }
+</div>

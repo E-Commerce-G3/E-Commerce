@@ -1,58 +1,57 @@
 <main class="reports-page" dir="rtl">
   <header class="reports-heading">
-    <div><p class="eyebrow">مساحة الشركة</p><h1>التقارير المالية</h1><p>{{ selectedCompanyName() || 'عرض معاملات الشركة المرتبطة بالحساب الحالي.' }}</p></div>
-    <a routerLink="/company/dashboard">العودة إلى لوحة التحكم</a>
+    <div><p class="eyebrow">مساحة الشركة</p><h1>التقارير المالية</h1><p>المبيعات وإيرادات التأجير والحجوزات لشركتك.</p></div>
+    <a [routerLink]="base + '/dashboard'">العودة إلى لوحة التحكم</a>
   </header>
 
-  @if (loading()) { <section class="state-panel" role="status" aria-busy="true">جار التحقق من الحساب وملفات الشركة…</section> }
-  @else if (contextError()) { <section class="state-panel" role="alert"><h2>تعذر تحديد الشركة المصرح بها</h2><p>{{ contextError() }}</p></section> }
-  @else if (contextState()?.kind === 'signed-out') { <section class="state-panel" role="alert"><h2>يلزم تسجيل الدخول</h2><p>سجّل الدخول بحساب شركة أو مقدم خدمة نشط.</p></section> }
-  @else if (contextState()?.kind === 'wrong-account') { <section class="state-panel" role="alert"><h2>هذا الحساب لا يملك مساحة شركة</h2><p>التقارير متاحة لحسابات الشركة ومقدم الخدمة.</p></section> }
-  @else if (companies().length === 0) { <section class="state-panel" role="status"><h2>لا يوجد ملف شركة مرتبط</h2><p>لم نعثر على سجل شركة يحمل Firebase UID الحالي.</p></section> }
-  @else {
-    @if (companies().length > 1) {
-      <section class="company-picker"><label for="report-company">الشركة</label><select id="report-company" name="companyId" [ngModel]="selectedCompanyId()" (ngModelChange)="selectCompany($event)"><option value="">اختر شركة</option>@for (company of companies(); track company.id) { <option [value]="company.id">{{ company.name }}</option> }</select></section>
-    }
-    @if (loadingData()) { <section class="state-panel" role="status" aria-busy="true">جار تحميل معاملات الشركة…</section> }
-    @else if (!activity()) { <section class="state-panel" role="status">اختر سجل الشركة لعرض معاملاته فقط.</section> }
-    @else {
-      <section class="integration-note" role="status">
-        <h2>تقارير مفصولة حسب مصدر المعاملة</h2>
-        <p>المبيعات تُحسب من بنود order المطابقة لـ <code>companyId</code>، والتأجير من سجل يحمل <code>companyId</code>، والحجز من <code>providerId</code>. الحالات cancelled وrejected مستبعدة وفق AMA-09.</p>
-        <p>الفترة تستخدم createdAt للطلبات، startDate للتأجير، وdate للحجوزات. المجموع الكلي يبقى غير متاح حتى يعتمد الفريق قاعدة جمع الإيرادات بين المصادر.</p>
-      </section>
+  <form class="period-form" (ngSubmit)="applyPeriod()">
+    <div><h2>تحديد الفترة</h2><p>بداية الفترة لا تتجاوز نهايتها.</p></div>
+    <label for="report-start">من <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
+    <label for="report-end">إلى <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
+    <button class="primary-button" type="submit">تطبيق الفترة</button>
+    @if (period()) { <button class="primary-button" type="button" (click)="clearPeriod()">كل التواريخ</button> }
+    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+  </form>
 
-      <form class="period-form" (ngSubmit)="applyPeriod()">
-        <div><h2>تحديد الفترة</h2><p>اختر تاريخ بداية ونهاية صالحين؛ التاريخان شاملان.</p></div>
-        <label for="report-start">من <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event); selectedPeriod.set('')" required /></label>
-        <label for="report-end">إلى <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event); selectedPeriod.set('')" required /></label>
-        <button class="primary-button" type="submit">تطبيق الفترة</button>
-        @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
-        @if (selectedPeriod()) { <p class="period-confirmation" role="status">الفترة: {{ selectedPeriod() }}</p> }
-      </form>
+  @if (loading()) {
+    <section class="state-panel" role="status" aria-busy="true">جار تحميل التقرير المالي…</section>
+  } @else if (loadError()) {
+    <section class="state-panel" role="alert">
+      <h2>تعذر تحميل التقرير</h2><p>تحقق من توفر خدمات الفريق ثم أعد المحاولة.</p>
+      <button class="primary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    </section>
+  } @else if (noCompany()) {
+    <section class="state-panel" role="status">
+      <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
+      <a [routerLink]="base + '/profile'">فتح ملف الشركة</a>
+    </section>
+  } @else if (totals(); as t) {
+    <section class="totals-grid" aria-label="ملخص التقرير">
+      @if (!isProvider) {
+        <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>طلبات مؤكدة أو مشحونة أو مسلّمة، بعد حصة شريك التوصيل (15%)</p></article>
+        <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>تأجيرات معتمدة أو مسلّمة أو مرتجعة، بعد حصة شريك التوصيل (15%)</p></article>
+      } @else {
+        <article><span>إيرادات الحجوزات</span><strong>{{ money(t.bookings) }} <small>JOD</small></strong><p>حجوزات معتمدة أو مكتملة</p></article>
+      }
+      <article class="overall"><span>الإجمالي</span><strong>{{ money(t.total) }} <small>JOD</small></strong><p>{{ t.total === null ? 'تعذر تحميل أحد المصادر' : 'المعلّق والملغى والمرفوض لا يُحتسب' }}</p></article>
+    </section>
 
-      @if (sourceErrors().length) { <section class="source-errors" role="alert"><h2>بعض واجهات البيانات غير متاحة</h2>@for (error of sourceErrors(); track error) { <p>{{ error }}</p> }</section> }
-
-      <section class="totals-grid" aria-label="ملخص التقرير">
-        <article><span>بنود مبيعات الشركة</span><strong>{{ totals().sales }} <small>JOD</small></strong><p>مجموع بنود الشركة فقط؛ لا يشمل قيمة طلب بائع آخر.</p></article>
-        <article><span>إيرادات التأجير</span><strong>{{ totals().rentals }} <small>JOD</small></strong><p>من سجلات Rentals المرتبطة بالشركة.</p></article>
-        <article><span>إيرادات الحجوزات</span><strong>{{ totals().bookings }} <small>JOD</small></strong><p>من حجوزات providerId المطابق.</p></article>
-        <article class="overall"><span>الإجمالي</span><strong>غير متاح <small>JOD</small></strong><p>لا تُجمع المصادر قبل اعتماد قاعدة إيرادات مشتركة.</p></article>
-      </section>
-
-      <section class="table-panel">
-        <div class="table-heading"><div><h2>المعاملات حسب الفترة</h2><p>تظهر السجلات المرتبطة بالشركة بعد استبعاد cancelled وrejected.</p></div><span>{{ selectedPeriod() || 'لم تُحدد فترة' }}</span></div>
-        @if (!selectedPeriod()) { <p class="empty-cell" role="status">حدد الفترة ثم اضغط «تطبيق الفترة» لتحميل القيم.</p> }
-        @else if (isEmpty()) { <p class="empty-cell" role="status">لا توجد معاملات للشركة ضمن الفترة المحددة.</p> }
-        @else {
-          <div class="table-scroll"><table>
-            <thead><tr><th scope="col">النوع</th><th scope="col">المعرّف</th><th scope="col">التاريخ</th><th scope="col">الحالة</th><th scope="col">القيمة (JOD)</th></tr></thead>
-            <tbody>@for (row of reportRows().rows; track row.kind + '-' + row.id) { <tr><td>{{ kindLabel(row.kind) }}</td><td>{{ row.id }}</td><td>{{ row.date }}</td><td>{{ row.status }}</td><td>{{ row.amount | number:'1.0-3' }}</td></tr> }
-              @if (!reportRows().rows.length) { <tr><td colspan="5" class="empty-cell">لا توجد سجلات محمّلة من المصادر المتاحة.</td></tr> }
-            </tbody>
-          </table></div>
-        }
-      </section>
-    }
+    <section class="table-panel">
+      <div class="table-heading"><div><h2>التقرير حسب الشهر</h2><p>القيم بالدينار الأردني.</p></div>
+        <span>{{ period() ? period()!.start + ' — ' + period()!.end : 'كل التواريخ' }}</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">الشهر</th>@if (!isProvider) {<th scope="col">المبيعات (JOD)</th><th scope="col">التأجير (JOD)</th>} @else {<th scope="col">الحجوزات (JOD)</th>}<th scope="col">الإجمالي (JOD)</th></tr></thead>
+          <tbody>
+            @for (row of months(); track row.month) {
+              <tr><th scope="row">{{ row.month }}</th>@if (!isProvider) {<td>{{ money(row.sales) }}</td><td>{{ money(row.rentals) }}</td>} @else {<td>{{ money(row.bookings) }}</td>}<td>{{ money(row.total) }}</td></tr>
+            } @empty {
+              <tr><td [attr.colspan]="isProvider ? 3 : 4" class="empty-cell">لا توجد إيرادات محتسبة في هذه الفترة.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </main>

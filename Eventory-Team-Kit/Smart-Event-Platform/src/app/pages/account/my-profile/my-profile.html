@@ -5,14 +5,27 @@
     <p>راجع معلومات التواصل المرتبطة بحسابك.</p>
   </header>
 
-  @if (errorMessage() && !profileLoaded()) { <section class="state-panel" role="alert"><h2>تعذر فتح الملف الشخصي</h2><p>{{ errorMessage() }}</p></section> }
-
-  @if (loading()) {
+  @if (state() === 'loading') {
     <section class="state-panel" role="status" aria-busy="true">جار تحميل الملف الشخصي…</section>
-  } @else if (profileLoaded()) {
+  } @else if (state() === 'error') {
+    <section class="state-panel" role="alert">
+      <h2>تعذر تحميل الملف الشخصي</h2>
+      <p>تحقق من الاتصال ثم أعد المحاولة.</p>
+      <button class="secondary-button" type="button" (click)="load()">إعادة المحاولة</button>
+    </section>
+  } @else if (state() === 'missing') {
+    <section class="state-panel" role="status">
+      <h2>لم يكتمل إنشاء ملفك الشخصي</h2>
+      <p>حسابك موجود، لكن ملف التواصل لم يُحفظ أثناء التسجيل. أنشئه الآن لاستخدام العناوين والطلبات.</p>
+      @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
+      <button class="primary-button" type="button" [disabled]="saving()" (click)="createProfile()">
+        {{ saving() ? 'جار الإنشاء…' : 'إنشاء الملف الشخصي' }}
+      </button>
+    </section>
+  } @else {
     <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="profile-form" novalidate>
       <h2>بيانات التواصل</h2>
-      <p class="section-description">يُحفظ الاسم والهاتف عبر UsersApi للحساب الحالي. البريد للعرض فقط حتى يعتمد P3 مزامنته مع Firebase.</p>
+      <p class="section-description">البريد الإلكتروني هو بريد تسجيل الدخول ولا يُعدّل من هنا.</p>
 
       <label class="field" for="profile-name">
         <span>الاسم <b aria-hidden="true">*</b></span>
@@ -24,13 +37,12 @@
 
       <label class="field" for="profile-email">
         <span>البريد الإلكتروني</span>
-        <input id="profile-email" name="email" [value]="profile.email" type="email" autocomplete="email" readonly aria-describedby="email-readonly-note" />
-        <small id="email-readonly-note">تحديث البريد يحتاج مزامنته مع Firebase Authentication.</small>
+        <input id="profile-email" name="email" [ngModel]="profile.email" type="email" autocomplete="email" readonly />
       </label>
 
       <label class="field" for="profile-phone">
         <span>رقم الهاتف <small>(اختياري)</small></span>
-        <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" />
+        <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" [disabled]="saving()" />
         @if (profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid) {
           <span class="field-error">استخدم 7 إلى 15 رقمًا، ويمكن أن يبدأ الرقم بعلامة +.</span>
         }
@@ -51,33 +63,53 @@
   <section class="password-section">
     <div>
       <h2>كلمة المرور</h2>
-      <p>لم تتوفر في AuthService بعد عملية آمنة لتغيير كلمة المرور. لا تُرسل كلمات المرور إلى MockAPI.</p>
+      <p>أدخل كلمة المرور الحالية ثم الجديدة. لا تُحفظ كلمة المرور في بيانات Eventory.</p>
     </div>
-    <button class="secondary-button" type="button" disabled>بانتظار دعم P3</button>
+    <form #passwordForm="ngForm" class="password-form" (ngSubmit)="changePassword(passwordForm)" novalidate>
+      <label class="field" for="current-password">
+        <span>كلمة المرور الحالية <b aria-hidden="true">*</b></span>
+        <input id="current-password" name="current" type="password" autocomplete="current-password"
+          [(ngModel)]="password.current" required [disabled]="changingPassword()" />
+        @if (passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid) {
+          <span class="field-error">أدخل كلمة المرور الحالية.</span>
+        }
+      </label>
+      <label class="field" for="new-password">
+        <span>كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+        <input id="new-password" name="next" type="password" autocomplete="new-password"
+          [(ngModel)]="password.next" required minlength="8" [disabled]="changingPassword()" />
+        @if (passwordForm.controls['next']?.touched && passwordForm.controls['next']?.invalid) {
+          <span class="field-error">استخدم 8 أحرف على الأقل.</span>
+        }
+      </label>
+      <label class="field" for="confirm-new-password">
+        <span>تأكيد كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+        <input id="confirm-new-password" name="confirm" type="password" autocomplete="new-password"
+          [(ngModel)]="password.confirm" required [disabled]="changingPassword()" />
+        @if (passwordForm.controls['confirm']?.touched && password.confirm !== password.next) {
+          <span class="field-error">كلمتا المرور غير متطابقتين.</span>
+        }
+      </label>
+      <div class="form-feedback" aria-live="polite">
+        @if (passwordError()) { <p class="error-message" role="alert">{{ passwordError() }}</p> }
+        @if (passwordSuccess()) { <p class="success-message" role="status">{{ passwordSuccess() }}</p> }
+      </div>
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="changingPassword()">
+          {{ changingPassword() ? 'جار التغيير…' : 'تغيير كلمة المرور' }}
+        </button>
+      </div>
+    </form>
   </section>
 
   <section class="activity-section">
-    <div><h2>نشاط الحساب</h2><p>تُعرض الطلبات والتأجيرات والحجوزات المرتبطة بمعرّف Firebase للحساب الحالي فقط.</p></div>
+    <div><h2>نشاط الحساب</h2><p>طلباتك وتأجيراتك وحجوزاتك المرتبطة بهذا الحساب.</p></div>
     <nav aria-label="روابط نشاط الحساب">
-      <a routerLink="/account/orders">المشتريات — P1</a>
-      <a routerLink="/account/rentals">التأجيرات — P2</a>
-      <a routerLink="/account/bookings">الحجوزات — P3</a>
+      <a routerLink="/account/orders">المشتريات</a>
+      <a routerLink="/account/rentals">التأجيرات</a>
+      <a routerLink="/account/bookings">الحجوزات</a>
       <a routerLink="/account/addresses">العناوين</a>
       <a routerLink="/account/reviews">التقييمات</a>
     </nav>
-    @if (activityLoading()) { <p role="status" aria-busy="true">جار تحميل النشاط…</p> }
-    @if (activityError()) { <p class="error-message" role="alert">{{ activityError() }}</p> }
-    @if (!activityLoading()) {
-      <div class="activity-grid">
-        <article><h3>المشتريات</h3>@if (activityStates().orders === 'error') { <p role="alert">تعذر تحميل الطلبات.</p> } @else if (orders().length) { <p>{{ orders().length }} طلب</p> } @else { <p>لا توجد مشتريات مرتبطة.</p> }</article>
-        <article><h3>التأجيرات</h3>@if (activityStates().rentals === 'error') { <p role="alert">تعذر تحميل التأجيرات.</p> } @else if (rentals().length) { <p>{{ rentals().length }} تأجير</p> } @else { <p>لا توجد تأجيرات مرتبطة.</p> }</article>
-        <article><h3>الحجوزات</h3>@if (activityStates().bookings === 'error') { <p role="alert">تعذر تحميل الحجوزات.</p> } @else if (bookings().length) { <p>{{ bookings().length }} حجز</p> } @else { <p>لا توجد حجوزات مرتبطة.</p> }</article>
-      </div>
-    }
-    @if (companies().length) {
-      <div class="company-accounts"><h3>ملفات الشركة المرتبطة بالحساب</h3>
-        @for (company of companies(); track company.id) { <a [routerLink]="['/companies', company.id]">{{ company.name }}</a> }
-      </div>
-    }
   </section>
 </main>

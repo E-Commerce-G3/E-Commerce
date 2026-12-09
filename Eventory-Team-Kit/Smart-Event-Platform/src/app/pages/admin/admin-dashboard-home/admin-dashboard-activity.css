@@ -1,0 +1,7 @@
+/* Recent activity list and metric units (integration 2026-12-09). */
+.activity-list{display:grid;gap:var(--space-3);margin:0;padding:0;list-style:none}
+.activity-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1) var(--space-3);padding-block-end:var(--space-3);border-block-end:1px solid var(--border-soft)}
+.activity-list a{color:var(--accent);font-weight:700}
+.activity-list span{color:var(--fg-2);font-size:var(--text-sm)}
+.activity-list time{grid-column:1/-1;color:var(--muted);font-size:var(--text-xs)}
+.metric-value small{font-size:var(--text-sm)}

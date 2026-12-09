@@ -33,3 +33,12 @@
 .state-panel { color: var(--fg-2); }
 @media (max-width: 767px) { .addresses-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .contract-state { padding: var(--space-5); } .address-form { grid-template-columns: 1fr; } .field.full, .form-actions { grid-column: auto; } }
 @media (max-width: 767px) { .page-heading, .address-card { align-items: stretch; flex-direction: column; } .page-heading .primary-button, .card-actions button { inline-size: 100%; } .card-actions { inline-size: 100%; } .dialog-actions { justify-content: stretch; } .dialog-actions button { flex: 1; } }
+.address-list { display: grid; gap: var(--space-4); }
+.address-card h2 small { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
+.address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.address-form .dialog-actions { grid-column: 1 / -1; }
+.field { display: grid; gap: var(--space-2); font-weight: 500; }
+.field input, .field select { min-block-size: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; background: var(--bg); color: var(--fg); }
+.field input.ng-invalid.ng-touched { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: var(--text-sm); }
+@media (max-width: 640px) { .address-form { grid-template-columns: 1fr; } }

@@ -1,32 +1,62 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { CurrencyPipe } from '@angular/common';
+import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
+import { Component, inject, type OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { EventRecord } from '../../../models/event';
+import { AuthService } from '../../../services/auth';
+import { EventsApi } from '../../../services/events-api';
+import { locationLabel } from '../../booking-flow/booking-rules';
 
-// Page 27 — My Events. Owner: P3 — Abdallah. Task(s): ABD-14 in tasks/abdallah.md.
-// TODO(P3 Abdallah): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-my-events',
-  imports: [PagePlaceholder],
+  imports: [RouterLink, CurrencyPipe, EventDashboardPage],
   templateUrl: './my-events.html',
-  styleUrl: './my-events.css',
+  styleUrl: '../../booking-flow/eventory-flow.css',
 })
-export class MyEvents {
-  protected readonly assignment: PageAssignment = {
-    number: '27',
-    title: 'My Events',
-    owner: 'P3 — Abdallah',
-    area: 'Booking, Events & Authentication',
-    briefSection: 'Event Planning (brief pages 26–29)',
-    intendedUser: 'Customer (signed in)',
-    route: '/events',
-    responsibilities: [
-      'List the events created by the signed-in customer.',
-      'Edit, delete and track each event.',
-      'Link to Event Details (page 28) and Create Event (page 26).',
-    ],
-    ownResources: 'events (Booking & Events API — Abdallah)',
-    sharedResources: 'users (Abdallah)',
-    relatedPages: 'Create Event (Abdallah), Event Details (Abdallah)',
-    tasks: 'ABD-14',
-    taskFile: 'tasks/abdallah.md',
-  };
+export class MyEvents implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly events = inject(EventsApi);
+  protected readonly rows = signal<EventRecord[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected readonly selected = signal<EventRecord | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly locationLabel = locationLabel;
+
+  ngOnInit(): void { void this.reload(); }
+
+  protected async reload(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.ready();
+      if (!user) throw new Error('Log in to view your events.');
+      const rows = await this.events.list(user.uid);
+      this.rows.set([...rows].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Could not retrieve your events.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    const event = this.selected();
+    if (!event || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.ready();
+      if (!user || !(await this.events.findForCustomer(event.id, user.uid))) {
+        throw new Error('This event could not be found in your account.');
+      }
+      await this.events.remove(event.id);
+      this.rows.update((rows) => rows.filter((entry) => entry.id !== event.id));
+      this.selected.set(null);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Could not delete the event.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
 }
