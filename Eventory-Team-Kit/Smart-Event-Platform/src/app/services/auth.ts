@@ -5,10 +5,13 @@ import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
   getAuth,
+  GoogleAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -44,6 +47,13 @@ export interface ListedAccount extends AccountRecord {
   uid: string;
 }
 
+/** Public listing details for company and service-provider accounts (stored in MockAPI, not RTDB). */
+export interface CompanyDetails {
+  city: string;
+  description: string;
+  logo?: string;
+}
+
 export interface Registration {
   accountType: AccountType;
   fullName: string;
@@ -51,13 +61,29 @@ export interface Registration {
   password: string;
   phone?: string;
   companyName?: string;
+  companyDetails?: CompanyDetails;
 }
+
+/** Registration for a user who already signed in with Google but has no Eventory account yet. */
+export type CompletedRegistration = Omit<Registration, 'email' | 'password'>;
 
 export interface RegistrationResult {
   status: AccountStatus;
   profileSynced: boolean;
   companyProfile: 'synced' | 'pending' | 'not-required';
+  /** Active customers stay signed in; pending accounts are signed out until an admin approves them. */
+  signedIn: boolean;
 }
+
+export type AccountRole = AccountType | 'admin';
+
+export type GoogleLoginResult =
+  | { kind: 'signedIn'; access: SessionAccess }
+  | { kind: 'needsRegistration' }
+  | { kind: 'cancelled' };
+
+/** Closing or replacing the Google window is the user's choice, not an error. */
+const GOOGLE_POPUP_DISMISSED = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
 
 export class AccountAccessError extends Error {}
 
@@ -82,12 +108,26 @@ export class AuthService {
   private readonly usersApi = inject(UsersApi);
   private readonly companyRegistrationApi = inject(CompanyRegistrationApi);
   private readonly user = signal<User | null>(null);
+  private readonly account = signal<AccountRecord | null>(null);
+  private readonly admin = signal(false);
 
   readonly currentUser = this.user.asReadonly();
   readonly currentUid = computed(() => this.currentUser()?.uid ?? null);
+  /** The signed-in user's RTDB account record (type, status, name), or null. */
+  readonly profile = this.account.asReadonly();
+  readonly role = computed<AccountRole | null>(() => {
+    if (this.admin()) {
+      return 'admin';
+    }
+    return this.account()?.accountType ?? null;
+  });
+  readonly isAuthenticated = computed(() => this.user() !== null);
 
   constructor() {
-    onAuthStateChanged(this.auth, (user) => this.user.set(user));
+    onAuthStateChanged(this.auth, (user) => {
+      this.user.set(user);
+      void this.loadProfile(user);
+    });
   }
 
   async ready(): Promise<User | null> {
@@ -145,6 +185,79 @@ export class AuthService {
     return signOut(this.auth);
   }
 
+  login(email: string, password: string): Promise<SessionAccess> {
+    return this.signIn(email, password);
+  }
+
+  logout(): Promise<void> {
+    return this.signOut();
+  }
+
+  /**
+   * Sends a Firebase reset email. An unknown email is not reported, so the page can show the same
+   * neutral message either way and nobody can probe which emails have accounts.
+   */
+  async resetPassword(email: string): Promise<void> {
+    try {
+      await sendPasswordResetEmail(this.auth, email);
+    } catch (error) {
+      if (error instanceof FirebaseError && error.code === 'auth/user-not-found') {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Google sign-in (popup). A first-time Google user has no RTDB account yet, so they stay signed
+   * in and finish on the register page with completeRegistration().
+   */
+  async loginWithGoogle(): Promise<GoogleLoginResult> {
+    let user: User;
+    try {
+      ({ user } = await signInWithPopup(this.auth, new GoogleAuthProvider()));
+    } catch (error) {
+      if (error instanceof FirebaseError && GOOGLE_POPUP_DISMISSED.includes(error.code)) {
+        return { kind: 'cancelled' };
+      }
+      throw error;
+    }
+
+    const [account, isAdmin] = await Promise.all([this.readAccount(user.uid), this.isAdmin(user.uid)]);
+    if (!account && !isAdmin) {
+      return { kind: 'needsRegistration' };
+    }
+    try {
+      const access = await this.sessionAccess();
+      if (!access) {
+        throw new AccountAccessError('Your session ended. Please log in again.');
+      }
+      return { kind: 'signedIn', access };
+    } catch (error) {
+      await this.signOut();
+      throw error;
+    }
+  }
+
+  /** True when someone is signed in (for example with Google) but has no Eventory account yet. */
+  async needsAccountSetup(): Promise<boolean> {
+    const user = await this.ready();
+    if (!user) {
+      return false;
+    }
+    const [account, isAdmin] = await Promise.all([this.readAccount(user.uid), this.isAdmin(user.uid)]);
+    return !account && !isAdmin;
+  }
+
+  /** Finishes registration for the signed-in user who has no account record (Google sign-in). */
+  async completeRegistration(input: CompletedRegistration): Promise<RegistrationResult> {
+    const user = await this.ready();
+    if (!user?.email) {
+      throw new AccountAccessError('Sign in with Google again to finish creating your account.');
+    }
+    return this.finishRegistration(user, { ...input, email: user.email, password: '' });
+  }
+
   /**
    * Changes the signed-in user's Firebase password. Firebase requires a recent sign-in, so the
    * current password is checked first. Nothing is stored outside Firebase Authentication.
@@ -198,6 +311,15 @@ export class AuthService {
       ({ user } = await signInWithEmailAndPassword(this.auth, input.email, input.password));
     }
 
+    return this.finishRegistration(user, input);
+  }
+
+  /**
+   * Writes the RTDB account, the MockAPI profile and (for businesses) the hidden company listing.
+   * Each step can be retried: existing records are reused, never duplicated.
+   */
+  private async finishRegistration(user: User, input: Registration): Promise<RegistrationResult> {
+    let keepSession = false;
     try {
       let account = await this.readAccount(user.uid);
       if (account && account.accountType !== input.accountType) {
@@ -251,6 +373,9 @@ export class AuthService {
               name,
               email: account.email,
               phone: account.phone,
+              location: input.companyDetails?.city,
+              description: input.companyDetails?.description,
+              logo: input.companyDetails?.logo,
             });
             if (synced) {
               companyProfile = 'synced';
@@ -261,9 +386,35 @@ export class AuthService {
         }
       }
 
-      return { status: account.status, profileSynced, companyProfile };
+      keepSession = account.status === 'active';
+      if (keepSession) {
+        // The sign-in listener read the profile before the account record existed.
+        await this.loadProfile(user);
+      }
+      return { status: account.status, profileSynced, companyProfile, signedIn: keepSession };
     } finally {
-      await this.signOut();
+      if (!keepSession) {
+        await this.signOut();
+      }
+    }
+  }
+
+  private async loadProfile(user: User | null): Promise<void> {
+    if (!user) {
+      this.account.set(null);
+      this.admin.set(false);
+      return;
+    }
+    try {
+      const [account, isAdmin] = await Promise.all([this.readAccount(user.uid), this.isAdmin(user.uid)]);
+      if (this.auth.currentUser?.uid === user.uid) {
+        this.account.set(account);
+        this.admin.set(isAdmin);
+      }
+    } catch {
+      // Reading the profile is extra information; guards still check access themselves.
+      this.account.set(null);
+      this.admin.set(false);
     }
   }
 }

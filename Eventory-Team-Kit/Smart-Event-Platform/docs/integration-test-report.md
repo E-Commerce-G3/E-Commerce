@@ -70,6 +70,8 @@ Test defects fixed along the way: a race with categories loading, and a `waitFor
 |---|---|
 | Wishlist: a customer adds 2 products on Product Details (`POST /wishlists` 201), and `/wishlist` shows both cards | Pass. No code change needed. The 404s on the "is it saved?" lookup are MockAPI's empty-filter response and are handled. |
 | Venue booking (`/venues/1/book`): the date list equals the venue's upcoming dates. Booking created `pending` at the venue price, listed in My Bookings, then deleted | 3/3 pass |
+| Unit tests (`npm test`, Vitest through `ng test`): Login, Register and auth helpers | 20/20 pass |
+| Login and Register in the browser (emulator): customer registers in 2 steps and is signed in; company in 3 steps (phone required, listing stores city, description and logo, admin review screen); field errors; wrong password gives a friendly message; forgot password; pending login blocked; new Google user finishes registration through the emulator popup; light and dark mode at 360 px without overflow; no console errors apart from the expected Firebase 400 for the deliberately wrong password | 7/7 pass |
 | My Profile password change: a mismatched confirmation is rejected, a wrong current password is rejected, the correct one changes it, the old password then fails, the new password logs in, and there's no overflow at 390 px | 6/6 pass (Firebase Emulator account) |
 
 ## Not executed in this pass

@@ -1,89 +1,187 @@
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AccountAccessError, AuthService, homeForAccount } from '../../../services/auth';
+import { AuthService, homeForAccount, type SessionAccess } from '../../../services/auth';
+import { friendlyAuthError, safeReturnUrl } from '../auth-helpers';
 
+const RESET_SENT_MESSAGE = 'If an account exists for this email, we sent a reset link.';
+
+const REDIRECT_MESSAGES: Record<string, string> = {
+  forbidden: 'Your current account does not have access to that page.',
+  inactive: 'Your account is not active. Contact the Eventory team if you need help.',
+  unavailable: 'We couldn’t check your access. Check your connection and try again.',
+};
+
+/** Page 36 (P3 Abdallah). All Firebase work goes through AuthService. */
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: '../auth-form.css',
+  styles: `
+    .forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-block-start: calc(var(--space-2) * -1);
+    }
+
+    .divider {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: var(--space-3);
+      color: var(--c-muted);
+      font-size: var(--text-sm);
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      block-size: 1px;
+      background: var(--c-border);
+    }
+
+    .google-logo {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
+    .session-actions {
+      display: grid;
+      gap: var(--space-3);
+    }
+  `,
 })
 export class Login {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly currentUser = this.auth.currentUser;
   protected readonly busy = signal(false);
-  protected readonly message = signal('');
-  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
+  protected readonly submitted = signal(false);
+  protected readonly errorMessage = signal('');
+  protected readonly noticeMessage = signal('');
+
+  protected readonly form = new FormGroup({
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+
+  /** Field errors appear once the field was touched or the form was submitted. */
+  protected showError(field: 'email' | 'password'): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && (control.touched || this.submitted());
+  }
+
+  protected redirectMessage(): string {
+    return REDIRECT_MESSAGES[this.query().get('reason') ?? ''] ?? '';
+  }
 
   protected async submit(): Promise<void> {
     if (this.busy()) {
       return;
     }
+    this.submitted.set(true);
+    this.clearMessages();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.busy.set(true);
-    this.message.set('');
     const { email, password } = this.form.getRawValue();
-
+    this.busy.set(true);
     try {
-      const access = await this.auth.signIn(email.trim(), password);
-      const returnUrl = this.query().get('returnUrl') ?? '';
-      const isInternal = returnUrl.startsWith('/') && !returnUrl.startsWith('//')
-        && !returnUrl.includes('\\') && !/^\/(login|register)(?:[/?#;]|$)/.test(returnUrl);
-      const destination = isInternal && this.query().get('reason') !== 'forbidden'
-        ? returnUrl
-        : homeForAccount(access);
-      await this.router.navigateByUrl(destination);
+      const access = await this.auth.login(email.trim(), password);
+      await this.goToDestination(access);
     } catch (error) {
-      this.message.set(
-        error instanceof AccountAccessError
-          ? error.message
-          : 'We couldn’t log you in. Check your email, password, and connection, then try again.',
-      );
+      this.errorMessage.set(friendlyAuthError(error));
     } finally {
       this.form.controls.password.reset();
       this.busy.set(false);
     }
   }
 
+  protected async loginWithGoogle(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.clearMessages();
+    this.busy.set(true);
+    try {
+      const result = await this.auth.loginWithGoogle();
+      if (result.kind === 'signedIn') {
+        await this.goToDestination(result.access);
+      } else if (result.kind === 'needsRegistration') {
+        await this.router.navigate(['/register'], { queryParams: { complete: 'google' } });
+      }
+    } catch (error) {
+      this.errorMessage.set(friendlyAuthError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async forgotPassword(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.clearMessages();
+    const emailControl = this.form.controls.email;
+    emailControl.markAsTouched();
+    if (emailControl.invalid) {
+      this.errorMessage.set('Enter your email address first, then choose “Forgot password?”.');
+      return;
+    }
+
+    this.busy.set(true);
+    try {
+      await this.auth.resetPassword(emailControl.value.trim());
+      this.noticeMessage.set(RESET_SENT_MESSAGE);
+    } catch (error) {
+      this.errorMessage.set(friendlyAuthError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async continueSession(): Promise<void> {
+    this.clearMessages();
     try {
       const access = await this.auth.sessionAccess();
       if (access) {
-        await this.router.navigateByUrl(homeForAccount(access));
+        await this.goToDestination(access);
+        return;
       }
     } catch (error) {
-      this.message.set(error instanceof AccountAccessError ? error.message : 'Couldn’t check your session. Try again.');
+      this.errorMessage.set(friendlyAuthError(error));
+      return;
+    }
+    if (await this.auth.needsAccountSetup()) {
+      await this.router.navigate(['/register'], { queryParams: { complete: 'google' } });
     }
   }
 
   protected async signOut(): Promise<void> {
+    this.clearMessages();
     try {
-      await this.auth.signOut();
-      this.message.set('');
+      await this.auth.logout();
     } catch {
-      this.message.set('Couldn’t sign out. Try again.');
+      this.errorMessage.set('Couldn’t sign out. Try again.');
     }
   }
 
-  protected redirectMessage(): string {
-    switch (this.query().get('reason')) {
-      case 'forbidden': return 'Your current account does not have access to that page.';
-      case 'inactive': return 'Your account is not active. Contact the Eventory team if you need help.';
-      case 'unavailable': return 'We couldn’t check your access. Check your connection and try again.';
-      default: return '';
-    }
+  private async goToDestination(access: SessionAccess): Promise<void> {
+    const returnUrl = safeReturnUrl(this.query().get('returnUrl'));
+    const forbidden = this.query().get('reason') === 'forbidden';
+    const destination = returnUrl && !forbidden ? returnUrl : homeForAccount(access);
+    await this.router.navigateByUrl(destination);
+  }
+
+  private clearMessages(): void {
+    this.errorMessage.set('');
+    this.noticeMessage.set('');
   }
 }

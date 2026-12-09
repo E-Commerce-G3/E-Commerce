@@ -172,7 +172,7 @@ Before starting, make sure each MockAPI account supports the number of projects 
 ## Firebase: login and registration only
 
 - Project `eventory-jo` ("Eventory"), Spark (free) plan. Web app "Eventory Web"; its public config is in `firebase/web-config.json` (not secret).
-- Sign-in method enabled: **Email/Password**. Keep Firebase's session persistence on.
+- Sign-in methods: **Email/Password**, and **Google** (popup). The Google code is in `AuthService.loginWithGoogle()`; the provider must be enabled in Firebase Console → Authentication → Sign-in method. A first-time Google user chooses an account type on the register page (`/register?complete=google`) before an RTDB record exists. Keep Firebase's session persistence on.
 - **Realtime Database** `eventory-jo-default-rtdb` (Belgium, `europe-west1`). Rules: `firebase/database.rules.json`, deployed with `firebase deploy --only database`.
   - The file is an exact copy of the live rules, including the admin-only `users` collection read that `AuthService.listAccounts()` uses (published in the console, 2026-12-09). Keep it in sync with the console.
   - Emulator tests use a generated, git-ignored copy (`node firebase/prepare-emulator-rules.mjs`) because the emulator can't compile the email pattern's `\s`. Run `firebase/rules.test.mjs` against it. Never connect the app itself to the emulator.
@@ -180,7 +180,7 @@ Before starting, make sure each MockAPI account supports the number of projects 
   - A user can create only their own record, once. Customers start `active`; companies and service providers start `pending` until an admin approves them (brief, page 37). Only admins can change `status` later.
   - `admins/{uid}: true` marks an admin. Add it in the Firebase console only.
   - `passkeys/{uid}`: reserved, unused for now (see Biometrics).
-- **Registration flow (P3):** create the Firebase account → write RTDB `users/{uid}` → create the MockAPI `users` profile with `firebaseUid`. Companies and providers then also get a `companies` record (P6).
+- **Registration flow (P3):** create the Firebase account → write RTDB `users/{uid}` → create the MockAPI `users` profile with `firebaseUid`. Companies and providers then also get a hidden `companies` record (P6) with the city, description and logo from register step 3. Customers stay signed in after registering; pending companies and providers are signed out and see an "admin will review" message.
 - **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending` and `suspended` accounts with a clear message → route by `accountType` (or admin).
 - Team members are project Owners in the console and can add, edit and delete users and data there. The console ignores the security rules; the app doesn't.
 - Never commit service-account keys or other secrets.

@@ -1,96 +1,313 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { FirebaseError } from 'firebase/app';
-import { type AccountType, AccountAccessError, AuthService } from '../../../services/auth';
+import { Component, computed, inject, signal, type OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  type AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  type ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  type AccountType,
+  AuthService,
+  type CompanyDetails,
+  type RegistrationResult,
+} from '../../../services/auth';
+import {
+  friendlyAuthError,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_PATTERN,
+  passwordStrength,
+  safeReturnUrl,
+  STRENGTH_SEGMENTS,
+} from '../auth-helpers';
 
+const NAME_MIN = 2;
+const NAME_MAX = 100;
+const COMPANY_NAME_MAX = 120;
+const CITY_MAX = 80;
+const DESCRIPTION_MIN = 10;
+const DESCRIPTION_MAX = 500;
+const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
+const HTTPS_URL_PATTERN = /^https:\/\/\S+$/;
+const CUSTOMER_STEPS = 2;
+const BUSINESS_STEPS = 3;
+const STRENGTH_METER_SEGMENTS = [1, 2, 3];
+
+interface AccountChoice {
+  value: AccountType;
+  title: string;
+  description: string;
+  icon: 'person' | 'building' | 'sparkle';
+}
+
+const ACCOUNT_CHOICES: readonly AccountChoice[] = [
+  { value: 'customer', title: 'Customer', description: 'Buy, rent and book for your events.', icon: 'person' },
+  { value: 'company', title: 'Company', description: 'Sell or rent out your event equipment.', icon: 'building' },
+  { value: 'serviceProvider', title: 'Service provider', description: 'Offer services, venues or catering.', icon: 'sparkle' },
+];
+
+function passwordsMatch(group: AbstractControl): ValidationErrors | null {
+  const password = group.get('password');
+  const confirm = group.get('confirmPassword');
+  if (!password || !confirm || password.disabled) {
+    return null;
+  }
+  return password.value === confirm.value ? null : { passwordMismatch: true };
+}
+
+/** Page 37 (P3 Abdallah). Steps: account type → details → company (companies and providers only). */
 @Component({
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.html',
   styleUrl: '../auth-form.css',
-})
-export class Register {
-  private readonly auth = inject(AuthService);
-  private readonly builder = inject(FormBuilder).nonNullable;
+  styles: `
+    .auth-card { inline-size: min(100%, 36rem); }
 
+    .progress { display: grid; gap: var(--space-2); }
+    .progress-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
+    .progress-segment { block-size: 6px; border-radius: var(--radius-pill); background: var(--c-border); }
+    .progress-segment.done { background: var(--c-accent); }
+    .progress-text { margin: 0; color: var(--c-muted); font-size: var(--text-sm); }
+
+    .choices { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; }
+    .choices legend { margin-block-end: var(--space-2); font-weight: 700; }
+    .choice {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-4);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease);
+    }
+    .choice:has(input:checked) { border-color: var(--c-accent); background: var(--c-accent-soft); }
+    .choice:has(input:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+    .choice-icon { color: var(--c-accent); }
+    .choice strong { display: block; }
+    .choice small { color: var(--c-muted); }
+    .check {
+      display: grid;
+      place-items: center;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border: 2px solid var(--c-border);
+      border-radius: 50%;
+      color: transparent;
+    }
+    .choice:has(input:checked) .check { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); }
+    .check svg { inline-size: 0.9rem; block-size: 0.9rem; fill: none; stroke: currentColor; stroke-width: 3; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+    .meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
+    .meter span { block-size: 4px; border-radius: var(--radius-pill); background: var(--c-border); }
+    .meter[data-strength='weak'] span.on { background: var(--c-danger); }
+    .meter[data-strength='medium'] span.on { background: var(--c-warning); }
+    .meter[data-strength='strong'] span.on { background: var(--c-success); }
+
+    .actions { display: flex; gap: var(--space-3); }
+    .actions .button { flex: 1; }
+    .done-panel { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { .choice { transition: none; } }
+  `,
+})
+export class Register implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  protected readonly choices = ACCOUNT_CHOICES;
+  protected readonly meterSegments = STRENGTH_METER_SEGMENTS;
+  protected readonly minPasswordLength = MIN_PASSWORD_LENGTH;
+
+  protected readonly step = signal(1);
   protected readonly busy = signal(false);
-  protected readonly error = signal('');
-  protected readonly success = signal('');
-  protected readonly form = this.builder.group({
-    accountType: this.builder.control<AccountType>('customer'),
-    fullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-    companyName: ['', Validators.maxLength(120)],
-    email: ['', [Validators.required, Validators.email]],
-    phone: ['', Validators.pattern(/^\+?[0-9]{7,15}$/)],
-    password: ['', [Validators.required, Validators.minLength(8)]],
-    confirmPassword: ['', Validators.required],
-  }, {
-    validators: (form) => {
-      const value = form.value;
-      const errors: Record<string, boolean> = {};
-      if (value.fullName?.length && value.fullName.trim().length < 2) {
-        errors['invalidName'] = true;
-      }
-      if (value.accountType !== 'customer' && !value.companyName?.trim()) {
-        errors['companyRequired'] = true;
-      }
-      if (value.password !== value.confirmPassword) {
-        errors['passwordMismatch'] = true;
-      }
-      return Object.keys(errors).length ? errors : null;
-    },
+  protected readonly submitted = signal(false);
+  protected readonly errorMessage = signal('');
+  protected readonly reviewPending = signal(false);
+  /** Signed in with Google but no Eventory account yet: no email or password fields. */
+  protected readonly completingGoogle = signal(false);
+
+  protected readonly accountForm = new FormGroup({
+    accountType: new FormControl<AccountType>('customer', { nonNullable: true }),
   });
 
-  protected async submit(): Promise<void> {
+  protected readonly detailsForm = new FormGroup(
+    {
+      fullName: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(NAME_MIN), Validators.maxLength(NAME_MAX)],
+      }),
+      email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+      phone: new FormControl('', { nonNullable: true, validators: [Validators.pattern(PHONE_PATTERN)] }),
+      password: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH), Validators.pattern(PASSWORD_PATTERN)],
+      }),
+      confirmPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    },
+    { validators: passwordsMatch },
+  );
+
+  protected readonly companyForm = new FormGroup({
+    companyName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(COMPANY_NAME_MAX)],
+    }),
+    city: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CITY_MAX)] }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(DESCRIPTION_MIN), Validators.maxLength(DESCRIPTION_MAX)],
+    }),
+    logo: new FormControl('', { nonNullable: true, validators: [Validators.pattern(HTTPS_URL_PATTERN)] }),
+  });
+
+  private readonly accountType = toSignal(this.accountForm.controls.accountType.valueChanges, {
+    initialValue: this.accountForm.controls.accountType.value,
+  });
+  private readonly password = toSignal(this.detailsForm.controls.password.valueChanges, { initialValue: '' });
+
+  protected readonly isBusiness = computed(() => this.accountType() !== 'customer');
+  protected readonly totalSteps = computed(() => (this.isBusiness() ? BUSINESS_STEPS : CUSTOMER_STEPS));
+  protected readonly isLastStep = computed(() => this.step() === this.totalSteps());
+  protected readonly progress = computed(() =>
+    Array.from({ length: this.totalSteps() }, (_, index) => index + 1 <= this.step()),
+  );
+  protected readonly strength = computed(() => passwordStrength(this.password()));
+  protected readonly strengthFilled = computed(() => STRENGTH_SEGMENTS[this.strength()]);
+
+  async ngOnInit(): Promise<void> {
+    if (this.query().get('complete') !== 'google' || !(await this.auth.needsAccountSetup())) {
+      return;
+    }
+    const user = this.auth.currentUser();
+    this.completingGoogle.set(true);
+    this.detailsForm.patchValue({ fullName: user?.displayName ?? '', email: user?.email ?? '' });
+    this.detailsForm.controls.email.disable();
+    this.detailsForm.controls.password.disable();
+    this.detailsForm.controls.confirmPassword.disable();
+  }
+
+  protected selectType(type: AccountType): void {
+    this.accountForm.controls.accountType.setValue(type);
+    const phone = this.detailsForm.controls.phone;
+    // Companies and providers must be reachable by phone; customers may leave it empty.
+    phone.setValidators(
+      type === 'customer' ? [Validators.pattern(PHONE_PATTERN)] : [Validators.required, Validators.pattern(PHONE_PATTERN)],
+    );
+    phone.updateValueAndValidity();
+  }
+
+  /** Field errors appear once the field was touched or the user tried to continue. */
+  protected showError(control: AbstractControl): boolean {
+    return control.invalid && (control.touched || this.submitted());
+  }
+
+  protected showMismatch(): boolean {
+    const confirm = this.detailsForm.controls.confirmPassword;
+    return this.detailsForm.hasError('passwordMismatch') && (confirm.touched || this.submitted());
+  }
+
+  protected back(): void {
+    this.errorMessage.set('');
+    this.submitted.set(false);
+    this.step.update((step) => Math.max(1, step - 1));
+  }
+
+  protected async next(): Promise<void> {
     if (this.busy()) {
       return;
     }
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.errorMessage.set('');
+    const current = this.currentForm();
+    if (current.invalid) {
+      this.submitted.set(true);
+      current.markAllAsTouched();
       return;
     }
+    this.submitted.set(false);
+    if (!this.isLastStep()) {
+      this.step.update((step) => step + 1);
+      return;
+    }
+    await this.createAccount();
+  }
 
+  private currentForm(): FormGroup {
+    if (this.step() === 1) {
+      return this.accountForm;
+    }
+    if (this.step() === 2) {
+      return this.detailsForm;
+    }
+    return this.companyForm;
+  }
+
+  private async createAccount(): Promise<void> {
     this.busy.set(true);
-    this.error.set('');
-    this.success.set('');
-    const value = this.form.getRawValue();
-
     try {
-      const { status, profileSynced, companyProfile } = await this.auth.register({
-        accountType: value.accountType,
-        fullName: value.fullName.trim(),
-        email: value.email.trim(),
-        password: value.password,
-        phone: value.phone.trim() || undefined,
-        companyName: value.accountType === 'customer' ? undefined : value.companyName.trim(),
-      });
-      const accountMessage = status === 'pending'
-        ? 'Account created. You can log in after an administrator approves it.'
-        : 'Your account is ready. You can log in now.';
-      if (!profileSynced || companyProfile === 'pending') {
-        const pending = !profileSynced ? 'profile' : 'company listing';
-        this.error.set(
-          `Your account was saved. The ${pending} hasn’t synced yet. Enter your password again to retry.`,
-        );
-        this.form.controls.password.reset();
-        this.form.controls.confirmPassword.reset();
-        return;
-      }
-      this.success.set(accountMessage);
-      this.form.reset();
+      const result = await this.sendRegistration();
+      await this.showResult(result);
     } catch (error) {
-      if (error instanceof AccountAccessError) {
-        this.error.set(error.message);
-      } else if (error instanceof FirebaseError && error.code === 'auth/weak-password') {
-        this.error.set('Choose a stronger password and try again.');
-      } else {
-        this.error.set('We couldn’t finish registration. Check your details and connection and try again.');
-      }
-      this.form.controls.password.reset();
-      this.form.controls.confirmPassword.reset();
+      this.errorMessage.set(friendlyAuthError(error));
+      this.clearPasswords();
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private sendRegistration(): Promise<RegistrationResult> {
+    const accountType = this.accountForm.controls.accountType.value;
+    const details = this.detailsForm.getRawValue();
+    const company = this.companyForm.getRawValue();
+    const business = accountType !== 'customer';
+    const companyDetails: CompanyDetails | undefined = business
+      ? { city: company.city.trim(), description: company.description.trim(), logo: company.logo.trim() || undefined }
+      : undefined;
+    const shared = {
+      accountType,
+      fullName: details.fullName.trim(),
+      phone: details.phone.trim() || undefined,
+      companyName: business ? company.companyName.trim() : undefined,
+      companyDetails,
+    };
+    if (this.completingGoogle()) {
+      return this.auth.completeRegistration(shared);
+    }
+    return this.auth.register({ ...shared, email: details.email.trim(), password: details.password });
+  }
+
+  private async showResult(result: RegistrationResult): Promise<void> {
+    // A signed-in customer can finish a missing profile later from My Profile.
+    if (result.signedIn) {
+      const returnUrl = safeReturnUrl(this.query().get('returnUrl'));
+      await this.router.navigateByUrl(returnUrl ?? '/');
+      return;
+    }
+    // Pending accounts are signed out, so submitting again safely retries the missing records.
+    if (!result.profileSynced || result.companyProfile === 'pending') {
+      const missing = result.profileSynced ? 'company listing' : 'profile';
+      this.errorMessage.set(`Your account was saved, but the ${missing} hasn’t synced yet. Submit again to retry.`);
+      this.clearPasswords();
+      return;
+    }
+    this.reviewPending.set(result.status === 'pending');
+  }
+
+  private clearPasswords(): void {
+    if (this.completingGoogle()) {
+      return;
+    }
+    this.detailsForm.controls.password.reset();
+    this.detailsForm.controls.confirmPassword.reset();
   }
 }

@@ -23,3 +23,15 @@ main {
 main > router-outlet {
   display: none;
 }
+
+/* Dark mode for the auth pages (Login/Register follow prefers-color-scheme). */
+@media (prefers-color-scheme: dark) {
+  :host {
+    background: #0f1114;
+    --logo-color: #f1f4f7;
+  }
+
+  .auth-header {
+    border-block-end-color: #3a3d42;
+  }
+}
