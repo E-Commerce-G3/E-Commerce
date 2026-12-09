@@ -1,124 +1,71 @@
-<!-- Page 01 — Home Page · Owner: P4 — Saif · Task: SAI-09 (tasks/saif.md) · Airbnb redesign 2026-12-09 -->
-<section class="hero">
-  <div class="hero-copy">
-    <h1>Everything your event needs, in one place</h1>
-    <p class="hero-lead">Buy or rent equipment, and book venues, services and catering from trusted companies across Jordan.</p>
+<!-- Page 01 — Home Page · Owner: P4 — Saif · Task: SAI-09 (tasks/saif.md) · Redesign v2 (Airbnb home):
+     no marketing hero; the header search leads, then a category rail and curated photo rows. -->
+<div class="intro">
+  <h1>Find everything for your event</h1>
+  <ul class="popular" aria-label="Popular searches">
+    @for (term of quickSearches; track term) {
+      <li><a routerLink="/search" [queryParams]="{ q: term }">{{ term }}</a></li>
+    }
+  </ul>
+</div>
 
-    <form class="hero-search" role="search" (submit)="search($event, q)">
-      <label class="hero-seg">
-        <span>What are you planning?</span>
-        <input #q type="search" aria-label="Search Eventory" placeholder="Chairs, speakers, tents…" />
-      </label>
-      <button type="submit" class="btn btn-primary btn-lg hero-go">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        Search
-      </button>
-    </form>
-
-    <ul class="chips quick" aria-label="Popular searches">
-      @for (term of quickSearches; track term) {
-        <li><a class="chip" routerLink="/search" [queryParams]="{ q: term }">{{ term }}</a></li>
-      }
-    </ul>
-  </div>
-
-  <div class="hero-media" aria-hidden="true">
-    <img class="hero-main" src="/images/hero.jpg" alt="" fetchpriority="high" />
-    <img class="hero-side" src="/images/venue.jpg" alt="" loading="lazy" />
-    <img class="hero-side" src="/images/catering.jpg" alt="" loading="lazy" />
-  </div>
-</section>
-
-@if (categories().length) {
-  <section class="block" aria-labelledby="cat-title">
-    <div class="section-head">
-      <h2 id="cat-title">Shop by category</h2>
-      <a class="see-all" routerLink="/products">Show all</a>
-    </div>
-    <ul class="cat-row">
-      @for (c of categories(); track c.id) {
-        <li [appReveal]="$index">
-          <a class="cat" routerLink="/products">
-            <img [src]="c.image" alt="" loading="lazy" />
-            <span>{{ c.name }}</span>
-          </a>
-        </li>
-      }
-    </ul>
-  </section>
+@if (railItems().length) {
+  <ui-category-rail class="rail" label="Equipment categories" [items]="railItems()" />
 }
 
 @switch (state()) {
   @case ('loading') {
-    <div class="block" role="status" aria-label="Loading products">
-      <div class="skeleton sk-title"></div>
-      <div class="grid-listings">
-        @for (i of [1, 2, 3, 4, 5]; track i) {
-          <div class="stack-2">
-            <div class="skeleton sk-photo"></div>
-            <div class="skeleton sk-line"></div>
-            <div class="skeleton sk-line short"></div>
-          </div>
-        }
-      </div>
-    </div>
+    <ui-skeleton-grid class="block" [count]="5" />
   }
   @case ('error') {
-    <div class="block empty-state" role="alert">
-      <h2>Products could not be loaded</h2>
-      <p>Check your connection and try again.</p>
+    <ui-empty-state class="block" icon="alert" title="Products could not be loaded" text="Check your connection and try again.">
       <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
-    </div>
+    </ui-empty-state>
   }
   @default {
     @for (row of productRows(); track row.title) {
-      <section class="block">
-        <div class="section-head">
-          <h2>{{ row.title }}</h2>
-          <a class="see-all" routerLink="/products">Show all</a>
-        </div>
-        @if (row.items.length) {
-          <ul class="grid-listings">
+      @if (row.items.length) {
+        <ui-section class="block" [title]="row.title" [subtitle]="row.subtitle" actionLabel="Show all" [actionLink]="['/products']">
+          <ui-scroller>
             @for (p of row.items; track p.id) {
-              <li class="listing-card" [appReveal]="$index">
-                <div class="listing-media">
-                  @if (p.images?.[0]) {
-                    <img [src]="p.images[0]" alt="" loading="lazy" (error)="hideBroken($event)" />
-                  } @else {
-                    <div class="no-photo">No photo yet</div>
-                  }
-                  <span class="media-badge">{{ offerLabel(p.offerType) }}</span>
-                </div>
-                <div class="listing-body">
-                  <h3 class="listing-title">
-                    <a class="listing-link" [routerLink]="['/products', p.id]">{{ p.name }}</a>
-                  </h3>
-                  <p class="listing-sub">{{ p.condition || 'Event equipment' }}</p>
-                  <p class="listing-price">
-                    @if (row.showRentPrice || p.offerType === 'rent') {
-                      <strong>{{ p.dailyRentalPrice | money }}</strong> <span>/ day</span>
-                    } @else {
-                      <strong>{{ p.salePrice | money }}</strong>
-                    }
-                  </p>
-                </div>
-              </li>
+              <ui-listing-card
+                [link]="['/products', p.id]"
+                [image]="p.images?.[0]"
+                [title]="p.name"
+                [subtitle]="p.condition || 'Event equipment'"
+                [badge]="offerLabel(p.offerType)"
+                [price]="(row.showRentPrice || p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money"
+                [priceSuffix]="row.showRentPrice || p.offerType === 'rent' ? '/ day' : ''"
+              />
             }
-          </ul>
-        } @else {
-          <p class="muted">{{ row.empty }}</p>
-        }
-      </section>
+          </ui-scroller>
+        </ui-section>
+      }
     }
   }
 }
 
-<section class="block how" appReveal aria-labelledby="how-title">
+<ui-section class="block" title="Plan the rest of your event" subtitle="Venues, services and catering from the same companies.">
+  <ul class="explore">
+    @for (s of serviceSections; track s.title) {
+      <li>
+        <a class="tile" [routerLink]="s.link">
+          <ui-photo [src]="s.image" [label]="s.title" ratio="1/1" />
+          <span class="tile-title">{{ s.title }}</span>
+          <span class="tile-text">{{ s.text }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</ui-section>
+
+<section class="how" aria-labelledby="how-title">
   <h2 id="how-title">How Eventory works</h2>
-  <ol class="how-steps">
+  <ol>
     @for (s of steps; track s.title; let i = $index) {
       <li>
-        <span class="how-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="s.icon" /></svg></span>
+        <span class="how-num" aria-hidden="true">{{ i + 1 }}</span>
+        <ui-icon [name]="s.icon" [size]="28" />
         <h3><span class="sr-only">Step {{ i + 1 }}: </span>{{ s.title }}</h3>
         <p>{{ s.text }}</p>
       </li>
@@ -126,81 +73,51 @@
   </ol>
 </section>
 
-<section class="block" aria-labelledby="svc-title">
-  <div class="section-head">
-    <h2 id="svc-title">Venues, services and catering</h2>
-  </div>
-  <ul class="grid-listings four">
-    @for (s of serviceSections; track s.title) {
-      <li class="listing-card" [appReveal]="$index">
-        <div class="listing-media"><img [src]="s.image" alt="" loading="lazy" /></div>
-        <div class="listing-body">
-          <h3 class="listing-title"><a class="listing-link" [routerLink]="s.link">{{ s.title }}</a></h3>
-          <p class="listing-sub">{{ s.text }}</p>
-        </div>
-      </li>
-    }
-  </ul>
-</section>
-
 @if (companies().length) {
-  <section class="block" aria-labelledby="co-title">
-    <div class="section-head">
-      <h2 id="co-title">Featured companies</h2>
-      <a class="see-all" routerLink="/companies">Show all</a>
-    </div>
+  <ui-section class="block" title="Featured companies" actionLabel="Show all" [actionLink]="['/companies']">
     <ul class="companies">
       @for (c of companies(); track c.id) {
-        <li [appReveal]="$index">
+        <li>
           <a class="company" [routerLink]="['/companies', c.id]">
-            <span class="company-avatar" aria-hidden="true">{{ c.name.split(' ').at(-1)?.charAt(0) }}</span>
-            <span class="company-text">
-              <strong>{{ c.name }}</strong>
-              <span>{{ c.location || 'Jordan' }}</span>
-            </span>
+            <span class="company-avatar" aria-hidden="true">{{ c.name.trim().charAt(0) }}</span>
+            <span class="company-name">{{ c.name }}</span>
+            <span class="company-loc"><ui-icon name="location" [size]="14" /> {{ c.location || 'Jordan' }}</span>
           </a>
         </li>
       }
     </ul>
-  </section>
+  </ui-section>
 }
 
-<section class="block" aria-labelledby="rev-title">
-  <div class="section-head">
-    <h2 id="rev-title">What customers say</h2>
-  </div>
-  @if (latestReviews().length) {
+@if (latestReviews().length) {
+  <ui-section class="block" title="What customers say">
     <ul class="reviews">
       @for (r of latestReviews(); track r.id) {
-        <li class="review" [appReveal]="$index">
-          <div class="review-head">
+        <li class="review">
+          <p class="review-rating">
+            <span aria-hidden="true">{{ stars(r.rating) }}</span>
+            <span class="sr-only">{{ r.rating }} out of {{ maxRating }}</span>
+          </p>
+          <p class="review-text">“{{ r.review }}”</p>
+          <a class="review-product" [routerLink]="['/products', r.targetId]">
             <span class="review-avatar" aria-hidden="true">{{ r.product!.name.charAt(0) }}</span>
-            <div>
-              <a class="review-product" [routerLink]="['/products', r.targetId]">{{ r.product!.name }}</a>
-              <p class="review-rating">
-                <span aria-hidden="true">{{ stars(r.rating) }}</span>
-                <span class="sr-only">{{ r.rating }} out of {{ maxRating }}</span>
-              </p>
-            </div>
-          </div>
-          <p class="review-text">{{ r.review }}</p>
+            {{ r.product!.name }}
+          </a>
         </li>
       }
     </ul>
-  } @else if (state() === 'ready') {
-    <p class="muted">No reviews yet. There are no offers right now.</p>
-  }
-</section>
+  </ui-section>
+}
 
-<section class="block cta" appReveal>
+<section class="cta">
   <div class="cta-copy">
     <h2>Planning something big?</h2>
     <p>Tell us about your event, or let the AI planner draft a plan and budget for you.</p>
     <div class="cta-actions">
-      <a class="btn btn-dark btn-lg" routerLink="/contact">Contact us</a>
-      <a class="btn btn-outline btn-lg" routerLink="/ai">Try the AI planner</a>
-      <a class="link-btn" routerLink="/about">About Eventory</a>
+      <a class="btn btn-primary btn-lg" routerLink="/ai">Try the AI planner</a>
+      <a class="btn btn-light btn-lg" routerLink="/contact">Contact us</a>
+      <a class="cta-link" routerLink="/about">About Eventory</a>
     </div>
   </div>
-  <img class="cta-photo" src="/images/conference.jpg" alt="" loading="lazy" />
+  <ui-photo class="cta-photo" src="/images/conference.jpg" label="Eventory" ratio="auto" [rounded]="false" />
 </section>

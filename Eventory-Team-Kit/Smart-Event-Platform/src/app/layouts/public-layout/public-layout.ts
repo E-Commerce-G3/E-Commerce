@@ -6,6 +6,7 @@ import { AiLauncher } from '../../shared/ai/ai-launcher';
 import { Logo } from '../../shared/logo/logo';
 import { LocaleSwitcher } from '../../shared/i18n/locale';
 import { Session } from '../../shared/session';
+import { IconName, UiIcon } from '../../shared/ui';
 
 interface NavLink {
   label: string;
@@ -13,8 +14,7 @@ interface NavLink {
 }
 
 interface CategoryLink extends NavLink {
-  /** 24×24 outline icon path for the category bar. */
-  icon: string;
+  icon: IconName;
 }
 
 // Wraps public, marketplace, customer account and transaction pages (01–40).
@@ -23,10 +23,14 @@ interface CategoryLink extends NavLink {
 // Login/Register; customers get their account links; companies and admins get their dashboard.
 @Component({
   selector: 'app-public-layout',
-  imports: [AiLauncher, LocaleSwitcher, Logo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AiLauncher, LocaleSwitcher, Logo, RouterLink, RouterLinkActive, RouterOutlet, UiIcon],
   templateUrl: './public-layout.html',
-  styleUrls: ['./public-layout.css', './public-layout-footer.css'],
-  host: { '(document:keydown.escape)': 'closeAll()', '(document:click)': 'onDocumentClick($event)' },
+  styleUrls: ['./public-layout-search.css', './public-layout.css', './public-layout-footer.css'],
+  host: {
+    '(document:keydown.escape)': 'closeAll()',
+    '(document:click)': 'onDocumentClick($event)',
+    '(window:scroll)': 'onScroll()',
+  },
 })
 export class PublicLayout {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -34,11 +38,11 @@ export class PublicLayout {
   protected readonly session = inject(Session);
 
   protected readonly mainLinks: CategoryLink[] = [
-    { label: 'Equipment', link: '/products', icon: 'M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9' },
-    { label: 'Services', link: '/services', icon: 'M12 3l2.2 5.2L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.8L12 3z' },
-    { label: 'Venues', link: '/venues', icon: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01' },
-    { label: 'Catering', link: '/catering', icon: 'M4 3v8a3 3 0 0 0 3 3v7M7 3v7M10 3v8a3 3 0 0 1-3 3M17 21V3c-2 1.5-3 4-3 7s1 4 3 4' },
-    { label: 'Companies', link: '/companies', icon: 'M4 21V7a1 1 0 0 1 1-1h6v15M11 10h8a1 1 0 0 1 1 1v10M2 21h20M7 10h1M7 14h1M7 18h1M15 14h1M15 18h1' },
+    { label: 'Equipment', link: '/products', icon: 'equipment' },
+    { label: 'Services', link: '/services', icon: 'services' },
+    { label: 'Venues', link: '/venues', icon: 'venues' },
+    { label: 'Catering', link: '/catering', icon: 'catering' },
+    { label: 'Companies', link: '/companies', icon: 'companies' },
   ];
 
   protected readonly accountLinks: NavLink[] = [
@@ -88,6 +92,11 @@ export class PublicLayout {
   protected readonly year = new Date().getFullYear();
   protected readonly menuOpen = signal(false);
   protected readonly accountOpen = signal(false);
+  /** View state only: the header collapses to one row after scrolling; the mini pill re-opens it. */
+  private readonly scrolled = signal(false);
+  protected readonly expanded = signal(false);
+  protected readonly compact = computed(() => this.scrolled() && !this.expanded());
+  protected readonly typeLabel = signal('Products');
   /** First letter of the signed-in name for the avatar; null shows the person icon. */
   protected readonly initial = computed(() => {
     const role = this.session.role();
@@ -136,6 +145,30 @@ export class PublicLayout {
   protected closeAll(): void {
     this.menuOpen.set(false);
     this.accountOpen.set(false);
+    this.expanded.set(false);
+  }
+
+  protected onScroll(): void {
+    const scrolled = window.scrollY > 24;
+    if (scrolled !== this.scrolled()) {
+      this.scrolled.set(scrolled);
+      if (!scrolled) this.expanded.set(false);
+    } else if (this.expanded() && !this.menuOpen()) {
+      this.expanded.set(false);
+    }
+  }
+
+  protected expand(input: HTMLInputElement): void {
+    this.expanded.set(true);
+    setTimeout(() => input.focus(), 0);
+  }
+
+  protected collapse(): void {
+    this.expanded.set(false);
+  }
+
+  protected optionLabel(select: HTMLSelectElement): string {
+    return select.selectedOptions[0]?.text ?? 'Products';
   }
 
   protected onDocumentClick(event: MouseEvent): void {

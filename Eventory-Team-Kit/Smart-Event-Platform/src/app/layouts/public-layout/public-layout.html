@@ -1,36 +1,34 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="header-top">
+<!-- Public header, redesign v2 (Airbnb): logo · category tabs · account on the first row, the big
+     search pill on the second. Scrolling collapses it into one row with a mini search pill. -->
+<header class="site-header" [class.compact]="compact()" [class.expanded]="expanded()">
+  <div class="header-row">
     <a class="brand" routerLink="/" aria-label="Eventory home"><app-logo /></a>
 
-    <form class="search-pill" role="search" (submit)="search($event, searchInput, searchType)">
-      <label class="seg seg-what">
-        <span class="seg-label">What</span>
-        <input #searchInput type="search" name="q" placeholder="Search equipment, services, venues" aria-label="What are you looking for" />
-      </label>
-      <span class="seg-divider" aria-hidden="true"></span>
-      <label class="seg seg-type">
-        <span class="seg-label">In</span>
-        <select #searchType name="type" aria-label="Search in">
-          <option value="products">Products</option>
-          <option value="services">Services</option>
-          <option value="companies">Companies</option>
-        </select>
-      </label>
-      <button type="submit" class="search-go" aria-label="Search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      </button>
-    </form>
+    <nav class="tabs-nav" aria-label="Browse">
+      @for (item of mainLinks; track item.link) {
+        <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <ui-icon [name]="item.icon" [size]="26" />
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <button type="button" class="mini-pill" aria-label="Open search" (click)="expand(searchInput)">
+      <span class="mini-what">Search anything</span>
+      <span class="mini-sep" aria-hidden="true"></span>
+      <span class="mini-in">{{ typeLabel() }}</span>
+      <span class="mini-go" aria-hidden="true"><ui-icon name="search" [size]="14" /></span>
+    </button>
 
     <div class="actions">
-      <a class="host-link" routerLink="/ai" routerLinkActive="active">AI planner</a>
+      <a class="host-link" routerLink="/ai" routerLinkActive="active">
+        <ui-icon name="sparkles" [size]="16" /> AI planner
+      </a>
       <app-locale-switcher class="header-currency" [compact]="true" />
       <a class="round-btn" routerLink="/cart" routerLinkActive="active" aria-label="Cart">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" />
-          <circle cx="9" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" />
-        </svg>
+        <ui-icon name="cart" [size]="20" />
       </a>
 
       <div class="account">
@@ -43,12 +41,12 @@
           [attr.aria-expanded]="accountOpen()"
           (click)="toggleAccount()"
         >
-          <svg class="burger" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <ui-icon name="menu" [size]="16" />
           <span class="avatar" [class.signed-in]="session.role() !== 'guest' && session.role() !== 'loading'" aria-hidden="true">
             @if (initial(); as letter) {
               {{ letter }}
             } @else {
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+              <ui-icon name="user" [size]="18" />
             }
           </span>
         </button>
@@ -97,31 +95,35 @@
         [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
         (click)="toggleMenu()"
       >
-        @if (menuOpen()) {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        } @else {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        }
+        <ui-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
       </button>
     </div>
   </div>
 
-  <nav class="category-bar" aria-label="Browse">
-    @for (item of mainLinks; track item.link) {
-      <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
-        <span>{{ item.label }}</span>
-      </a>
-    }
-  </nav>
+  <div class="search-row">
+    <form class="search-pill" role="search" (submit)="search($event, searchInput, searchType)">
+      <label class="seg seg-what">
+        <span class="seg-label">What</span>
+        <input #searchInput type="search" name="q" placeholder="Chairs, a DJ, a garden venue…" aria-label="What are you looking for" />
+      </label>
+      <span class="seg-divider" aria-hidden="true"></span>
+      <label class="seg seg-type">
+        <span class="seg-label">Look in</span>
+        <select #searchType name="type" aria-label="Search in" (change)="typeLabel.set(optionLabel(searchType))">
+          <option value="products">Products</option>
+          <option value="services">Services</option>
+          <option value="companies">Companies</option>
+        </select>
+      </label>
+      <button type="submit" class="search-go" aria-label="Search">
+        <ui-icon name="search" [size]="18" />
+        <span class="go-label">Search</span>
+      </button>
+    </form>
+  </div>
 
   @if (menuOpen()) {
     <div id="mobile-menu" class="mobile-menu">
-      <form class="mobile-search" role="search" (submit)="search($event, mobileSearch, null)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input #mobileSearch type="search" name="q" placeholder="Start your search" aria-label="Search Eventory" />
-      </form>
-
       @if (session.role() === 'guest') {
         <div class="mobile-auth" (click)="closeAll()">
           <a class="btn btn-primary btn-lg" routerLink="/login">Log in</a>
@@ -131,25 +133,22 @@
         <p class="mobile-title">{{ session.name() || 'My account' }}</p>
         <nav class="mobile-list" aria-label="Account" (click)="closeAll()">
           @if (session.dashboardLink(); as dashboard) {
-            <a [routerLink]="dashboard">Dashboard</a>
+            <a [routerLink]="dashboard">Dashboard <ui-icon name="chevron-right" [size]="16" /></a>
           }
           @if (session.role() === 'customer') {
             @for (item of accountLinks; track item.link) {
-              <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+              <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }} <ui-icon name="chevron-right" [size]="16" /></a>
             }
           } @else {
-            <a routerLink="/account/profile">Profile</a>
+            <a routerLink="/account/profile">Profile <ui-icon name="chevron-right" [size]="16" /></a>
           }
         </nav>
       }
 
       <p class="mobile-title">Explore</p>
       <nav class="mobile-list" aria-label="Main" (click)="closeAll()">
-        @for (item of mainLinks; track item.link) {
-          <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
-        }
-        <a routerLink="/ai" routerLinkActive="active">AI planner</a>
-        <a routerLink="/search" routerLinkActive="active">Advanced search</a>
+        <a routerLink="/ai" routerLinkActive="active">AI planner <ui-icon name="chevron-right" [size]="16" /></a>
+        <a routerLink="/search" routerLinkActive="active">Advanced search <ui-icon name="chevron-right" [size]="16" /></a>
       </nav>
 
       <div class="mobile-currency">
@@ -167,6 +166,10 @@
   }
 </header>
 
+@if (expanded()) {
+  <div class="search-scrim" (click)="collapse()"></div>
+}
+
 <main id="main" class="site-main" tabindex="-1">
   <router-outlet />
 </main>
@@ -176,52 +179,59 @@
 <!-- Mobile bottom tab bar (Airbnb pattern). -->
 <nav class="tab-bar" aria-label="Quick links">
   <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    <ui-icon name="search" [size]="24" />
     <span>Explore</span>
   </a>
   <a routerLink="/wishlist" routerLinkActive="active">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+    <ui-icon name="heart" [size]="24" />
     <span>Wishlist</span>
   </a>
   <a routerLink="/cart" routerLinkActive="active">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" /><circle cx="9" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg>
+    <ui-icon name="cart" [size]="24" />
     <span>Cart</span>
   </a>
   @if (session.role() === 'guest' || session.role() === 'loading') {
     <a routerLink="/login" routerLinkActive="active">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+      <ui-icon name="user" [size]="24" />
       <span>Log in</span>
     </a>
   } @else {
     <a [routerLink]="session.dashboardLink() ?? '/account/profile'" routerLinkActive="active">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+      <ui-icon name="user" [size]="24" />
       <span>{{ session.dashboardLink() ? 'Dashboard' : 'Profile' }}</span>
     </a>
   }
 </nav>
 
+<!-- Footer, redesign v2 (Airbnb): soft-cloud band, link columns, then a legal bar with the
+     currency switcher on the end side. -->
 <footer class="site-footer">
   <div class="footer-inner">
-    @for (column of footerColumns; track column.title) {
-      <nav class="footer-col" [attr.aria-label]="column.title">
-        <h2>{{ column.title }}</h2>
-        @for (item of column.links; track item.link + item.label) {
-          <a [routerLink]="item.link">{{ item.label }}</a>
-        }
-      </nav>
-    }
-  </div>
-  <div class="footer-bar">
-    <div class="footer-legal">
-      <span>© {{ year }} Eventory, Amman</span>
-      <span aria-hidden="true">·</span>
-      <a routerLink="/about">About</a>
-      <span aria-hidden="true">·</span>
-      <a routerLink="/contact">Contact</a>
+    <div class="footer-cols">
+      @for (column of footerColumns; track column.title) {
+        <nav class="footer-col" [attr.aria-label]="column.title">
+          <h2>{{ column.title }}</h2>
+          <ul>
+            @for (item of column.links; track item.link + item.label) {
+              <li><a [routerLink]="item.link">{{ item.label }}</a></li>
+            }
+          </ul>
+        </nav>
+      }
     </div>
-    <div class="footer-meta">
-      <app-logo class="footer-logo" />
-      <span>Prices in JOD · Test payments only</span>
+    <div class="footer-bar">
+      <div class="footer-legal">
+        <span>© {{ year }} Eventory, Amman</span>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/about">About</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/contact">Contact</a>
+        <span aria-hidden="true">·</span>
+        <span>Test payments only</span>
+      </div>
+      <div class="footer-meta">
+        <app-locale-switcher [compact]="true" />
+      </div>
     </div>
   </div>
 </footer>

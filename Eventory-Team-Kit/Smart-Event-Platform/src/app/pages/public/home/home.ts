@@ -1,12 +1,11 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi } from '../../../services/reviews-api';
-import { Reveal } from '../../saif-reveal';
 import {
   MAX_RATING,
   offerLabel,
@@ -14,8 +13,20 @@ import {
 } from '../../company/company-manage-products/product-options';
 import { MarketplaceDirectory, visibleCompanies } from '../../marketplace/marketplace-directory';
 import { MoneyPipe } from '../../../shared/i18n/locale';
+import {
+  IconName,
+  RailItem,
+  UiCategoryRail,
+  UiEmptyState,
+  UiIcon,
+  UiListingCard,
+  UiPhoto,
+  UiScroller,
+  UiSection,
+  UiSkeletonGrid,
+} from '../../../shared/ui';
 
-const ROW = 5; // listing cards per product row (fills the Airbnb grid)
+const ROW = 10; // listing cards per curated row (horizontal scroller)
 const COMPANIES = 4;
 const REVIEWS = 3;
 
@@ -25,15 +36,25 @@ const REVIEWS = 3;
 // (visible listings only). The AI section is deferred.
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Reveal, MoneyPipe],
+  imports: [
+    RouterLink,
+    MoneyPipe,
+    UiCategoryRail,
+    UiEmptyState,
+    UiIcon,
+    UiListingCard,
+    UiPhoto,
+    UiScroller,
+    UiSection,
+    UiSkeletonGrid,
+  ],
   templateUrl: './home.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './home.css', './home-sections.css'],
+  styleUrls: ['./home.css', './home-sections.css'],
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly router = inject(Router);
   private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
@@ -48,10 +69,14 @@ export class Home {
       image: c.image || `/images/${['chair', 'speaker', 'balloons'][i % 3]}.jpg`,
     })),
   );
-  protected readonly steps = [
-    { title: 'Search and compare', text: 'Find equipment and compare prices side by side.', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4' },
-    { title: 'Buy or rent', text: 'Choose to own it, or rent it for your event days.', icon: 'M4 7h16l-1.5 12h-13L4 7Zm4 0a4 4 0 0 1 8 0' },
-    { title: 'Run your event', text: 'Add venues, services and catering to the same plan.', icon: 'M5 5h14v15H5V5Zm0 5h14M9 3v4m6-4v4' },
+  /** Category rail (view only): every category opens the equipment listing, as before. */
+  protected readonly railItems = computed<RailItem[]>(() =>
+    this.categories().map((c) => ({ key: c.id, label: c.name, icon: categoryIcon(c.name), link: '/products' })),
+  );
+  protected readonly steps: { title: string; text: string; icon: IconName }[] = [
+    { title: 'Search and compare', text: 'Find equipment and compare prices side by side.', icon: 'search' },
+    { title: 'Buy or rent', text: 'Choose to own it, or rent it for your event days.', icon: 'cart' },
+    { title: 'Run your event', text: 'Add venues, services and catering to the same plan.', icon: 'calendar' },
   ];
   private readonly allCompanies = toSignal(this.directory.companies$, { initialValue: [] });
   protected readonly companies = computed(() => visibleCompanies(this.allCompanies()).slice(0, COMPANIES));
@@ -75,11 +100,13 @@ export class Home {
     return [
       {
         title: 'Products for sale',
+        subtitle: 'Own it for every event.',
         empty: 'No products for sale yet.',
         items: products.filter((p) => p.offerType !== 'rent').slice(0, ROW),
       },
       {
-        title: 'Products for rent',
+        title: 'Rent for your event days',
+        subtitle: 'Pay by the day, returned after the event.',
         empty: 'No products for rent yet.',
         showRentPrice: true,
         items: products.filter((p) => p.offerType !== 'sale').slice(0, ROW),
@@ -87,6 +114,7 @@ export class Home {
       {
         // TBD: real demand needs orders and rentals; the number of reviews stands in for it.
         title: 'Most requested',
+        subtitle: 'The products customers review most.',
         empty: 'Popular products will appear here.',
         items: products
           .filter((p) => counts.has(p.id))
@@ -129,20 +157,26 @@ export class Home {
       });
   }
 
-  /** A product photo URL that fails to load leaves the tinted photo frame instead of a broken icon. */
-  protected hideBroken(event: Event): void {
-    (event.target as HTMLImageElement).style.visibility = 'hidden';
-  }
-
   /** Filled and empty stars for a review rating (visual only; screen readers get the number). */
   protected stars(rating: number): string {
     const filled = Math.max(0, Math.min(MAX_RATING, Math.round(rating)));
     return '★'.repeat(filled) + '☆'.repeat(MAX_RATING - filled);
   }
 
-  protected search(event: Event, input: HTMLInputElement): void {
-    event.preventDefault();
-    // An empty search opens the search page with everything listed.
-    this.router.navigate(['/search'], { queryParams: { q: input.value.trim() || null } });
-  }
+}
+
+/** Picks a line icon for an equipment category from its name (display only). */
+function categoryIcon(name: string): IconName {
+  const n = name.toLowerCase();
+  if (/chair|furniture|table|seat/.test(n)) return 'chair';
+  if (/sound|audio|speaker|music|dj/.test(n)) return 'speaker';
+  if (/light/.test(n)) return 'light';
+  if (/screen|display|projector|led/.test(n)) return 'screen';
+  if (/stage|platform|exhibition|truss/.test(n)) return 'stage';
+  if (/tent|canopy|shade|outdoor/.test(n)) return 'tent';
+  if (/decor|flower|styling|balloon/.test(n)) return 'flower';
+  if (/camera|photo|video/.test(n)) return 'camera';
+  if (/kitchen|catering|food|buffet/.test(n)) return 'catering';
+  if (/power|generator|electric/.test(n)) return 'sparkles';
+  return 'box';
 }

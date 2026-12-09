@@ -1,13 +1,21 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
-import { Reveal } from '../../saif-reveal';
 import { MoneyPipe } from '../../../shared/i18n/locale';
+import {
+  IconName,
+  RailItem,
+  UiCategoryRail,
+  UiEmptyState,
+  UiIcon,
+  UiListingCard,
+  UiSheet,
+  UiSkeletonGrid,
+} from '../../../shared/ui';
 import {
   MAX_RATING,
   offerLabel,
@@ -29,9 +37,9 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [RouterLink, Reveal, MoneyPipe],
+  imports: [MoneyPipe, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid],
   templateUrl: './products-listing.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './products-listing.css'],
+  styleUrls: ['./products-listing.css'],
 })
 export class ProductsListing {
   private readonly productsApi = inject(ProductsApi);
@@ -41,6 +49,11 @@ export class ProductsListing {
 
   protected readonly offerLabel = offerLabel;
   protected readonly categories = signal<Category[]>([]);
+  /** Category rail items (view only): "All" plus each equipment category with a matching icon. */
+  protected readonly railItems = computed<RailItem[]>(() => [
+    { key: 'all', label: 'All', icon: 'grid' },
+    ...this.categories().map((c) => ({ key: c.id, label: c.name, icon: categoryIcon(c.name) })),
+  ]);
   private readonly allCompanies = signal<Company[]>([]);
   protected readonly companies = computed(() => visibleCompanies(this.allCompanies()));
   protected readonly locations = computed(() => locationsOf(this.companies()));
@@ -57,7 +70,6 @@ export class ProductsListing {
     const f = this.filters();
     return [f.minPrice !== null || f.maxPrice !== null, f.companyId, f.location, f.minRating].filter(Boolean).length;
   });
-  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     this.load();
@@ -108,10 +120,6 @@ export class ProductsListing {
     this.filters.set(NO_FILTERS);
   }
 
-  protected imageFailed(id: string): void {
-    this.brokenImages.update((ids) => new Set(ids).add(id));
-  }
-
   private toListing(p: Product, reviews: Review[], companies: readonly Company[]): ListingProduct {
     const company = companies.find((c) => c.id === p.companyId);
     // TBD (team decision): `availability` is read as { available: boolean }.
@@ -124,4 +132,20 @@ export class ProductsListing {
       available: flag !== false && Number(p.quantity) > 0,
     };
   }
+}
+
+/** Picks a line icon for an equipment category from its name (display only). */
+function categoryIcon(name: string): IconName {
+  const n = name.toLowerCase();
+  if (/chair|furniture|table|seat/.test(n)) return 'chair';
+  if (/sound|audio|speaker|music|dj/.test(n)) return 'speaker';
+  if (/light/.test(n)) return 'light';
+  if (/screen|display|projector|led/.test(n)) return 'screen';
+  if (/stage|platform|exhibition|truss/.test(n)) return 'stage';
+  if (/tent|canopy|shade|outdoor/.test(n)) return 'tent';
+  if (/decor|flower|styling|balloon/.test(n)) return 'flower';
+  if (/camera|photo|video/.test(n)) return 'camera';
+  if (/kitchen|catering|food|buffet/.test(n)) return 'catering';
+  if (/power|generator|electric/.test(n)) return 'sparkles';
+  return 'box';
 }

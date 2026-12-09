@@ -1,61 +1,42 @@
-/* Page 01 — Home (Airbnb redesign). Shared classes: .chips/.chip, .grid-listings, .listing-card,
-   .media-badge, .section-head, .skeleton, .empty-state, .btn. Tokens only. */
-:host { max-inline-size: 1760px; }
+/* Page 01 — Home, redesign v2 (Airbnb home): intro line + popular searches, category rail,
+   curated scrolling rows, explore tiles. Part 2 (how it works, companies, reviews, CTA) is in
+   home-sections.css. Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; }
 
-svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Hero: copy and search beside the photo mosaic, never on top of it. */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: clamp(var(--space-8), 5vw, 80px);
-  align-items: center;
-  padding-block: var(--space-6) var(--space-12);
+.intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-6); }
+.intro h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.popular { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.popular a {
+  display: inline-flex; align-items: center; min-block-size: 36px; padding-inline: var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
 }
-.hero h1 { font-size: clamp(32px, 4.4vw, var(--text-4xl)); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; max-inline-size: 15ch; margin: 0; }
-.hero-lead { margin-block: var(--space-5) var(--space-8); max-inline-size: 46ch; color: var(--muted); font-size: var(--text-lg); line-height: 1.45; }
+.popular a:hover { border-color: var(--fg); }
 
-.hero-search {
-  display: flex; align-items: center; gap: var(--space-2);
-  max-inline-size: 560px; padding: var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+.rail {
+  position: sticky; inset-block-start: var(--header-h); z-index: 5;
+  margin-block: var(--space-4) var(--space-2); background: var(--bg);
+  border-block-end: 1px solid var(--border-soft);
 }
-.hero-search:focus-within { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); }
-.hero-seg { flex: 1; display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; padding-inline: var(--space-5); }
-.hero-seg span { font-size: var(--text-xs); font-weight: 600; }
-.hero-seg input { min-block-size: 0; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: var(--text-base); outline: none; }
-.hero-seg input:hover, .hero-seg input:focus-visible { border: 0; box-shadow: none; }
-.hero-go { border-radius: var(--radius-pill); }
 
-.quick { list-style: none; margin: var(--space-5) 0 0; padding: 0; }
-.quick .chip { min-block-size: 36px; padding-block: 6px; }
+.block { display: block; margin-block-start: var(--space-12); }
 
-.hero-media { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--space-2); aspect-ratio: 4 / 3; }
-.hero-media img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
-.hero-main { grid-row: 1 / 3; border-start-start-radius: var(--radius-lg); border-end-start-radius: var(--radius-lg); }
-.hero-side:nth-child(2) { border-start-end-radius: var(--radius-lg); }
-.hero-side:nth-child(3) { border-end-end-radius: var(--radius-lg); }
+/* Explore tiles: square photo, title, one line. */
+.explore { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.tile { display: grid; gap: var(--space-1); color: var(--fg); text-decoration: none; }
+.tile ui-photo { margin-block-end: var(--space-2); transition: transform var(--motion-base) var(--ease-standard); }
+.tile:hover ui-photo { transform: scale(1.015); }
+.tile-title { font-weight: 600; }
+.tile-text { color: var(--muted); font-size: var(--text-sm); }
 
-/* Section rhythm. */
-.block { padding-block: var(--space-8); }
-.block + .block { border-block-start: 1px solid var(--border-soft); }
-.see-all { font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-.section-head h2 { margin: 0; }
-
-/* Category tiles (square photo, label below). */
-.cat-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); gap: var(--space-4); list-style: none; margin: 0; padding: 0 0 var(--space-2); overflow-x: auto; scrollbar-width: thin; }
-.cat { display: flex; flex-direction: column; gap: var(--space-2); color: var(--fg); text-decoration: none; font-size: var(--text-sm); font-weight: 600; }
-.cat img { aspect-ratio: 1; inline-size: 100%; object-fit: cover; border-radius: var(--radius-md); transition: transform 300ms var(--ease-standard); }
-.cat:hover img { transform: scale(1.03); }
-.cat:hover { color: var(--fg); }
-
-/* Listing photo fallback. */
-.no-photo { display: grid; place-items: center; block-size: 100%; color: var(--meta); font-size: var(--text-sm); }
-.listing-title a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grid-listings.four { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-
-.sk-title { inline-size: 240px; block-size: 28px; margin-block-end: var(--space-6); min-block-size: 0; }
-.sk-photo { aspect-ratio: 4 / 3; min-block-size: 0; }
-.sk-line { block-size: 14px; min-block-size: 0; }
-.sk-line.short { inline-size: 50%; }
+@media (max-width: 1023px) {
+  .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .intro h1 { font-size: var(--text-xl); }
+  .popular { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; inline-size: 100%; }
+  .popular a { flex: none; }
+  .block { margin-block-start: var(--space-8); }
+  .explore { gap: var(--space-4); }
+}

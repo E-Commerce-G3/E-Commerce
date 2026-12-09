@@ -21,12 +21,13 @@
  */
 
 :root {
-  /* Height of the sticky public header; sticky elements and scroll targets sit below it. */
-  --header-h: 125px;
+  /* Height of the sticky public header once scrolled (compact, one row); sticky elements and
+     scroll targets sit below it. Phones keep the search row and tabs row. */
+  --header-h: 81px;
 }
 
 @media (max-width: 767px) {
-  :root { --header-h: 117px; }
+  :root { --header-h: 141px; }
 }
 
 html {
@@ -34,6 +35,17 @@ html {
 }
 
 /* ─── Layout ────────────────────────────────────────────────────── */
+/* Detail pages (redesign v2): content + sticky 380px rail. */
+.detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+.detail-layout > .detail-rail { min-inline-size: 0; }
+@media (min-width: 1024px) {
+  .detail-layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 96px; align-items: start; }
+  .detail-layout > .detail-rail { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6)); }
+}
+.detail-section { padding-block: var(--space-8); border-block-start: 1px solid var(--border); }
+.detail-section:first-child { border-block-start: 0; padding-block-start: 0; }
+.detail-section > h2 { margin: 0 0 var(--space-5); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; }
+
 .page {
   inline-size: 100%;
   max-inline-size: var(--container-max);
