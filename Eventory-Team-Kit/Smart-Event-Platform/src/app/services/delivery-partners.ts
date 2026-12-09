@@ -1,14 +1,9 @@
-// Delivery partnerships (integration 2026-12-09, decided by Ahmad, P1).
-// - A delivery provider is a service provider whose `companies.categoryId` is the service category
-//   named "Delivery" (Administration API, Ruaa).
-// - A company (seller) sends a request to one delivery provider; the provider accepts or declines.
-//   The request lives on the company's record as `deliveryPartner` (Amani's CompaniesApi).
-// - Customers pay the company's price + 15%; the 15% is the partner's share (delivery-pricing.ts).
-// MockAPI gives no security or atomic writes: each write re-reads the record first.
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Category } from '../models/category';
 import type { Company, DeliveryPartnership } from '../models/company';
+import { CurrentCompany } from '../shared/current-company';
+import { AuthService } from './auth';
 import { CategoryService } from './categories-api';
 import { CompaniesApi } from './companies-api';
 
@@ -18,85 +13,99 @@ export function isDeliveryCategory(category: Pick<Category, 'name' | 'type'>): b
   return category.type === 'service' && category.name.trim().toLowerCase() === DELIVERY_CATEGORY_NAME.toLowerCase();
 }
 
-export class PartnershipChangedError extends Error {
-  constructor() {
-    super('This partnership changed since the page loaded. Refresh and try again.');
-  }
+export function partnershipWith(company: Company, providerId: string): DeliveryPartnership | undefined {
+  return company.deliveryPartnerships?.find(partner => partner.providerId === providerId);
 }
 
 @Injectable({ providedIn: 'root' })
 export class DeliveryPartners {
-  private readonly categoriesApi = inject(CategoryService);
-  private readonly companiesApi = inject(CompaniesApi);
+  private readonly categories = inject(CategoryService);
+  private readonly companies = inject(CompaniesApi);
+  private readonly auth = inject(AuthService);
+  private readonly currentCompany = inject(CurrentCompany);
+  private readonly saving = new Set<string>();
 
-  /** The "Delivery" service category id, or null when it doesn't exist yet. */
   async deliveryCategoryId(): Promise<string | null> {
-    const categories = await firstValueFrom(this.categoriesApi.getCategories());
+    const categories = await firstValueFrom(this.categories.getCategories());
     return categories.find(isDeliveryCategory)?.id ?? null;
   }
 
   async isDeliveryProvider(company: Company | null): Promise<boolean> {
-    if (!company?.categoryId) return false;
-    return company.categoryId === (await this.deliveryCategoryId());
+    return !!company?.categoryId && company.categoryId === await this.deliveryCategoryId();
   }
 
-  /** Delivery providers a company can choose: visible listings (approved accounts) only. */
-  async providers(): Promise<Company[]> {
-    const categoryId = await this.deliveryCategoryId();
-    if (!categoryId) return [];
-    const companies = await firstValueFrom(this.companiesApi.getCompanies());
-    return companies.filter((c) => c.categoryId === categoryId && c.status === 'visible');
-  }
-
-  /** Companies that asked this provider, in any status. */
-  async companiesOf(providerId: string): Promise<Company[]> {
-    const companies = await firstValueFrom(this.companiesApi.getCompanies());
-    return companies.filter((c) => c.deliveryPartner?.providerId === providerId);
-  }
-
-  /** A company asks a provider. Replaces any earlier request or partnership. */
-  async request(company: Company, provider: Company): Promise<Company> {
-    const latest = await this.fresh(company.id);
-    if (!sameRequest(latest.deliveryPartner, company.deliveryPartner)) throw new PartnershipChangedError();
-    const deliveryPartner: DeliveryPartnership = {
-      providerId: provider.id,
-      status: 'pending',
-      requestedAt: new Date().toISOString(),
-    };
-    return firstValueFrom(this.companiesApi.updateCompany(company.id, { deliveryPartner }));
-  }
-
-  /** A company withdraws its request or ends the partnership. */
-  async clear(company: Company): Promise<Company> {
-    const latest = await this.fresh(company.id);
-    if (!sameRequest(latest.deliveryPartner, company.deliveryPartner)) throw new PartnershipChangedError();
-    return firstValueFrom(this.companiesApi.updateCompany(company.id, { deliveryPartner: null }));
-  }
-
-  /** The provider accepts or declines a pending request addressed to it. */
-  async respond(companyId: string, providerId: string, accept: boolean): Promise<Company> {
-    const latest = await this.fresh(companyId);
-    const current = latest.deliveryPartner;
-    if (!current || current.providerId !== providerId || current.status !== 'pending') {
-      throw new PartnershipChangedError();
+  async seller(): Promise<Company> {
+    const access = await this.auth.sessionAccess();
+    const company = await this.currentCompany.company();
+    if (access?.account?.accountType !== 'company' || !company || company.userId !== access.user.uid) {
+      throw new Error('Sign in with your equipment company account.');
     }
-    const deliveryPartner: DeliveryPartnership = {
-      ...current,
-      status: accept ? 'accepted' : 'declined',
-      respondedAt: new Date().toISOString(),
-    };
-    return firstValueFrom(this.companiesApi.updateCompany(companyId, { deliveryPartner }));
-  }
-
-  private async fresh(companyId: string): Promise<Company> {
-    const company = await firstValueFrom(this.companiesApi.getCompanyById(companyId));
-    if (!company) throw new PartnershipChangedError();
     return company;
   }
-}
 
-function sameRequest(a: DeliveryPartnership | null | undefined, b: DeliveryPartnership | null | undefined): boolean {
-  return (a?.providerId ?? '') === (b?.providerId ?? '')
-    && (a?.status ?? '') === (b?.status ?? '')
-    && (a?.requestedAt ?? '') === (b?.requestedAt ?? '');
+  async provider(): Promise<Company> {
+    const access = await this.auth.sessionAccess();
+    const company = await this.currentCompany.company();
+    if (access?.account?.accountType !== 'serviceProvider' || !company || company.userId !== access.user.uid
+      || !(await this.isDeliveryProvider(company))) {
+      throw new Error('Sign in with your delivery provider account.');
+    }
+    return company;
+  }
+
+  async directory() {
+    const [categoryId, companies] = await Promise.all([
+      this.deliveryCategoryId(), firstValueFrom(this.companies.getCompanies()),
+    ]);
+    const providers = companies.filter(company => company.status === 'visible' && company.categoryId === categoryId);
+    return { companies, providers };
+  }
+
+  async approved(companyId: string): Promise<Company[]> {
+    const { companies, providers } = await this.directory();
+    const seller = companies.find(company => company.id === companyId);
+    return seller ? providers.filter(provider => partnershipWith(seller, provider.id)?.status === 'approved') : [];
+  }
+
+  async request(providerId: string): Promise<Company> {
+    const seller = await this.seller();
+    return this.update(seller.id, async latest => {
+      const { providers } = await this.directory();
+      if (providerId === latest.id || !providers.some(provider => provider.id === providerId)) {
+        throw new Error('Choose an available delivery provider.');
+      }
+      if (partnershipWith(latest, providerId)) throw new Error('You already requested this partnership.');
+      return [...(latest.deliveryPartnerships ?? []), { providerId, status: 'pending', requestedAt: new Date().toISOString() }];
+    });
+  }
+
+  async respond(companyId: string, accept: boolean): Promise<Company> {
+    const provider = await this.provider();
+    return this.update(companyId, async seller => {
+      const current = partnershipWith(seller, provider.id);
+      if (current?.status !== 'pending') throw new Error('This request is no longer pending.');
+      return (seller.deliveryPartnerships ?? []).map(partner => partner.providerId === provider.id
+        ? { ...partner, status: accept ? 'approved' : 'rejected', respondedAt: new Date().toISOString() }
+        : partner);
+    });
+  }
+
+  private async update(
+    companyId: string, change: (company: Company) => Promise<DeliveryPartnership[]>,
+  ): Promise<Company> {
+    if (this.saving.has(companyId)) throw new Error('Another partnership update is in progress.');
+    this.saving.add(companyId);
+    try {
+      const latest = await firstValueFrom(this.companies.getCompanyById(companyId));
+      if (!latest || latest.id !== companyId) throw new Error('The company is unavailable.');
+      const deliveryPartnerships = await change(latest);
+      const saved = await firstValueFrom(this.companies.updateCompany(companyId, { deliveryPartnerships }));
+      if (JSON.stringify(saved.deliveryPartnerships) !== JSON.stringify(deliveryPartnerships)) {
+        throw new Error('The partnership could not be verified. Refresh to check the saved request.');
+      }
+      return saved;
+    } finally {
+      this.saving.delete(companyId);
+    }
+  }
 }

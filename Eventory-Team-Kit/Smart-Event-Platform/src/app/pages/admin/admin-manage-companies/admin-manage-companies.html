@@ -244,8 +244,8 @@
   @if (confirmation(); as request) {
     <div class="dialog-body">
       <p>
-        {{ rowName(request.row) }} will have the RTDB account status set to
-        <strong>{{ request.nextStatus }}</strong>. Listing visibility will not change.
+        {{ rowName(request.row) }}'s account will be <strong>{{ request.nextStatus }}</strong>.
+        {{ request.nextStatus === 'active' ? 'This publishes the linked listing.' : 'This hides the linked listing.' }}
       </p>
       <div class="dialog-actions">
         <button class="btn btn-ghost" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>

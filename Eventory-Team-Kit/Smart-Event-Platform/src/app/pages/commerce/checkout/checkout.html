@@ -29,7 +29,7 @@
     }
     @if (message()) {
       <p class="alert alert-danger feedback" role="alert">{{ message() }}</p>
-    } @else if (submitted() && (contact.invalid || (selectedAddress() === 'manual' && delivery.invalid))) {
+    } @else if (submitted() && (contact.invalid || delivery.invalid)) {
       <p class="alert alert-danger feedback" role="alert">Check the highlighted contact and delivery details.</p>
     }
     @if (!lines().length) {
@@ -53,7 +53,7 @@
               <div class="field">
                 <label for="saved-address">Saved address</label>
                 <select #addressSelect id="saved-address" [value]="selectedAddress()"
-                  (change)="selectedAddress.set(addressSelect.value)">
+                  (change)="useAddress(addressSelect.value)">
                   @for (address of savedAddresses(); track $index) {
                     <option [value]="$index">{{ address.label ? address.label + ' · ' : '' }}{{ address.line1 }}, {{ address.city }}</option>
                   }
@@ -61,15 +61,7 @@
                 </select>
               </div>
             }
-            @if (selectedAddress() === 'manual') {
-              <div class="fields">
-                @for (field of deliveryFields; track field.autocomplete; let index = $index) {
-                  <ng-container *ngTemplateOutlet="inputField; context: { $implicit: field, id: 'delivery-' + index }" />
-                }
-              </div>
-            } @else if (savedAddresses()[+selectedAddress()]; as address) {
-              <p class="address-preview">{{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}, {{ address.city }}</p>
-            }
+            <app-delivery-address-fields [address]="delivery" />
           </section>
           <button class="btn btn-primary btn-lg go" type="submit" [disabled]="continuing() || !summary().valid">
             {{ continuing() ? 'Checking availability…' : 'Continue to payment' }}
@@ -106,10 +98,10 @@
             </ul>
             <dl class="summary-list">
               <div><dt>Subtotal</dt><dd>{{ summary().subtotal | money }}</dd></div>
-              <div><dt>Delivery</dt><dd>Included</dd></div>
+              <div><dt>Delivery (15%)</dt><dd>{{ summary().deliveryFee | money }}</dd></div>
               <div class="total"><dt>Total</dt><dd>{{ summary().total | money }}</dd></div>
             </dl>
-            <p class="body-meta">Prices include each seller's delivery partner.</p>
+            <p class="body-meta">Each seller's delivery partner charges 15% of that seller's items.</p>
             <app-currency-note />
             @if (!summary().valid) {
               <p class="error">Return to your cart to resolve unavailable items.</p>

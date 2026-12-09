@@ -10,6 +10,7 @@ import type {
   UpdateCompanyInput,
 } from '../models/company';
 import { companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
+import { emptyListOn404, exactMatches } from './mockapi';
 
 /**
  * Owns all HTTP access and serialization for the P6 companies resource.
@@ -25,15 +26,16 @@ export class CompaniesApi {
       if (query.status) params = params.set('status', query.status);
       if (query.type) params = params.set('type', query.type);
 
-      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
-        map((companies) => companies.map(companyFromApiDto)),
+      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params, cache: 'no-store' }).pipe(
+        emptyListOn404<CompanyApiDto>(),
+        map((companies) => exactMatches(companies.map(companyFromApiDto), query)),
       );
     });
   }
 
   getCompanyById(id: string): Observable<Company | undefined> {
     return defer(() =>
-      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`).pipe(
+      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, { cache: 'no-store' }).pipe(
         map(companyFromApiDto),
       ),
     ).pipe(

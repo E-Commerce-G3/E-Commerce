@@ -93,7 +93,7 @@
         @if (processing(); as status) {
           <p class="panel loading-row" role="status"><span class="spinner"></span> {{ status }}</p>
         } @else if (error()) {
-          <p class="alert alert-danger" role="alert">{{ error() }}</p>
+          <p class="alert alert-danger" id="payment-error" role="alert">{{ error() }}</p>
         } @else if (recoveryOnly()) {
           <p class="panel" role="status">An earlier attempt needs review. Recover confirmed orders before starting another checkout.</p>
         }
@@ -102,7 +102,7 @@
       <section class="pane summary" aria-labelledby="summary-heading">
         <h2 id="summary-heading">Order summary</h2>
         <div class="seller-list">
-          @for (seller of order.sellers; track seller.companyId; let index = $index) {
+          @for (seller of order.sellers; track $index; let index = $index) {
             <section class="seller" [attr.aria-labelledby]="'payment-seller-' + index">
               <div class="seller-heading">
                 <h3 [id]="'payment-seller-' + index">{{ sellerNames().get(seller.companyId) || 'Seller #' + seller.companyId }}</h3>
@@ -129,7 +129,7 @@
                 }
               </ul>
               <div class="cost-row">
-                <small>Delivery included</small>
+                <small>Delivery {{ seller.deliveryFee | money }}</small>
                 <strong>{{ seller.total | money }}</strong>
               </div>
             </section>
@@ -138,7 +138,7 @@
 
         <dl class="costs">
           <div class="cost-row"><dt>Subtotal</dt><dd>{{ order.subtotal | money }}</dd></div>
-          <div class="cost-row"><dt>Delivery</dt><dd>Included</dd></div>
+          <div class="cost-row"><dt>Delivery (15%)</dt><dd>{{ order.deliveryFee | money }}</dd></div>
           <div class="cost-row total"><dt>Total</dt><dd>{{ order.total | money }}</dd></div>
         </dl>
         <app-currency-note />

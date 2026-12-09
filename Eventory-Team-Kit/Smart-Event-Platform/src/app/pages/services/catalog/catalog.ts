@@ -3,7 +3,7 @@ import { MoneyPipe } from '../../../shared/i18n/locale';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, combineLatest, firstValueFrom, from, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../services/auth';
 import { ReviewsApi } from '../../../services/reviews-api';
 import { WishlistsApi } from '../../../services/wishlists-api';
@@ -37,6 +37,8 @@ import {
   UiLoadMore,
   growingList,
 } from '../../../shared/ui';
+import { BookingsApi, bookingListingKey } from '../../../services/bookings-api';
+import { ProductReviews } from '../../marketplace/product-details/product-reviews';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
@@ -76,6 +78,7 @@ const headings = {
     UiSkeletonGrid,
     UiStickyBar,
     UiLoadMore,
+    ProductReviews,
   ],
   templateUrl: './catalog.html',
   styleUrls: ['./catalog.css', './catalog-detail.css'],
@@ -95,6 +98,7 @@ export class ProviderCatalog {
   private readonly venues = inject(VenuesApi);
   private readonly catering = inject(CateringApi);
   private readonly packagesApi = inject(PackagesApi);
+  private readonly bookings = inject(BookingsApi);
   private readonly reload = signal(0);
   protected readonly query = signal('');
   protected readonly location = signal('');
@@ -217,6 +221,37 @@ export class ProviderCatalog {
 
   protected readonly wishlistReturnUrl = () => this.router.url;
 
+  protected readonly reservations = toSignal(
+    toObservable(this.result).pipe(
+      switchMap((result) => result.items.length
+        ? from(this.bookings.list()).pipe(
+            map((records) => {
+              // Approved bookings per listing: their dates are shown as booked (other dates stay open).
+              const booked = new Map<string, string[]>();
+              for (const record of records.filter((r) => r.status === 'approved')) {
+                const key = bookingListingKey(record);
+                booked.set(key, [...(booked.get(key) ?? []), record.date]);
+              }
+              return booked;
+            }),
+            startWith(null),
+            catchError(() => of(null)),
+          )
+        : of(null)),
+    ),
+    { initialValue: null },
+  );
+
+  protected reviewTargetType(): string {
+    return reviewTarget[this.kind()];
+  }
+
+  protected bookedDates(item: Item): string[] {
+    const key = bookingListingKey({
+      providerId: item.companyId, bookingType: reviewTarget[this.kind()], itemId: item.id,
+    });
+    return [...new Set(this.reservations()?.get(key) ?? [])].sort();
+  }
   protected readonly packages = toSignal(
     toObservable(this.item).pipe(
       switchMap((item) =>

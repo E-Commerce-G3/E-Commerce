@@ -1,6 +1,7 @@
 <!-- Page 55 · Admin Manage Services & Venues · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
 <section class="dash catalog-page" aria-label="Services, venues and catering">
   <ui-page-header title="Services & venues" description="Every service, venue and catering offer from providers on the marketplace." />
+  @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
 
   <section class="panel flush" aria-labelledby="listings-title">
     <div class="panel-head">
@@ -74,7 +75,11 @@
                   <td>{{ contextValue(item) }}</td>
                   <td>{{ primaryValue(item) }}</td>
                   @if (activeType() !== 'services') { <td class="num">{{ dimensionValue(item) }}</td> }
-                  <td><button class="btn btn-outline btn-sm" type="button" (click)="showDetails(item)">Details</button></td>
+                  <td><div class="row-actions">
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="showDetails(item)">Details</button>
+                    <button class="btn btn-outline btn-sm" type="button" [attr.aria-label]="'Edit ' + item.name" (click)="openAction('edit', item)">Edit</button>
+                    <button class="btn btn-danger btn-sm" type="button" [attr.aria-label]="'Delete ' + item.name" (click)="openAction('delete', item)">Delete</button>
+                  </div></td>
                 </tr>
               }
             </tbody>
@@ -94,6 +99,54 @@
           }
         </dl>
       </div>
+    }
+  </ui-sheet>
+
+  <!-- Edit and delete listings: the save and booking-check logic is the integrate branch's. -->
+  <ui-sheet [open]="!!action()" [title]="action() ? (action()!.mode === 'edit' ? 'Edit ' + action()!.item.name : 'Delete ' + action()!.item.name + '?') : ''" (closed)="closeAction()">
+    @if (action(); as current) {
+      <form class="dialog-body" (ngSubmit)="current.mode === 'edit' ? saveListing() : deleteListing()">
+        @if (current.mode === 'edit') {
+          <div class="field">
+            <label for="listing-name">Listing name</label>
+            <input id="listing-name" name="listingName" [(ngModel)]="draft.name" required [disabled]="busy()" />
+          </div>
+          <div class="field">
+            <label for="listing-price">{{ current.type === 'catering' ? 'Price per person (JOD)' : 'Price (JOD)' }}</label>
+            <input id="listing-price" name="listingPrice" type="number" min="0" step="any" [(ngModel)]="draft.price" required [disabled]="busy()" />
+          </div>
+          @if (current.type !== 'services') {
+            <div class="field">
+              <label for="listing-size">{{ current.type === 'venues' ? 'Capacity' : 'Minimum order' }}</label>
+              <input id="listing-size" name="listingSize" type="number" min="1" step="1" [(ngModel)]="draft.size" required [disabled]="busy()" />
+            </div>
+          }
+          @if (canEditLocation(current.item)) {
+            <div class="field">
+              <label for="listing-location">Location</label>
+              <input id="listing-location" name="listingLocation" [(ngModel)]="draft.location" [disabled]="busy()" />
+            </div>
+          }
+          @if (current.type !== 'catering') {
+            <div class="field">
+              <label for="listing-description">Description</label>
+              <textarea id="listing-description" name="listingDescription" rows="3" [(ngModel)]="draft.description" [disabled]="busy()"></textarea>
+            </div>
+          }
+        } @else {
+          <p>This permanently deletes the listing from Eventory. Listings with a booking can't be deleted.</p>
+        }
+        @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
+        @if (busy()) { <p role="status">{{ current.mode === 'edit' ? 'Saving changes…' : 'Checking bookings and deleting…' }}</p> }
+        <div class="dialog-actions">
+          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="closeAction()">{{ deletionBlocked() ? 'Close' : 'Cancel' }}</button>
+          @if (!deletionBlocked()) {
+            <button class="btn" [class.btn-primary]="current.mode === 'edit'" [class.btn-danger]="current.mode === 'delete'" type="submit" [disabled]="busy()">
+              {{ current.mode === 'edit' ? 'Save changes' : 'Delete listing' }}
+            </button>
+          }
+        </div>
+      </form>
     }
   </ui-sheet>
 </section>

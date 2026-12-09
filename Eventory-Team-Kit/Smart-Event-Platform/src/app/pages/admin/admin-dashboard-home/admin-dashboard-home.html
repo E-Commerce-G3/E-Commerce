@@ -31,7 +31,7 @@
 
   <!-- 2. Activity KPIs -->
   <section class="stats" aria-label="Marketplace activity">
-    <ui-stat label="Purchase sales" icon="chart" [value]="isNumber(sales()) ? (sales() | number: '1.0-2') + ' JOD' : sales() === null ? '…' : '—'" hint="Confirmed, shipped and delivered orders" />
+    <ui-stat label="Purchase sales" icon="chart" [value]="isNumber(sales()) ? (sales() | number: '1.0-2') + ' JOD' : sales() === null ? '…' : '—'" hint="Confirmed, shipped, delivered and completed orders" />
     <ui-stat label="Orders" icon="cart" [value]="isNumber(orders()) ? orders()! : orders() === null ? '…' : '—'" />
     <ui-stat label="Rentals" icon="calendar" [value]="isNumber(rentals()) ? rentals()! : rentals() === null ? '…' : '—'" />
     <ui-stat label="Bookings" icon="party" [value]="isNumber(bookings()) ? bookings()! : bookings() === null ? '…' : '—'" />
@@ -95,4 +95,33 @@
       </a>
     </div>
   </div>
+
+  <!-- Contact messages (brief 3.4, from the integrate branch): the latest messages sent from the Contact Us page. -->
+  <section class="panel" aria-labelledby="messages-title">
+    <div class="panel-head"><h2 id="messages-title">Contact messages</h2></div>
+    @switch (messages().state) {
+      @case ('loading') {
+        <div aria-busy="true"><span class="sr-only">Loading messages…</span><ui-skeleton-grid variant="row" [count]="3" /></div>
+      }
+      @case ('error') { <p class="cell-sub" role="alert">Messages couldn't be loaded. Reopen the page to try again.</p> }
+      @default {
+        @if (messages().entries.length === 0) {
+          <ui-empty-state icon="message" title="No messages yet" text="Messages sent from the Contact us page appear here." />
+        } @else {
+          <ul class="activity-list">
+            @for (message of messages().entries; track message.id) {
+              <li>
+                <span class="activity-text">
+                  <strong>{{ message.subject }}</strong>
+                  <span class="cell-sub">{{ message.name }} · <a [href]="'mailto:' + message.email">{{ message.email }}</a></span>
+                  <span>{{ message.message }}</span>
+                </span>
+                @if (message.date) { <time class="cell-sub" [attr.datetime]="message.date">{{ message.date | date: 'medium' }}</time> }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
 </div>

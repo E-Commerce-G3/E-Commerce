@@ -48,7 +48,6 @@
                   <p class="seller-head">
                     <ui-icon name="building" [size]="16" />
                     <span>Sold by <strong>{{ group.name }}</strong></span>
-                    <span class="muted">· Delivery included</span>
                   </p>
                   <ul class="lines">
                     @for (line of group.lines; track line.key) {
@@ -105,8 +104,8 @@
             <h2 id="summary-heading">Order summary</h2>
             <dl class="sum">
               <div><dt>Subtotal · {{ purchaseUnits() }} {{ purchaseUnits() === 1 ? 'unit' : 'units' }}</dt><dd>{{ purchaseTotal() | money }}</dd></div>
-              <div><dt>Delivery</dt><dd>Included</dd></div>
-              <div class="total"><dt>Total</dt><dd>{{ purchaseTotal() | money }}</dd></div>
+              <div><dt>Delivery (15%)</dt><dd>At checkout</dd></div>
+              <div class="total"><dt>Items total</dt><dd>{{ purchaseTotal() | money }}</dd></div>
             </dl>
             <app-currency-note />
             @if (!purchaseAvailable()) {
@@ -117,7 +116,7 @@
               [disabled]="pending() !== null || !purchaseAvailable()"
               (click)="checkout()"
             >Check out</button>
-            <p class="trust"><ui-icon name="shield" [size]="16" /> Each seller's price includes delivery. Payments are test only.</p>
+            <p class="trust"><ui-icon name="shield" [size]="16" /> Each seller's delivery partner adds 15% at checkout. Payments are test only.</p>
           </aside>
 
           <ui-sticky-bar>

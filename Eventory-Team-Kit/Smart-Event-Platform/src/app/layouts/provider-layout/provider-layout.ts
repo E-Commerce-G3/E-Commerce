@@ -26,6 +26,7 @@ export class ProviderLayout extends DashboardLayout {
     {
       title: 'Business',
       links: [
+        { label: 'Portfolio & reviews', link: '/provider/portfolio', icon: 'layers' },
         { label: 'Financial reports', link: '/provider/reports', icon: 'chart' },
         { label: 'Provider profile', link: '/provider/profile', icon: 'building' },
       ],

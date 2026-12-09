@@ -4,16 +4,23 @@ import { Booking } from '../../../models/booking';
 import type { Company } from '../../../models/company';
 import { CompaniesApi } from '../../../services/companies-api';
 import { BookingsApi } from '../../../services/bookings-api';
+import { formatDay } from '../../../services/product-availability';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+/** A raw status or type value for people: "returnedEarly" → "Returned early". */
+const readable = (value: string) => (value ?? '').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-admin-manage-bookings',
-  imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
+  imports: [StatusBadge, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-bookings.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-bookings.css'],
 })
 export class AdminManageBookings {
+  // Records whose company/provider/category no longer exists share one "Unknown" filter option.
+  private providerKey(id: string): string { return this.companies().some((c) => c.id === id) ? id : 'unknown'; }
   private readonly bookingsApi = inject(BookingsApi);
   // Provider names instead of raw IDs (shared catalog data).
   private readonly companies = signal<Company[]>([]);
@@ -27,14 +34,14 @@ export class AdminManageBookings {
   protected readonly selectedBooking = signal<Booking | null>(null);
   protected readonly types = computed(() => [...new Set(this.bookings().map((booking) => String(booking.bookingType)))].sort());
   protected readonly statuses = computed(() => [...new Set(this.bookings().map((booking) => String(booking.status)))].sort());
-  protected readonly providers = computed(() => [...new Set(this.bookings().map((booking) => booking.providerId))].sort());
+  protected readonly providers = computed(() => [...new Set(this.bookings().map((booking) => this.providerKey(booking.providerId)))].sort());
   protected readonly filteredBookings = computed(() => {
     const query = this.search().trim().toLowerCase();
     return this.bookings().filter((booking) =>
       (!query || [booking.id, booking.customerId, booking.itemId, booking.providerId].some((value) => value.toLowerCase().includes(query))) &&
       (!this.typeFilter() || String(booking.bookingType) === this.typeFilter()) &&
       (!this.statusFilter() || String(booking.status) === this.statusFilter()) &&
-      (!this.providerFilter() || booking.providerId === this.providerFilter()) &&
+      (!this.providerFilter() || this.providerKey(booking.providerId) === this.providerFilter()) &&
       (!this.dateFilter() || booking.date === this.dateFilter()),
     );
   });
@@ -71,7 +78,8 @@ export class AdminManageBookings {
 
   protected showDetails(booking: Booking): void { this.selectedBooking.set(booking); }
   protected closeDetails(): void { this.selectedBooking.set(null); }
-  protected scheduledAt(booking: Booking): string { return `${booking.date} ${booking.time}`; }
+  protected scheduledAt(booking: Booking): string { return [formatDay(booking.date), booking.time].filter(Boolean).join(', '); }
+  protected readonly readable = readable;
   protected details(booking: Booking): string[] {
     return [
       `Type: ${booking.bookingType}`, `Status: ${booking.status}`,

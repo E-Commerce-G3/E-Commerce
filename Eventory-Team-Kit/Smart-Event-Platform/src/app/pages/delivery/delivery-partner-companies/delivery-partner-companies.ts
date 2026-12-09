@@ -1,7 +1,9 @@
 import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal, computed } from '@angular/core';
-import { type DeliveryData, DeliveryWorkspace, partnerSince } from '../delivery-workspace';
+import type { Company } from '../../../models/company';
+import { partnershipWith } from '../../../services/delivery-partners';
+import { type DeliveryData, DeliveryWorkspace } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
 
@@ -18,7 +20,9 @@ export class DeliveryPartnerCompanies {
 
   protected readonly state = signal<State>('loading');
   protected readonly data = signal<DeliveryData | null>(null);
-  protected readonly since = partnerSince;
+  protected since(company: Company): string | undefined {
+    return partnershipWith(company, this.data()?.provider.id ?? '')?.respondedAt;
+  }
   protected readonly partners = computed(() => this.data()?.partners ?? []);
   /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
   protected readonly pagedPartners = pagedList(this.partners, 10);

@@ -4,7 +4,6 @@ import type { Booking } from '../../../models/booking';
 import { AuthService } from '../../../services/auth';
 import { BookingCatalog } from '../../../services/booking-catalog';
 import { BookingsApi } from '../../../services/bookings-api';
-import { sameBookingSlot } from '../../booking-flow/booking-rules';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
@@ -62,7 +61,7 @@ export class CompanyManageBookings implements OnInit {
     }
   }
 
-  protected async changeStatus(booking: Booking, status: 'approved' | 'rejected'): Promise<void> {
+  protected async changeStatus(booking: Booking, status: 'approved' | 'rejected' | 'completed' | 'cancelled'): Promise<void> {
     if (this.busyId() || booking.providerId !== this.providerId || !this.providerId) {
       return;
     }
@@ -79,17 +78,10 @@ export class CompanyManageBookings implements OnInit {
         throw new Error('This booking is not part of your company.');
       }
       const current = await this.bookings.find(booking.id);
-      if (!current || current.providerId !== provider.id || current.status !== 'pending') {
+      if (!current || current.providerId !== provider.id || current.status !== booking.status) {
         throw new Error('This request has already changed. Reload your booking requests.');
       }
 
-      if (status === 'approved') {
-        const nearby = await this.bookings.list({ itemId: current.itemId, providerId: provider.id });
-        if (nearby.some((other) => other.id !== current.id && ['approved', 'completed'].includes(other.status) &&
-          sameBookingSlot(current, other))) {
-          throw new Error('You already approved a request for this slot.');
-        }
-      }
       const updated = await this.bookings.updateStatus(current.id, status);
       this.rows.update((rows) => rows.map((row) => row.id === updated.id ? updated : row));
       this.changed.set(`Booking #${updated.id} ${status}.`);

@@ -1,3 +1,4 @@
+import { deliveryFeeFils } from './delivery-pricing';
 import { IsoDate, Rental, RentalStatus } from '../models/rental';
 import { type AvailabilityWindow, windowAllows } from './product-availability';
 
@@ -10,14 +11,10 @@ import { type AvailabilityWindow, windowAllows } from './product-availability';
  * 1. Days are inclusive: Dec 20 → Dec 22 = 3 days; start = end is 1 day.
  * 2. Weekly price: full weeks × weeklyRentalPrice + leftover days × dailyRentalPrice
  *    (daily only when there is no weekly price).
- * 3. Flat delivery fee and a refundable deposit (% of the rental cost), constants below.
- *    Integration 2026-12-09: delivery is paid through the 15% included in rental prices
- *    (delivery-pricing.ts), so the flat fee is 0.
+ * 3. Delivery and the refundable deposit are based on the rental subtotal.
  * 4. Early return: the customer pays only the days used (start → return date, inclusive).
  */
 
-/** Flat delivery fee per rental, JOD. */
-export const RENTAL_DELIVERY_FEE = 0;
 /** Refundable deposit as a share of the rental cost. */
 export const RENTAL_DEPOSIT_RATE = 0.2;
 /** Statuses that hold stock for their whole period (approve re-checks pending requests). */
@@ -137,13 +134,14 @@ export function quoteRental(prices: RentalPrices, request: RentalRequest): Renta
   const days = rentalDays(request.startDate, request.endDate);
   const { weeks, extraDays, cost } = rentalCost(prices, days, request.quantity);
   const deposit = roundJod(cost * RENTAL_DEPOSIT_RATE);
-  const totalPrice = roundJod(cost + RENTAL_DELIVERY_FEE);
+  const deliveryFee = deliveryFeeFils(Math.round(cost * 1000)) / 1000;
+  const totalPrice = roundJod(cost + deliveryFee);
   return {
     days,
     weeks,
     extraDays,
     rentalCost: cost,
-    deliveryFee: RENTAL_DELIVERY_FEE,
+    deliveryFee,
     deposit,
     totalPrice,
     totalDue: roundJod(totalPrice + deposit),
@@ -156,7 +154,7 @@ export function quoteRental(prices: RentalPrices, request: RentalRequest): Renta
  */
 export function earlyReturnTotalPrice(
   prices: RentalPrices,
-  rental: Pick<Rental, 'startDate' | 'endDate' | 'quantity'>,
+  rental: Pick<Rental, 'startDate' | 'endDate' | 'quantity' | 'delivery'>,
   returnDate: IsoDate,
 ): number {
   const usedDays = rentalDays(rental.startDate, returnDate);
@@ -164,7 +162,7 @@ export function earlyReturnTotalPrice(
   if (usedDays < 1 || usedDays > plannedDays) {
     throw new Error('Return date must be between the start and end dates.');
   }
-  return roundJod(rentalCost(prices, usedDays, rental.quantity).cost + RENTAL_DELIVERY_FEE);
+  return roundJod(rentalCost(prices, usedDays, rental.quantity).cost + (rental.delivery?.fee ?? 0));
 }
 
 /**

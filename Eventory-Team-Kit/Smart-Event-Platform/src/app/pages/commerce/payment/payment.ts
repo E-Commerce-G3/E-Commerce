@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { CurrencyNote, MoneyPipe } from '../../../shared/i18n/locale';
-import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, isDevMode, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
@@ -55,6 +55,11 @@ export class Payment {
   protected readonly simulateFailure = signal(false);
   protected readonly showSimulator = isDevMode();
   protected readonly error = signal('');
+  // A payment error appears above the sticky "Try again" bar; bring it into view so the customer sees why.
+  private readonly showError = effect(() => {
+    if (!this.error()) return;
+    requestAnimationFrame(() => document.getElementById('payment-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  });
   protected readonly pendingVerification = computed(() =>
     this.attempt()?.sellers.some(seller => seller.progress.status === 'checking') ?? false,
   );

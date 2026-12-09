@@ -1,4 +1,3 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,15 +5,15 @@ import type { Company } from '../../../models/company';
 import { DeliveryPartners } from '../../../services/delivery-partners';
 import { DELIVERY_SHARE_RATE } from '../../../services/delivery-pricing';
 import { CurrentCompany } from '../../../shared/current-company';
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 
 type State = 'loading' | 'error' | 'no-company' | 'ready';
 
-// Company · Delivery partner: choose the delivery provider that prepares and delivers this
-// company's orders and rentals. The provider accepts or declines; one partner at a time.
-// Integration 2026-12-09 (Ahmad, P1).
+// Company · Delivery partners: send partnership requests to delivery providers and follow their answers.
+// Logic from the integrate branch (several partnerships, `deliveryPartnerships`); Eventory theme layout.
 @Component({
   selector: 'app-company-delivery-partner',
-  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-delivery-partner.html',
   styleUrls: ['../dashboard.css', './company-delivery-partner.css'],
 })
@@ -26,16 +25,17 @@ export class CompanyDeliveryPartner {
   protected readonly state = signal<State>('loading');
   protected readonly company = signal<Company | null>(null);
   protected readonly providers = signal<Company[]>([]);
-  protected readonly saving = signal(false);
+  private readonly directory = signal<Company[]>([]);
+  /** Id of the provider a request is being sent to. */
+  protected readonly saving = signal('');
   protected readonly notice = signal('');
   protected readonly actionError = signal('');
-  protected readonly confirmEnd = signal(false);
 
-  protected readonly partnership = computed(() => this.company()?.deliveryPartner ?? null);
-  protected readonly partner = computed(() => {
-    const id = this.partnership()?.providerId;
-    return this.providers().find((p) => p.id === id) ?? null;
-  });
+  protected readonly requests = computed(() => (this.company()?.deliveryPartnerships ?? []).map((request) => ({
+    ...request,
+    name: this.directory().find((company) => company.id === request.providerId)?.name ?? 'Delivery provider',
+  })));
+  protected readonly approved = computed(() => this.requests().filter((request) => request.status === 'approved'));
 
   constructor() {
     void this.load();
@@ -44,8 +44,9 @@ export class CompanyDeliveryPartner {
   protected async load(): Promise<void> {
     this.state.set('loading');
     try {
-      const [company, providers] = await Promise.all([this.currentCompany.company(), this.partners.providers()]);
+      const [company, { companies, providers }] = await Promise.all([this.currentCompany.company(), this.partners.directory()]);
       this.company.set(company);
+      this.directory.set(companies);
       this.providers.set(providers);
       this.state.set(company ? 'ready' : 'no-company');
     } catch {
@@ -53,35 +54,23 @@ export class CompanyDeliveryPartner {
     }
   }
 
-  protected async choose(provider: Company): Promise<void> {
-    const company = this.company();
-    if (!company || this.saving()) return;
-    await this.save(() => this.partners.request(company, provider), `Request sent to ${provider.name}.`);
+  protected requestExists(id: string): boolean {
+    return this.requests().some((request) => request.providerId === id);
   }
 
-  protected async clear(): Promise<void> {
-    const company = this.company();
-    if (!company || this.saving()) return;
-    const accepted = this.partnership()?.status === 'accepted';
-    this.confirmEnd.set(false);
-    await this.save(
-      () => this.partners.clear(company),
-      accepted ? 'The partnership has ended.' : 'The request was withdrawn.',
-    );
-  }
-
-  private async save(write: () => Promise<Company>, message: string): Promise<void> {
-    this.saving.set(true);
+  protected async request(provider: Company): Promise<void> {
+    if (!this.company() || this.saving()) return;
+    this.saving.set(provider.id);
     this.notice.set('');
     this.actionError.set('');
     try {
-      this.company.set(await write());
-      this.notice.set(message);
+      this.company.set(await this.partners.request(provider.id));
+      this.notice.set(`Partnership request sent to ${provider.name}.`);
     } catch (error) {
-      this.actionError.set(error instanceof Error ? error.message : 'Nothing was changed. Try again.');
+      this.actionError.set(error instanceof Error ? error.message : 'The request could not be sent.');
       await this.load();
     } finally {
-      this.saving.set(false);
+      this.saving.set('');
     }
   }
 }

@@ -9,3 +9,6 @@
 .seller dd { font-weight: 600; }
 .delivery a { color: var(--fg); }
 @media (max-width: 1023px) { .order-layout { grid-template-columns: minmax(0, 1fr); } }
+/* Their delivery tracking (2026-12-09) inside our progress card. */
+.progress-card { display: grid; gap: var(--space-4); }
+.progress-card .refresh { justify-self: start; }

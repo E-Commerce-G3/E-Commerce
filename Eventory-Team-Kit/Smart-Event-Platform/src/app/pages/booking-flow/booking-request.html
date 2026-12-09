@@ -9,6 +9,8 @@
     <h1 id="booking-heading">{{ title() }}</h1>
     <a class="btn btn-outline btn-sm mine" routerLink="/account/bookings">My bookings</a>
   </header>
+  <!-- Saif's booking flow steps (2026-12-09), shown with the shared step bar. -->
+  <ui-steps class="steps" [steps]="steps" [current]="step() - 1" />
 
   @if (loading()) {
     <ui-skeleton-grid variant="row" [count]="4" />
@@ -28,6 +30,26 @@
               <div class="field">
                 <label for="booking-event-type">Event type</label>
                 <input id="booking-event-type" formControlName="eventType" required maxlength="100" />
+              </div>
+            } @else if (kind() === 'venue') {
+              <div class="field">
+                <label for="booking-event-type">Event type</label>
+                <select id="booking-event-type" formControlName="eventType" required>
+                  <option value="" disabled>Choose the event type</option>
+                  @for (type of venueEventTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <div class="field">
+                <label for="booking-service-type">Service type</label>
+                <select id="booking-service-type" formControlName="serviceType" required>
+                  <option value="" disabled>Choose the service type</option>
+                  @for (type of cateringServiceTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
               </div>
             }
             <div class="row">
@@ -52,7 +74,7 @@
             </div>
             <div class="row">
               <div class="field" [class.invalid]="form.controls.guests.touched && form.controls.guests.invalid">
-                <label for="booking-guests">Guests</label>
+                <label for="booking-guests">{{ kind() === 'venue' ? 'Number of attendees' : 'Number of guests' }}</label>
                 <input id="booking-guests" type="number" formControlName="guests" [min]="kind() === 'catering' ? (record.minimumOrder ?? 1) : 1"
                   [attr.max]="kind() === 'venue' ? record.capacity : null" step="1" required
                   [attr.aria-invalid]="form.controls.guests.touched && form.controls.guests.invalid" />
@@ -60,10 +82,20 @@
               @if (kind() !== 'venue') {
                 <div class="field">
                   <label for="booking-location">{{ kind() === 'catering' ? 'Delivery location' : 'Event location' }}</label>
-                  <input id="booking-location" formControlName="location" required maxlength="180" />
+                  <input id="booking-location" formControlName="location" required maxlength="180"
+                    [placeholder]="kind() === 'catering' ? 'e.g. University of Jordan, Amman' : ''" />
                 </div>
               }
             </div>
+            @if (kind() === 'catering') {
+              <div class="field" [class.invalid]="form.controls.budget.touched && form.controls.budget.invalid">
+                <label for="booking-budget">Approximate budget in JOD <span class="muted">(optional)</span></label>
+                <input id="booking-budget" type="number" min="0" step="1" formControlName="budget" placeholder="e.g. 500"
+                  aria-describedby="booking-budget-help"
+                  [attr.aria-invalid]="form.controls.budget.touched && form.controls.budget.invalid" />
+                <small id="booking-budget-help" class="help">Helps the provider suggest a menu. The price is still the provider's.</small>
+              </div>
+            }
           </section>
 
           @if (packages().length || (kind() === 'catering' && choices().length)) {
@@ -109,7 +141,8 @@
             }
             <div class="field">
               <label for="booking-notes">{{ kind() === 'service' ? 'Notes (optional)' : 'Special requirements (optional)' }}</label>
-              <textarea id="booking-notes" formControlName="notes" maxlength="500" rows="4"></textarea>
+              <textarea id="booking-notes" formControlName="notes" maxlength="500" rows="4"
+                [placeholder]="kind() === 'catering' ? 'e.g. vegetarian options, no nuts' : kind() === 'venue' ? 'e.g. screen, sound system' : ''"></textarea>
             </div>
           </section>
 
@@ -140,6 +173,9 @@
               }
             </dl>
             @if (record.terms) { <p class="terms">{{ record.terms }}</p> }
+            @if (overBudget()) {
+              <p class="alert alert-warn" role="status">The estimate is above your budget of {{ values().budget | currency:'JOD' }}. Lower the guests or ask the provider in the notes.</p>
+            }
             <div class="total"><span>Estimated total</span><strong>{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</strong></div>
           </div>
         </aside>

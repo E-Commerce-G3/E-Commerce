@@ -13,8 +13,8 @@ import { UiIcon } from './icon';
     '[class.fill]': "ratio() === 'auto'",
   },
   template: `
-    @if (src() && !failed()) {
-      <img [src]="src()" [alt]="alt()" [attr.loading]="eager() ? 'eager' : 'lazy'" (error)="failed.set(true)" />
+    @if (resolved() && !failed()) {
+      <img [src]="resolved()" [alt]="alt()" [attr.loading]="eager() ? 'eager' : 'lazy'" (error)="failed.set(true)" />
     } @else {
       <div class="fallback" role="img" [attr.aria-label]="alt() || label() || 'No photo'">
         <span class="initial">{{ initial() }}</span>
@@ -52,6 +52,12 @@ export class UiPhoto {
   readonly rounded = input(true);
   readonly eager = input(false);
   protected readonly failed = signal(false);
+  /** Saved data can hold a dev-server address (e.g. http://localhost:4200/images/chair.jpg); serve the app's own image from this origin instead. */
+  protected readonly resolved = computed(() => {
+    const src = this.src();
+    const local = src?.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/images\/[^?#]+)$/i);
+    return local ? local[1] : src;
+  });
   protected readonly initial = computed(() => (this.label() || this.alt() || 'E').trim().charAt(0).toUpperCase());
 
   constructor() {

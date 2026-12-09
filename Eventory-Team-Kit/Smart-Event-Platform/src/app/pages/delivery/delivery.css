@@ -12,3 +12,5 @@
 .table td { vertical-align: top; }
 .table-state { padding: var(--space-6); }
 .tab { border: 0; background: none; font: inherit; cursor: pointer; }
+.track summary { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.track[open] { min-inline-size: 220px; }

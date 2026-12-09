@@ -159,7 +159,12 @@
               <p class="pre">{{ description(entry) }}</p>
             </section>
           }
-
+          @if ('scope' in entry && entry.scope) {
+            <section class="detail-section">
+              <h2>Service scope</h2>
+              <p>{{ entry.scope }}</p>
+            </section>
+          }
           @if ('capacity' in entry) {
             @if (entry.amenities?.length) {
               <section class="detail-section">
@@ -234,25 +239,10 @@
 
           <section class="detail-section">
             <h2>Reviews</h2>
-            @switch (reviewState().status) {
-              @case ('loading') { <p role="status" class="loading-row"><span class="spinner"></span> Loading reviews…</p> }
-              @case ('error') { <p class="alert alert-danger">Reviews could not be loaded.</p> }
-              @case ('ready') {
-                @if (reviewsFor(entry.id).length) {
-                  <ui-rating-summary class="summary" [average]="+ratingFor(entry.id)!" [count]="reviewsFor(entry.id).length" [bars]="barsFor(entry.id)" />
-                  <div class="reviews">
-                    @for (review of reviewsFor(entry.id); track review.id) {
-                      <article class="review">
-                        <p class="review-head"><span class="avatar" aria-hidden="true">C</span><span><strong>Customer</strong><span class="stars"><ui-icon name="star" [size]="12" /> {{ review.rating }} / 5</span></span></p>
-                        <p>{{ review.review }}</p>
-                      </article>
-                    }
-                  </div>
-                } @else {
-                  <p class="body-muted">No reviews yet.</p>
-                }
-              }
+            @if (reviewState().status === 'ready' && reviewsFor(entry.id).length) {
+              <ui-rating-summary class="summary" [average]="+ratingFor(entry.id)!" [count]="reviewsFor(entry.id).length" [bars]="barsFor(entry.id)" />
             }
+            <app-product-reviews [productId]="entry.id" [targetType]="reviewTargetType()" />
           </section>
         </div>
 
@@ -272,6 +262,16 @@
                 </ul>
               } @else {
                 <p class="body-muted">No dates listed. Send a request with your date.</p>
+              }
+              @if (bookedDates(entry); as booked) {
+                @if (booked.length) {
+                  <p class="dates-label">Already booked</p>
+                  <ul class="date-chips booked">
+                    @for (day of booked; track day) {
+                      <li><time [attr.datetime]="day">{{ day }}</time></li>
+                    }
+                  </ul>
+                }
               }
             </div>
             <div reserveActions>

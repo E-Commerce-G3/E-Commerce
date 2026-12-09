@@ -5,7 +5,6 @@ import { belongsToCompany, orderStatuses, orderTransitions, type Order, type Ord
 import { InventoryApi } from '../../../services/inventory-api';
 import { OrdersApi, OrderStatusChangeError } from '../../../services/orders-api';
 import { AuthService } from '../../../services/auth';
-import { CompaniesApi } from '../../../services/companies-api';
 import { CurrentCompany } from '../../../shared/current-company';
 
 interface OrderChangeResult {
@@ -20,22 +19,10 @@ export class CompanyOrderUpdates {
   private readonly inventory = inject(InventoryApi);
   private readonly auth = inject(AuthService);
   private readonly currentCompany = inject(CurrentCompany);
-  private readonly companiesApi = inject(CompaniesApi);
   private readonly writes = new Set<string>();
 
   async change(companyId: string, id: string, expectedStatus: OrderStatus, target: OrderStatus): Promise<OrderChangeResult> {
-    return this.guarded(id, () => this.attempt(companyId, id, expectedStatus, target, () => this.canManage(companyId)));
-  }
-
-  /**
-   * Integration 2026-12-09: the seller's accepted delivery partner ships and delivers its orders.
-   * Only confirmed → shipped and shipped → delivered; confirming and cancelling stay with the seller.
-   */
-  async changeAsDeliveryPartner(
-    companyId: string, id: string, expectedStatus: OrderStatus, target: 'shipped' | 'delivered',
-  ): Promise<OrderChangeResult> {
-    if (target !== 'shipped' && target !== 'delivered') return rejection(['Delivery partners can only ship and deliver.']);
-    return this.guarded(id, () => this.attempt(companyId, id, expectedStatus, target, () => this.isDeliveryPartner(companyId)));
+    return this.guarded(id, () => this.attempt(companyId, id, expectedStatus, target));
   }
 
   private async guarded(id: string, run: () => Promise<OrderChangeResult>): Promise<OrderChangeResult> {
@@ -49,9 +36,9 @@ export class CompanyOrderUpdates {
   }
 
   private async attempt(
-    companyId: string, id: string, expectedStatus: OrderStatus, target: OrderStatus, verify: () => Promise<boolean>,
+    companyId: string, id: string, expectedStatus: OrderStatus, target: OrderStatus,
   ): Promise<OrderChangeResult> {
-    if (!(await verify())) return rejection(['Access to this order could not be verified. Sign in again to continue.']);
+    if (!(await this.canManage(companyId))) return rejection(['Access to this order could not be verified. Sign in again to continue.']);
     const current = await this.read(companyId, id);
     if (current == null) return this.unavailable(current);
     if (!Object.hasOwn(orderTransitions, target) || !Object.hasOwn(orderTransitions, current.status)) {
@@ -67,7 +54,7 @@ export class CompanyOrderUpdates {
       return rejection(availability.issues.length ? availability.issues : ['Stock could not be verified.'], current);
     }
 
-    if (!(await verify())) return rejection(['Access to this order changed. Sign in again to continue.'], current);
+    if (!(await this.canManage(companyId))) return rejection(['Access to this order changed. Sign in again to continue.'], current);
 
     try {
       await request(this.orders.updateStatus(id, target, { companyId, expectedStatus, approval: availability?.approval }));
@@ -87,23 +74,6 @@ export class CompanyOrderUpdates {
       return rejection([`The saved status is ${statusLabel(latest)}. Review it before trying another action.`], latest);
     }
     return this.unavailable(latest);
-  }
-
-  /** The signed-in provider is the seller's accepted delivery partner (fresh read of the seller). */
-  private async isDeliveryPartner(companyId: string): Promise<boolean> {
-    try {
-      const access = await this.auth.sessionAccess();
-      if (access?.account?.accountType !== 'serviceProvider') return false;
-      const [provider, seller] = await Promise.all([
-        this.currentCompany.company(),
-        request(this.companiesApi.getCompanyById(companyId)),
-      ]);
-      const partner = seller?.deliveryPartner;
-      return !!provider && provider.userId === access.user.uid
-        && partner?.providerId === provider.id && partner.status === 'accepted';
-    } catch {
-      return false;
-    }
   }
 
   private async canManage(companyId: string): Promise<boolean> {

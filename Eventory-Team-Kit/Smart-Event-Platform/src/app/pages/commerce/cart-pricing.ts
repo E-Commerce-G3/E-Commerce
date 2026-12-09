@@ -13,6 +13,11 @@ function today(): string {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
+/** A `YYYY-MM-DD` day for people, e.g. "Dec 20, 2026" (same format as services/product-availability.ts). */
+function formatDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
 /** The last rented day: cart rental ranges end on the (exclusive) return date. */
 function dayBefore(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`);
@@ -33,10 +38,10 @@ function windowIssue(cart: Cart, product: CatalogProduct): string | null {
   const first = cart.type === 'sale' ? today() : cart.rentalDates?.startDate;
   const last = cart.type === 'sale' ? first : cart.rentalDates && dayBefore(cart.rentalDates.endDate);
   if (!first || !last) return null;
-  if (cart.type === 'sale' && from && first < from) return `Available from ${from}.`;
-  if (cart.type === 'sale' && until && first > until) return `No longer available (until ${until}).`;
+  if (cart.type === 'sale' && from && first < from) return `Available from ${formatDay(from)}.`;
+  if (cart.type === 'sale' && until && first > until) return `No longer available (until ${formatDay(until)}).`;
   if ((from && first < from) || (until && last > until)) {
-    return `These dates are outside the product's availability (${[from, until].filter(Boolean).join(' – ')}).`;
+    return `These dates are outside the product's availability (${[from, until].filter((d): d is string => !!d).map(formatDay).join(' – ')}).`;
   }
   return null;
 }

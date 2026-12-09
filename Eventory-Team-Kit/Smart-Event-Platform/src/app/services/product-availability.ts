@@ -38,17 +38,25 @@ export function windowAllows(window: AvailabilityWindow, start: string, end = st
   return (!window.from || start >= window.from) && (!window.until || end <= window.until);
 }
 
+/** A `YYYY-MM-DD` day for people, e.g. "Dec 20, 2026" (no time-zone shift). */
+export function formatDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? day
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
 /** Why the product can't be ordered on `day`, or '' when it can. */
 export function availabilityProblem(window: AvailabilityWindow, day: string): string {
-  if (window.from && day < window.from) return `Available from ${window.from}.`;
-  if (window.until && day > window.until) return `No longer available (until ${window.until}).`;
+  if (window.from && day < window.from) return `Available from ${formatDay(window.from)}.`;
+  if (window.until && day > window.until) return `No longer available (until ${formatDay(window.until)}).`;
   return '';
 }
 
-/** Short label for listings, e.g. "Available 2026-12-20 – 2027-01-31". */
+/** Short label for listings, e.g. "Available Dec 20, 2026 – Jan 31, 2027". */
 export function availabilityLabel(window: AvailabilityWindow): string {
-  if (window.from && window.until) return `Available ${window.from} – ${window.until}`;
-  if (window.from) return `Available from ${window.from}`;
-  if (window.until) return `Available until ${window.until}`;
+  if (window.from && window.until) return `Available ${formatDay(window.from)} – ${formatDay(window.until)}`;
+  if (window.from) return `Available from ${formatDay(window.from)}`;
+  if (window.until) return `Available until ${formatDay(window.until)}`;
   return '';
 }

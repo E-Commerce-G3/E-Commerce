@@ -28,10 +28,6 @@
       </div>
     }
     @case ('ready') {
-      @if (incomplete()) {
-        <p class="alert alert-warn notice" role="status">Some partner orders or rentals couldn't be loaded and are left out. Refresh to try again.</p>
-      }
-
       <section class="panel" aria-labelledby="action-title">
         <div class="panel-head"><h2 id="action-title">Needs your action</h2></div>
         <ul class="rows">
@@ -46,7 +42,7 @@
 
       <section class="stats" aria-label="Key figures">
         <ui-stat label="Partner companies" icon="companies" [value]="'' + data()!.partners.length" />
-        <ui-stat label="Your earnings" icon="chart" [value]="(earnings() | number: '1.2-3') + ' JOD'" [hint]="'Your ' + percent + '% of partner orders and rentals'" />
+        <ui-stat label="Your earnings" icon="chart" [value]="(earnings() | number: '1.0-3') + ' JOD'" [hint]="'The ' + percent + '% delivery fee on completed deliveries'" />
       </section>
 
       <section class="panel" aria-labelledby="next-title">
@@ -62,7 +58,7 @@
                   <span class="cell-title">{{ row.reference }} · {{ row.company }}</span>
                   <span class="cell-sub">{{ row.items }}</span>
                 </span>
-                <app-status-badge [status]="row.status" [kind]="row.kind" />
+                <app-status-badge kind="delivery" [status]="row.delivery.status" />
               </li>
             }
           </ul>

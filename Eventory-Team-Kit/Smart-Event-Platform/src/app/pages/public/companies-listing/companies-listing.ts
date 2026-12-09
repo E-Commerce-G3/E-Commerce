@@ -27,7 +27,7 @@ export class CompaniesListing {
   protected readonly typeFilter = signal('');
   protected readonly locationFilter = signal('');
   protected readonly searchTerm = signal('');
-  protected readonly companyTypes = computed(() => [...new Set(this.companies().map((company) => company.type))]);
+  protected readonly companyTypes = computed(() => [...new Set(this.companies().map((company) => company.type).filter(Boolean))]);
   protected readonly companyLocations = computed(() => [...new Set(this.companies().map((company) => company.location).filter(Boolean))]);
   protected readonly filteredCompanies = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase();
@@ -77,11 +77,20 @@ export class CompaniesListing {
     return filterRecordsByCompanyId(records, companyId).length;
   }
 
-  protected ratingSummary(): string {
+  protected ratingSummary(companyId: string): string {
     const records = this.reviews();
     if (records === undefined) return '…';
     if (records === null) return '–';
-    if (!records.length) return 'No reviews yet';
-    return 'Not rated yet';
+    const products = new Set(filterRecordsByCompanyId(this.products() ?? [], companyId).map((product) => product.id));
+    const services = new Set(filterRecordsByCompanyId(this.services() ?? [], companyId).map((service) => service.id));
+    const relevant = records.filter((review) =>
+      (review.targetType === 'company' && review.targetId === companyId) ||
+      (review.targetType === 'product' && products.has(review.targetId)) ||
+      (review.targetType === 'service' && services.has(review.targetId)),
+    );
+    const ratings = relevant.map((review) => Number(review.rating)).filter((rating) => rating >= 1 && rating <= 5);
+    return ratings.length
+      ? `★ ${(ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1)}`
+      : 'No reviews yet';
   }
 }

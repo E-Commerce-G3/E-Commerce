@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ interface MonthRow { month: string; ordersCreated: number; rentalsStarting: numb
 
 @Component({
   selector: 'app-admin-reports-analytics',
-  imports: [RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-reports-analytics.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', './admin-reports-analytics.css'],
 })

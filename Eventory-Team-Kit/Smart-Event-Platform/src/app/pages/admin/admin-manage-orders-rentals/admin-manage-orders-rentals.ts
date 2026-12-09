@@ -9,17 +9,26 @@ import { CompaniesApi } from '../../../services/companies-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
+import { formatDay } from '../../../services/product-availability';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+/** A raw status or type value for people: "returnedEarly" → "Returned early". */
+const readable = (value: string) => (value ?? '').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
 
 type TransactionType = 'orders' | 'rentals';
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-admin-manage-orders-rentals',
-  imports: [DatePipe, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
+  imports: [DatePipe, StatusBadge, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-orders-rentals.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-orders-rentals.css'],
 })
 export class AdminManageOrdersRentals {
+  // Records whose company/provider/category no longer exists share one "Unknown" filter option.
+  private companyKey(id: string): string { return this.companies().some((c) => c.id === id) ? id : 'unknown'; }
+  protected readonly readable = readable;
+  protected readonly formatDay = formatDay;
   private readonly ordersApi = inject(OrdersApi);
   private readonly rentalsApi = inject(RentalsApi);
   // Names instead of raw IDs (shared catalog data).
@@ -54,8 +63,8 @@ export class AdminManageOrdersRentals {
   protected readonly rentalStatuses = computed(() => [...new Set(this.rentals().map((rental) => String(rental.status)))].sort());
   protected readonly companyOptions = computed(() => [...new Set(
     this.activeType() === 'orders'
-      ? this.orders().flatMap((order) => order.items.map((item) => item.companyId).filter(Boolean))
-      : this.rentals().map((rental) => rental.companyId).filter(Boolean),
+      ? this.orders().flatMap((order) => order.items.map((item) => this.companyKey(item.companyId)))
+      : this.rentals().map((rental) => this.companyKey(rental.companyId)),
   )].sort());
   protected readonly filteredOrders = computed(() => {
     const query = this.search().trim().toLowerCase();
@@ -63,7 +72,7 @@ export class AdminManageOrdersRentals {
       const searchable = [order.id, order.customerId, order.eventId ?? '', ...order.items.flatMap((item) => [item.productId, item.productName, item.companyId])];
       return (!query || searchable.some((value) => value.toLowerCase().includes(query))) &&
         (!this.statusFilter() || String(order.status) === this.statusFilter()) &&
-        (!this.companyFilter() || order.items.some((item) => item.companyId === this.companyFilter())) &&
+        (!this.companyFilter() || order.items.some((item) => this.companyKey(item.companyId) === this.companyFilter())) &&
         this.matchesDate(order.createdAt.slice(0, 10));
     });
   });
@@ -73,7 +82,7 @@ export class AdminManageOrdersRentals {
       const searchable = [rental.id, rental.customerId, rental.companyId, rental.productId, rental.eventId ?? ''];
       return (!query || searchable.some((value) => value.toLowerCase().includes(query))) &&
         (!this.statusFilter() || String(rental.status) === this.statusFilter()) &&
-        (!this.companyFilter() || rental.companyId === this.companyFilter()) &&
+        (!this.companyFilter() || this.companyKey(rental.companyId) === this.companyFilter()) &&
         this.matchesDate(rental.startDate);
     });
   });

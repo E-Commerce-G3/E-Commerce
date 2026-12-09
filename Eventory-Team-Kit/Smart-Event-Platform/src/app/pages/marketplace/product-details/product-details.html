@@ -46,8 +46,8 @@
                 <span>Eventory partner</span>
               }
               <span aria-hidden="true">·</span>
-              <span class="pd-avail" [class.off]="!available()">
-                <span class="dot" aria-hidden="true"></span>{{ available() ? 'Available' : 'Unavailable' }}
+              <span class="pd-avail" [class.off]="!available() && !rentAvailable()">
+                <span class="dot" aria-hidden="true"></span>{{ available() || rentAvailable() ? 'Available' : 'Unavailable' }}
               </span>
             </p>
             <button
@@ -77,7 +77,7 @@
               <span class="pd-avatar" aria-hidden="true">{{ (company()?.name || 'E').charAt(0) }}</span>
               <div>
                 <h2>Offered by {{ company()?.name || 'Eventory partner' }}</h2>
-                <p class="muted">{{ offerText(p.offerType) }} · {{ p.quantity }} in stock</p>
+                <p class="muted">{{ offerText(p.offerType) }}@if (balance(); as b) { · {{ b.available }} available now }</p>
               </div>
             </section>
 
@@ -107,6 +107,17 @@
               <section class="detail-section">
                 <h2>Rental terms</h2>
                 <p class="pd-about muted">{{ terms() }}</p>
+              </section>
+            }
+
+            @if (p.deliveryTerms || (p.offerType !== 'sale' && p.returnTerms) || p.additionalFees) {
+              <section class="detail-section">
+                <h2>Delivery, returns and fees</h2>
+                <dl class="pd-specs">
+                  @if (p.deliveryTerms) { <div><dt>Delivery</dt><dd>{{ p.deliveryTerms }}</dd></div> }
+                  @if (p.offerType !== 'sale' && p.returnTerms) { <div><dt>Returns</dt><dd>{{ p.returnTerms }}</dd></div> }
+                  @if (p.additionalFees) { <div><dt>Additional fees</dt><dd>{{ p.additionalFees }}</dd></div> }
+                </dl>
               </section>
             }
 
@@ -170,13 +181,13 @@
                       type="number"
                       min="1"
                       step="1"
-                      [max]="p.quantity"
+                      [max]="balance()?.saleAvailable ?? 0"
                       [value]="quantity() ?? ''"
                       [attr.aria-invalid]="!!quantityError()"
                       [attr.aria-describedby]="quantityError() ? 'buy-qty-error' : null"
                       (input)="quantity.set(qty.value === '' ? null : qty.valueAsNumber)"
                     />
-                    <button type="button" aria-label="Increase quantity" [disabled]="(quantity() ?? 0) >= p.quantity" (click)="quantity.set((quantity() ?? 0) + 1)">
+                    <button type="button" aria-label="Increase quantity" [disabled]="(quantity() ?? 0) >= (balance()?.saleAvailable ?? 0)" (click)="quantity.set((quantity() ?? 0) + 1)">
                       <ui-icon name="plus" [size]="14" />
                     </button>
                   </div>
@@ -188,7 +199,7 @@
 
               <div reserveActions>
                 @if (offer() === 'rent') {
-                  @if (available()) {
+                  @if (rentAvailable()) {
                     <a class="btn btn-primary btn-lg btn-block" [routerLink]="['/rentals/details', p.id]">Rent this item</a>
                   } @else {
                     <button type="button" class="btn btn-primary btn-lg btn-block" disabled>Rent this item</button>
@@ -211,8 +222,8 @@
               @if (offer() === 'buy' && buyTotal() !== null && available()) {
                 <dl class="pd-breakdown" reserveBreakdown>
                   <div><dt>{{ p.salePrice | money }} × {{ quantity() }}</dt><dd>{{ buyTotal() | money }}</dd></div>
-                  <div><dt>Delivery</dt><dd>Included</dd></div>
-                  <div class="total"><dt>Total</dt><dd>{{ buyTotal() | money }}</dd></div>
+                  <div><dt>Delivery (15%)</dt><dd>Added at checkout</dd></div>
+                  <div class="total"><dt>Subtotal</dt><dd>{{ buyTotal() | money }}</dd></div>
                 </dl>
               }
             </ui-reserve-card>
@@ -246,7 +257,7 @@
             } @else {
               <strong>{{ p.salePrice | money }}</strong>
             }
-            <span class="pd-avail" [class.off]="!available()">{{ available() ? 'Available' : 'Unavailable' }}</span>
+            <span class="pd-avail" [class.off]="!available() && !rentAvailable()">{{ available() || rentAvailable() ? 'Available' : 'Unavailable' }}</span>
           </p>
           <button type="button" class="btn btn-primary" (click)="showReserveCard()">{{ offer() === 'rent' ? 'Reserve' : 'Buy' }}</button>
         </ui-sticky-bar>

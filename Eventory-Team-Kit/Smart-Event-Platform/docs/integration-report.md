@@ -101,6 +101,88 @@ Requested and decided by Ahmad (P1) as coordinator: request + accept partnership
 
 Known limits: MockAPI has no transactions, so two companies' simultaneous requests can't conflict, but a company and its provider writing the same record at once can (each write re-reads first and reports a change). Existing service providers have no `categoryId`, so they stay general providers until they re-register or an owner sets it. Delivery partners ship and deliver; the selling company still confirms, cancels and records returns.
 
+## Provider portfolio and reviews (AMA-02, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/app.routes.ts` | Abdallah (P3), shared routing | Added `/provider/portfolio` under the existing service provider guard. |
+| `src/app/layouts/provider-layout/provider-layout.ts` | Ghaith (P2), shared UI | Added Portfolio & reviews to the service provider sidebar. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.ts` | Amani (P6) | Reads the signed-in provider's company record and matches reviews by target type and ID. For services, venues and catering, the target must belong to that provider. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.html` | Amani (P6) | Shows portfolio images, review text and ratings, and links to the existing profile editor. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.css` | Amani (P6) | Uses shared UI classes and tokens for the responsive gallery and review list. |
+| `docs/page-registry.md` | Shared | Registered the new dashboard view alongside the 59 brief pages. |
+| `tasks/amani.md` | Amani (P6) | Set AMA-02 to REVIEW. |
+
+Browser checks in Edge covered sidebar navigation on desktop and mobile, saving a gallery edit through the profile and seeing it on the portfolio page, review ownership and target-type matching, broken image previews, and empty and retry states. The browser loaded two gallery images from live MockAPI using a demo identity supplied by the test. The live reviews collection was empty, so populated reviews and profile writes were verified with browser fixtures. `npm run build` passed and `npm test` passed all 33 tests.
+
+## Admin product deletion (RUA-06, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/pages/admin/admin-manage-products/admin-manage-products.ts` | Ruaa (P7) | Checks fresh open orders and product-specific rental records after confirmation. Follows the company-side rule: delivered and cancelled orders retain their item snapshots, and rental records still need the product. |
+| `src/app/pages/admin/admin-manage-products/admin-manage-products.html` | Ruaa (P7) | Opens a confirmation dialog from the product row and shows the blocking reason or retry action inside it. |
+| `src/app/pages/admin/admin-manage-products/admin-manage-products-dialog.css` | Ruaa (P7) | Styles the native dialog backdrop and keeps the confirmation within the viewport. |
+| `src/app/services/rentals-api.ts` | Ghaith (P2) | Rental list requests bypass the browser cache, so deletion checks use current records. Filters and response shapes are unchanged. |
+
+Edge browser checks used isolated fixtures for confirmation and cancellation, an order added after the dialog opened, active and returned rentals, failed read and delete requests, and successful deletion. The build and all 33 tests passed. MockAPI checks and deletion are separate requests.
+
+## Admin service, venue and catering management (RUA-07, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues.ts` | Ruaa (P7) | Saves validated listing details through the corresponding catalog API. Checks bookings by item ID and type before deleting. Any matching booking blocks deletion. |
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues.html` | Ruaa (P7) | Adds Edit and Delete to all three tabs, with a named confirmation and inline feedback. |
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues-dialog.css` | Ruaa (P7) | Styles the dialog and lets row actions wrap on narrow screens. |
+| `src/app/services/catalog-resource.ts` | Lujain (P5) | Accepts partial updates using MockAPI PUT. Local demo updates merge the same way, and callers can still send full updates. |
+| `src/app/services/booking-events-client.ts` | Abdallah (P3) | List requests bypass the browser cache so the delete check uses current booking data. |
+| `tasks/ruaa.md` | Ruaa (P7) | Moved RUA-07 to REVIEW. |
+
+Edge browser checks with isolated fixtures covered editing and deleting each type, validation, cancellation, same-ID bookings for different listing types, booking lookup failure and retry, and the existing Products and Categories controls. The build and all 33 tests passed.
+
+## Catalog, approvals, portfolios and delivery tracking (2026-12-09)
+
+| Files | Owner | Change and compatibility |
+|---|---|---|
+| `products-api.ts`, `company-manage-products.ts`, `products-listing/*`, `product-details` page, `advanced-search` page | Saif (P4) | Newest numeric MockAPI IDs first. Product cards and purchase actions use the shared stock read. Customer pricing stays in ProductsApi. |
+| `catalog-resource.ts`, `services/catalog/catalog.ts`, `catalog.html` | Lujain (P5) | Newest listings first. Approved bookings mark the matching service, venue or caterer as reserved. Existing partial edit support is preserved. |
+| `auth.ts`, `register.spec.ts`, `companies-api.ts`, `admin-manage-companies` page, `admin-manage-users.ts`, `companies-listing` page | Abdallah (P3), Amani (P6), Ruaa (P7) | Admin approval publishes the business. Account and listing updates still use their respective stores. The directory handles an empty list and shows ratings from matching records. Previously approved hidden listings can be published from Manage Companies. Registration tests stub the category API. |
+| `app.routes.ts`, `company-layout.ts`, `provider-portfolio` page | Ghaith (P2), Amani (P6) | Both sidebar routes share the portfolio view. It combines profile photos, completed transactions and reviews for the current business. |
+| `inventory-api.ts`, `inventory-stock.ts`, `inventory-stock.test.mjs`, `rental-details` page, `rental-checkout` page, `company-manage-rentals` page | Ahmad (P1), Ghaith (P2) | An active approved transaction reserves the entire product across both sale and rental. Follow-up requests and approvals check fresh stock. Delivered sales still consume their sold quantity. |
+| `bookings-api.ts`, `booking-request.ts`, `booking-rules.ts`, `booking-summary`, `company-manage-bookings` page | Abdallah (P3) | Checks active reservations by provider, listing type and ID, and by selected package. Provider completion and cancellation release the reservation. Customers and providers can see the booking stages. |
+| `delivery-partners.ts`, `company-delivery-partner` page, `delivery-workspace.ts`, `delivery-deliveries` page, `models/rental.ts`, `rentals-api.ts` | Ahmad (P1), Ghaith (P2), Amani (P6) | Selecting a courier creates the active partnership in one step. Existing pending partnerships remain readable and actionable. Existing rental statuses are preserved. New rentals can carry a delivery address and an outbound timestamp. |
+| `shared/fulfillment-timeline/*`, `order-details` page, `company-manage-orders` page, `rental-order-details` page | Ahmad (P1), Ghaith (P2) | Reuses the same milestones across customer, company and courier views. Open customer details periodically refresh saved statuses. Company and courier pages also offer a manual refresh. |
+
+Browser verification covered creation and newest-first ordering, business publication, both portfolio views, competing purchase and rental approvals, cross-time booking conflicts, release after completion or return, and order and rental dispatch and delivery. Authenticated workflows used Firebase Emulator accounts and isolated API fixtures. Public directories were also checked on the live-configured local app. MockAPI has separate reads and writes, so simultaneous approval requests can still race.
+
+## Brief compliance pass: rentals, bookings, events, reviews (2026-12-09)
+
+Requested by Ahmad (P1). Ahmad chose to follow the brief over the whole-listing lock added earlier the same day.
+
+| Files | Responsible | Change |
+|---|---|---|
+| `inventory-stock.ts`, `inventory-api.ts`, `inventory-stock.test.mjs`, `products-listing/*`, `product-details.html`, `advanced-search.html`, `rental-details.html` | Ahmad (P1), Saif (P4), Ghaith (P2) | Removed the `reserved` whole-listing lock. Orders consume their quantity. Approved rentals hold their quantity on their own days, end day included (matches rental pricing). Other dates and the remaining units stay available. |
+| `bookings-api.ts`, `booking-request.ts`, `services/catalog/*` | Abdallah (P3), Lujain (P5) | An approved booking holds only its slot: a venue's day, or a service's or caterer's date and time. Other dates stay bookable. Listing pages show "Already booked" dates. The status transitions approved → completed/cancelled are kept. |
+| `models/product.ts`, `product-form/*`, `product-details.html`, `rental-details.html`, `admin-manage-products.html` | Saif (P4), Ghaith (P2), Ruaa (P7) | Optional `deliveryTerms`, `returnTerms` and `additionalFees` (text, brief 3.1), shown to customers and admins. |
+| `models/service.ts`, `company-manage-services.*`, `catalog.html` | Lujain (P5) | Optional service `scope` (brief 3.2/page 17). The services location field is labelled "Covered locations". |
+| `product-reviews.ts`, `catalog.*`, `company-profile.*` | Saif (P4), Lujain (P5), Amani (P6) | The review component takes an optional `targetType`. Customers can now review services, venues, catering and companies, not only products. My Reviews lists them. |
+| `delivery-deliveries.ts` | Ahmad (P1) | "To deliver" also lists items already sent out that still need "Mark delivered". |
+| `booking-request`, `booking-summary`, `event-details`, `my-events` | Abdallah (P3) | Money shown as "2,000 JOD" like the rest of the app (was "JOD2,000.000"). |
+
+Browser verification: Playwright (Edge) against emulator accounts and live MockAPI with tagged fixtures, all deleted afterwards. Covered: registration and approval of company, delivery and provider accounts; partner selection; product with terms; rental quote (4 × 2.3 × 3 = 27.6 JOD + deposit); date and quantity validation; request, approval, overlap limit (6 of 10 left; a 7th refused at approval); later dates fully available; partner dispatch and delivery; customer tracking; early return re-priced to days used (9.2 JOD); service, venue and catering listings and bookings; slot conflicts; accept, reject and complete; My Bookings; provider report (1500 JOD); event creation, requirements linking and budget (500 committed); purchase at 23 JOD a unit; partner ship and deliver; 15% earnings counted once (customer 55.20 = company 48 + partner 7.20); wishlist; reviews; comment replies; search; admin monitoring pages. `npm run build`, 33 unit tests, 15 node tests and 5 Stripe tests pass.
+
+Observed limit: MockAPI filtered list reads can lag a few seconds behind writes, so a page opened right after a status change may show the old value until it is refreshed.
+
+## Venue and catering booking form, booking flow image (2026-12-09)
+
+Requested by Saif (P4) to match the team's booking-flow image. Lujain (P5) and Abdallah (P3) review.
+
+| Files | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/models/booking.ts` | Abdallah (P3) | `BookingDetails` gains optional `serviceType` (catering) and `budget` (JOD). Additive; older bookings are unchanged. |
+| `src/app/pages/booking-flow/booking-request.*`, `eventory-flow.css` | Abdallah (P3), Lujain (P5) | A six-step bar (browse, details, form, send, provider review, confirmed). Venue form starts with a required event type list; catering with a required service type list and an optional budget, with a warning when the estimate is above it. The venue's location is shown read-only. Button: "Send booking request". The service form is unchanged. |
+| `src/app/pages/booking-flow/booking-summary.html` | Abdallah (P3) | Shows the service type and the customer's budget when present. |
+| `src/app/pages/company/company-manage-services/company-manage-services.{html,ts}`, new `listing-form.css` | Lujain (P5) | The Add/Edit listing form follows the same image: a tinted header with an icon per listing type, an icon beside each label, labels beside the fields on wide screens, a side photo (`/images/<type>.jpg`, hidden under 900px) and a Save button with an icon. Same fields, names and validation; no data change. The new styles live in their own file to stay under the component CSS budget. |
+| `src/app/models/catering.ts`, `company-manage-services.{html,ts}`, `services/catalog/catalog.html` | Lujain (P5) | Catering listings gain an optional `location` (delivery areas, comma-separated), entered in the listing form and shown as "Delivers to …" on the catering list and details; the catalog's Location filter already searches it. Additive; older catering records have none and show nothing. |
 ## Airbnb front-end redesign (2026-12-09, Ghaith as shared UI owner)
 
 The whole front end moved from the Meta system to the Airbnb system (Open Design), with Shopify patterns for the cart, checkout and order pages, on branch `redesign/airbnb` (commits `1fe82e2`…`f0947c1`). Ghaith and a second agent did it; Ghaith reviewed both halves. Templates, CSS and visible text changed. Services, data contracts, API calls, routes and guards did not, except for the English strings listed below. The dashboard sidebars (company, provider, admin, delivery layouts) are unchanged.
@@ -135,10 +217,157 @@ Compatibility notes:
 |---|---|---|
 | Team confirmation of the visibility policy (admin-only show and hide) and the reporting definitions | Team (Amani, Ruaa, Ahmad) | Shared-contracts item 13 |
 | Clean or relabel the test fixtures listed in the [data integrity report](data-integrity-report.md) | Saif, Lujain, Ghaith, Abdallah, Ahmad | Owner approval and a backup |
-| Browser run of the rental (E) and booking (F) flows | Ghaith, Abdallah, Lujain | Not executed in this pass, see the test report |
+| Browser run of the rental (E) and booking (F) flows | Ghaith, Abdallah, Lujain | Done in the [final system audit](FINAL_SYSTEM_AUDIT.md) (2026-12-09) |
 | `firebase-tools` emulator regex limitation | none | Handled by the generated copy |
 | Merge `ahmad` into `develop`/`main` so the cart identity fix reaches Saif | Team | Pull request review |
 
+## Delivery system integration
+
+Coordinator-authorized integration on 2026-12-09. The delivery workflow now persists on the existing `companies`, `products`, `orders` and `rentals` resources. The cart continues to track quantities and is cleaned up after payment. Firebase supplies the signed-in account and role. Partnership approval happens in the delivery provider dashboard.
+
+Orders are grouped by seller and assigned delivery provider and share a checkout reference. Each order or rental carries one active assignment, its saved address and fee, and its rejection history. Company approval opens the request in the same write. Reassignment keeps the original transaction and payment. A purchase rejected by the company closes through the existing `cancelled` status. A rental rejected by the company keeps its `rejected` status. Customer receipt completes a purchase and preserves the rental return workflow.
+
+Older products remain editable and can be checked out once the company assigns an approved provider. Previously auto-selected partnerships return to pending for provider review. Existing order and rental records without a delivery snapshot keep their legacy fulfillment controls and historical pricing.
+
+MockAPI persists the new fields on existing resources. Delivery actions check the current Firebase role and record ownership in the app and re-read the transaction before writing. MockAPI does not provide account-level authorization, transactional writes, or live synchronization across clients.
+
+### Files and responsible members
+
+**Ahmad (P1).** Team contracts and the TypeScript import shared with the Stripe server.
+
+- [AGENTS.md](../AGENTS.md)
+- [docs/integration-report.md](../docs/integration-report.md)
+- [docs/mockapi-resources.md](../docs/mockapi-resources.md)
+- [docs/shared-contracts.md](../docs/shared-contracts.md)
+- [docs/stripe-sandbox.md](../docs/stripe-sandbox.md)
+- [tsconfig.json](../tsconfig.json)
+
+**Ahmad (P1).** Purchase checkout, Stripe compatibility, payment recovery, order ownership and completed inventory.
+
+- [server/stripe/checkout.mts](../server/stripe/checkout.mts)
+- [server/stripe/checkout.test.mts](../server/stripe/checkout.test.mts)
+- [server/stripe/commerce.mts](../server/stripe/commerce.mts)
+- [src/app/models/order.ts](../src/app/models/order.ts)
+- [src/app/pages/commerce/checkout-session.ts](../src/app/pages/commerce/checkout-session.ts)
+- [src/app/pages/commerce/checkout/checkout-pricing.ts](../src/app/pages/commerce/checkout/checkout-pricing.ts)
+- [src/app/pages/commerce/checkout/checkout-profile.ts](../src/app/pages/commerce/checkout/checkout-profile.ts)
+- [src/app/pages/commerce/checkout/checkout.html](../src/app/pages/commerce/checkout/checkout.html)
+- [src/app/pages/commerce/checkout/checkout.ts](../src/app/pages/commerce/checkout/checkout.ts)
+- [src/app/pages/commerce/commerce-catalog.ts](../src/app/pages/commerce/commerce-catalog.ts)
+- [src/app/pages/commerce/my-orders/my-orders.html](../src/app/pages/commerce/my-orders/my-orders.html)
+- [src/app/pages/commerce/my-orders/my-orders.ts](../src/app/pages/commerce/my-orders/my-orders.ts)
+- [src/app/pages/commerce/order-details/order-details.html](../src/app/pages/commerce/order-details/order-details.html)
+- [src/app/pages/commerce/order-details/order-details.ts](../src/app/pages/commerce/order-details/order-details.ts)
+- [src/app/pages/commerce/order-receipt.ts](../src/app/pages/commerce/order-receipt.ts)
+- [src/app/pages/commerce/payment/payment-attempt.ts](../src/app/pages/commerce/payment/payment-attempt.ts)
+- [src/app/pages/commerce/payment/payment-flow.ts](../src/app/pages/commerce/payment/payment-flow.ts)
+- [src/app/pages/commerce/payment/payment.html](../src/app/pages/commerce/payment/payment.html)
+- [src/app/services/commerce-reporting.ts](../src/app/services/commerce-reporting.ts)
+- [src/app/services/inventory-stock.test.mjs](../src/app/services/inventory-stock.test.mjs)
+- [src/app/services/inventory-stock.ts](../src/app/services/inventory-stock.ts)
+- [src/app/services/orders-api.ts](../src/app/services/orders-api.ts)
+
+**Ghaith (P2).** Shared address and tracking controls use existing classes, badges and timeline.
+
+- [src/app/layouts/company-layout/company-layout.ts](../src/app/layouts/company-layout/company-layout.ts)
+- [src/app/layouts/delivery-layout/delivery-layout.ts](../src/app/layouts/delivery-layout/delivery-layout.ts)
+- [src/app/shared/delivery-address-fields.ts](../src/app/shared/delivery-address-fields.ts)
+- [src/app/shared/delivery-tracking.ts](../src/app/shared/delivery-tracking.ts)
+- [src/app/shared/fulfillment-timeline/fulfillment-timeline.html](../src/app/shared/fulfillment-timeline/fulfillment-timeline.html)
+- [src/app/shared/fulfillment-timeline/fulfillment-timeline.ts](../src/app/shared/fulfillment-timeline/fulfillment-timeline.ts)
+- [src/app/shared/status-badge/status-badge.ts](../src/app/shared/status-badge/status-badge.ts)
+
+**Amani (P6).** Existing company API and reporting support multiple partnerships and separate delivery fees.
+
+- [src/app/models/company.ts](../src/app/models/company.ts)
+- [src/app/pages/company/company-dashboard-home/company-dashboard-home.ts](../src/app/pages/company/company-dashboard-home/company-dashboard-home.ts)
+- [src/app/pages/company/company-financial-reports/company-financial-reports.html](../src/app/pages/company/company-financial-reports/company-financial-reports.html)
+- [src/app/pages/company/company-financial-reports/company-financial-reports.ts](../src/app/pages/company/company-financial-reports/company-financial-reports.ts)
+- [src/app/pages/company/company-metrics.ts](../src/app/pages/company/company-metrics.ts)
+- [src/app/services/companies-api.ts](../src/app/services/companies-api.ts)
+- [src/app/services/company-api-dto.ts](../src/app/services/company-api-dto.ts)
+
+**Ahmad (P1), with Ghaith (P2) for rental fulfillment.** One delivery workflow and fee calculation across dashboards.
+
+- [src/app/models/delivery.ts](../src/app/models/delivery.ts)
+- [src/app/pages/company/company-delivery-partner/company-delivery-partner.html](../src/app/pages/company/company-delivery-partner/company-delivery-partner.html)
+- [src/app/pages/company/company-delivery-partner/company-delivery-partner.ts](../src/app/pages/company/company-delivery-partner/company-delivery-partner.ts)
+- [src/app/pages/company/company-manage-orders/company-manage-orders.html](../src/app/pages/company/company-manage-orders/company-manage-orders.html)
+- [src/app/pages/company/company-manage-orders/company-manage-orders.ts](../src/app/pages/company/company-manage-orders/company-manage-orders.ts)
+- [src/app/pages/company/company-manage-orders/company-order-updates.ts](../src/app/pages/company/company-manage-orders/company-order-updates.ts)
+- [src/app/pages/delivery/delivery-dashboard/delivery-dashboard.html](../src/app/pages/delivery/delivery-dashboard/delivery-dashboard.html)
+- [src/app/pages/delivery/delivery-dashboard/delivery-dashboard.ts](../src/app/pages/delivery/delivery-dashboard/delivery-dashboard.ts)
+- [src/app/pages/delivery/delivery-deliveries/delivery-deliveries.html](../src/app/pages/delivery/delivery-deliveries/delivery-deliveries.html)
+- [src/app/pages/delivery/delivery-deliveries/delivery-deliveries.ts](../src/app/pages/delivery/delivery-deliveries/delivery-deliveries.ts)
+- [src/app/pages/delivery/delivery-earnings/delivery-earnings.html](../src/app/pages/delivery/delivery-earnings/delivery-earnings.html)
+- [src/app/pages/delivery/delivery-earnings/delivery-earnings.ts](../src/app/pages/delivery/delivery-earnings/delivery-earnings.ts)
+- [src/app/pages/delivery/delivery-partner-companies/delivery-partner-companies.ts](../src/app/pages/delivery/delivery-partner-companies/delivery-partner-companies.ts)
+- [src/app/pages/delivery/delivery-requests/delivery-requests.html](../src/app/pages/delivery/delivery-requests/delivery-requests.html)
+- [src/app/pages/delivery/delivery-requests/delivery-requests.ts](../src/app/pages/delivery/delivery-requests/delivery-requests.ts)
+- [src/app/pages/delivery/delivery-workspace.ts](../src/app/pages/delivery/delivery-workspace.ts)
+- [src/app/services/delivery-flow.spec.ts](../src/app/services/delivery-flow.spec.ts)
+- [src/app/services/delivery-partners.ts](../src/app/services/delivery-partners.ts)
+- [src/app/services/delivery-pricing.ts](../src/app/services/delivery-pricing.ts)
+- [src/app/services/delivery-workflow.ts](../src/app/services/delivery-workflow.ts)
+
+**Saif (P4).** Required product assignments and compatibility for older products.
+
+- [src/app/models/product.ts](../src/app/models/product.ts)
+- [src/app/pages/company/company-manage-products/company-manage-products.html](../src/app/pages/company/company-manage-products/company-manage-products.html)
+- [src/app/pages/company/company-manage-products/company-manage-products.ts](../src/app/pages/company/company-manage-products/company-manage-products.ts)
+- [src/app/pages/company/company-manage-products/product-form/product-form.html](../src/app/pages/company/company-manage-products/product-form/product-form.html)
+- [src/app/pages/company/company-manage-products/product-form/product-form.ts](../src/app/pages/company/company-manage-products/product-form/product-form.ts)
+- [src/app/services/product-catalog.ts](../src/app/services/product-catalog.ts)
+- [src/app/services/products-api.ts](../src/app/services/products-api.ts)
+
+**Ghaith (P2).** Rental checkout and custody changes preserve approval, inventory and returns.
+
+- [src/app/models/rental.ts](../src/app/models/rental.ts)
+- [src/app/pages/company/company-manage-rentals/company-manage-rentals.html](../src/app/pages/company/company-manage-rentals/company-manage-rentals.html)
+- [src/app/pages/company/company-manage-rentals/company-manage-rentals.ts](../src/app/pages/company/company-manage-rentals/company-manage-rentals.ts)
+- [src/app/pages/rentals/my-rentals/my-rentals.html](../src/app/pages/rentals/my-rentals/my-rentals.html)
+- [src/app/pages/rentals/rental-checkout/rental-checkout.html](../src/app/pages/rentals/rental-checkout/rental-checkout.html)
+- [src/app/pages/rentals/rental-checkout/rental-checkout.ts](../src/app/pages/rentals/rental-checkout/rental-checkout.ts)
+- [src/app/pages/rentals/rental-confirmation/rental-confirmation.html](../src/app/pages/rentals/rental-confirmation/rental-confirmation.html)
+- [src/app/pages/rentals/rental-confirmation/rental-confirmation.ts](../src/app/pages/rentals/rental-confirmation/rental-confirmation.ts)
+- [src/app/pages/rentals/rental-customer.ts](../src/app/pages/rentals/rental-customer.ts)
+- [src/app/pages/rentals/rental-details/rental-details.html](../src/app/pages/rentals/rental-details/rental-details.html)
+- [src/app/pages/rentals/rental-order-details/rental-order-details.html](../src/app/pages/rentals/rental-order-details/rental-order-details.html)
+- [src/app/pages/rentals/rental-order-details/rental-order-details.ts](../src/app/pages/rentals/rental-order-details/rental-order-details.ts)
+- [src/app/pages/rentals/rental-products.ts](../src/app/pages/rentals/rental-products.ts)
+- [src/app/services/rental-rules.ts](../src/app/services/rental-rules.ts)
+- [src/app/services/rentals-api.ts](../src/app/services/rentals-api.ts)
+
+**Ruaa (P7).** Existing admin product moderation and order reporting.
+
+- [src/app/pages/admin/admin-dashboard-home/admin-dashboard-home.ts](../src/app/pages/admin/admin-dashboard-home/admin-dashboard-home.ts)
+- [src/app/pages/admin/admin-manage-products/admin-manage-products.ts](../src/app/pages/admin/admin-manage-products/admin-manage-products.ts)
+
+**Saif (P4).** The existing alternate product publisher uses the same partnership rule.
+
+- [src/app/pages/ai/b/seller/seller-assistant.html](../src/app/pages/ai/b/seller/seller-assistant.html)
+- [src/app/pages/ai/b/seller/seller-assistant.ts](../src/app/pages/ai/b/seller/seller-assistant.ts)
+
+**Abdallah (P3).** Completed purchases remain in event budgets.
+
+- [src/app/pages/events/event-details/event-details.ts](../src/app/pages/events/event-details/event-details.ts)
+
+### Verification
+
+- Playwright in Edge exercised the running Angular application with two seller accounts, three delivery providers and a customer. Authentication used disposable Firebase emulator accounts. Transactions used tagged records on the existing MockAPI endpoints.
+- The browser run verified the no-partner product gate, partnership isolation and duplicate prevention, partner decisions, multiple approved partners, product editing, mandatory address fields and a mixed-provider purchase. It checked company rejection, provider rejection and reassignment, preservation of the payment and fee, transition ordering, customer receipt, and fresh page reads.
+- Rental checks covered payment with a separate deposit, approval, shipping, drop-off, customer receipt, early return, provider earnings, reassignment and the state where every approved partner has rejected. The customer tracking page fit a 390 px viewport. The unrelated company could not enter the delivery dashboard or see the seller's orders.
+- Stripe Sandbox server tests covered recovery for two provider orders within one seller checkout. Hosted Stripe checkout was outside the browser run.
+
+## Final system audit (2026-12-09)
+
+Requested by Ahmad (P1). Full browser audit against the brief and the delivery and pricing rules. Results, the requirements matrix and open questions are in [FINAL_SYSTEM_AUDIT.md](FINAL_SYSTEM_AUDIT.md).
+
+| Files | Responsible | Change |
+|---|---|---|
+| `pages/admin/admin-dashboard-home/admin-dashboard-home.html`, `.ts` | Ruaa (P7) | New "Contact messages" panel: the 10 latest Contact Us messages, read through the existing `ContactMessageService`. No API change. |
+| `pages/company/company-manage-products/company-manage-products.html`, `.css` | Saif (P4) | The product name and thumbnail share one flex wrapper, and the actions cell is no longer `display: flex`. Long names no longer overlap the Offer column. |
+| `services/booking-events-client.ts`, new `booking-events-client.spec.ts` | Abdallah (P3) | Timeouts and network errors show a readable message instead of "signal timed out". Writes ask the user to check their bookings or events before retrying. Successful responses are unchanged. |
 ## Redesign v2: structural changes per page
 
 Branch `redesign/airbnb-v2`. "Old structure" is each page's section order before the v2 rebuild, read from its template on 2026-12-09 (Agent B). Each agent fills in the remaining columns as it rebuilds a page. A row that says only "restyled" means the page isn't done.
@@ -441,3 +670,104 @@ Long portal tables and lists now show 10 rows a page with the shared pager (`pag
 | `pages/delivery/delivery-earnings/*` | Ahmad | Per-company earnings table paged (`pagedRows`) |
 | `pages/delivery/delivery-partner-companies/*` | Ahmad | Partner companies table paged (`pagedPartners`, from a new `partners` computed) |
 | `pages/commerce/my-orders/*` | Ahmad | Customer page: own paging and Previous/Next text buttons replaced by the pager at 8 a page (`pagedOrders`); seller names are now read for the orders on the current page through `pagedOrders.items` |
+
+## Merge of the team's logic into the redesign (2026-12-09), customer and public pages
+
+Branch `integrate/ahmad-saif` (Ahmad's and Saif's logic) merged into the Eventory redesign. Rule agreed with the coordinator: the team's logic wins, the redesign's markup and styles win, and every new control from the team is rebuilt in the Eventory theme. Guest checkout and the AI features placed on pages are kept.
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `pages/booking-flow/booking-request.*` | Abdallah (P3) | Saif's booking steps shown with the shared `ui-steps`; venue event type and catering service type lists, catering budget with the over-budget warning in the summary. Validation is theirs. |
+| `pages/booking-flow/booking-summary.*` | Abdallah (P3) | Service type, customer budget and the fulfillment timeline added to the redesigned booking card. |
+| `pages/booking-flow/eventory-flow.css` | Abdallah (P3) | Stays deleted; the new fields use the shared `.field` classes. |
+| `pages/commerce/commerce-catalog.ts` | Ahmad (P1) | Their approved-delivery-partner check, now in `undeliverable()` and shared by the guest cart, the account cart and checkout. |
+| `pages/commerce/shopping-cart/*` | Ahmad (P1) | Shows the "Delivery is unavailable…" issue on the line before checkout. Delivery wording: "Delivery (15%) · At checkout". |
+| `pages/commerce/checkout/*`, `payment/payment.html` | Ahmad (P1) | Their structured delivery address and per-seller 15% delivery fee, with guest checkout kept. |
+| `pages/commerce/my-orders/*`, `order-details/*` | Ahmad (P1) | Delivery status badge; their delivery tracking replaces the old step bar in the progress card. |
+| `pages/rentals/rental-checkout/*` | Ghaith (P2) | Their checkout (address form, partner, price and stock re-checks, `checkoutRef`, mock card, delivery record) with the contract terms and draft contract kept. Button: "Confirm and pay". |
+| `pages/rentals/rental-details/*`, `rental-confirmation.html`, `rental-order-details/*`, `my-rentals.html` | Ghaith (P2) | Delivery fee lines, return/delivery/fee terms, product name snapshot, delivery tracking card, delivery status badge. |
+| `pages/marketplace/product-details/*`, `products-listing.ts` | Saif (P4) | Live inventory balance for availability and quantity limits (one stock number); "Delivery, returns and fees" section. |
+| `pages/public/companies-listing/*` | Amani (P6) | Their rating summary from company, product and service reviews, in English. |
+| `pages/public/company-profile/*` | Amani (P6) | Customers can read and write company reviews (`app-product-reviews`, `targetType="company"`). |
+| `pages/services/catalog/*` | Lujain (P5) | Already-booked dates, service scope and writable reviews in the redesigned detail page. |
+| `pages/events/*` | Abdallah (P3) | Redesign kept; the team's only change (number formatting) was dropped; `completed` orders count toward commitments. |
+| `shared/delivery-address-fields.ts`, `shared/delivery-tracking.ts` | Shared (Ghaith) | Restyled with tokens: two-column address form; tracking as a fact list with icons, `money` pipe, names instead of provider IDs. |
+| Home, product, rental, cart copy | Saif, Ghaith, Ahmad | "Delivery included" removed everywhere: catalog prices are merchandise prices and checkout adds 15%. |
+
+**Verification:** `npm run build` passes (size-budget warnings only). Checked signed out in the browser: products, product details, guest cart, checkout, catering details. The signed-in cycle (customer, company, delivery, admin) is still to be tested.
+
+## Merge of the team's logic into the redesign (2026-12-09), portal pages
+
+Branch `merge/redesign-with-team`: the redesign (commit `d19471f`) merged with `integrate/ahmad-saif`. Rule used on every portal page: logic from the team branch, layout and styling from the redesign. New controls from the team branch were placed into the redesign layout with the shared pieces (`.panel`, `.table`, `.tabs`, `.btn`, `.badge`, `ui-sheet`, `ui-empty-state`). Where the team branch used a native `<dialog>` or a browser `confirm()`, the same logic now runs in a `ui-sheet`: admin product delete, admin listing edit and delete, company rental reject and cancel, delivery reject.
+
+Two features were removed because the merged logic no longer supports them:
+- **"End partnership" / "Withdraw request"** on the company Delivery partners page: the team's delivery-partner service keeps several partnerships and has no action that clears one.
+- **"Since" / "Customers paid" columns** on the delivery Earnings page: the team's delivery workspace no longer provides those values.
+
+Checks: no conflict markers in `pages/{admin,company,delivery,provider}`; `npx ng test --watch=false` passes 8 test files and 45 tests, including `services/delivery-flow.spec.ts` (5 tests). Not browser-checked on the portal side.
+
+| File | Responsible | From the team branch | Where it sits now |
+|---|---|---|---|
+| `pages/admin/admin-dashboard-home/*` | Ruaa | Latest 10 contact messages | New "Contact messages" panel at the bottom of the dashboard; empty state when there are none. Sales stat hint counts completed orders too |
+| `pages/admin/admin-manage-companies/*` | Ruaa | Approval publishes the company's listing, suspend or reject hides it, a listing can't be shown before approval, listing errors | Status sheet text: "X's account will be <status>. This publishes / hides the linked listing." The team's explanatory notice was dropped |
+| `pages/admin/admin-manage-products/*` | Ruaa | Delete with open-order and rental check (blocked state, 404 = already deleted), admin update, Delivery terms / Return terms / Additional fees | Delete runs in a `ui-sheet`; the three terms show in the Details sheet. `admin-manage-products-dialog.css` stays deleted |
+| `pages/admin/admin-manage-services-venues/*` | Ruaa | Edit and Delete listing (with booking check before delete) | Details, Edit and Delete buttons on each table row; edit and delete in a `ui-sheet` form; success message under the page header. `admin-manage-services-venues-dialog.css` stays deleted |
+| `pages/company/company-delivery-partner/*` | Ahmad | Several partnerships, provider directory, partnership requests | "Your partnerships" table (provider, requested date, status badge, approved count) and "Delivery providers" table with "Request partnership". "End partnership" / "Withdraw request" removed (see above) |
+| `pages/company/company-financial-reports/*` | Amani | Delivery fees total | Fourth stat "Delivery fees" (paid to delivery providers, not part of revenue); sales and rental hints reworded |
+| `pages/company/company-manage-bookings/*` | Abdallah | Mark complete and Cancel booking for approved bookings | Buttons on each card in "Other bookings" |
+| `pages/company/company-manage-orders/*` | Ahmad | Delivery contact, delivery status, delivery tracking, "Reject order" for pending orders | Contact name, email and phone in the order details; delivery badge next to the order status; `app-delivery-tracking` or the fulfillment timeline in the expanded order |
+| `pages/company/company-manage-products/*` | Saif | Approved delivery partner required, delivery provider per product, save errors | Add product disabled without a partner, with a warning and a "Find delivery providers" button; new "Delivery provider" column. Save is also disabled when editing if the company has no approved partner |
+| `pages/company/company-manage-products/product-form/*` | Saif | Required Delivery provider select, Return terms, Delivery terms, Additional fees | Fields in the product sheet form with the shared field classes; the "Customers pay X JOD" hints are gone because the team branch removed them |
+| `pages/company/company-manage-rentals/*` | Ghaith | Seller and inventory checks on approve, "Send out for delivery", delivery status, early-return rates | Delivery badge in the status cell; "Send out for delivery" and Cancel (hidden once shipped) on approved rows; reject and cancel confirm in a `ui-sheet`; expanded row shows tracking, timeline, address and contact |
+| `pages/company/company-manage-services/*` (with `listing-form.css`) | Lujain | Kind-specific titles, catering delivery areas, service locations, "Service scope" field | Inside the existing listing sheet form. The team's per-field icons, header icon and side photos were not kept (design only); `listing-form.css` now holds the form styles |
+| `pages/delivery/delivery-deliveries/*` | Ahmad | Delivery workflow: accept, reject, ship, deliver; delivery fee, contact and address, tracking | Stage tabs kept (To deliver, Shipped, Done, All) with the pager; row buttons Accept delivery / Reject, Mark shipped, Mark delivered; "Track" timeline under the status badge |
+| `pages/delivery/delivery-dashboard/*` | Ahmad | Workspace data on the new delivery model | "Needs your action" counts deliveries to accept, ship or deliver; earnings stat is the delivery fee on completed deliveries |
+| `pages/delivery/delivery-earnings/*` | Ahmad | Fees from completed deliveries, rows only for companies with earnings | Same table and pager; "Since" / "Customers paid" columns removed (see above) |
+| `pages/delivery/delivery-partner-companies/*` | Ahmad | "Partner since" date from the partnership record | Same table and pager |
+| `pages/delivery/delivery-requests/*` | Ahmad | Partnership dates, "Reject" wording | Same layout; declined list renamed "Rejected requests" |
+| `pages/provider/provider-portfolio/*` | Amani (P6) | New Portfolio & reviews page (gallery, completed work, reviews and rating) | Restyled: page header with "Edit portfolio", gallery panel, then completed work and reviews side by side. Linked from the company and provider sidebars |
+
+## Full-cycle browser test after the merge (2026-12-10)
+
+Tested in the browser at `localhost:4320` with three accounts signed in at once (delivery-test on `localhost`, company qdwqddwq on `company.localhost`, a customer on `customer.localhost`).
+
+- **Purchase (Ahmad's pages):** cart → checkout (validation, 15% delivery) → payment (simulated failure, then Mock card) → order confirmation #20 → My Orders → Order Details → company Manage Orders confirm (inventory check passed, 2 units committed) → delivery provider accept, ship, deliver → customer confirm receipt → order **completed**.
+- **Rental (Ghaith's pages):** rental details → checkout (10 JOD rent + 1.5 JOD delivery + 2 JOD deposit) → confirmation #18 → company approve → delivery accept, ship, deliver → customer confirm receipt → company record return (early return priced at 1 day + kept delivery fee = 6.5 JOD).
+- **Partnership:** company request → delivery provider accept → product saved with the provider.
+- **Admin (Ruaa's pages):** all nine admin pages open with live data and no errors; the user Details sheet was opened. Approve, suspend and delete actions were not run, to avoid changing shared accounts and listings.
+- **Not tested:** bookings (no service-provider login), Stripe Sandbox (payment server on port 4242 not running), passkeys (server not running).
+- **Data changed for the test:** delivery listing 37 (`dwqdqwqdw`) set to `visible` (backup in `tmp/test-backups/company-37-before.json`); test product 21 "TEST cycle speaker (Claude test)" created by company 16; order #20 and rental #18 created; partnership requests from company 16 to providers 21 (pending) and 37 (approved). At the user's request the side chat permanently deleted Company2's junk products 16 www, 17 well2, 19 wwww and 20 well2555 (backup in `tmp/test-backups/junk-products-before.json`; restoring gives new IDs). Still pointing at them: order 19 (delivered, well2555), rentals 15 (approved, well2) and 17 (pending, wwww), and review 1 (targetId 17).
+- **Product form (side chat's change):** with an empty form, Save scrolls the sheet to Name and focuses it (checked with the tab in front; smooth scrolling doesn't run in a background tab). Condition reads New / Used.
+- **Checks:** `npx tsc -p tsconfig.app.json --noEmit` passes; `npx ng build` passes (existing CSS budget warnings only); `npx ng test --watch=false` passes 8 files, 45 tests.
+
+| File | Responsible | Reason | Compatibility |
+|---|---|---|---|
+| `guards/account-access.ts` | Abdallah | `guestOrCustomerGuard` called `inject(Router)` after an `await` (NG0203), so signed-in customers couldn't open Cart, Checkout or Payment, and Add to cart reported a failure after saving | `inject()` calls moved before the first `await`; behaviour unchanged |
+| `app.ts`, `app.config.ts` | Shared | Pages kept the previous scroll position (the cart opened at the bottom) | New paths open at the top, Back restores the position, query-only changes (tabs, filters) don't scroll; anchor scrolling on |
+| `shared/ui/photo.ts` | Ghaith | Saved image links pointing at a dev server (`http://localhost:4200/images/...`) showed no photo on any other address | `localhost` / `127.0.0.1` links to `/images/...` load from the current origin; other links unchanged |
+| `shared/delivery-tracking.ts` | Ahmad | Template printed raw code (`{{ names()... 'the seller's ...' }}`) because of a straight apostrophe; Confirm receipt used the browser's `confirm()` | Curly apostrophe; Confirm receipt opens a `ui-sheet` ("Not yet" / "I received it") on order and rental details |
+| `services/p6-company-data.ts` | Amani | Company profile and companies list still added 15% to every price (old "delivery included" model), so prices differed from the product page and checkout added 15% again | Returns listed prices; checkout adds the 15% fee as everywhere else |
+| `pages/public/company-profile/company-profile.html` | Amani | "0 JOD / day" on sale-only items and "Buy 0 JOD" on rent-only items | Price follows `offerType` |
+| `pages/marketplace/product-details/product-details.html` | Saif | Buy box said "Delivery: Included" | "Delivery (15%): Added at checkout", total renamed Subtotal |
+| `services/product-availability.ts` | Saif | "Available from 2026-12-10" raw dates on product and rental pages | Dates shown as "Dec 10, 2026" (`formatDay`); comparisons unchanged |
+| `pages/delivery/delivery-deliveries/*` | Ahmad | Order dates showed the raw UTC day ("2026-12-09" for an order placed Dec 10 local) | Local date, "Dec 10, 2026" |
+| `pages/company/company-manage-orders/company-manage-orders.html` | Ahmad | "46.00 JOD" while other pages show "46 JOD"; subtitle said the company ships and delivers | Same number format as elsewhere; subtitle "Confirm purchase orders for your products, then follow their delivery." |
+| `pages/company/company-manage-rentals/company-manage-rentals.html` | Ghaith | With no rentals at all it said "No rentals have this status. Try another filter." | "No rentals yet" when the company has none |
+| `pages/company/company-financial-reports/company-financial-reports.html` | Amani | "Your share after the delivery partner's 15%" read as a deduction | "Your item prices; the 15% delivery fee goes to your delivery partner." Calculation unchanged |
+| `pages/admin/admin-manage-bookings/*` | Ruaa | Types and statuses showed as raw lowercase values ("venue", "pending"); dates as "2027-04-07 14:00" | Types read "Venue"; status uses the shared `app-status-badge` (kind booking); dates "Apr 7, 2027, 14:00" |
+| `pages/admin/admin-manage-orders-rentals/*` | Ruaa | Raw status values in the tables and filter; rental dates as `YYYY-MM-DD` | Shared `app-status-badge` (order / rental kinds, so delivered rentals read "Out on rent"); filter options "Returned early"; rental dates "Dec 20, 2026" |
+| `pages/admin/admin-reports-analytics/*` | Ruaa | Purchase sales hint left out completed orders (the figure includes them); months shown as "2026-12" | Hint "Confirmed, shipped, delivered and completed orders"; months "Dec 2026" |
+| `pages/admin/admin-manage-products/admin-manage-products.html` | Ruaa | The Offer filter showed "Sale and rent" twice (the reset option and the `both` option) | Reset option reads "All offers" |
+| Side chat: `pages/public/home/home.html`, `pages/marketplace/product-details/product-details.ts`, `pages/admin/admin-manage-products/admin-manage-products.html` | Saif, Ruaa | Product condition shown as the raw value ("new") on cards, product highlights and the admin products table | Capitalized ("New"); stored value unchanged |
+| Side chat: `shared/ui/detail-parts.ts` | Ghaith | At 1366×768 the photo mosaic pushed the product price below the first screen | Mosaic height `clamp(240px, min(34vw, 48vh), 420px)` (was `clamp(260px, 42vw, 520px)`); also applies to rental details, the services catalog and the company profile gallery |
+| Side chat: `pages/public/company-profile/company-profile.html`, `.css` | Amani | An empty cover area showed when a company has no cover photo | Cover hidden without `coverImage`; height capped at `min(40vh, 320px)` |
+| `pages/rentals/rental-checkout/*` | Ghaith | Contract said "free up to 7 days before" even when the rental starts in less than 7 days | Shows the last free day ("free until Fri, Dec 18, 2026"), or says the rental starts within 7 days so cancelling keeps part or all of the deposit |
+| `pages/commerce/cart-pricing.ts` | Ahmad | Cart availability messages showed raw dates ("Available from 2026-12-20") | Same "Dec 20, 2026" format as product pages; local helper, so the file still loads in the Stripe server (6 server tests pass) |
+| `pages/admin/admin-manage-{products,services-venues,bookings,orders-rentals}/*.ts` | Ruaa | Filters listed "Unknown company" / "Unknown provider" / "Uncategorised" once per missing record | One "Unknown …" option per filter, matching every record whose company, provider or category no longer exists |
+| `pages/admin/admin-manage-users/*`, `shared/status-badge/status-badge.ts` | Ruaa, Ghaith | User details showed the raw Firebase account ID and "Profile #52"; statuses as plain lowercase text | Account ID removed; profile reads "Complete · 1 saved address"; table and details use `app-status-badge`, which now also knows `active` (success) and `suspended` (danger) |
+| `pages/commerce/payment/payment.*` | Ahmad | A payment error appeared above the visible area on phones | The error scrolls into view |
+| Side chat: `product-form/*`, `company-manage-products.html`, `company-inventory-management.ts`, `delivery-earnings.html`, `delivery-dashboard.html`, `delivery-deliveries.html`, `shared/styles/ui.css` | Saif, Ahmad, Ghaith | Invalid Save scrolls to and focuses the first error; photo links accept `/images/...` and dev-server links (`localhost`, `*.localhost`) are stored as `/images/...`; "New" / "Used"; empty state "You can add products once a delivery partner accepts your request."; `.detail-rail` taller than the screen scrolls with 72px end padding so the Total clears the AI button (also used by event details, event requirements, rental details, services catalog); "In stock" label; amounts `'1.0-3'` so earnings show "0 JOD" | Logged here at the side chat's request |
+
+The delivery profile's category list is deliberate: choosing a category moves the account to that dashboard.
+
+Open front-end items: the order and rental pages for the deleted junk products (order #19, rentals #15 and #17) were not checked.

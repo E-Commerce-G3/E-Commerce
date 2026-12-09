@@ -1,15 +1,18 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import type { Cart } from '../../models/cart';
 import { CartsApi } from '../../services/carts-api';
 import { InventoryApi } from '../../services/inventory-api';
 import { rentalAvailability } from '../../services/inventory-stock';
-import { withCustomerPrices } from '../../services/delivery-pricing';
+import { DeliveryPartners, partnershipWith } from '../../services/delivery-partners';
 import { ProductCatalog, type CatalogProduct } from '../../services/product-catalog';
 import { buildLine } from './cart-pricing';
 
+export const UNDELIVERABLE = 'Delivery is unavailable until the seller assigns an approved partner.';
+
 @Injectable({ providedIn: 'root' })
 export class CommerceCatalog {
+  private readonly partners = inject(DeliveryPartners);
   private readonly products = inject(ProductCatalog);
   private readonly inventory = inject(InventoryApi);
   private readonly cartsApi = inject(CartsApi);
@@ -20,13 +23,32 @@ export class CommerceCatalog {
     return this.linesFor(carts);
   }
 
-  /** Priced purchase lines for the given sale carts (the account's, or the guest cart). */
+  /** Priced purchase lines for the given sale carts (the account's, or the guest cart). A line whose
+   *  seller has no approved delivery partner gets an issue, so it can't be checked out (Ahmad, 2026-12-09). */
   async linesFor(carts: Cart[]) {
+    if (!carts.length) return [];
     const { products, stock } = await this.readCart(carts);
-    return carts.flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId),
-        stock.get(cart.id)?.get(item.productId) ?? null)),
-    );
+    const blocked = await this.undeliverable(products.values());
+    return carts.flatMap(cart => cart.items.map(item => {
+      const product = products.get(item.productId);
+      const line = buildLine(cart, item, carts, product, stock.get(cart.id)?.get(item.productId) ?? null);
+      if (product && !line.issue && blocked.has(product.id)) line.issue = UNDELIVERABLE;
+      return line;
+    }));
+  }
+
+  /** IDs of the products whose seller has no approved delivery partner for them (can't be checked out). */
+  async undeliverable(products: Iterable<CatalogProduct | null | undefined>): Promise<Set<string>> {
+    const list = [...products].filter((product): product is CatalogProduct => !!product);
+    if (!list.length) return new Set();
+    const { companies, providers } = await this.partners.directory();
+    const sellers = new Map(companies.map(company => [company.id, company]));
+    const visibleProviders = new Set(providers.map(provider => provider.id));
+    return new Set(list.filter(product => {
+      const company = sellers.get(product.companyId ?? '');
+      const providerId = product.deliveryProviderId ?? '';
+      return !company || !visibleProviders.has(providerId) || partnershipWith(company, providerId)?.status !== 'approved';
+    }).map(product => product.id));
   }
 
   async readCart(carts: Cart[]) {
@@ -45,8 +67,7 @@ export class CommerceCatalog {
     return { products, stock };
   }
 
-  /** The product at customer prices: the company's price + the delivery partner's 15%. */
   getProduct(id: string) {
-    return this.products.getById(id).pipe(map(product => product && withCustomerPrices(product)));
+    return this.products.getById(id);
   }
 }

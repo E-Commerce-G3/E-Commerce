@@ -1,3 +1,4 @@
+import { deliveryStatuses, type DeliveryStatus } from '../../models/delivery';
 import { Component, computed, input } from '@angular/core';
 
 /**
@@ -8,11 +9,13 @@ import { Component, computed, input } from '@angular/core';
  *   <app-status-badge status="pending" />
  *   <app-status-badge [status]="rental.status" kind="rental" />
  */
-export type StatusKind = 'order' | 'rental' | 'booking';
+export type StatusKind = 'order' | 'rental' | 'booking' | 'delivery';
 type Tone = 'success' | 'warn' | 'danger' | 'info' | 'muted';
 
 const STATUSES: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'Pending', tone: 'warn' },
+  active: { label: 'Active', tone: 'success' },
+  suspended: { label: 'Suspended', tone: 'danger' },
   approved: { label: 'Approved', tone: 'info' },
   confirmed: { label: 'Confirmed', tone: 'info' },
   shipped: { label: 'Shipped', tone: 'info' },
@@ -34,6 +37,11 @@ export class StatusBadge {
 
   protected readonly view = computed(() => {
     const status = this.status();
+    if (this.kind() === 'delivery' && Object.hasOwn(deliveryStatuses, status)) {
+      const tone: Tone = status === 'reassignmentRequired' ? 'warn'
+        : status === 'received' || status === 'delivered' ? 'success' : STATUSES[status]?.tone ?? 'info';
+      return { label: deliveryStatuses[status as DeliveryStatus], tone };
+    }
     const known = STATUSES[status];
     if (!known) return { label: status, tone: 'muted' as Tone };
     // A delivered rental is still out with the customer, so it is in progress, not finished.

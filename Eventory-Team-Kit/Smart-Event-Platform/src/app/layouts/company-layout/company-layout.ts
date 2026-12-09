@@ -34,8 +34,9 @@ export class CompanyLayout extends DashboardLayout {
     {
       title: 'Business',
       links: [
-        { label: 'Delivery partner', link: '/company/delivery-partner', icon: 'truck' },
+        { label: 'Delivery partners', link: '/company/delivery-partner', icon: 'truck' },
         { label: 'Financial reports', link: '/company/reports', icon: 'chart' },
+        { label: 'Portfolio & reviews', link: '/company/portfolio', icon: 'layers' },
         { label: 'Company profile', link: '/company/profile', icon: 'building' },
       ],
     },

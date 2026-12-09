@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, from, of, switchMap } from 'rxjs';
 import { NewProduct, Product } from '../../../models/product';
+import type { Company } from '../../../models/company';
+import { DeliveryPartners } from '../../../services/delivery-partners';
 import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
@@ -19,6 +21,8 @@ import { offerLabel } from './product-options';
   styleUrls: ['../dashboard.css', './company-manage-products.css'],
 })
 export class CompanyManageProducts {
+  private readonly partners = inject(DeliveryPartners);
+  protected readonly approvedPartners = signal<Company[]>([]);
   private readonly api = inject(ProductsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly currentCompany = inject(CurrentCompany);
@@ -54,7 +58,7 @@ export class CompanyManageProducts {
       .pipe(
         switchMap((companyId) => {
           this.companyId.set(companyId);
-          return companyId ? this.api.list({ companyId }) : of(null);
+          return companyId ? forkJoin([this.api.list({ companyId }), from(this.partners.approved(companyId))]) : of(null);
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -64,14 +68,21 @@ export class CompanyManageProducts {
             this.state.set('no-company');
             return;
           }
-          this.products.set(products);
+          this.products.set(products[0]);
+          this.approvedPartners.set(products[1]);
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
       });
   }
 
+  protected deliveryProviderName(id: string | undefined): string {
+    return this.approvedPartners().find(partner => partner.id === id)?.name
+      ?? (id ? 'No longer a partner' : 'Not assigned');
+  }
+
   protected open(target: Product | 'new', event: Event): void {
+    if (target === 'new' && !this.approvedPartners().length) return;
     this.opener = event.currentTarget as HTMLElement;
     this.message.set('');
     this.actionError.set('');
@@ -94,16 +105,16 @@ export class CompanyManageProducts {
       next: (product) => {
         this.products.update((list) =>
           target === 'new'
-            ? [...list, product]
+            ? [product, ...list]
             : list.map((p) => (p.id === product.id ? product : p)),
         );
         this.saving.set(false);
         this.message.set(`${product.name} was saved.`);
         this.close();
       },
-      error: () => {
+      error: (error: unknown) => {
         this.saving.set(false);
-        this.actionError.set('The product was not saved. Check your connection and try again.');
+        this.actionError.set(error instanceof Error ? error.message : 'The product was not saved. Try again.');
       },
     });
   }

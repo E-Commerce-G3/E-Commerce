@@ -28,6 +28,7 @@ const emptyDraft = () => ({
   price: null as number | null,
   location: '',
   category: '',
+  scope: '',
   description: '',
   images: '',
   dates: [] as string[],
@@ -72,7 +73,7 @@ function validImage(value: string): boolean {
   selector: 'app-company-manage-services',
   imports: [DatePipe, FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './company-manage-services.html',
-  styleUrls: ['../dashboard.css', './company-manage-services.css'],
+  styleUrls: ['../dashboard.css', './company-manage-services.css', './listing-form.css'],
 })
 export class CompanyManageServices {
   private readonly resources = {
@@ -88,6 +89,10 @@ export class CompanyManageServices {
     { id: 'packages', label: 'Packages' },
   ];
   protected readonly kind = signal<Kind>('services');
+  /** Form title per listing type (from the integrate branch's listing form). */
+  protected readonly formNoun = computed(() => ({
+    services: 'service listing', venues: 'venue listing', catering: 'catering listing', packages: 'package',
+  })[this.kind()]);
   protected readonly api = computed(() => this.resources[this.kind()] as CatalogResource<Entry>);
   private readonly currentCompany = inject(CurrentCompany);
   private readonly directory = inject(MarketplaceDirectory);
@@ -191,6 +196,7 @@ export class CompanyManageServices {
             : Object.values(entry.location ?? {}).join(', ');
       }
       if ('categoryId' in entry) this.draft.category = entry.categoryId ?? '';
+      if ('scope' in entry) this.draft.scope = entry.scope ?? '';
       if ('capacity' in entry) {
         this.draft.capacity = entry.capacity;
         this.draft.amenities = displayLines(entry.amenities);
@@ -288,6 +294,7 @@ export class CompanyManageServices {
         description: draft.description.trim(),
         location: draft.location.trim(),
         categoryId: draft.category.trim(),
+        scope: draft.scope.trim(),
       },
       venues: {
         ...common,
@@ -308,6 +315,7 @@ export class CompanyManageServices {
         menu: lines(draft.menu),
         pricePerPerson: price,
         minimumOrder: capacity ?? 0,
+        location: draft.location.trim(),
       },
       packages: { ...common, price, items, description: draft.description.trim() },
     }[kind];

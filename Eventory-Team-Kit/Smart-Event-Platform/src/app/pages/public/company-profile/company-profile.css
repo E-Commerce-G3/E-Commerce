@@ -28,7 +28,8 @@
 .contact .btn { gap: var(--space-2); }
 
 .main { display: grid; min-inline-size: 0; }
-.cover { margin-block-end: var(--space-8); }
+/* A banner, not a wall: capped so the company's details start within the first screen. */
+.cover { margin-block-end: var(--space-8); max-block-size: min(40vh, 320px); }
 .block { padding-block: var(--space-8); border-block-start: 1px solid var(--border); }
 .block h2 { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-5); font-size: var(--text-xl); font-weight: 600; }
 .block .n { color: var(--muted); font-size: var(--text-sm); font-weight: 500; }

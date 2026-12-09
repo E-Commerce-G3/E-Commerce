@@ -1,6 +1,10 @@
-import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSkeletonGrid } from '../../../shared/ui';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { StatusBadge, type StatusKind } from '../../../shared/status-badge/status-badge';
+import { deliveryAddressLine, type Delivery, type DeliveryStatus, type ProviderDeliveryAction } from '../../../models/delivery';
+import { DeliveryWorkflow, type DeliveryKind } from '../../../services/delivery-workflow';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { DeliveryWorkspace, type PartnerWork } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
@@ -8,89 +12,83 @@ type Stage = 'todo' | 'out' | 'done';
 
 export interface DeliveryRow {
   key: string;
-  /** The next step the delivery partner can take, if any. */
-  action: { label: string; run: () => Promise<{ ok: boolean; message: string }> } | null;
-  kind: StatusKind;
+  id: string;
+  kind: DeliveryKind;
   reference: string;
   company: string;
   items: string;
   when: string;
-  address: string;
-  status: string;
+  delivery: Delivery;
   stage: Stage;
+  /** The steps the delivery provider can take now (DeliveryWorkflow actions). */
+  actions: { action: ProviderDeliveryAction; label: string }[];
 }
 
-const ORDER_STAGES: Record<string, Stage> = { confirmed: 'todo', shipped: 'out', delivered: 'done' };
-const RENTAL_STAGES: Record<string, Stage> = {
-  approved: 'todo',
-  delivered: 'out',
-  returned: 'done',
-  returnedEarly: 'done',
+/** Delivery status → stage tab. Only statuses the workspace assigns to a provider appear. */
+const STAGES: Partial<Record<DeliveryStatus, Stage>> = {
+  requested: 'todo',
+  accepted: 'todo',
+  shipped: 'out',
+  delivered: 'done',
+  received: 'done',
+};
+const ACTIONS: Partial<Record<DeliveryStatus, DeliveryRow['actions']>> = {
+  requested: [{ action: 'accept', label: 'Accept delivery' }, { action: 'reject', label: 'Reject' }],
+  accepted: [{ action: 'ship', label: 'Mark shipped' }],
+  shipped: [{ action: 'deliver', label: 'Mark delivered' }],
 };
 
-export function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] {
-  const orders = work.orders
-    .filter((o) => ORDER_STAGES[o.status])
-    .map((o): DeliveryRow => ({
-      key: 'order-' + o.id,
-      action:
-        o.status === 'confirmed'
-          ? { label: 'Mark shipped', run: () => workspace.advanceOrder(o, 'shipped') }
-          : o.status === 'shipped'
-            ? { label: 'Mark delivered', run: () => workspace.advanceOrder(o, 'delivered') }
-            : null,
-      kind: 'order',
-      reference: 'Order #' + o.id,
-      company: work.company.name,
-      items: o.items.map((i) => `${i.productName} × ${i.quantity}`).join(', '),
-      when: (o.createdAt ?? '').slice(0, 10),
-      address: [o.address?.line1, o.address?.line2, o.address?.city].filter(Boolean).join(', '),
-      status: o.status,
-      stage: ORDER_STAGES[o.status],
-    }));
-  const rentals = work.rentals
-    .filter((r) => RENTAL_STAGES[r.status])
-    .map((r): DeliveryRow => ({
-      key: 'rental-' + r.id,
-      action: r.status === 'approved' ? { label: 'Mark delivered', run: () => workspace.deliverRental(r) } : null,
-      kind: 'rental',
-      reference: 'Rental #' + r.id,
-      company: work.company.name,
-      items: `${work.productNames.get(r.productId) ?? 'Product unavailable'} × ${r.quantity}`,
-      when: `${r.startDate} → ${r.endDate}`,
-      address: '',
-      status: r.status,
-      stage: RENTAL_STAGES[r.status],
-    }));
-  return [...orders, ...rentals];
+/** One row per assigned order or rental delivery (also used by the delivery dashboard). */
+export function rowsOf(work: PartnerWork): DeliveryRow[] {
+  const row = (kind: DeliveryKind, id: string, items: string, when: string, delivery: Delivery): DeliveryRow => ({
+    key: `${kind}-${id}`,
+    id,
+    kind,
+    reference: `${kind === 'order' ? 'Order' : 'Rental'} #${id}`,
+    company: work.company.name,
+    items,
+    when,
+    delivery,
+    stage: STAGES[delivery.status] ?? 'todo',
+    actions: ACTIONS[delivery.status] ?? [],
+  });
+  return [
+    ...work.orders.map((o) =>
+      row('order', o.id, o.items.map((i) => `${i.productName} × ${i.quantity}`).join(', '), o.createdAt ?? '', o.delivery),
+    ),
+    ...work.rentals.map((r) =>
+      row('rental', r.id, `${r.productName || 'Product unavailable'} × ${r.quantity}`, r.deliveryDate || r.startDate, r.delivery),
+    ),
+  ];
 }
 
-// Delivery provider · Deliveries: partner orders and rentals to prepare, deliver and collect.
-// The partner ships and delivers orders and delivers rentals; confirming, cancelling and returns stay
-// with the selling company (pages 43 and 48).
-// Integration 2026-12-09 (Ahmad, P1).
+// Delivery provider · Deliveries: orders and rentals assigned to this provider. The provider accepts or
+// rejects each delivery, then marks it shipped and delivered (DeliveryWorkflow, integrate branch).
+// Stage tabs with counts and the shared pager: Eventory theme rework.
 @Component({
   selector: 'app-delivery-deliveries',
-  imports: [StatusBadge, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, UiPager],
+  imports: [DatePipe, DecimalPipe, StatusBadge, FulfillmentTimeline, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, UiPager, UiSheet],
   templateUrl: './delivery-deliveries.html',
   styleUrls: ['../../company/dashboard.css', '../delivery.css'],
 })
 export class DeliveryDeliveries {
   private readonly workspace = inject(DeliveryWorkspace);
+  private readonly workflow = inject(DeliveryWorkflow);
 
   protected readonly state = signal<State>('loading');
   protected readonly work = signal<PartnerWork[]>([]);
+  protected readonly addressLine = deliveryAddressLine;
   protected readonly stage = signal<Stage | ''>('todo');
   protected readonly stages = [
     { value: 'todo', label: 'To deliver' },
-    { value: 'out', label: 'Shipped or on rent' },
+    { value: 'out', label: 'Shipped' },
     { value: 'done', label: 'Done' },
     { value: '', label: 'All' },
   ] as const;
 
   private readonly allRows = computed(() =>
     this.work()
-      .flatMap((w) => rowsOf(w, this.workspace))
+      .flatMap((w) => rowsOf(w))
       .sort((a, b) => a.when.localeCompare(b.when)),
   );
   /** Rows per stage tab; '' counts every row. */
@@ -105,26 +103,42 @@ export class DeliveryDeliveries {
   });
   /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
   protected readonly pagedRows = pagedList(this.rows, 10);
-  protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));
   protected readonly busyKey = signal('');
   protected readonly notice = signal<{ ok: boolean; message: string } | null>(null);
-
-  protected async run(row: DeliveryRow): Promise<void> {
-    if (!row.action || this.busyKey()) return;
-    this.busyKey.set(row.key);
-    this.notice.set(null);
-    try {
-      this.notice.set(await row.action.run());
-    } catch {
-      this.notice.set({ ok: false, message: 'The status was not changed. Check the connection and try again.' });
-    } finally {
-      this.busyKey.set('');
-      await this.load();
-    }
-  }
+  /** Delivery waiting for the reject confirmation sheet. */
+  protected readonly rejecting = signal<DeliveryRow | null>(null);
 
   constructor() {
     void this.load();
+  }
+
+  protected run(row: DeliveryRow, action: ProviderDeliveryAction): void {
+    if (action === 'reject') {
+      this.rejecting.set(row);
+      return;
+    }
+    void this.handle(row, action);
+  }
+
+  protected confirmReject(): void {
+    const row = this.rejecting();
+    this.rejecting.set(null);
+    if (row) void this.handle(row, 'reject');
+  }
+
+  private async handle(row: DeliveryRow, action: ProviderDeliveryAction): Promise<void> {
+    if (this.busyKey()) return;
+    this.busyKey.set(row.key);
+    this.notice.set(null);
+    try {
+      await this.workflow.handle(row.kind, row.id, action);
+      this.notice.set({ ok: true, message: `${row.reference} updated.` });
+    } catch (error) {
+      this.notice.set({ ok: false, message: error instanceof Error ? error.message : 'Check the saved delivery and try again.' });
+    } finally {
+      await this.load();
+      this.busyKey.set('');
+    }
   }
 
   protected async load(): Promise<void> {
@@ -135,7 +149,7 @@ export class DeliveryDeliveries {
         this.state.set('no-provider');
         return;
       }
-      this.work.set(await this.workspace.work(data.partners));
+      this.work.set(await this.workspace.work(data));
       this.state.set('ready');
     } catch {
       this.state.set('error');

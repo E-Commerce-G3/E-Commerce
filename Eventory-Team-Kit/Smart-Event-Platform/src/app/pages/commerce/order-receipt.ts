@@ -44,7 +44,7 @@ export function receiptFor(order: Order): ReceiptOrder | null {
     companyId,
     lines,
     subtotalFils,
-    deliveryFils: difference < 0 ? null : difference,
+    deliveryFils: order.delivery ? Math.round(order.delivery.fee * 1000) : difference < 0 ? null : difference,
     adjustmentFils: Math.min(0, difference),
     totalFils,
   };

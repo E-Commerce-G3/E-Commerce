@@ -27,7 +27,7 @@
 
   <!-- Period totals -->
   <section class="stats" aria-label="Totals for {{ periodLabel() }}">
-    <ui-stat label="Purchase sales" icon="chart" [value]="activityLoading() ? '…' : sourceState('orders') === 'error' ? '—' : revenue() + ' JOD'" hint="Confirmed, shipped and delivered orders" />
+    <ui-stat label="Purchase sales" icon="chart" [value]="activityLoading() ? '…' : sourceState('orders') === 'error' ? '—' : revenue() + ' JOD'" hint="Confirmed, shipped, delivered and completed orders" />
     <ui-stat label="Orders placed" icon="cart" [value]="activityLoading() ? '…' : '' + totals().orders" />
     <ui-stat label="Rentals starting" icon="calendar" [value]="activityLoading() ? '…' : '' + totals().rentals" />
     <ui-stat label="Bookings scheduled" icon="party" [value]="activityLoading() ? '…' : '' + totals().bookings" />
@@ -57,7 +57,7 @@
             </thead>
             <tbody>
               @for (row of monthRows(); track row.month) {
-                <tr><th scope="row">{{ row.month }}</th><td class="num">{{ row.ordersCreated }}</td><td class="num">{{ row.rentalsStarting }}</td><td class="num">{{ row.bookingsScheduled }}</td></tr>
+                <tr><th scope="row">{{ row.month + '-01T00:00:00' | date: 'MMM y' }}</th><td class="num">{{ row.ordersCreated }}</td><td class="num">{{ row.rentalsStarting }}</td><td class="num">{{ row.bookingsScheduled }}</td></tr>
               }
             </tbody>
           </table>

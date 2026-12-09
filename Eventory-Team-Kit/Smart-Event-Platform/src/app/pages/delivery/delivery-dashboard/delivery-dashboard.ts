@@ -25,21 +25,20 @@ export class DeliveryDashboard {
   protected readonly data = signal<DeliveryData | null>(null);
   protected readonly work = signal<PartnerWork[]>([]);
 
-  /** Partner orders and rentals with a next step for the delivery provider, oldest first. */
+  /** Assigned deliveries with a next step for the provider (accept, ship or deliver), oldest first. */
   private readonly openRows = computed(() =>
     this.work()
-      .flatMap((w) => rowsOf(w, this.workspace))
-      .filter((row) => row.action)
+      .flatMap((w) => rowsOf(w))
+      .filter((row) => row.actions.length)
       .sort((a, b) => a.when.localeCompare(b.when)),
   );
   protected readonly nextDeliveries = computed(() => this.openRows().slice(0, 5));
   protected readonly earnings = computed(() =>
     this.work().reduce((sum, w) => sum + Math.round(partnerEarnings(w).share * 1000), 0) / 1000,
   );
-  protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));
   protected readonly actions = computed(() => [
     { label: 'Partner requests waiting for your answer', value: this.data()?.requests.length ?? 0, route: '/delivery/requests' },
-    { label: 'Orders and rentals to ship or deliver', value: this.openRows().length, route: '/delivery/deliveries' },
+    { label: 'Deliveries to accept, ship or deliver', value: this.openRows().length, route: '/delivery/deliveries' },
   ]);
 
   constructor() {
@@ -55,7 +54,7 @@ export class DeliveryDashboard {
         return;
       }
       this.data.set(data);
-      this.work.set(await this.workspace.work(data.partners));
+      this.work.set(await this.workspace.work(data));
       this.state.set('ready');
     } catch {
       this.state.set('error');

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
-import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import { Product } from '../../../models/product';
 import { AiError, imageFileToDataUrl } from '../../../services/ai-api';
 import { AiApiB, type VisualSearchResult } from '../../../services/ai-api.b';
@@ -9,6 +9,8 @@ import { AiCards } from '../../../shared/ai/ai-cards';
 import { Review } from '../../../models/review';
 import { CateringApi } from '../../../services/catering-api';
 import { ProductsApi } from '../../../services/products-api';
+import { InventoryApi } from '../../../services/inventory-api';
+import type { InventoryBalance } from '../../../services/inventory-stock';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
@@ -36,6 +38,7 @@ import {
   NO_FILTERS,
   applyFilters,
   badPriceRange,
+  productListingAvailability,
 } from '../products-listing/product-filters';
 
 type ResultType = 'products' | 'services' | 'companies';
@@ -124,6 +127,7 @@ export class AdvancedSearch {
   }
 
   private readonly productsApi = inject(ProductsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
@@ -247,7 +251,12 @@ export class AdvancedSearch {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.listForCustomers(),
+      catalog: this.productsApi.listForCustomers().pipe(
+        switchMap((products) => this.inventory.readForProducts(products).pipe(
+          map((balances) => ({ products, balances })),
+          catchError(() => of({ products, balances: new Map<string, InventoryBalance>() })),
+        )),
+      ),
       // Ratings are extra information: search still works when reviews fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })
@@ -258,10 +267,10 @@ export class AdvancedSearch {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ products, reviews, companies, categories }) => {
+        next: ({ catalog: { products, balances }, reviews, companies, categories }) => {
           this.allCompanies.set(companies);
           this.categories.set(categoriesOfType(categories, 'product'));
-          this.products.set(products.map((p) => this.toResult(p, reviews, companies)));
+          this.products.set(products.map((p) => this.toResult(p, reviews, companies, balances.get(p.id))));
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
@@ -302,18 +311,16 @@ export class AdvancedSearch {
     this.filters.set(NO_FILTERS);
   }
 
-  private toResult(p: Product, reviews: Review[], companies: readonly Company[]): Result {
+  private toResult(p: Product, reviews: Review[], companies: readonly Company[], balance?: InventoryBalance): Result {
     const company = companies.find((c) => c.id === p.companyId);
     const own = reviews.filter((r) => r.targetId === p.id);
-    // TBD (team decision): `availability` is read as { available: boolean }.
-    const flag = (p.availability as { available?: boolean } | null)?.available;
     return {
       ...p,
       companyName: company?.name ?? 'Unknown company',
       location: company?.location ?? '',
       rating: averageRating(own),
       reviewCount: own.length,
-      available: flag !== false && Number(p.quantity) > 0,
+      ...productListingAvailability(p, balance),
     };
   }
 }

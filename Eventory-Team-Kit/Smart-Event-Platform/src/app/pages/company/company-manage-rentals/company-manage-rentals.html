@@ -77,16 +77,31 @@
                     </td>
                     <td data-label="Qty" class="num">{{ r.quantity }}</td>
                     <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
-                    <td data-label="Status"><app-status-badge [status]="r.status" kind="rental" /></td>
+                    <td data-label="Status">
+                      @if (r.delivery) {
+                        <app-status-badge [status]="r.status" kind="rental" />
+                        <app-status-badge [status]="r.delivery.status" kind="delivery" />
+                      } @else if (r.status === 'approved' && r.dispatchedAt) {
+                        <span class="badge badge-info">Out for delivery</span>
+                      } @else {
+                        <app-status-badge [status]="r.status" kind="rental" />
+                      }
+                    </td>
                     <td class="actions">
                       @switch (r.status) {
                         @case ('pending') {
                           <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="approve(r)">Approve</button>
-                          <button type="button" class="btn btn-outline btn-sm" [disabled]="busy" (click)="reject(r)">Reject</button>
+                          <button type="button" class="btn btn-outline btn-sm" [disabled]="busy" (click)="confirming.set({ rental: r, action: 'reject' })">Reject</button>
                         }
                         @case ('approved') {
-                          <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
-                          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="cancel(r)">Cancel</button>
+                          @if (!r.delivery && r.dispatchedAt) {
+                            <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
+                          } @else if (!r.delivery) {
+                            <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="dispatch(r)">Send out for delivery</button>
+                          }
+                          @if (r.delivery?.status !== 'shipped') {
+                            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="confirming.set({ rental: r, action: 'cancel' })">Cancel</button>
+                          }
                         }
                         @case ('delivered') {
                           <button type="button" class="btn btn-dark btn-sm" [disabled]="busy" (click)="startReturn(r)">Record return</button>
@@ -117,10 +132,23 @@
                   @if (expandedId() === r.id) {
                     <tr class="sub" [id]="'rental-details-' + r.id">
                       <td colspan="7">
+                        @if (r.delivery) {
+                          <app-delivery-tracking [record]="r" [companyView]="true" (saved)="deliverySaved($event)" />
+                        }
+                        <app-fulfillment-timeline kind="rental" [status]="r.status" [dispatchedAt]="r.dispatchedAt"
+                          [deliveredOn]="r.deliveryDate" [returnedOn]="r.returnDate" />
                         <dl class="details">
+                          @if (!r.delivery && r.deliveryAddress) {
+                            <div><dt>Delivery address</dt><dd>{{ r.deliveryAddress }}</dd></div>
+                          }
                           <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
                           <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
                           <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>
+                          <div><dt>Customer</dt><dd>{{ customerName(r) }}</dd></div>
+                          @if (r.delivery?.contact; as contact) {
+                            <div><dt>Email</dt><dd>{{ contact.email }}</dd></div>
+                            <div><dt>Phone</dt><dd dir="ltr">{{ contact.phone || '—' }}</dd></div>
+                          }
                         </dl>
                       </td>
                     </tr>
@@ -133,13 +161,24 @@
         </section>
       } @else {
         <div class="panel">
-          <ui-empty-state icon="calendar" title="No rentals here" text="No rentals have this status. Try another filter.">
+          <ui-empty-state icon="calendar" [title]="rentals().length ? 'No rentals here' : 'No rentals yet'" [text]="rentals().length ? 'No rentals have this status. Try another filter.' : 'Rental requests for your equipment will appear here.'">
             @if (filter() !== 'all') {
               <button type="button" class="btn btn-outline" (click)="filter.set('all')">Show all rentals</button>
             }
           </ui-empty-state>
         </div>
       }
+
+      <!-- Reject or cancel confirmation (the integrate branch asks before both). -->
+      <ui-sheet [open]="!!confirming()" [title]="confirming()?.action === 'reject' ? 'Reject this rental request?' : 'Cancel this rental?'" (closed)="confirming.set(null)">
+        @if (confirming(); as c) {
+          <p>{{ productName(c.rental) }} × {{ c.rental.quantity }} · {{ dateLabel(c.rental.startDate) }} – {{ dateLabel(c.rental.endDate) }}</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" (click)="confirming.set(null)">Keep it</button>
+            <button type="button" class="btn btn-danger" (click)="confirmAction()">{{ c.action === 'reject' ? 'Reject request' : 'Cancel rental' }}</button>
+          </div>
+        }
+      </ui-sheet>
 
       <!-- Record a return -->
       <ui-sheet [open]="!!returningRental()" [title]="'Record return' + (returningRental() ? ' · #' + returningRental()!.id : '')" (closed)="cancelReturn()">

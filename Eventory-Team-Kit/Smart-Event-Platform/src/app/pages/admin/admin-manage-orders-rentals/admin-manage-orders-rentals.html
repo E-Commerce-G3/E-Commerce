@@ -23,7 +23,7 @@
       <label class="pill"><span>Status</span>
         <select [value]="statusFilter()" (change)="updateStatus($any($event.target).value)">
           <option value="">All statuses</option>
-          @for (status of currentStatusOptions(); track status) { <option [value]="status">{{ status }}</option> }
+          @for (status of currentStatusOptions(); track status) { <option [value]="status">{{ readable(status) }}</option> }
         </select>
       </label>
       <label class="pill"><span>Company</span>
@@ -75,7 +75,7 @@
                   <tr>
                     <td><strong>#{{ order.id }}</strong><span class="cell-sub">{{ order.createdAt | date: 'mediumDate' }}</span></td><td>{{ orderItems(order) }}</td><td>{{ orderCompanies(order) }}</td>
                     <td class="num">{{ order.totalPrice }} JOD</td><td>{{ paymentLabel(order.payment.method) }}</td>
-                    <td><span class="badge badge-muted">{{ order.status }}</span></td>
+                    <td><app-status-badge [status]="order.status" kind="order" /></td>
                     <td><button class="btn btn-outline btn-sm" type="button" (click)="showOrder(order)">Details</button></td>
                   </tr>
                 }
@@ -94,8 +94,8 @@
                 @for (rental of pagedRentals.items(); track rental.id) {
                   <tr>
                     <td><strong>#{{ rental.id }}</strong></td><td>{{ productName(rental.productId) }} × {{ rental.quantity }}</td><td>{{ companyName(rental.companyId) }}</td>
-                    <td>{{ rental.startDate }} – {{ rental.endDate }}</td><td class="num">{{ rental.totalPrice }} JOD</td>
-                    <td><span class="badge badge-muted">{{ rental.status }}</span></td>
+                    <td>{{ formatDay(rental.startDate) }} – {{ formatDay(rental.endDate) }}</td><td class="num">{{ rental.totalPrice }} JOD</td>
+                    <td><app-status-badge [status]="rental.status" kind="rental" /></td>
                     <td><button class="btn btn-outline btn-sm" type="button" (click)="showRental(rental)">Details</button></td>
                   </tr>
                 }

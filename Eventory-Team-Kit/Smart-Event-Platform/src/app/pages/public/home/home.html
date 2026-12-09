@@ -51,7 +51,7 @@
                 [link]="['/products', p.id]"
                 [image]="p.images?.[0]"
                 [title]="p.name"
-                [subtitle]="p.condition || 'Event equipment'"
+                [subtitle]="p.condition ? p.condition.charAt(0).toUpperCase() + p.condition.slice(1) : 'Event equipment'"
                 [badge]="offerLabel(p.offerType)"
                 [price]="(p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money"
                 [priceSuffix]="p.offerType === 'rent' ? '/ day' : ''"

@@ -50,3 +50,4 @@
   .row { grid-template-columns: minmax(0, 1fr); }
   .kind-tile { inline-size: 64px; block-size: 56px; }
 }
+.steps { display: block; margin-block-end: var(--space-6); }

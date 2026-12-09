@@ -71,7 +71,9 @@ export const customerGuard = requireAccess(({ account }) => account?.accountType
  * arriving with items from a guest cart gets them merged into their account cart.
  */
 export const guestOrCustomerGuard: CanActivateChildFn = async (_route, state) => {
+  // inject() only works before the first await.
   const injector = inject(Injector);
+  const router = inject(Router);
   const { AuthService } = await import('../services/auth');
   let access: SessionAccess | null | undefined;
   try {
@@ -80,7 +82,7 @@ export const guestOrCustomerGuard: CanActivateChildFn = async (_route, state) =>
     access = undefined;
   }
   if (access === null) return true;
-  const result = await checkAccess(injector, inject(Router), ({ account }) => account?.accountType === 'customer', state.url);
+  const result = await checkAccess(injector, router, ({ account }) => account?.accountType === 'customer', state.url);
   if (result === true && access) {
     const { GuestCart } = await import('../pages/commerce/guest-cart');
     await injector.get(GuestCart).mergeInto(access.user.uid).catch(() => undefined);

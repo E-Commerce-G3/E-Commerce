@@ -7,4 +7,6 @@ export interface Catering {
   minimumOrder: number;
   images: string[];
   availableDates: string[];
+  /** Delivery areas, comma-separated (e.g. "Amman, Zarqa"). Optional, added 2026-12-09. */
+  location?: string;
 }

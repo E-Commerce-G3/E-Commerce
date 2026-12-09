@@ -1,17 +1,2 @@
-/* Manage Services (provider) · redesign v2. Layout from ../dashboard.css. */
+/* Manage Services (provider) · redesign v2. Layout from ../dashboard.css; the listing form is in ./listing-form.css. */
 .tab { border: 0; background: none; font: inherit; cursor: pointer; }
-
-.listing-form { display: grid; gap: var(--space-5); }
-fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-.sheet-actions {
-  position: sticky; inset-block-end: calc(-1 * var(--space-6)); margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  padding: var(--space-4) var(--space-6); border-block-start: 1px solid var(--border); background: var(--bg);
-}
-.date-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.date-picker input { flex: 1 1 9rem; inline-size: auto; }
-.date-list { margin: 0; padding: 0; list-style: none; }
-.date-list .chip { cursor: default; padding-inline-end: var(--space-1); }
-.chip-remove { display: grid; place-items: center; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--fg); font-size: var(--text-base); cursor: pointer; }
-.chip-remove:hover { background: var(--surface-warm); }
-form.ng-submitted .ng-invalid:not(form):not(fieldset),
-.field .ng-invalid.ng-touched { border-color: var(--danger); }

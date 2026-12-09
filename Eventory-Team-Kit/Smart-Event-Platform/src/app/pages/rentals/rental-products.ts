@@ -44,7 +44,6 @@ export class RentalProducts {
   /** One product, or null when the id is unknown (HTTP 404). Other errors pass through. */
   get(id: string): Observable<RentalProduct | null> {
     if (!id) return of(null);
-    // Customers see prices with the delivery partner's share (integration 2026-12-09).
     return forkJoin([this.productsApi.getForCustomer(id), this.companies.byId()]).pipe(
       map(([product, companies]) => toRentalProduct(product, companies)),
       catchError((error: unknown) =>

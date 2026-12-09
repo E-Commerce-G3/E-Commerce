@@ -21,10 +21,17 @@
       @if (booking().details?.eventType; as type) {
         <div><dt>Event type</dt><dd>{{ type }}</dd></div>
       }
+      @if (booking().details?.serviceType; as serviceType) {
+        <div><dt>Service type</dt><dd>{{ serviceType }}</dd></div>
+      }
+      @if (booking().details?.budget; as budget) {
+        <div><dt>Customer budget</dt><dd>{{ budget | currency:'JOD' }}</dd></div>
+      }
       @if (booking().details?.menuItems?.length) {
         <div class="wide"><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
       }
     </dl>
+    <app-fulfillment-timeline kind="booking" [status]="booking().status" />
     @if (booking().details?.notes; as notes) { <p class="notes">{{ notes }}</p> }
     @if (showEventLink() && booking().eventId) {
       <a class="event-link" [routerLink]="['/events', booking().eventId]">View linked event <ui-icon name="arrow-right" [size]="14" /></a>

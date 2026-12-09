@@ -2,6 +2,9 @@
 // Field names: agreed (PDF + AGENTS.md). Types, statuses and the date format are the
 // proposed contracts in docs/shared-contracts.md and docs/mockapi-resources.md.
 
+import type { Delivery } from './delivery';
+import type { MockPayment } from './order';
+
 /** Proposed rental statuses (docs/shared-contracts.md). Don't add new values without the team. */
 export const RENTAL_STATUSES = [
   'pending',
@@ -35,6 +38,15 @@ export interface Rental {
   totalPrice: number;
   /** JOD. */
   deposit: number;
+  /** Snapshot of the customer's selected delivery address. */
+  deliveryAddress?: string;
+  delivery?: Delivery;
+  payment?: MockPayment;
+  checkoutRef?: string;
+  productName?: string;
+  rentalRates?: { dailyRentalPrice: number; weeklyRentalPrice: number };
+  /** ISO timestamp when the rental started its outbound delivery. */
+  dispatchedAt?: string;
   /** Set when delivery is scheduled or done. */
   deliveryDate?: IsoDate;
   /** Set when the equipment comes back (possibly before `endDate`). */

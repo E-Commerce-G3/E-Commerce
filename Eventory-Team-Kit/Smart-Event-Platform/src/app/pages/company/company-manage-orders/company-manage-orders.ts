@@ -8,6 +8,10 @@ import { paymentLabel, belongsToCompany, orderStatuses, orderTransitions, type O
 import { CustomerProfilesApi, type StoredCustomerProfile } from '../../../services/customer-profiles-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import type { Rental } from '../../../models/rental';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { CommerceOrderReader } from '../../commerce/commerce-order-reader';
 import { OrderPurchaseItems } from '../../commerce/order-purchase-items';
 import { receiptFor, type ReceiptOrder } from '../../commerce/order-receipt';
@@ -23,6 +27,7 @@ const actionLabels: Record<OrderStatus, string> = {
   shipped: 'Mark as shipped',
   delivered: 'Mark as delivered',
   cancelled: 'Cancel order',
+  completed: 'Completed',
 };
 
 type CustomerContact = Pick<StoredCustomerProfile, 'firebaseUid' | 'name' | 'email' | 'phone'>;
@@ -40,7 +45,7 @@ interface OrderRow {
 
 @Component({
   selector: 'app-company-manage-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, CompanyRfqsPage, UiPager],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, FulfillmentTimeline, DeliveryTracking, StatusBadge, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, CompanyRfqsPage, UiPager],
   templateUrl: './company-manage-orders.html',
   styleUrls: ['../dashboard.css', './company-manage-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,7 +132,7 @@ export class CompanyManageOrders {
     const receipt = receiptFor(order);
     return {
       order, date, day: date === null ? '' : ammanDate.format(new Date(date)), receipt,
-      targets: receipt ? orderTransitions[order.status] : [],
+      targets: receipt ? orderTransitions[order.status].filter(status => !order.delivery || status === 'confirmed' || status === 'cancelled') : [],
     };
   }));
   protected readonly badRange = computed(() => !!this.from() && !!this.to() && this.from() > this.to());
@@ -183,6 +188,12 @@ export class CompanyManageOrders {
       if (company === this.companyId()) this.images.update(images => new Map(images).set(id, photos));
     } catch {
       // Receipt snapshots remain available when optional enrichment fails.
+    }
+  }
+
+  protected deliverySaved(record: Order | Rental): void {
+    if ('items' in record && belongsToCompany(record, this.companyId())) {
+      this.orders.update(orders => orders.map(order => order.id === record.id ? record : order));
     }
   }
 

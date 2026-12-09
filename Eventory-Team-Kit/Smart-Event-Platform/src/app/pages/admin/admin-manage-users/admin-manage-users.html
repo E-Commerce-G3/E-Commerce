@@ -94,7 +94,7 @@
                   }
                 </td>
                 <td>{{ typeLabel(account.accountType) }}</td>
-                <td><span class="badge badge-muted" [attr.data-status]="account.status"><span class="badge-dot" aria-hidden="true"></span>{{ account.status }}</span></td>
+                <td><app-status-badge [status]="account.status" /></td>
                 <td>{{ registrationDate(account.createdAt) }}</td>
                 <td>
                   <div class="row-actions">
@@ -175,9 +175,8 @@
       <dl class="detail-list">
         <div><dt>Email</dt><dd>{{ view.account.email }}</dd></div>
         <div><dt>Phone</dt><dd>{{ view.account.phone || '—' }}</dd></div>
-        <div><dt>Status</dt><dd><span class="badge badge-muted" [attr.data-status]="view.account.status">{{ view.account.status }}</span></dd></div>
+        <div><dt>Status</dt><dd><app-status-badge [status]="view.account.status" /></dd></div>
         <div><dt>Registered</dt><dd>{{ registrationDate(view.account.createdAt) }}</dd></div>
-        <div><dt>Account ID</dt><dd><code>{{ view.account.uid }}</code></dd></div>
         <div>
           <dt>Profile</dt>
           <dd>
@@ -185,7 +184,7 @@
               @case ('loading') { <span role="status">Loading…</span> }
               @case ('found') {
                 @if (view.profile.state === 'found') {
-                  Profile #{{ view.profile.value.id }} · {{ view.profile.value.addresses.length }} saved addresses
+                  Complete · {{ view.profile.value.addresses.length }} saved {{ view.profile.value.addresses.length === 1 ? 'address' : 'addresses' }}
                 }
               }
               @case ('missing') { <span class="state-warn">No profile yet. Registration did not finish. The user can sign up again to retry.</span> }

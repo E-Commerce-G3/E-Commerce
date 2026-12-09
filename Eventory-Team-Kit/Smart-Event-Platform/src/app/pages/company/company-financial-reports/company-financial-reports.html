@@ -55,8 +55,9 @@
     <section class="stats" aria-label="Report summary">
       @if (!isProvider) {
         <ui-stat label="Total revenue" [value]="money(t.total) + ' JOD'" />
-        <ui-stat label="Sales" [value]="money(t.sales) + ' JOD'" hint="Confirmed, shipped and delivered orders" />
-        <ui-stat label="Rental revenue" [value]="money(t.rentals) + ' JOD'" hint="Approved, delivered and returned rentals" />
+        <ui-stat label="Sales" [value]="money(t.sales) + ' JOD'" hint="Product value of confirmed and completed orders" />
+        <ui-stat label="Rental revenue" [value]="money(t.rentals) + ' JOD'" hint="Rental value, without delivery fees or deposits" />
+        <ui-stat label="Delivery fees" [value]="money(t.delivery) + ' JOD'" hint="Paid to your delivery providers, not part of your revenue" />
       } @else {
         <ui-stat label="Booking revenue" [value]="money(t.bookings) + ' JOD'" hint="Approved and completed bookings" />
       }
@@ -66,7 +67,7 @@
       <div class="panel-head">
         <div>
           <h2 id="months-title">By month</h2>
-          <p>{{ isProvider ? 'Pending, cancelled and rejected bookings are not counted.' : 'Your share after the delivery partner\'s 15%. Pending, cancelled and rejected records are not counted.' }}</p>
+          <p>{{ isProvider ? 'Pending, cancelled and rejected bookings are not counted.' : 'Your item prices; the 15% delivery fee goes to your delivery partner. Pending, cancelled and rejected records are not counted.' }}</p>
         </div>
       </div>
       <div class="table-wrap">

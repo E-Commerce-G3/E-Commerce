@@ -1,7 +1,7 @@
-<!-- Delivery deliveries · Owner: P1 Ahmad · Rework 2026-12-09: stage tabs with counts -->
+<!-- Delivery deliveries · Owner: P1 Ahmad · Stage tabs with counts (Eventory theme) driven by the integrate branch's delivery workflow -->
 <section class="dash" aria-label="Deliveries">
-  <ui-page-header title="Deliveries" description="Orders and rentals from your partner companies. Mark them shipped and delivered as you go.">
-    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
+  <ui-page-header title="Deliveries" description="Orders and rentals assigned to you. Accept each one, then mark it shipped and delivered.">
+    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading' || !!busyKey()" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
@@ -30,9 +30,6 @@
       </div>
     }
     @case ('ready') {
-      @if (incomplete()) {
-        <p class="alert alert-warn notice" role="status">Some partner orders or rentals couldn't be loaded and are left out. Refresh to try again.</p>
-      }
       <nav class="tabs" aria-label="Filter by stage">
         @for (option of stages; track option.value) {
           <button type="button" class="tab" [class.active]="stage() === option.value" [attr.aria-pressed]="stage() === option.value" (click)="stage.set(option.value)">
@@ -40,50 +37,76 @@
           </button>
         }
       </nav>
-      <section class="panel flush" aria-label="Partner orders and rentals">
+      <section class="panel flush" aria-label="Assigned deliveries">
         @if (!rows().length) {
           <div class="table-state">
-            <ui-empty-state icon="truck" title="Nothing here" text="Orders show up once a partner confirms them, and rentals once a partner approves them." />
+            <ui-empty-state icon="truck" title="Nothing here" text="Deliveries appear once a partner company assigns an order or rental to you." />
           </div>
         } @else {
           <div class="table-wrap">
             <table class="table">
-              <caption class="sr-only">Partner orders and rentals</caption>
+              <caption class="sr-only">Assigned order and rental deliveries</caption>
               <thead>
                 <tr>
                   <th scope="col">Reference</th>
-                  <th scope="col">Company</th>
                   <th scope="col">Items</th>
+                  <th scope="col">Customer and address</th>
                   <th scope="col">Date</th>
-                  <th scope="col">Delivery address</th>
+                  <th scope="col" class="num">Delivery fee</th>
                   <th scope="col">Status</th>
-                  <th scope="col"><span class="sr-only">Action</span></th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (row of pagedRows.items(); track row.key) {
-                    <tr>
-                      <td class="cell-title">{{ row.reference }}</td>
-                      <td>{{ row.company }}</td>
-                      <td>{{ row.items }}</td>
-                      <td>{{ row.when }}</td>
-                      <td>{{ row.address || 'Ask the company' }}</td>
-                      <td><app-status-badge [status]="row.status" [kind]="row.kind" /></td>
-                      <td>
-                        @if (row.action; as action) {
-                          <button class="btn btn-dark btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">
-                            {{ busyKey() === row.key ? 'Saving…' : action.label }}
+                  <tr>
+                    <td><span class="cell-title">{{ row.reference }}</span><span class="cell-sub">{{ row.company }}</span></td>
+                    <td>{{ row.items }}</td>
+                    <td>
+                      <span class="cell-title">{{ row.delivery.contact?.fullName || 'Customer' }}</span>
+                      @if (row.delivery.contact?.phone; as phone) { <span class="cell-sub" dir="ltr">{{ phone }}</span> }
+                      @if (row.delivery.contact?.email; as email) { <span class="cell-sub">{{ email }}</span> }
+                      <span class="cell-sub">{{ addressLine(row.delivery.address) }}</span>
+                    </td>
+                    <td>{{ row.when | date: 'mediumDate' }}</td>
+                    <td class="num">{{ row.delivery.fee | number: '1.0-3' }} JOD</td>
+                    <td>
+                      <app-status-badge kind="delivery" [status]="row.delivery.status" />
+                      <details class="track">
+                        <summary>Track</summary>
+                        <app-fulfillment-timeline kind="delivery" [status]="row.delivery.status"
+                          [dispatchedAt]="row.delivery.shippedAt" [deliveredOn]="row.delivery.deliveredAt" />
+                      </details>
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        @for (step of row.actions; track step.action) {
+                          <button type="button" class="btn btn-sm" [class.btn-dark]="step.action !== 'reject'" [class.btn-outline]="step.action === 'reject'"
+                            [disabled]="!!busyKey()" (click)="run(row, step.action)">
+                            {{ busyKey() === row.key && step.action !== 'reject' ? 'Saving…' : step.label }}
                           </button>
                         }
-                      </td>
-                    </tr>
-                  }
+                      </div>
+                    </td>
+                  </tr>
+                }
               </tbody>
             </table>
           </div>
           <ui-pager [list]="pagedRows" label="Delivery pages" />
         }
       </section>
+
+      <!-- Reject confirmation (the integrate branch asked with a browser confirm) -->
+      <ui-sheet [open]="!!rejecting()" title="Reject this delivery?" (closed)="rejecting.set(null)">
+        @if (rejecting(); as row) {
+          <p>{{ row.reference }} from {{ row.company }}. The company can assign another provider.</p>
+          <div class="form-actions">
+            <button class="btn btn-ghost" type="button" (click)="rejecting.set(null)">Keep it</button>
+            <button class="btn btn-danger" type="button" (click)="confirmReject()">Reject delivery</button>
+          </div>
+        }
+      </ui-sheet>
     }
   }
 </section>

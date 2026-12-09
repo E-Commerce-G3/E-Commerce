@@ -1,5 +1,6 @@
-import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, signal } from '@angular/core';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { firstValueFrom } from 'rxjs';
 import type { Category } from '../../../models/category';
 import type { Company } from '../../../models/company';
@@ -27,6 +28,9 @@ type ProductDraft = {
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-products.css'],
 })
 export class AdminManageProducts {
+  // Records whose company/provider/category no longer exists share one "Unknown" filter option.
+  private companyKey(id: string): string { return this.companies().some((c) => c.id === id) ? id : 'unknown'; }
+  private categoryKey(id: string): string { return this.categories().some((c) => c.id === id) ? id : 'unknown'; }
   protected readonly products = signal<Product[]>([]);
   protected readonly companies = signal<Company[]>([]);
   protected readonly categories = signal<Category[]>([]);
@@ -47,11 +51,14 @@ export class AdminManageProducts {
   protected readonly savingProductId = signal('');
   protected readonly deleteCandidate = signal<Product | null>(null);
   protected readonly deleteError = signal('');
-  protected readonly checkingDeleteId = signal('');
-  protected readonly deletingId = signal('');
+  protected readonly deleteState = signal<'idle' | 'checking' | 'deleting' | 'blocked'>('idle');
+  protected readonly deleteBusy = computed(() => {
+    const state = this.deleteState();
+    return state === 'checking' || state === 'deleting';
+  });
 
-  protected readonly companyIds = computed(() => [...new Set(this.products().map(({ companyId }) => companyId))].sort());
-  protected readonly categoryIds = computed(() => [...new Set(this.products().map(({ categoryId }) => categoryId))].sort());
+  protected readonly companyIds = computed(() => [...new Set(this.products().map(({ companyId }) => this.companyKey(companyId)))].sort());
+  protected readonly categoryIds = computed(() => [...new Set(this.products().map(({ categoryId }) => this.categoryKey(categoryId)))].sort());
   protected readonly offerTypes = computed(() => [...new Set(this.products().map(({ offerType }) => offerType))].sort());
   protected readonly filteredProducts = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
@@ -62,8 +69,8 @@ export class AdminManageProducts {
         .toLocaleLowerCase();
       return (
         (!query || searchable.includes(query)) &&
-        (!this.companyFilter() || product.companyId === this.companyFilter()) &&
-        (!this.categoryFilter() || product.categoryId === this.categoryFilter()) &&
+        (!this.companyFilter() || this.companyKey(product.companyId) === this.companyFilter()) &&
+        (!this.categoryFilter() || this.categoryKey(product.categoryId) === this.categoryFilter()) &&
         (!this.offerFilter() || product.offerType === this.offerFilter())
       );
     });
@@ -225,7 +232,7 @@ export class AdminManageProducts {
     this.editError.set('');
     this.actionError.set('');
     try {
-      const updated = await firstValueFrom(this.productsApi.update(product.id, changes));
+      const updated = await firstValueFrom(this.productsApi.updateAsAdmin(product.id, changes));
       this.products.update((products) => products.map((item) => (item.id === updated.id ? updated : item)));
       this.editingProduct.set(null);
       this.editDraft.set(null);
@@ -237,53 +244,71 @@ export class AdminManageProducts {
     }
   }
 
-  protected async requestDelete(product: Product): Promise<void> {
+  protected requestDelete(product: Product): void {
     this.actionError.set('');
     this.actionMessage.set('');
     this.deleteError.set('');
-    this.checkingDeleteId.set(product.id);
-    try {
-      const [orders, rentals] = await Promise.all([
-        firstValueFrom(this.ordersApi.list()),
-        firstValueFrom(this.rentalsApi.list()),
-      ]);
-      const hasOrderReference = orders.some((order) => order.items.some((item) => item.productId === product.id));
-      const hasRentalReference = rentals.some((rental) => rental.productId === product.id);
-      if (hasOrderReference || hasRentalReference) {
-        const references = [hasOrderReference ? 'an order' : '', hasRentalReference ? 'a rental' : '']
-          .filter(Boolean)
-          .join(' and ');
-        this.actionError.set(`This product is referenced by ${references}; removal is blocked to protect transaction records.`);
-        return;
-      }
-      this.deleteCandidate.set(product);
-    } catch {
-      this.actionError.set('Orders or rentals could not be checked. Product removal is blocked for safety.');
-    } finally {
-      this.checkingDeleteId.set('');
-    }
+    this.deleteState.set('idle');
+    this.deleteCandidate.set(product);
   }
 
   protected cancelDelete(): void {
-    this.deleteCandidate.set(null);
-    this.deleteError.set('');
+    if (this.deleteBusy()) return;
+    this.closeDeleteDialog();
   }
 
   protected async confirmDelete(): Promise<void> {
     const product = this.deleteCandidate();
-    if (!product) return;
-    this.deletingId.set(product.id);
+    if (!product || this.deleteState() !== 'idle') return;
+    this.deleteState.set('checking');
     this.deleteError.set('');
     try {
-      await firstValueFrom(this.productsApi.delete(product.id));
-      this.products.update((products) => products.filter((item) => item.id !== product.id));
-      this.deleteCandidate.set(null);
-      this.actionMessage.set(`${product.name} was removed.`);
+      const [orders, rentals] = await Promise.all([
+        firstValueFrom(this.ordersApi.list()),
+        firstValueFrom(this.rentalsApi.listByProduct(product.id)),
+      ]);
+      const hasOpenOrder = orders.some(
+        (order) =>
+          order.status !== 'delivered' &&
+          order.status !== 'cancelled' &&
+          order.items.some((item) => item?.productId === product.id),
+      );
+      // Rental history still looks up the product by ID.
+      if (hasOpenOrder || rentals.length) {
+        const references = [hasOpenOrder ? 'an open order' : '', rentals.length ? 'a rental record' : '']
+          .filter(Boolean)
+          .join(' and ');
+        this.deleteError.set(`This product cannot be deleted because it is linked to ${references}.`);
+        this.deleteState.set('blocked');
+        return;
+      }
     } catch {
-      this.deleteError.set('The product wasn’t removed. Try again.');
-    } finally {
-      this.deletingId.set('');
+      this.deleteError.set('Orders and rentals could not be checked. Try again.');
+      this.deleteState.set('idle');
+      return;
     }
+
+    this.deleteState.set('deleting');
+    let message = `${product.name} was deleted.`;
+    try {
+      await firstValueFrom(this.productsApi.delete(product.id));
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 404) {
+        this.deleteError.set('Deletion could not be confirmed. Try again.');
+        this.deleteState.set('idle');
+        return;
+      }
+      message = `${product.name} has already been deleted.`;
+    }
+    this.products.update((products) => products.filter((item) => item.id !== product.id));
+    this.closeDeleteDialog();
+    this.actionMessage.set(message);
+  }
+
+  private closeDeleteDialog(): void {
+    this.deleteCandidate.set(null);
+    this.deleteError.set('');
+    this.deleteState.set('idle');
   }
 
   private loadCompanies(): void {

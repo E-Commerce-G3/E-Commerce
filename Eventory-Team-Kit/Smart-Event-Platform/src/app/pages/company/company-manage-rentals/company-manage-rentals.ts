@@ -1,19 +1,24 @@
 import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { Observable, catchError, firstValueFrom, forkJoin, from, of, switchMap } from 'rxjs';
 import { CONDITION_LABELS } from '../../ai/b/advanced/advanced-models';
 import { ConditionCheck, type ConditionResult } from '../../ai/b/condition/condition-check';
+import type { Order } from '../../../models/order';
+import { DeliveryPartners } from '../../../services/delivery-partners';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
+import { withCustomerPrices, DELIVERY_PRICING_SINCE } from '../../../services/delivery-pricing';
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
+import { InventoryApi } from '../../../services/inventory-api';
 import { UsersApi } from '../../../services/users-api';
 import {
-  availableQuantity,
   earlyReturnTotalPrice,
   parseIsoDate,
   todayIso,
 } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { isOverdue, money, shortDateLabel } from '../../rentals/rental-format';
 import { RentalProduct, RentalProducts } from '../../rentals/rental-products';
 import { RentalCompanies } from '../../rentals/rental-companies';
@@ -47,12 +52,14 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge, RouterLink, ConditionCheck, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
+  imports: [StatusBadge, RouterLink, ConditionCheck, FulfillmentTimeline, DeliveryTracking, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './company-manage-rentals.html',
   styleUrls: ['../dashboard.css', './company-manage-rentals.css', './condition-panel.css'],
 })
 export class CompanyManageRentals {
+  private readonly partners = inject(DeliveryPartners);
   private readonly rentalsApi = inject(RentalsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly rentalProducts = inject(RentalProducts);
   private readonly companies = inject(RentalCompanies);
   private readonly usersApi = inject(UsersApi);
@@ -143,12 +150,12 @@ export class CompanyManageRentals {
   }
 
   protected productName(r: Rental): string {
-    return this.products()[r.productId]?.name ?? 'Product unavailable';
+    return r.productName || this.products()[r.productId]?.name || 'Product unavailable';
   }
 
   /** The customer's profile name, or "Customer" while it loads or when it can't be read (no raw ids on screen). */
   protected customerName(r: Rental): string {
-    return this.customerNames()[r.customerId] || 'Customer';
+    return r.delivery?.contact?.fullName || this.customerNames()[r.customerId] || 'Customer';
   }
 
   /** One profile lookup per customer (UsersApi.findByFirebaseUid); failures keep the uid. */
@@ -216,43 +223,22 @@ export class CompanyManageRentals {
    * Approves only if the request is still pending and the units are free on every day.
    * Stock and rentals are both read fresh, since the company may have changed the quantity.
    */
-  protected approve(r: Rental): void {
+  protected async approve(r: Rental): Promise<void> {
+    if (this.busyId()) return;
     this.begin(r.id);
-    forkJoin({
-      fresh: this.rentalsApi.listByProduct(r.productId),
-      product: this.rentalProducts.get(r.productId),
-    }).subscribe({
-      next: ({ fresh, product }) => {
-        if (!product) {
-          this.busyId.set(null);
-          return this.setError(
-            r.id,
-            'This product no longer exists, so stock can’t be checked. Reject the request.',
-          );
-        }
-        const current = fresh.find((x) => x.id === r.id);
-        if (!current || current.status !== 'pending') {
-          this.busyId.set(null);
-          if (current) this.replace(current);
-          return this.setError(
-            r.id,
-            `This request changed: it is now ${current?.status ?? 'gone'}.`,
-          );
-        }
-        const free = availableQuantity(product.quantity, fresh, r.startDate, r.endDate, r.id);
-        if (free < r.quantity) {
-          this.busyId.set(null);
-          return this.setError(
-            r.id,
-            free === 0
-              ? 'No units are free for these dates any more. Reject it or ask the customer for other dates.'
-              : `Only ${free} of ${r.quantity} units are free for these dates. Reject it or ask the customer for fewer.`,
-          );
-        }
-        this.save(r, { status: 'approved' }, `Rental #${r.id} approved.`);
-      },
-      error: () => this.fail(r.id),
-    });
+    try {
+      const seller = await this.partners.seller();
+      const current = await firstValueFrom(this.rentalsApi.getById(r.id));
+      if (current?.status !== 'pending' || current.companyId !== seller.id) {
+        throw new Error('This request changed. Refresh before approving.');
+      }
+      const availability = await this.inventory.validateRental({ ...current, rentalId: current.id });
+      if (!availability.approved) throw new Error(availability.issues.join(' '));
+      this.save(current, { status: 'approved' }, `Rental #${r.id} approved.`);
+    } catch (error) {
+      this.busyId.set(null);
+      this.setError(r.id, error instanceof Error ? error.message : 'Rental availability could not be checked.');
+    }
   }
 
   protected reject(r: Rental): void {
@@ -275,6 +261,22 @@ export class CompanyManageRentals {
     );
   }
 
+  /** Reject or cancel, asked in a sheet first (the integrate branch used a browser confirm). */
+  protected readonly confirming = signal<{ rental: Rental; action: 'reject' | 'cancel' } | null>(null);
+
+  protected confirmAction(): void {
+    const pending = this.confirming();
+    if (!pending) return;
+    this.confirming.set(null);
+    if (pending.action === 'reject') this.reject(pending.rental);
+    else this.cancel(pending.rental);
+  }
+
+  protected dispatch(r: Rental): void {
+    this.begin(r.id);
+    this.save(r, { dispatchedAt: new Date().toISOString() }, `Rental #${r.id} is out for delivery.`);
+  }
+
   protected startReturn(r: Rental): void {
     this.returningId.set(r.id);
     this.returnDate.set(this.today < r.endDate ? this.today : r.endDate);
@@ -295,14 +297,15 @@ export class CompanyManageRentals {
 
     const changes: Partial<NewRental> = { returnDate: date, status: 'returned' };
     if (date < r.endDate) {
-      const product = this.products()[r.productId];
+      const product = r.rentalRates ?? this.products()[r.productId];
       if (!product)
         return this.setError(
           r.id,
           'The product couldn’t be loaded, so the early-return price can’t be worked out. Reload and try again.',
         );
       changes.status = 'returnedEarly';
-      changes.totalPrice = earlyReturnTotalPrice(product, r, date);
+      const rates = !r.delivery && r.startDate >= DELIVERY_PRICING_SINCE ? withCustomerPrices(product) : product;
+      changes.totalPrice = earlyReturnTotalPrice(rates, r, date);
     }
     this.begin(r.id);
     this.save(
@@ -313,7 +316,10 @@ export class CompanyManageRentals {
   }
 
   private save(r: Rental, changes: Partial<NewRental>, message: string): void {
-    this.run(this.rentalsApi.update(r.id, changes), r.id, (updated) => {
+    const request = from(this.partners.seller()).pipe(switchMap(seller =>
+      this.rentalsApi.update(r.id, changes, r.status, seller.id),
+    ));
+    this.run(request, r.id, (updated) => {
       this.replace(updated);
       this.returningId.set(null);
       this.notice.set(message);
@@ -334,6 +340,10 @@ export class CompanyManageRentals {
     this.busyId.set(id);
     this.notice.set('');
     this.clearError(id);
+  }
+
+  protected deliverySaved(record: Rental | Order): void {
+    if (!('items' in record)) this.replace(record);
   }
 
   private replace(updated: Rental): void {

@@ -669,8 +669,7 @@ Review and manage listed products.
 ## RUA-07 — Manage Services & Venues page (admin)
 
 **Owner:** Ruaa (P7)
-**Status:** BLOCKED
-**Blocked by:** Listing edit/remove and visibility fields need an owner-approved contract; the page remains read-only until then.
+**Status:** REVIEW
 **Project Brief Page(s):** 55 Manage Services & Venues
 
 ### Objective

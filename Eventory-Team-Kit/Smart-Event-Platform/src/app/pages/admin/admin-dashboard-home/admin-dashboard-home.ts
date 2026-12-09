@@ -11,6 +11,8 @@ import { BookingsApi } from '../../../services/bookings-api';
 import { CateringApi } from '../../../services/catering-api';
 import { CategoryService } from '../../../services/categories-api';
 import { CompaniesApi } from '../../../services/companies-api';
+import { ContactMessageService } from '../../../services/contact-messages-api';
+import type { ContactMessage } from '../../../models/contact-message';
 import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
@@ -57,6 +59,7 @@ export class AdminDashboardHome {
     state: 'loading',
     entries: [],
   });
+  protected readonly messages = signal<{ state: 'loading' | 'ready' | 'error'; entries: ContactMessage[] }>({ state: 'loading', entries: [] });
 
   protected readonly attention = computed(() => [
     { label: 'Business applications', hint: 'Companies and providers waiting for approval', value: this.pendingAccounts(), link: '/admin/companies', icon: 'building' as IconName },
@@ -96,7 +99,15 @@ export class AdminDashboardHome {
     ordersApi: OrdersApi,
     rentalsApi: RentalsApi,
     bookingsApi: BookingsApi,
+    contactMessages: ContactMessageService,
   ) {
+    contactMessages.getContactMessages().subscribe({
+      next: (entries) => this.messages.set({
+        state: 'ready',
+        entries: [...entries].sort((left, right) => (right.date ?? '').localeCompare(left.date ?? '')).slice(0, 10),
+      }),
+      error: () => this.messages.set({ state: 'error', entries: [] }),
+    });
     this.loadCount('companies', companiesApi.getCompanies());
     this.loadCount('products', productsApi.list());
     this.loadCount('services', servicesApi.isDemo ? null : servicesApi.list());

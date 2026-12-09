@@ -26,7 +26,8 @@ import { UiPhoto } from './photo';
   styles: [`
     :host {
       position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2);
-      block-size: clamp(260px, 42vw, 520px); overflow: hidden; border-radius: var(--radius-lg);
+      /* Capped by the screen height too, so the price and booking panel start within the first screen. */
+      block-size: clamp(240px, min(34vw, 48vh), 420px); overflow: hidden; border-radius: var(--radius-lg);
     }
     .single { grid-column: 1 / -1; }
     .side { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--space-2); min-block-size: 0; }

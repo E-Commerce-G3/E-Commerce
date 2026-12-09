@@ -13,7 +13,7 @@ import { buildLine, totalJod, type CartLine } from '../cart-pricing';
 import { AuthService } from '../../../services/auth';
 import { isRentable, rentalCost, rentalDays } from '../../../services/rental-rules';
 import { requireCustomerSession } from '../cart-identity';
-import { CommerceCatalog } from '../commerce-catalog';
+import { CommerceCatalog, UNDELIVERABLE } from '../commerce-catalog';
 import { CommerceSellers } from '../commerce-sellers';
 import { GuestCart } from '../guest-cart';
 import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar } from '../../../shared/ui';
@@ -39,6 +39,8 @@ export class ShoppingCart {
   private readonly carts = signal<Cart[]>([]);
   private readonly products = signal(new Map<string, CatalogProduct | null>());
   private readonly stock = signal(new Map<string, Map<string, number | null>>());
+  /** Products whose seller has no approved delivery partner (their checkout rule, shown here early). */
+  private readonly undeliverable = signal(new Set<string>());
   protected readonly sellerNames = toSignal(toObservable(this.products).pipe(
     switchMap(products => this.sellers.readNames([...products.values()].flatMap(product =>
       product?.companyId ? [product.companyId] : [],
@@ -60,7 +62,9 @@ export class ShoppingCart {
         const product = this.products().get(item.productId);
         const stock = this.stock().get(cart.id)?.get(item.productId) ?? null;
         const estimate = cart.type === 'rent' ? estimateRental(cart.rentalDates, item, product) : undefined;
-        return buildLine(cart, item, this.carts(), product, stock, estimate);
+        const line = buildLine(cart, item, this.carts(), product, stock, estimate);
+        if (cart.type === 'sale' && product && !line.issue && this.undeliverable().has(product.id)) line.issue = UNDELIVERABLE;
+        return line;
       }),
     ),
   );
@@ -223,6 +227,8 @@ export class ShoppingCart {
       ? this.guestCart.carts()
       : await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
     const { products, stock } = await this.catalog.readCart(carts);
+    const sale = carts.filter(cart => cart.type === 'sale').flatMap(cart => cart.items.map(item => products.get(item.productId)));
+    this.undeliverable.set(await this.catalog.undeliverable(sale).catch(() => new Set<string>()));
     this.products.set(products);
     this.stock.set(stock);
     this.carts.set(carts);

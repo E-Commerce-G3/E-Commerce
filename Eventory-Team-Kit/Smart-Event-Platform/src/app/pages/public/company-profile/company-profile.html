@@ -49,7 +49,9 @@
       </aside>
 
       <div class="main">
-        <ui-photo class="cover" [src]="profile.coverImage" [label]="profile.name" ratio="21/9" [eager]="true" />
+        @if (profile.coverImage) {
+          <ui-photo class="cover" [src]="profile.coverImage" [label]="profile.name" ratio="21/9" [eager]="true" />
+        }
 
         <section class="block">
           <h2>About {{ profile.name }}</h2>
@@ -66,9 +68,9 @@
                   [link]="['/products', product.id]"
                   [image]="product.images[0]"
                   [title]="product.name"
-                  [price]="product.dailyRentalPrice | money"
-                  priceSuffix="/ day"
-                  [priceNote]="'Buy ' + (product.salePrice | money)"
+                  [price]="(product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice) | money"
+                  [priceSuffix]="product.offerType === 'sale' ? '' : '/ day'"
+                  [priceNote]="product.offerType === 'both' ? 'Buy ' + (product.salePrice | money) : ''"
                 />
               }
             </ui-scroller>
@@ -110,7 +112,7 @@
 
         <section class="block" aria-labelledby="reviews-title">
           <h2 id="reviews-title">Reviews</h2>
-          <p class="body-meta" role="status"><ui-icon name="star" [size]="16" /> {{ reviewsSummary() }}</p>
+          <app-product-reviews [productId]="profile.id" targetType="company" />
         </section>
       </div>
     </div>

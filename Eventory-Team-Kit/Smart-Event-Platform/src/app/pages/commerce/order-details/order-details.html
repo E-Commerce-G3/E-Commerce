@@ -12,13 +12,15 @@
 
     <div class="order-layout">
       <div class="details-column">
-        <section class="card" aria-labelledby="progress-heading">
-          @if (order.status === 'cancelled') {
-            <h2 id="progress-heading">Order cancelled</h2>
-            <p>The details below show the original purchase.</p>
+        <section class="card progress-card" aria-labelledby="progress-heading">
+          <h2 id="progress-heading">Track your delivery</h2>
+          @if (order.delivery) {
+            <app-delivery-tracking [record]="order" (saved)="retry()" />
           } @else {
-            <h2 id="progress-heading">Order progress</h2>
-            <ui-steps class="progress" [steps]="stepLabels" [current]="stepIndex()" />
+            <app-fulfillment-timeline kind="order" [status]="order.status" />
+          }
+          @if (order.status !== 'cancelled' && order.status !== 'delivered') {
+            <button class="btn btn-outline btn-sm refresh" type="button" (click)="retry()"><ui-icon name="truck" [size]="16" /> Refresh tracking</button>
           }
         </section>
 
@@ -30,16 +32,18 @@
         <section class="card" aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">Delivery and payment</h2>
           <dl class="delivery">
-            <div>
-              <dt>Delivery address</dt>
-              <dd>
-                {{ order.address.line1 }}<br>
-                @if (order.address.line2) {
-                  {{ order.address.line2 }}<br>
-                }
-                {{ order.address.city }}
-              </dd>
-            </div>
+            @if (!order.delivery) {
+              <div>
+                <dt>Delivery address</dt>
+                <dd>
+                  {{ order.address.line1 }}<br>
+                  @if (order.address.line2) {
+                    {{ order.address.line2 }}<br>
+                  }
+                  {{ order.address.city }}
+                </dd>
+              </div>
+            }
             <div>
               <dt>Payment method</dt>
               <dd>{{ paymentLabel(order.payment.method) }}</dd>

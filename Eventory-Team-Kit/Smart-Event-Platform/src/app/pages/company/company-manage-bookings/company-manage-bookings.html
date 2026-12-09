@@ -54,7 +54,14 @@
         <ul class="request-grid">
           @for (booking of pagedOthers.items(); track booking.id) {
             <li>
-              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
+              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
+                @if (booking.status === 'approved') {
+                  <div class="decide">
+                    <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'cancelled')" [disabled]="!!busyId()">Cancel booking</button>
+                    <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'completed')" [disabled]="!!busyId()">Mark complete</button>
+                  </div>
+                }
+              </app-booking-summary>
             </li>
           }
         </ul>

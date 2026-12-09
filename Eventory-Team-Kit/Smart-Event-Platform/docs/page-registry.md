@@ -70,6 +70,13 @@ All 59 required pages, numbered as in `Smart_Event_Planning_Ecommerce_Project_Br
 | 58 | Manage Bookings | P7 Ruaa | `/admin/bookings` | `/admin/bookings` | `src/app/pages/admin/admin-manage-bookings/admin-manage-bookings.ts` | admin | [RUA-09](../tasks/ruaa.md) |
 | 59 | Reports & Analytics | P7 Ruaa | `/admin/reports` | `/admin/reports` | `src/app/pages/admin/admin-reports-analytics/admin-reports-analytics.ts` | admin | [RUA-10](../tasks/ruaa.md) |
 
+## Additional dashboard views
+
+| Page | Owner | Route | Entry point | Access |
+|---|---|---|---|---|
+| Portfolio & reviews | P6 Amani | `/provider/portfolio` | `src/app/pages/provider/provider-portfolio/provider-portfolio.ts` | Service provider |
+| Portfolio & reviews | P6 Amani | `/company/portfolio` | `src/app/pages/provider/provider-portfolio/provider-portfolio.ts` | Equipment company |
+
 ## Counts
 
 | Owner | Pages | Task file |

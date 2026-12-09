@@ -32,6 +32,23 @@
           </select>
           <p class="field-error">{{ errors()['categoryId'] }}</p>
         </div>
+        <div class="field" [class.invalid]="errors()['deliveryProviderId']">
+          <label for="seller-delivery-provider">Delivery provider</label>
+          <select id="seller-delivery-provider" name="deliveryProviderId" [(ngModel)]="form.deliveryProviderId" required>
+            <option value="">Choose a provider</option>
+            @for (provider of deliveryPartners() ?? []; track provider.id) {
+              <option [value]="provider.id">{{ provider.name }}</option>
+            }
+          </select>
+          @if (availablePartnersError()) {
+            <button type="button" class="btn btn-secondary" (click)="loadPartners()">Reload delivery partners</button>
+          } @else if (deliveryPartners()?.length === 0) {
+            <p class="field-error">An approved delivery partner is required to publish this product.</p>
+            <a routerLink="/company/delivery-partner">Find delivery providers</a>
+          } @else if (errors()['deliveryProviderId']) {
+            <p class="field-error">{{ errors()['deliveryProviderId'] }}</p>
+          }
+        </div>
         <div class="field">
           <label for="ot">Offer</label>
           <select id="ot" name="ot" [(ngModel)]="form.offerType">
@@ -78,7 +95,7 @@
       }
       @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
       <div class="row">
-        <button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish product' }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!!busy() || !deliveryPartners()?.length">{{ busy() === 'publish' ? 'Publishing…' : 'Publish product' }}</button>
         <a routerLink="/company/products" class="btn btn-ghost">Manage products</a>
       </div>
     </form>

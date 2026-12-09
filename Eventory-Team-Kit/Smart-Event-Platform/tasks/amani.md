@@ -213,7 +213,7 @@ Create the Companies MockAPI project (`companies`) and its shared data access.
 ## AMA-02 — Company Profile Management page
 
 **Owner:** Amani (P6)
-**Status:** BLOCKED
+**Status:** REVIEW
 **Project Brief Page(s):** 50 Company Profile Management
 
 ### Objective

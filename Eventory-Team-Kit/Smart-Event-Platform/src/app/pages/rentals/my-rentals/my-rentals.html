@@ -35,7 +35,10 @@
                     <h2><a [routerLink]="['/account/rentals', r.id]">{{ row.name }} × {{ r.quantity }}</a></h2>
                     <p class="acc-meta">Rental #{{ r.id }}@if (row.seller) { · {{ row.seller }} }</p>
                   </div>
-                  <app-status-badge [status]="r.status" kind="rental" />
+                  <div class="badges">
+                    <app-status-badge [status]="r.status" kind="rental" />
+                    @if (r.delivery) { <app-status-badge [status]="r.delivery.status" kind="delivery" /> }
+                  </div>
                 </div>
                 <dl class="acc-facts">
                   <div><dt>Rental period</dt><dd>{{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</dd></div>

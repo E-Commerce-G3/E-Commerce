@@ -55,7 +55,7 @@ export class Home {
   protected readonly offerLabel = offerLabel;
   /** Home features strip (public theme): each claim matches how the platform works today. */
   protected readonly features: { title: string; text: string; icon: IconName }[] = [
-    { title: 'Delivery included', text: 'Every price you see already includes delivery.', icon: 'truck' },
+    { title: 'Delivered to you', text: "Each seller's delivery partner brings your order. Delivery is added at checkout.", icon: 'truck' },
     { title: 'Rent or buy', text: 'Own it, or rent it for exactly your event days.', icon: 'calendar' },
     { title: 'Stock checked', text: 'Availability is checked again before you pay.', icon: 'check' },
     { title: 'AI planner', text: 'A plan, budget and shopping list for your event.', icon: 'sparkles' },

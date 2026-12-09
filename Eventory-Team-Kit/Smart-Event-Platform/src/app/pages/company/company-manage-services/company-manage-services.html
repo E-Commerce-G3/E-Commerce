@@ -106,7 +106,7 @@
     }
 
     <!-- Add / edit listing -->
-    <ui-sheet [open]="editing()" [title]="editingId ? 'Edit listing' : 'Add listing'" size="lg" (closed)="!saving() && close()">
+    <ui-sheet [open]="editing()" [title]="(editingId ? 'Edit ' : 'Add ') + formNoun()" size="lg" (closed)="!saving() && close()">
       @if (editing()) {
         <form class="listing-form" #form="ngForm" (ngSubmit)="save(form)" novalidate>
           <fieldset class="form-grid" [disabled]="saving()">
@@ -126,10 +126,10 @@
                 required
               />
             </div>
-            @if (kind() === 'services' || kind() === 'venues') {
+            @if (kind() !== 'packages') {
               <div class="field">
-                <label for="listing-location">Location</label>
-                <input id="listing-location" name="location" [(ngModel)]="draft.location" />
+                <label for="listing-location">{{ kind() === 'services' ? 'Covered locations (comma-separated)' : kind() === 'catering' ? 'Delivery areas (comma-separated)' : 'Location' }}</label>
+                <input id="listing-location" name="location" [(ngModel)]="draft.location" [placeholder]="kind() === 'catering' ? 'e.g. Amman, Zarqa, Irbid' : ''" />
               </div>
             }
             @if (kind() === 'services') {
@@ -150,6 +150,12 @@
               <div class="field span-all">
                 <label for="listing-description">Description</label>
                 <textarea id="listing-description" name="description" [(ngModel)]="draft.description"></textarea>
+              </div>
+            }
+            @if (kind() === 'services') {
+              <div class="field span-all">
+                <label for="listing-scope">Service scope (what is included)</label>
+                <textarea id="listing-scope" name="scope" [(ngModel)]="draft.scope"></textarea>
               </div>
             }
             @if (kind() !== 'packages') {

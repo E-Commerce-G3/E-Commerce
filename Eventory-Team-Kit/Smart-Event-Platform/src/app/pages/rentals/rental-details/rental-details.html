@@ -50,14 +50,23 @@
         </section>
       }
 
-      @if (p.rentalTerms.length) {
+      @if (p.rentalTerms.length || p.returnTerms || p.deliveryTerms || p.additionalFees) {
         <section class="detail-section" aria-labelledby="terms-title">
           <h2 id="terms-title">Rental terms</h2>
           <ul class="terms">
             @for (term of p.rentalTerms; track term) {
               <li><ui-icon name="check" [size]="18" /> {{ term }}</li>
             }
-            <li><ui-icon name="truck" [size]="18" /> Delivery is included in the price. A refundable deposit is added at checkout.</li>
+            @if (p.deliveryTerms) {
+              <li><strong>Delivery:</strong> {{ p.deliveryTerms }}</li>
+            }
+            @if (p.returnTerms) {
+              <li><strong>Returns:</strong> {{ p.returnTerms }}</li>
+            }
+            @if (p.additionalFees) {
+              <li><strong>Additional fees:</strong> {{ p.additionalFees }}</li>
+            }
+            <li><ui-icon name="truck" [size]="18" /> A 15% delivery fee and a refundable deposit are added at checkout.</li>
           </ul>
         </section>
       }
@@ -169,35 +178,35 @@
           @if (quote() || hint()) {
           <div reserveBreakdown>
           @if (quote(); as q) {
-              <dl class="summary" aria-live="polite">
-                <div>
-                  <dt>
-                    @if (q.weeks) {
-                      {{ request().quantity }} × ({{ q.weeks }} wk × {{ money(p.weeklyRentalPrice!) }}
-                      @if (q.extraDays) { + {{ q.extraDays }} d × {{ money(p.dailyRentalPrice!) }} })
-                    } @else {
-                      {{ request().quantity }} × {{ money(p.dailyRentalPrice!) }} × {{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}
-                    }
-                  </dt>
-                  <dd>{{ money(q.rentalCost) }}</dd>
-                </div>
-                <div>
-                  <dt>Delivery</dt>
-                  <dd>Included</dd>
-                </div>
-                <div>
-                  <dt>Deposit <span class="body-meta">(refundable)</span></dt>
-                  <dd>{{ money(q.deposit) }}</dd>
-                </div>
-                <div class="total">
-                  <dt>Total today</dt>
-                  <dd>{{ money(q.totalDue) }}</dd>
-                </div>
-              </dl>
-              <app-currency-note />
-            } @else if (hint()) {
-              <p class="body-meta">{{ hint() }}</p>
-            }
+            <dl class="summary" aria-live="polite">
+              <div>
+                <dt>
+                  @if (q.weeks) {
+                    {{ request().quantity }} × ({{ q.weeks }} wk × {{ money(p.weeklyRentalPrice!) }}
+                    @if (q.extraDays) { + {{ q.extraDays }} d × {{ money(p.dailyRentalPrice!) }} })
+                  } @else {
+                    {{ request().quantity }} × {{ money(p.dailyRentalPrice!) }} × {{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}
+                  }
+                </dt>
+                <dd>{{ money(q.rentalCost) }}</dd>
+              </div>
+              <div>
+                <dt>Delivery (15%)</dt>
+                <dd>{{ money(q.deliveryFee) }}</dd>
+              </div>
+              <div>
+                <dt>Deposit <span class="body-meta">(refundable)</span></dt>
+                <dd>{{ money(q.deposit) }}</dd>
+              </div>
+              <div class="total">
+                <dt>Total today</dt>
+                <dd>{{ money(q.totalDue) }}</dd>
+              </div>
+            </dl>
+            <app-currency-note />
+          } @else if (hint()) {
+            <p class="body-meta">{{ hint() }}</p>
+          }
 
           </div>
           }

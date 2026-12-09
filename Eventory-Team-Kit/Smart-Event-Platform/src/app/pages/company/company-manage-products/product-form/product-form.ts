@@ -8,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { NewProduct, Product } from '../../../../models/product';
-import { customerPrice, DELIVERY_SHARE_RATE } from '../../../../services/delivery-pricing';
+import type { Company } from '../../../../models/company';
+import { RouterLink } from '@angular/router';
 import { availabilityWindow } from '../../../../services/product-availability';
 import { todayIso } from '../../../../services/rental-rules';
 import { CONDITIONS, OFFER_TYPES } from '../product-options';
@@ -22,8 +23,13 @@ const lines = (text: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
+// A full web link, or one of the app's own pictures (/images/...).
 const imageUrls = (c: AbstractControl<string>): ValidationErrors | null =>
-  lines(c.value).every((l) => /^https?:\/\/\S+$/i.test(l)) ? null : { url: true };
+  lines(c.value).every((l) => /^(https?:\/\/|\/images\/)\S+$/i.test(l)) ? null : { url: true };
+
+/** Links to the app's own pictures on a dev address (localhost:4200/images/x.jpg) are saved as /images/x.jpg, so they work on any address. */
+const portableImage = (url: string) =>
+  url.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1|[\w-]+\.localhost)(?::\d+)?(?=\/images\/)/i, '');
 
 const wholeNumber = (c: AbstractControl): ValidationErrors | null =>
   c.value === null || Number.isInteger(c.value) ? null : { integer: true };
@@ -41,7 +47,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, ProductAi],
+  imports: [ReactiveFormsModule, RouterLink, ProductAi],
   templateUrl: './product-form.html',
   styleUrls: ['../../dashboard.css', './product-form.css'],
 })
@@ -49,6 +55,7 @@ export class ProductForm implements OnChanges {
   /** The product being edited, or null to create one. */
   readonly product = input<Product | null>(null);
   readonly saving = input(false);
+  readonly deliveryPartners = input<Company[]>([]);
   /** The signed-in company's id, given by the page; saving a new product needs it. */
   readonly companyId = input('');
   readonly saved = output<NewProduct>();
@@ -62,12 +69,14 @@ export class ProductForm implements OnChanges {
   protected readonly categories = computed(() => categoriesOfType(this.allCategories() ?? [], 'product'));
   protected readonly categoriesFailed = this.directory.categoriesFailed;
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly fb = inject(NonNullableFormBuilder);
   private price = () => this.fb.control(0, [Validators.required, Validators.min(0)]);
   protected readonly form = this.fb.group({
     name: ['', notBlank],
     categoryId: ['', Validators.required],
+    deliveryProviderId: ['', Validators.required],
     description: [''],
     offerType: ['both', Validators.required],
     salePrice: this.price(),
@@ -83,17 +92,9 @@ export class ProductForm implements OnChanges {
     availableFrom: [todayIso(), [Validators.required, isoDate]],
     availableUntil: ['', isoDate],
     rentalTerms: [''],
-  });
-
-  protected readonly deliveryPercent = Math.round(DELIVERY_SHARE_RATE * 100);
-  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
-
-  /** What customers will pay for each price (the company's price + the delivery partner's share). */
-  protected readonly customerPrices = computed(() => {
-    const v = this.values();
-    const show = (price: unknown) =>
-      typeof price === 'number' && price > 0 ? customerPrice(price) : null;
-    return { sale: show(v.salePrice), daily: show(v.dailyRentalPrice), weekly: show(v.weeklyRentalPrice) };
+    deliveryTerms: [''],
+    returnTerms: [''],
+    additionalFees: [''],
   });
 
   ngOnChanges(changes: { product?: unknown }): void {
@@ -104,6 +105,8 @@ export class ProductForm implements OnChanges {
     if (p) {
       this.form.patchValue({
         ...p,
+        deliveryProviderId: this.deliveryPartners().some(partner => partner.id === p.deliveryProviderId)
+          ? p.deliveryProviderId! : '',
         images: (p.images ?? []).join('\n'),
         specifications: isPlainObject(p.specifications)
           ? Object.entries(p.specifications)
@@ -181,8 +184,17 @@ export class ProductForm implements OnChanges {
     if (this.allCategories() && !this.categories().some((cat) => cat.id === c.categoryId.value)) {
       c.categoryId.setErrors({ unknownCategory: true });
     }
+    if (!this.deliveryPartners().some(partner => partner.id === c.deliveryProviderId.value)) {
+      c.deliveryProviderId.setErrors({ invalidPartner: true });
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // The first error may be far down the sheet: bring it into view so Save doesn't look dead.
+      setTimeout(() => {
+        const field = this.host.nativeElement.querySelector<HTMLElement>('.field.invalid');
+        field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field?.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
+      });
       return;
     }
     const { images, specifications, available, availableFrom, availableUntil, name, ...rest } =
@@ -200,7 +212,7 @@ export class ProductForm implements OnChanges {
       ...rest,
       name: name.trim(),
       companyId,
-      images: lines(images),
+      images: lines(images).map(portableImage),
       specifications: specs,
       availability: { available, availableFrom, availableUntil: availableUntil || null },
     });

@@ -11,7 +11,7 @@ import type { EquipmentUnit } from '../../ai/b/advanced/advanced-models';
 import { InventoryUnitsPanel } from './inventory-units-panel';
 
 const stockLabels: Record<StockStatus, string> = {
-  available: 'Available',
+  available: 'In stock',
   low: 'Low stock',
   out: 'Out of stock',
   overallocated: 'Over-allocated',

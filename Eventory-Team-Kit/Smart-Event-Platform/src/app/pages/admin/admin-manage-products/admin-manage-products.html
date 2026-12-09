@@ -43,7 +43,7 @@
       </label>
       <label class="pill"><span>Offer</span>
         <select [value]="offerFilter()" (change)="setOfferFilter($event)">
-          <option value="">Sale and rent</option>
+          <option value="">All offers</option>
           @for (offerType of offerTypes(); track offerType) {
             <option [value]="offerType">{{ offerLabel(offerType) }}</option>
           }
@@ -103,10 +103,10 @@
                   <button
                     class="btn btn-danger btn-sm"
                     type="button"
-                    [disabled]="checkingDeleteId() === product.id || deletingId() === product.id"
+                    [attr.aria-label]="'Delete ' + product.name"
                     (click)="requestDelete(product)"
                   >
-                    {{ checkingDeleteId() === product.id ? 'Checking…' : deletingId() === product.id ? 'Removing…' : 'Remove' }}
+                    Delete
                   </button>
                 </div></td>
               </tr>
@@ -132,8 +132,11 @@
         <div><dt>Weekly rental price</dt><dd>{{ product.weeklyRentalPrice }} JOD</dd></div>
         <div><dt>Quantity</dt><dd>{{ product.quantity }}</dd></div>
         <div><dt>Description</dt><dd>{{ product.description || 'Not provided' }}</dd></div>
-        <div><dt>Condition</dt><dd>{{ product.condition || 'Not provided' }}</dd></div>
+        <div><dt>Condition</dt><dd>{{ product.condition ? product.condition.charAt(0).toUpperCase() + product.condition.slice(1) : 'Not provided' }}</dd></div>
         <div><dt>Rental terms</dt><dd>{{ product.rentalTerms || 'Not provided' }}</dd></div>
+        <div><dt>Delivery terms</dt><dd>{{ product.deliveryTerms || 'Not provided' }}</dd></div>
+        <div><dt>Return terms</dt><dd>{{ product.returnTerms || 'Not provided' }}</dd></div>
+        <div><dt>Additional fees</dt><dd>{{ product.additionalFees || 'Not provided' }}</dd></div>
       </dl>
       <div class="dialog-actions">
         <button class="btn btn-outline" type="button" (click)="closeDetails()">Close</button>
@@ -187,17 +190,22 @@
   }
 </ui-sheet>
 
-<!-- Remove product -->
-<ui-sheet [open]="!!deleteCandidate()" [title]="deleteCandidate() ? 'Remove ' + deleteCandidate()!.name + '?' : ''" (closed)="deletingId() !== deleteCandidate()?.id && cancelDelete()">
-  @if (deleteCandidate(); as product) {
+<!-- Delete product: the check and delete flow is the integrate branch's (open orders and rental records block it). -->
+<ui-sheet [open]="!!deleteCandidate()" [title]="deleteCandidate() ? 'Delete ' + deleteCandidate()!.name + '?' : ''" (closed)="cancelDelete()">
+  @if (deleteCandidate()) {
     <div class="dialog-body">
-      <p>The listing is deleted for good. Products in an order or rental can’t be removed.</p>
+      <p>This permanently deletes the product from Eventory. Products in an open order or a rental can't be deleted.</p>
       @if (deleteError()) { <p class="alert alert-danger" role="alert">{{ deleteError() }}</p> }
+      @if (deleteBusy()) {
+        <p role="status">{{ deleteState() === 'checking' ? 'Checking orders and rentals…' : 'Deleting product…' }}</p>
+      }
       <div class="dialog-actions">
-        <button class="btn btn-ghost" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>
-        <button class="btn btn-danger" type="button" [disabled]="deletingId() === product.id" (click)="confirmDelete()">
-          {{ deletingId() === product.id ? 'Removing…' : 'Remove product' }}
+        <button class="btn btn-ghost" type="button" [disabled]="deleteBusy()" (click)="cancelDelete()">
+          {{ deleteState() === 'blocked' ? 'Close' : 'Cancel' }}
         </button>
+        @if (deleteState() !== 'blocked') {
+          <button class="btn btn-danger" type="button" [disabled]="deleteBusy()" (click)="confirmDelete()">Delete product</button>
+        }
       </div>
     </div>
   }

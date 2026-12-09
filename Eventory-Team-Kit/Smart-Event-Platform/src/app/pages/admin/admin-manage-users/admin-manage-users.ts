@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
 import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -43,7 +44,7 @@ const accountTypeLabels: Record<AccountType, string> = {
  */
 @Component({
   selector: 'app-admin-manage-users',
-  imports: [RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
+  imports: [RouterLink, StatusBadge, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-users.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-users.css'],
 })
@@ -205,7 +206,7 @@ export class AdminManageUsers {
         this.confirmation.set(null);
         return;
       }
-      await this.authService.updateAccountStatus(uid, request.nextStatus);
+      const result = await this.authService.updateAccountStatus(uid, request.nextStatus);
       const saved = await this.authService.readAccount(uid);
       this.replaceAccount(uid, saved);
       this.confirmation.set(null);
@@ -214,6 +215,7 @@ export class AdminManageUsers {
           ? `${request.account.fullName || request.account.email} is now ${request.nextStatus}.`
           : 'The status change could not be confirmed. Reload the list to check the saved status.',
       );
+      if (result.listingIssue) this.actionError.set(result.listingIssue);
     } catch {
       this.confirmation.set(null);
       this.actionError.set('The account status was not changed. Check admin access and retry.');

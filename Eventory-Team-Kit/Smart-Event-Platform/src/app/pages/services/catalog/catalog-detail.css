@@ -57,3 +57,4 @@
   .mosaic { margin-block-end: var(--space-6); }
   .offers, .ai-tools, .reviews { grid-template-columns: minmax(0, 1fr); }
 }
+.date-chips.booked li { color: var(--muted); background: var(--surface); text-decoration: line-through; }

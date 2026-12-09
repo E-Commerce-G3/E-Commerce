@@ -1,6 +1,6 @@
 <!-- Delivery earnings · Owner: P1 Ahmad · Rework 2026-12-09 -->
 <section class="dash" aria-label="Earnings">
-  <ui-page-header title="Earnings" [description]="'Your ' + percent + '% of each partner company\'s orders and rentals.'">
+  <ui-page-header title="Earnings" [description]="'You earn the ' + percent + '% delivery fee on each delivery you complete.'">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
@@ -27,20 +27,20 @@
     }
     @case ('ready') {
       <section class="stats" aria-label="Earnings summary">
-        <ui-stat label="Total earnings" icon="chart" [value]="(total() | number: '1.2-3') + ' JOD'" />
-        <ui-stat label="Partner companies" icon="companies" [value]="'' + rows().length" />
+        <ui-stat label="Total earnings" icon="chart" [value]="(total() | number: '1.0-3') + ' JOD'" />
+        <ui-stat label="Companies delivered for" icon="companies" [value]="'' + rows().length" />
       </section>
 
       @if (!rows().length) {
         <div class="panel">
-          <ui-empty-state icon="chart" title="No earnings yet" text="Accept a partner request to start earning from their orders and rentals." />
+          <ui-empty-state icon="chart" title="No earnings yet" text="Completed deliveries appear here." />
         </div>
       } @else {
         <section class="panel flush" aria-labelledby="by-partner-title">
           <div class="panel-head">
             <div>
               <h2 id="by-partner-title">By partner company</h2>
-              <p>Counts confirmed, shipped and delivered orders, and approved, delivered and returned rentals.</p>
+              <p>Delivered orders and rentals, with the delivery fee you earned.</p>
             </div>
           </div>
           <div class="table-wrap">
@@ -49,27 +49,18 @@
               <thead>
                 <tr>
                   <th scope="col">Company</th>
-                  <th scope="col">Since</th>
                   <th scope="col" class="num">Orders</th>
                   <th scope="col" class="num">Rentals</th>
-                  <th scope="col" class="num">Customers paid</th>
                   <th scope="col" class="num">Your share</th>
                 </tr>
               </thead>
               <tbody>
                 @for (row of pagedRows.items(); track row.work.company.id) {
                   <tr>
-                    <td>
-                      <strong>{{ row.work.company.name }}</strong>
-                      @if (!row.work.ok) {
-                        <small class="state-error">Couldn't be loaded</small>
-                      }
-                    </td>
-                    <td>{{ row.work.since | date: 'mediumDate' }}</td>
+                    <td><strong>{{ row.work.company.name }}</strong></td>
                     <td class="num">{{ row.orders }}</td>
                     <td class="num">{{ row.rentals }}</td>
-                    <td class="num">{{ row.customerTotal | number: '1.2-3' }} JOD</td>
-                    <td class="num"><strong>{{ row.share | number: '1.2-3' }} JOD</strong></td>
+                    <td class="num"><strong>{{ row.share | number: '1.0-3' }} JOD</strong></td>
                   </tr>
                 }
               </tbody>

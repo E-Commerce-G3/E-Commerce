@@ -20,6 +20,20 @@
       }
     </div>
 
+    <div class="field" [class.invalid]="invalid('deliveryProviderId')">
+      <label for="deliveryProviderId">Delivery provider</label>
+      <select id="deliveryProviderId" formControlName="deliveryProviderId" required>
+        <option value="">Choose a provider</option>
+        @for (provider of deliveryPartners(); track provider.id) {
+          <option [value]="provider.id">{{ provider.name }}</option>
+        }
+      </select>
+      @if (!deliveryPartners().length) {
+        <span class="field-error">An approved delivery partner is required to save this product. <a routerLink="/company/delivery-partner">Find delivery providers</a></span>
+      } @else if (invalid('deliveryProviderId')) {
+        <span class="field-error">Choose one of your approved delivery partners.</span>
+      }
+    </div>
     <div class="field" [class.invalid]="invalid('categoryId')">
       <label for="categoryId">Category</label>
       <select
@@ -55,7 +69,7 @@
       <label for="condition">Condition</label>
       <select id="condition" formControlName="condition">
         @for (c of conditions; track c) {
-          <option [value]="c">{{ c }}</option>
+          <option [value]="c">{{ c === 'new' ? 'New' : 'Used' }}</option>
         }
       </select>
     </div>
@@ -73,8 +87,6 @@
         />
         @if (invalid('salePrice')) {
           <span class="field-error">Enter a sale price above 0 JOD.</span>
-        } @else if (customerPrices().sale; as price) {
-          <span class="field-help">Customers pay {{ price }} JOD (+{{ deliveryPercent }}% for your delivery partner).</span>
         }
       </div>
     }
@@ -91,8 +103,6 @@
         />
         @if (invalid('dailyRentalPrice')) {
           <span class="field-error">Enter a daily price above 0 JOD.</span>
-        } @else if (customerPrices().daily; as price) {
-          <span class="field-help">Customers pay {{ price }} JOD a day (+{{ deliveryPercent }}% delivery).</span>
         }
       </div>
       <div class="field" [class.invalid]="invalid('weeklyRentalPrice')">
@@ -107,8 +117,6 @@
         />
         @if (invalid('weeklyRentalPrice')) {
           <span class="field-error">Enter a price of 0 or more.</span>
-        } @else if (customerPrices().weekly; as price) {
-          <span class="field-help">Customers pay {{ price }} JOD a week (+{{ deliveryPercent }}% delivery).</span>
         }
       </div>
     }
@@ -161,7 +169,7 @@
         [attr.aria-invalid]="invalid('images')"
       ></textarea>
       @if (invalid('images')) {
-        <span class="field-error">Each line must start with http:// or https://.</span>
+        <span class="field-error">Each line must be a web link (http:// or https://) or an app picture (/images/...).</span>
       }
     </div>
 
@@ -175,12 +183,25 @@
         <label for="rentalTerms">Rental terms</label>
         <textarea id="rentalTerms" rows="2" formControlName="rentalTerms"></textarea>
       </div>
+      <div class="field span-all">
+        <label for="returnTerms">Return terms <span class="opt">(optional)</span></label>
+        <textarea id="returnTerms" rows="2" formControlName="returnTerms" placeholder="e.g. Return clean and complete; early returns pay only the days used."></textarea>
+      </div>
     }
+
+    <div class="field span-all">
+      <label for="deliveryTerms">Delivery terms <span class="opt">(optional)</span></label>
+      <textarea id="deliveryTerms" rows="2" formControlName="deliveryTerms" placeholder="e.g. Delivered and set up by our delivery partner within 48 hours."></textarea>
+    </div>
+    <div class="field span-all">
+      <label for="additionalFees">Additional fees <span class="opt">(optional)</span></label>
+      <textarea id="additionalFees" rows="2" formControlName="additionalFees" placeholder="e.g. Late return: 5 JOD per day. Damage is charged at repair cost."></textarea>
+    </div>
   </div>
 
   <div class="form-actions sheet-actions">
     <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancel</button>
-    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+    <button type="submit" class="btn btn-primary" [disabled]="saving() || !deliveryPartners().length">
       {{ saving() ? 'Saving…' : 'Save product' }}
     </button>
   </div>

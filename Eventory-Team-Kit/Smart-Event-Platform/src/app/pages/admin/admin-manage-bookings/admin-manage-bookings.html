@@ -24,7 +24,7 @@
       <label class="pill"><span>Booking type</span>
         <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
           <option value="">All types</option>
-          @for (type of types(); track type) { <option [value]="type">{{ type }}</option> }
+          @for (type of types(); track type) { <option [value]="type">{{ readable(type) }}</option> }
         </select>
       </label>
       <label class="pill"><span>Provider</span>
@@ -71,12 +71,12 @@
             @for (booking of pagedBookings.items(); track booking.id) {
               <tr>
                 <td><strong>#{{ booking.id }}</strong></td>
-                <td><span class="badge badge-muted">{{ booking.bookingType }}</span></td>
+                <td>{{ readable(booking.bookingType) }}</td>
                 <td>{{ providerName(booking.providerId) }}</td>
                 <td>{{ scheduledAt(booking) }}</td>
                 <td class="num">{{ booking.guests }}</td>
                 <td class="num">{{ booking.price }} JOD</td>
-                <td><span class="badge badge-muted">{{ booking.status }}</span></td>
+                <td><app-status-badge [status]="booking.status" kind="booking" /></td>
                 <td><button class="btn btn-outline btn-sm" type="button" (click)="showDetails(booking)">Details</button></td>
               </tr>
             }
