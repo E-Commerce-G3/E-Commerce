@@ -35,9 +35,12 @@ export class Home {
 
   protected readonly offerLabel = offerLabel;
   private readonly allCategories = toSignal(this.directory.categories$, { initialValue: [] });
+  // Only equipment categories belong here; service categories share the same API.
   // A category without its own image gets one of the local equipment photos.
   protected readonly categories = computed(() =>
-    this.allCategories().map((c, i) => ({
+    this.allCategories()
+      .filter((c) => c.type !== 'service')
+      .map((c, i) => ({
       ...c,
       image: c.image || `/images/${['chair', 'speaker', 'balloons'][i % 3]}.jpg`,
     })),
@@ -74,6 +77,7 @@ export class Home {
       {
         title: 'Products for rent',
         empty: 'No products for rent yet.',
+        showRentPrice: true,
         items: products.filter((p) => p.offerType !== 'sale').slice(0, ROW),
       },
       {
