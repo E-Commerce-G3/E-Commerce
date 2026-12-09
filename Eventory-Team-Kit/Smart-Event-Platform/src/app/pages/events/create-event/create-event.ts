@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,7 +10,7 @@ import { isBookableDate, locationLabel, todayInJordan } from '../../booking-flow
 
 @Component({
   selector: 'app-create-event',
-  imports: [ReactiveFormsModule, RouterLink, EventPlannerPage],
+  imports: [ReactiveFormsModule, RouterLink, EventPlannerPage, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './create-event.html',
   styleUrls: ['../events.css', './create-event.css'],
 })

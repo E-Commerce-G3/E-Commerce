@@ -1,108 +1,118 @@
+<!-- Page 27 · Event Details · Owner: P3 Abdallah · Redesign v2 (Airbnb listing page: photo, sections, sticky rail) -->
 <section class="page ev-page" aria-labelledby="event-detail-heading">
-  <header class="ev-head">
-    <div>
-      <h1 id="event-detail-heading">{{ event()?.name || 'Event details' }}</h1>
-      @if (event(); as entry) { <p>{{ entry.type }} · {{ entry.date }}</p> }
-    </div>
-    <div class="ev-actions">
-      <a class="btn btn-outline" routerLink="/events">My events</a>
-    </div>
-  </header>
+  <ui-page-header [title]="event()?.name || 'Event details'" [description]="event() ? event()!.type + ' · ' + event()!.date : ''">
+    <a class="btn btn-outline" routerLink="/events">My events</a>
+  </ui-page-header>
+  <span id="event-detail-heading" class="sr-only">{{ event()?.name || 'Event details' }}</span>
 
   @if (loading()) {
-    <div class="ev-split" role="status" aria-busy="true">
+    <div class="detail-layout" aria-busy="true">
       <span class="sr-only">Loading event details…</span>
       <div class="skeleton sk-main"></div>
       <div class="skeleton sk-side"></div>
     </div>
   } @else if (error()) {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger ev-notice">
       <p role="alert">{{ error() }}</p>
       <button class="btn btn-outline btn-sm" type="button" (click)="retry()">Retry</button>
     </div>
   } @else if (event(); as entry) {
-    <div class="ev-split">
-      <div class="ev-stack">
-        <article class="card">
-          @if (photo(); as url) {
-            <img class="event-photo" [src]="url" alt="Event venue" />
-          }
-          <h2>Event information</h2>
-          <dl class="kv">
-            <div><dt>Location</dt><dd>{{ locationLabel(entry.location) || 'Not provided' }}</dd></div>
-            <div><dt>Attendees</dt><dd>{{ entry.attendees }}</dd></div>
-            <div><dt>Date</dt><dd>{{ entry.date }}</dd></div>
-          </dl>
-          @if (entry.description) { <p class="body-muted">{{ entry.description }}</p> }
+    @if (photo(); as url) {
+      <ui-photo class="event-photo" [src]="url" alt="Event venue" [label]="entry.name" ratio="2 / 1" [eager]="true" />
+    }
+
+    <div class="detail-layout">
+      <div>
+        <!-- Event information -->
+        <section class="detail-section" aria-labelledby="info-title">
+          <h2 id="info-title">Event information</h2>
+          <ul class="facts-list">
+            <li><ui-icon name="location" [size]="24" /><span><strong>Location</strong>{{ locationLabel(entry.location) || 'Not provided' }}</span></li>
+            <li><ui-icon name="users" [size]="24" /><span><strong>Attendees</strong>{{ entry.attendees }}</span></li>
+            <li><ui-icon name="calendar" [size]="24" /><span><strong>Date</strong>{{ entry.date }}</span></li>
+          </ul>
+          @if (entry.description) { <p class="description">{{ entry.description }}</p> }
           <div class="ev-actions">
             <a class="btn btn-primary" [routerLink]="['/events', entry.id, 'requirements']">Event requirements</a>
             <a class="btn btn-outline" routerLink="/events/create" [queryParams]="{edit: entry.id}">Edit event</a>
           </div>
-        </article>
+        </section>
 
-        <h2 class="section-title">Planning tools</h2>
-        <details class="disclosure" name="event-tools" #schedule (toggle)="$event">
-          <summary>Schedule generator <span class="badge badge-info">AI</span></summary>
-          @if (schedule.open) { <app-event-planner embeddedTool="schedule" [sourceEvent]="entry" /> }
-        </details>
-        <details class="disclosure" name="event-tools" #risks (toggle)="$event">
-          <summary>Risk planner for this event and its bookings <span class="badge badge-info">AI</span></summary>
-          @if (risks.open) { <app-event-planner embeddedTool="risks" [sourceEvent]="entry" /> }
-        </details>
-        <details class="disclosure" name="event-tools" #dashboard (toggle)="$event">
-          <summary>Readiness dashboard <span class="badge badge-info">AI</span></summary>
-          @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="entry.id" /> }
-        </details>
+        <!-- Linked bookings, orders, rentals -->
+        @if (!loadingLinks()) {
+          <section class="detail-section" aria-labelledby="event-bookings">
+            <h2 id="event-bookings">Linked bookings</h2>
+            @if (linkedBookings(); as bookings) {
+              <div class="ev-stack">
+                @for (booking of bookings; track booking.id) {
+                  <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
+                } @empty { <p class="meta">No bookings linked to this event yet. Book a service, venue or catering and choose this event.</p> }
+              </div>
+            } @else { <p class="alert alert-info">Linked bookings are unavailable right now.</p> }
+          </section>
+
+          <section class="detail-section ev-two">
+            <div aria-labelledby="event-orders">
+              <h2 id="event-orders">Linked orders</h2>
+              @if (linkedOrders(); as orders) {
+                <ul class="ev-rows">
+                  @for (order of orders; track order.id) {
+                    <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> <app-status-badge [status]="order.status" kind="order" /> <strong>{{ order.totalPrice | currency:'JOD' }}</strong></li>
+                  } @empty { <li class="meta">No orders linked to this event.</li> }
+                </ul>
+              } @else { <p class="meta">The orders API is unavailable.</p> }
+            </div>
+            <div aria-labelledby="event-rentals">
+              <h2 id="event-rentals">Linked rentals</h2>
+              @if (linkedRentals(); as rentals) {
+                <ul class="ev-rows">
+                  @for (rental of rentals; track rental.id) {
+                    <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> <app-status-badge [status]="rental.status" kind="rental" /> <strong>{{ rental.totalPrice | currency:'JOD' }}</strong></li>
+                  } @empty { <li class="meta">No rentals linked to this event.</li> }
+                </ul>
+              } @else { <p class="meta">The rentals API is unavailable.</p> }
+            </div>
+          </section>
+        }
+
+        <!-- Planning tools -->
+        <section class="detail-section" aria-labelledby="tools-title">
+          <h2 id="tools-title">Planning tools</h2>
+          <div class="ev-stack">
+            <details class="disclosure" name="event-tools" #schedule (toggle)="$event">
+              <summary><ui-icon name="clock" [size]="16" /> Schedule generator <span class="badge badge-info">AI</span></summary>
+              @if (schedule.open) { <app-event-planner embeddedTool="schedule" [sourceEvent]="entry" /> }
+            </details>
+            <details class="disclosure" name="event-tools" #risks (toggle)="$event">
+              <summary><ui-icon name="shield" [size]="16" /> Risk planner for this event and its bookings <span class="badge badge-info">AI</span></summary>
+              @if (risks.open) { <app-event-planner embeddedTool="risks" [sourceEvent]="entry" /> }
+            </details>
+            <details class="disclosure" name="event-tools" #dashboard (toggle)="$event">
+              <summary><ui-icon name="chart" [size]="16" /> Readiness dashboard <span class="badge badge-info">AI</span></summary>
+              @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="entry.id" /> }
+            </details>
+          </div>
+        </section>
       </div>
 
-      <aside class="side-card" aria-labelledby="budget-heading">
-        <h2 id="budget-heading">Budget</h2>
-        @if (loadingLinks()) {
-          <p class="loading-row" role="status"><span class="spinner"></span> Checking linked costs…</p>
-        } @else {
-          <dl class="summary-list">
-            <div><dt>Planned budget</dt><dd>{{ entry.budget | currency:'JOD' }}</dd></div>
-            <div><dt>Committed total</dt><dd>{{ committed() | currency:'JOD' }}</dd></div>
-            <div class="total"><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
-          </dl>
-          @if (committed() > entry.budget) { <p class="alert alert-warn">The known commitments exceed your budget.</p> }
-          @if (!linkedDataComplete()) { <p class="body-meta">This total includes the sources that are available.</p> }
-        }
+      <!-- Budget rail -->
+      <aside class="detail-rail" aria-labelledby="budget-heading">
+        <div class="side-card budget">
+          <h2 id="budget-heading">Budget</h2>
+          @if (loadingLinks()) {
+            <p class="loading-row" role="status"><span class="spinner"></span> Checking linked costs…</p>
+          } @else {
+            <p class="remaining">{{ entry.budget - committed() | currency:'JOD' }} <span>Remaining</span></p>
+            <dl class="summary-list">
+              <div><dt>Planned budget</dt><dd>{{ entry.budget | currency:'JOD' }}</dd></div>
+              <div><dt>Committed total</dt><dd>{{ committed() | currency:'JOD' }}</dd></div>
+              <div class="total"><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
+            </dl>
+            @if (committed() > entry.budget) { <p class="alert alert-warn">The known commitments exceed your budget.</p> }
+            @if (!linkedDataComplete()) { <p class="meta">This total includes the sources that are available.</p> }
+          }
+        </div>
       </aside>
     </div>
-
-    @if (!loadingLinks()) {
-      <section class="ev-stack" aria-labelledby="event-bookings">
-        <h2 id="event-bookings" class="section-title">Linked bookings</h2>
-        @if (linkedBookings(); as bookings) {
-          @for (booking of bookings; track booking.id) {
-            <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
-          } @empty { <p class="panel body-meta">No bookings linked to this event yet. Book a service, venue or catering and choose this event.</p> }
-        } @else { <p class="alert alert-info">Linked bookings are unavailable right now.</p> }
-      </section>
-
-      <div class="ev-two">
-        <section class="card" aria-labelledby="event-orders">
-          <h2 id="event-orders">Linked orders</h2>
-          @if (linkedOrders(); as orders) {
-            <ul class="ev-rows">
-              @for (order of orders; track order.id) {
-                <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> <app-status-badge [status]="order.status" kind="order" /> <strong>{{ order.totalPrice | currency:'JOD' }}</strong></li>
-              } @empty { <li class="meta">No orders linked to this event.</li> }
-            </ul>
-          } @else { <p class="body-meta">The orders API is unavailable.</p> }
-        </section>
-        <section class="card" aria-labelledby="event-rentals">
-          <h2 id="event-rentals">Linked rentals</h2>
-          @if (linkedRentals(); as rentals) {
-            <ul class="ev-rows">
-              @for (rental of rentals; track rental.id) {
-                <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> <app-status-badge [status]="rental.status" kind="rental" /> <strong>{{ rental.totalPrice | currency:'JOD' }}</strong></li>
-              } @empty { <li class="meta">No rentals linked to this event.</li> }
-            </ul>
-          } @else { <p class="body-meta">The rentals API is unavailable.</p> }
-        </section>
-      </div>
-    }
   }
 </section>

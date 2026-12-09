@@ -1,3 +1,4 @@
+import { UiIcon, UiPageHeader, UiPhoto } from '../../../shared/ui';
 import { CurrencyPipe } from '@angular/common';
 import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
 import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
@@ -19,7 +20,7 @@ import { StatusBadge } from '../../../shared/status-badge/status-badge';
 
 @Component({
   selector: 'app-event-details',
-  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage, StatusBadge],
+  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage, StatusBadge, UiPageHeader, UiIcon, UiPhoto],
   templateUrl: './event-details.html',
   styleUrls: ['../events.css', './event-details.css'],
 })

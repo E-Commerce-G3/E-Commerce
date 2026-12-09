@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
 import { Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +34,7 @@ function isRequirement(value: unknown): value is Requirement {
 
 @Component({
   selector: 'app-event-requirements',
-  imports: [RouterLink, ReactiveFormsModule, EventPlannerPage],
+  imports: [RouterLink, ReactiveFormsModule, EventPlannerPage, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
   templateUrl: './event-requirements.html',
   styleUrls: ['../events.css', './event-requirements.css'],
 })

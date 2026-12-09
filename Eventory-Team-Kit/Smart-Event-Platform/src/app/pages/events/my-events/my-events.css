@@ -1,5 +1,16 @@
-/* My events. Shared classes from ui.css and ../events.css. */
-.event-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+/* Page 25 · My events · redesign v2 (Airbnb "Trips"). Shared classes from ui.css and ../events.css. */
+.event-grid { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
+.event-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); transition: box-shadow var(--motion-base) var(--ease-standard); }
+.event-card:hover { box-shadow: var(--elev-raised); }
+.event-date { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: var(--radius-md); background: var(--surface); }
+.event-body { display: grid; gap: var(--space-2); min-inline-size: 0; }
+.event-body h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; overflow-wrap: anywhere; }
+.event-body .meta { margin: 0; }
 .event-link { color: var(--fg); text-decoration: none; }
 .event-link:hover { text-decoration: underline; }
-.alert h2 { font-size: var(--text-base); }
+.fact { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-2); font-size: var(--text-sm); }
+.event-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.event-card .disclosure { grid-column: 1 / -1; }
+.disclosure > summary { gap: var(--space-2); }
+.ev-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ev-actions.end { justify-content: flex-end; }

@@ -1,5 +1,19 @@
-/* Event details. Shared classes from ui.css and ../events.css. */
-.event-photo { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-md); }
-.section-title { font-size: var(--text-xl); margin-block-start: var(--space-2); }
+/* Page 27 · Event details · redesign v2 (Airbnb listing page). Shared classes from ui.css and ../events.css. */
+.event-photo { display: block; max-block-size: 460px; }
+.ev-page > ui-page-header { margin-block-end: 0; }
+.facts-list { display: grid; gap: var(--space-5); margin: 0 0 var(--space-6); padding: 0; list-style: none; }
+.facts-list li { display: flex; align-items: flex-start; gap: var(--space-4); }
+.facts-list li > span { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-sm); }
+.facts-list strong { color: var(--fg); font-size: var(--text-base); font-weight: 600; }
+.description { margin: 0 0 var(--space-6); color: var(--fg-2); line-height: var(--leading-relaxed, 1.6); white-space: pre-line; }
+.ev-two h2 { margin: 0 0 var(--space-4); font-size: var(--text-lg); font-weight: 600; }
+.ev-rows a { color: var(--fg); font-weight: 600; }
+.disclosure > summary { gap: var(--space-2); }
+.budget { display: grid; gap: var(--space-4); }
+.budget h2 { margin: 0; }
+.remaining { display: grid; margin: 0; font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.remaining span { color: var(--muted); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; }
+.budget .alert, .budget .meta { margin: 0; }
+.ev-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .sk-main { block-size: 360px; border-radius: var(--radius-md); }
 .sk-side { block-size: 220px; border-radius: var(--radius-md); }

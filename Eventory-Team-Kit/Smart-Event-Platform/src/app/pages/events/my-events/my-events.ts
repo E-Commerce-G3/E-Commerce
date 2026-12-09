@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
 import { CurrencyPipe } from '@angular/common';
 import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
 import { Component, inject, type OnInit, signal } from '@angular/core';
@@ -9,7 +10,7 @@ import { locationLabel } from '../../booking-flow/booking-rules';
 
 @Component({
   selector: 'app-my-events',
-  imports: [RouterLink, CurrencyPipe, EventDashboardPage],
+  imports: [RouterLink, CurrencyPipe, EventDashboardPage, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
   templateUrl: './my-events.html',
   styleUrls: ['../events.css', './my-events.css'],
 })

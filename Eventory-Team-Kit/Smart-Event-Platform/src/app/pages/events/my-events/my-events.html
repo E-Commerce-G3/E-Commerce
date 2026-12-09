@@ -1,56 +1,43 @@
+<!-- Page 25 · My Events · Owner: P3 Abdallah · Redesign v2 (Airbnb "Trips") -->
 <section class="page ev-page" aria-labelledby="my-events-heading">
-  <header class="ev-head">
-    <div>
-      <h1 id="my-events-heading">My events</h1>
-      <p>Plan each event, link bookings, orders and rentals, and track its budget.</p>
-    </div>
-    <div class="ev-actions">
-      <a class="btn btn-primary" routerLink="/events/create">Create event</a>
-    </div>
-  </header>
+  <ui-page-header title="My events" description="Plan each event, link bookings, orders and rentals, and track its budget.">
+    <a class="btn btn-primary" routerLink="/events/create"><ui-icon name="plus" [size]="16" /> Create event</a>
+  </ui-page-header>
+  <span id="my-events-heading" class="sr-only">My events</span>
+
   @if (error()) {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert alert-danger ev-notice" role="alert">
       <p>{{ error() }}</p>
       <button class="btn btn-outline btn-sm" type="button" (click)="reload()">Retry</button>
     </div>
   }
-  @if (selected(); as event) {
-    <div class="alert alert-warn" role="group" aria-labelledby="delete-event-title">
-      <h2 id="delete-event-title">Delete {{ event.name }}?</h2>
-      <p>Any linked orders, rentals or bookings will remain. Review them first if you need to keep this event link.</p>
-      <div class="ev-actions">
-        <button class="btn btn-outline btn-sm" type="button" (click)="selected.set(null)" [disabled]="busy()">Cancel</button>
-        <button class="btn btn-danger btn-sm" type="button" (click)="remove()" [disabled]="busy()">Confirm delete</button>
-      </div>
-    </div>
-  }
+
   @if (loading()) {
-    <div class="ev-list" role="status" aria-busy="true">
+    <div class="event-grid" aria-busy="true">
       <span class="sr-only">Loading your events…</span>
       @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-card"></div> }
     </div>
   } @else if (rows().length) {
-    <ul class="ev-list">
+    <ul class="event-grid">
       @for (event of rows(); track event.id) {
         <li>
-          <article class="card event-card">
-            <div class="event-top">
-              <div>
-                <h2><a class="event-link" [routerLink]="['/events', event.id]">{{ event.name }}</a></h2>
-                <p class="meta">{{ event.type }} · {{ event.date }} · {{ locationLabel(event.location) }}</p>
-              </div>
+          <article class="event-card">
+            <div class="event-date" aria-hidden="true"><ui-icon name="calendar" [size]="20" /></div>
+            <div class="event-body">
+              <h2><a class="event-link" [routerLink]="['/events', event.id]">{{ event.name }}</a></h2>
+              <p class="meta">{{ event.type }} · {{ event.date }} · {{ locationLabel(event.location) }}</p>
               <div class="facts">
-                <span class="badge">{{ event.attendees }} attendees</span>
-                <span class="badge">{{ event.budget | currency:'JOD' }}</span>
+                <span class="fact"><ui-icon name="users" [size]="14" /> {{ event.attendees }} attendees</span>
+                <span class="fact"><ui-icon name="tag" [size]="14" /> {{ event.budget | currency:'JOD' }}</span>
               </div>
             </div>
-            <div class="ev-actions">
+            <div class="event-actions">
               <a class="btn btn-dark btn-sm" [routerLink]="['/events', event.id]">View details</a>
               <a class="btn btn-outline btn-sm" routerLink="/events/create" [queryParams]="{edit: event.id}">Edit</a>
               <button class="btn btn-ghost btn-sm" type="button" (click)="selected.set(event)" [disabled]="busy()">Delete</button>
             </div>
             <details class="disclosure" name="event-dashboards" #dashboard (toggle)="$event">
-              <summary>Readiness dashboard <span class="badge badge-info">AI</span></summary>
+              <summary><ui-icon name="sparkles" [size]="16" /> Readiness dashboard <span class="badge badge-info">AI</span></summary>
               @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="event.id" /> }
             </details>
           </article>
@@ -58,10 +45,20 @@
       }
     </ul>
   } @else if (!error()) {
-    <div class="empty-state">
-      <h2>No events yet</h2>
-      <p>Create an event to start planning: add the date, guests and budget, then book what you need.</p>
-      <a class="btn btn-outline" routerLink="/events/create">Create your first event</a>
-    </div>
+    <ui-empty-state icon="party" title="No events yet" text="Create an event to start planning: add the date, guests and budget, then book what you need.">
+      <a class="btn btn-primary" routerLink="/events/create">Create your first event</a>
+    </ui-empty-state>
   }
+
+  <ui-sheet [open]="!!selected()" [title]="selected() ? 'Delete ' + selected()!.name + '?' : ''" (closed)="!busy() && selected.set(null)">
+    @if (selected(); as event) {
+      <div class="ev-stack">
+        <p>Any linked orders, rentals or bookings will remain. Review them first if you need to keep this event link.</p>
+        <div class="ev-actions end">
+          <button class="btn btn-ghost" type="button" (click)="selected.set(null)" [disabled]="busy()">Cancel</button>
+          <button class="btn btn-danger" type="button" (click)="remove()" [disabled]="busy()">Confirm delete</button>
+        </div>
+      </div>
+    }
+  </ui-sheet>
 </section>
