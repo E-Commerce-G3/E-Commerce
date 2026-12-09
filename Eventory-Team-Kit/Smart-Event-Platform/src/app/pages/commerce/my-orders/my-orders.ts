@@ -6,7 +6,6 @@ import { catchError, combineLatest, distinctUntilChanged, map, type Observable, 
 import { orderStatuses, type Order, type OrderStatus } from '../../../models/order';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CommerceSellers } from '../commerce-sellers';
 
 const pageSize = 8;
@@ -37,12 +36,10 @@ export class MyOrders {
   private readonly api = inject(OrdersApi);
   private readonly sellers = inject(CommerceSellers);
   private readonly retries = new Subject<void>();
-  private readonly customer = this.route.queryParamMap.pipe(
-    map(query => getCartTestUid(query.get('cartTestUid'))),
+  private readonly customer = this.route.data.pipe(
+    map(data => data['customerId'] as string),
     distinctUntilChanged(),
   );
-  private readonly customerId = toSignal(this.customer, { initialValue: '' });
-  protected readonly testParams = computed(() => cartTestParams(this.customerId()));
   protected readonly history = toSignal(
     combineLatest([this.customer, this.retries.pipe(startWith(undefined))]).pipe(
       switchMap(([customerId]): Observable<History> => {

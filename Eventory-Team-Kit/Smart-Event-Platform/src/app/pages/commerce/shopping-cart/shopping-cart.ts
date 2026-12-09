@@ -9,7 +9,8 @@ import { CartsApi } from '../../../services/carts-api';
 import type { CatalogProduct } from '../../../services/product-catalog';
 
 import { buildLine, rentalDays, totalJod, type CartLine } from '../cart-pricing';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { AuthService } from '../../../services/auth';
+import { requireCustomerSession } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 import { CommerceSellers } from '../commerce-sellers';
 
@@ -25,10 +26,10 @@ export class ShoppingCart {
   private readonly catalog = inject(CommerceCatalog);
   private readonly sellers = inject(CommerceSellers);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  // Replace this development entry point with Abdallah's authenticated Firebase uid.
-  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+  private readonly customerId = this.route.snapshot.data['customerId'] as string;
   private readonly carts = signal<Cart[]>([]);
   private readonly products = signal(new Map<string, CatalogProduct | null>());
   private readonly stock = signal(new Map<string, Map<string, number | null>>());
@@ -138,6 +139,7 @@ export class ShoppingCart {
       if (items.length) {
         await this.saveSelection(cart, items);
       } else {
+        await requireCustomerSession(this.auth, this.customerId);
         await firstValueFrom(this.cartsApi.delete(cart.id));
         this.carts.update(carts => carts.filter(record => record.id !== cart.id));
       }
@@ -157,7 +159,7 @@ export class ShoppingCart {
       }
 
       await this.router.navigate(rentalCartId ? ['/rentals/checkout'] : ['/checkout'], {
-        queryParams: rentalCartId ? { cartId: rentalCartId } : cartTestParams(this.customerId),
+        queryParams: rentalCartId ? { cartId: rentalCartId } : undefined,
       });
     });
   }
@@ -178,6 +180,7 @@ export class ShoppingCart {
     const selection: CartSelection = cart.type === 'sale'
       ? { type: 'sale', rentalDates: null, items }
       : { type: 'rent', rentalDates: cart.rentalDates, items };
+    await requireCustomerSession(this.auth, this.customerId);
     const saved = await firstValueFrom(this.cartsApi.update(cart.id, selection));
     this.carts.update(carts => carts.map(record => record.id === saved.id ? saved : record));
   }
@@ -188,6 +191,7 @@ export class ShoppingCart {
     this.notice.set('');
     this.actionError.set('');
     try {
+      await requireCustomerSession(this.auth, this.customerId);
       await action();
     } catch {
       this.actionError.set('We couldn’t finish that action. Refresh your cart and try again.');

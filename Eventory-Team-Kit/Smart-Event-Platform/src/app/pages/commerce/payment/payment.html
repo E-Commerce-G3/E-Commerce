@@ -10,7 +10,7 @@
   <header class="payment-header">
     <h1 id="payment-heading">Payment</h1>
     @if (!processing() && !attempt()) {
-      <a class="back-link" routerLink="/checkout" [queryParams]="testParams">
+      <a class="back-link" routerLink="/checkout">
         <span aria-hidden="true">←</span> Back to checkout
       </a>
     } @else if (attempt() && !pendingVerification() && !ordersPlaced()) {
@@ -111,7 +111,7 @@
     <div class="panel notice">
       <h2>Checkout is required</h2>
       <p>Review your cart and delivery details before placing an order.</p>
-      <a class="back-link" routerLink="/checkout" [queryParams]="testParams">Go to checkout</a>
+      <a class="back-link" routerLink="/checkout">Go to checkout</a>
     </div>
   }
 </section>

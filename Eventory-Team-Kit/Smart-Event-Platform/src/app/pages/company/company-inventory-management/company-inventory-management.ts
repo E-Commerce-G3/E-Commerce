@@ -4,7 +4,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
 import { CommerceSellers } from '../../commerce/commerce-sellers';
-import { testCompanyId } from '../../../services/company-development-identity';
 import { InventoryApi } from '../../../services/inventory-api';
 import { lowStockThreshold, type InventoryBalance, type StockStatus } from '../../../services/inventory-stock';
 
@@ -18,7 +17,7 @@ const stockLabels: Record<StockStatus, string> = {
 
 type InventoryState =
   | { kind: 'ready'; rows: InventoryBalance[]; today: number; omittedProducts: number }
-  | { kind: 'signed-out' | 'loading' | 'error' };
+  | { kind: 'no-company' | 'loading' | 'error' };
 
 @Component({
   selector: 'app-company-inventory-management',
@@ -32,8 +31,8 @@ export class CompanyInventoryManagement {
   private readonly inventory = inject(InventoryApi);
   private readonly sellers = inject(CommerceSellers);
   private readonly reload = new Subject<void>();
-  private readonly company = this.route.queryParamMap.pipe(
-    map(params => testCompanyId(params.get('inventoryTestCompany'))),
+  private readonly company = this.route.data.pipe(
+    map(data => data['companyId'] as string),
     distinctUntilChanged(),
   );
   protected readonly companyId = toSignal(this.company, { initialValue: '' });
@@ -42,7 +41,7 @@ export class CompanyInventoryManagement {
   ), { initialValue: new Map<string, string>() });
   protected readonly state = toSignal(combineLatest([this.company, this.reload.pipe(startWith(undefined))]).pipe(
     switchMap(([companyId]): Observable<InventoryState> => {
-      if (!companyId) return of({ kind: 'signed-out' });
+      if (!companyId) return of({ kind: 'no-company' });
       return this.inventory.readCompany(companyId).pipe(
         map(data => ({ ...data, kind: 'ready' as const })),
         catchError(() => of({ kind: 'error' as const })),

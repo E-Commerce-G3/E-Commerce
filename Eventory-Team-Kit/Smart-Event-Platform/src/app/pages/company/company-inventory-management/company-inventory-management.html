@@ -17,11 +17,10 @@
   </header>
 
   @switch (current.kind) {
-    @case ('signed-out') {
+    @case ('no-company') {
       <div class="panel state">
-        <h2>Company access required</h2>
-        <p>Sign in with a company account to view inventory.</p>
-        <a class="button primary" routerLink="/login">Sign in</a>
+        <h2>Company profile unavailable</h2>
+        <p>Inventory requires one company profile linked to your account.</p>
       </div>
     }
     @case ('loading') {

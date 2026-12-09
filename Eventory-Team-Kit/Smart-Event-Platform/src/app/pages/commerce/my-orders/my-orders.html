@@ -128,7 +128,7 @@
                       <span class="meta">Total</span>
                       <strong>{{ order.total === null ? 'Unavailable' : (order.total | number:'1.2-3') + ' JOD' }}</strong>
                     </div>
-                    <a class="button secondary" [routerLink]="['/account/orders', order.id]" [queryParams]="testParams()"
+                    <a class="button secondary" [routerLink]="['/account/orders', order.id]"
                       [attr.aria-label]="'View details for order #' + order.id">View details</a>
                   </div>
                 </div>

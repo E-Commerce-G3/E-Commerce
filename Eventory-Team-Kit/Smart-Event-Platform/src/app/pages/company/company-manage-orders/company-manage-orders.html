@@ -7,7 +7,7 @@
     </div>
     @if (companyId()) {
       <div class="actions">
-        <a class="button secondary" routerLink="/company/inventory" [queryParams]="companyParams()">View inventory</a>
+        <a class="button secondary" routerLink="/company/inventory">View inventory</a>
         <button class="button secondary" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
           Refresh orders
         </button>
@@ -23,11 +23,10 @@
   }
 
   @switch (listing.kind) {
-    @case ('signed-out') {
+    @case ('no-company') {
       <div class="panel state">
-        <h2>Company access required</h2>
-        <p>Sign in with a company account to manage orders.</p>
-        <a class="button primary" routerLink="/login">Sign in</a>
+        <h2>Company profile unavailable</h2>
+        <p>Order management requires one company profile linked to your account.</p>
       </div>
     }
     @case ('loading') {

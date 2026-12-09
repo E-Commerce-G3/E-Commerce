@@ -3,6 +3,8 @@ import { adminGuard, companyGuard, customerGuard, signedInGuard } from './guards
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
 import { checkoutRequired } from './pages/commerce/checkout-required';
+import { commerceCustomerId } from './pages/commerce/cart-identity';
+import { commerceCompanyId } from './pages/commerce/company-identity';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
@@ -38,6 +40,7 @@ export const routes: Routes = [
       // 44 · Inventory Management · P1 Ahmad
       {
         path: 'inventory',
+        resolve: { companyId: commerceCompanyId },
         title: 'Inventory Management · Eventory',
         loadComponent: () =>
           import('./pages/company/company-inventory-management/company-inventory-management').then((m) => m.CompanyInventoryManagement),
@@ -66,6 +69,7 @@ export const routes: Routes = [
       // 48 · Manage Orders · P1 Ahmad
       {
         path: 'orders',
+        resolve: { companyId: commerceCompanyId },
         title: 'Manage Orders · Eventory',
         loadComponent: () =>
           import('./pages/company/company-manage-orders/company-manage-orders').then((m) => m.CompanyManageOrders),
@@ -380,6 +384,7 @@ export const routes: Routes = [
       // 30 · Shopping Cart · P1 Ahmad
       {
         path: 'cart',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard],
         title: 'Shopping Cart · Eventory',
         loadComponent: () =>
@@ -388,6 +393,7 @@ export const routes: Routes = [
       // 31 · Checkout · P1 Ahmad
       {
         path: 'checkout',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard],
         title: 'Checkout · Eventory',
         loadComponent: () =>
@@ -396,6 +402,7 @@ export const routes: Routes = [
       // 32 · Payment · P1 Ahmad
       {
         path: 'payment',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard, checkoutRequired],
         title: 'Payment · Eventory',
         loadComponent: () =>
@@ -404,6 +411,7 @@ export const routes: Routes = [
       // 33 · Order Confirmation · P1 Ahmad
       {
         path: 'orders/confirmation/:id',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard],
         title: 'Order Confirmation · Eventory',
         loadComponent: () =>
@@ -419,6 +427,7 @@ export const routes: Routes = [
       // 34 · My Orders · P1 Ahmad
       {
         path: 'account/orders',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard],
         title: 'My Orders · Eventory',
         loadComponent: () =>
@@ -427,6 +436,7 @@ export const routes: Routes = [
       // 35 · Order Details · P1 Ahmad
       {
         path: 'account/orders/:id',
+        resolve: { customerId: commerceCustomerId },
         canActivate: [customerGuard],
         title: 'Order Details · Eventory',
         loadComponent: () =>

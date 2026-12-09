@@ -3,10 +3,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout, type Observable } from 'rxjs';
 import type { Cart, CartItem } from '../../../models/cart';
 import type { MockPayment, Order } from '../../../models/order';
+import { AuthService } from '../../../services/auth';
 import { CartsApi } from '../../../services/carts-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { CheckoutSession, type CheckoutState } from '../checkout-session';
 import { matchesCheckout, orderItemSignatures, quoteSellers } from '../checkout/checkout-pricing';
+import { requireCustomerSession } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 import {
   beginAttempt, clearAttempt, readAttempt, saveAttempt,
@@ -21,6 +23,7 @@ const createRejections = new Set([400, 401, 403, 404, 405, 413, 415, 422, 429]);
 
 @Injectable({ providedIn: 'root' })
 export class PaymentFlow {
+  private readonly auth = inject(AuthService);
   private readonly sessions = inject(CheckoutSession);
   private readonly catalog = inject(CommerceCatalog);
   private readonly orders = inject(OrdersApi);
@@ -35,6 +38,7 @@ export class PaymentFlow {
 
     this.phase.set('Checking your cart and order status…');
     try {
+      await requireCustomerSession(this.auth, customerId);
       return await this.run(customerId, method, simulateFailure, reviewRemaining);
     } catch {
       const attempt = readAttempt(customerId);
@@ -93,6 +97,7 @@ export class PaymentFlow {
 
     this.phase.set('Updating your cart…');
     try {
+      await requireCustomerSession(this.auth, customerId);
       await this.cleanPurchasedItems(attempt);
     } catch {
       return { kind: 'cleanup', message: 'Your confirmed orders are saved. Retry the cart update to finish.' };
@@ -104,6 +109,7 @@ export class PaymentFlow {
   private async createOrder(
     attempt: PaymentAttempt, seller: AttemptSeller, checkout: CheckoutState,
   ): Promise<PaymentResult | null> {
+    await requireCustomerSession(this.auth, attempt.customerId);
     seller.progress = { status: 'checking' };
     saveAttempt(attempt);
 

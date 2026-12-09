@@ -4,7 +4,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, firstValueFrom, from, map, mergeMap, of, scan, startWith, Subject, switchMap, timeout } from 'rxjs';
 import { belongsToCompany, orderStatuses, orderTransitions, type Order, type OrderStatus } from '../../../models/order';
-import { companyTestParams, testCompanyId } from '../../../services/company-development-identity';
 import { CustomerProfilesApi, type StoredCustomerProfile } from '../../../services/customer-profiles-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
@@ -29,7 +28,7 @@ const actionLabels: Record<OrderStatus, string> = {
 type CustomerContact = Pick<StoredCustomerProfile, 'firebaseUid' | 'name' | 'email' | 'phone'>;
 
 type Listing = { kind: 'ready'; orders: Order[] }
-  | { kind: 'signed-out' | 'loading' | 'error' };
+  | { kind: 'no-company' | 'loading' | 'error' };
 
 interface OrderRow {
   order: Order;
@@ -54,20 +53,19 @@ export class CompanyManageOrders {
   private readonly reader = inject(CommerceOrderReader);
   private readonly updates = inject(CompanyOrderUpdates);
   private readonly reload = new Subject<void>();
-  private readonly company = this.route.queryParamMap.pipe(
-    map(query => testCompanyId(query.get('inventoryTestCompany'))),
+  private readonly company = this.route.data.pipe(
+    map(data => data['companyId'] as string),
     distinctUntilChanged(),
   );
 
   protected readonly companyId = toSignal(this.company, { initialValue: '' });
-  protected readonly companyParams = computed(() => companyTestParams(this.companyId()));
   private readonly companyNames = toSignal(this.company.pipe(
     switchMap(id => this.companies.readNames(id ? [id] : [])),
   ), { initialValue: new Map<string, string>() });
   protected readonly name = computed(() => this.companyNames().get(this.companyId()) || 'Company #' + this.companyId());
   protected readonly state = toSignal(combineLatest([this.company, this.reload.pipe(startWith(undefined))]).pipe(
     switchMap(([companyId]) => {
-      if (!companyId) return of<Listing>({ kind: 'signed-out' });
+      if (!companyId) return of<Listing>({ kind: 'no-company' });
       return this.api.listByCompany(companyId).pipe(
         timeout(12_000),
         map(orders => ({

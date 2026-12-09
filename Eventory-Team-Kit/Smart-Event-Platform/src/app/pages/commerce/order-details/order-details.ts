@@ -5,7 +5,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, combineLatest, concat, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
 import { orderStatuses } from '../../../models/order';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
 import { OrderPurchaseItems } from '../order-purchase-items';
 import type { ReceiptOrder } from '../order-receipt';
@@ -23,15 +22,13 @@ export class OrderDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly reader = inject(CommerceOrderReader);
   private readonly retryRequested = new Subject<void>();
-  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
-  protected readonly testParams = computed(() => cartTestParams(getCartTestUid(this.query().get('cartTestUid'))));
   protected readonly steps = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
   protected readonly statuses = orderStatuses;
   protected readonly state = toSignal(
-    combineLatest([this.route.paramMap, this.route.queryParamMap, this.retryRequested.pipe(startWith(undefined))]).pipe(
+    combineLatest([this.route.paramMap, this.route.data, this.retryRequested.pipe(startWith(undefined))]).pipe(
       auditTime(0),
-      switchMap(([params, query]) => this.reader.read(params.get('id'), getCartTestUid(query.get('cartTestUid')))),
+      switchMap(([params, data]) => this.reader.read(params.get('id'), data['customerId'] as string)),
       switchMap((selection): Observable<DetailsState> => {
         if (selection.kind !== 'ready') return of(selection);
         const view: DetailsState = { ...selection, images: new Map(), sellers: new Map() };

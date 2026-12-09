@@ -4,7 +4,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import type { MockPayment } from '../../../models/order';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
 import { CheckoutSession } from '../checkout-session';
 import { CommerceSellers } from '../commerce-sellers';
 import { readAttempt } from './payment-attempt';
@@ -23,9 +22,8 @@ export class Payment {
   private readonly checkout = inject(CheckoutSession);
   private readonly sellers = inject(CommerceSellers);
   private readonly flow = inject(PaymentFlow);
-  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+  private readonly customerId = this.route.snapshot.data['customerId'] as string;
 
-  protected readonly testParams = cartTestParams(this.customerId);
   protected readonly attempt = signal(readAttempt(this.customerId));
   protected readonly summary = computed(() => this.attempt() ?? this.checkout.read(this.customerId));
   protected readonly sellerNames = toSignal(toObservable(this.summary).pipe(
@@ -64,7 +62,6 @@ export class Payment {
       await this.router.navigate(['/orders/confirmation', result.orderIds[0]], {
         replaceUrl: true,
         queryParams: {
-          ...this.testParams,
           orderIds: result.orderIds.length > 1 ? result.orderIds : undefined,
           cartReview: result.cartNeedsReview ? '1' : undefined,
         },
@@ -73,7 +70,6 @@ export class Payment {
       await this.router.navigate(['/checkout'], {
         replaceUrl: true,
         queryParams: {
-          ...this.testParams,
           review: 'payment',
           completedOrders: result.orderIds.length ? result.orderIds : undefined,
         },

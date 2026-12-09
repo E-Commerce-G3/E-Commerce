@@ -29,7 +29,7 @@
           <h2>Review your cart</h2>
           <p>Some items were kept because your cart changed while the order was being placed.</p>
         </div>
-        <a class="button secondary" routerLink="/cart" [queryParams]="testParams()">Review cart</a>
+        <a class="button secondary" routerLink="/cart">Review cart</a>
       </div>
     }
     @if (current.relatedLoadFailed) {
@@ -116,7 +116,7 @@
           <p class="hint">The recorded total includes cancelled orders.</p>
         }
         <div class="actions">
-          <a class="button primary" routerLink="/account/orders" [queryParams]="testParams()">View My Orders</a>
+          <a class="button primary" routerLink="/account/orders">View My Orders</a>
           <a class="button secondary" routerLink="/products">Continue shopping</a>
         </div>
       </aside>
@@ -151,7 +151,7 @@
         }
       }
       @if (current.kind === 'not-found' || current.kind === 'inaccessible' || current.kind === 'invalid') {
-        <a class="button primary" routerLink="/account/orders" [queryParams]="testParams()">View My Orders</a>
+        <a class="button primary" routerLink="/account/orders">View My Orders</a>
       }
     </div>
   }

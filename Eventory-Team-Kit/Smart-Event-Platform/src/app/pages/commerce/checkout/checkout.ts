@@ -5,7 +5,8 @@ import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } fr
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import type { OrderAddress } from '../../../models/order';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { AuthService } from '../../../services/auth';
+import { requireCustomerSession } from '../cart-identity';
 import type { CartLine } from '../cart-pricing';
 import { CheckoutSession } from '../checkout-session';
 import { CommerceCatalog } from '../commerce-catalog';
@@ -30,10 +31,10 @@ export class Checkout {
   private readonly session = inject(CheckoutSession);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
-  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+  private readonly customerId = this.route.snapshot.data['customerId'] as string;
 
-  protected readonly testParams = cartTestParams(this.customerId);
   protected readonly completedOrders = this.route.snapshot.queryParamMap.getAll('completedOrders');
   protected readonly needsReview = this.route.snapshot.queryParamMap.get('review') === 'payment';
   protected readonly needsSignIn = !this.customerId;
@@ -79,7 +80,7 @@ export class Checkout {
   ngOnInit(): void {
     this.session.clear();
     if (readAttempt(this.customerId)) {
-      void this.router.navigate(['/payment'], { queryParams: this.testParams, replaceUrl: true });
+      void this.router.navigate(['/payment'], { replaceUrl: true });
     } else if (this.customerId) {
       void this.load();
     }
@@ -123,6 +124,7 @@ export class Checkout {
 
     this.continuing.set(true);
     try {
+      await requireCustomerSession(this.auth, this.customerId);
       const previous = purchaseQuote(this.lines());
       const fresh = await this.catalog.readPurchase(this.customerId);
       if (this.destroyRef.destroyed) return;
@@ -152,7 +154,7 @@ export class Checkout {
         deliveryFee: summary.deliveryFee,
         total: summary.total,
       });
-      if (!(await this.router.navigate(['/payment'], { queryParams: this.testParams }))) {
+      if (!(await this.router.navigate(['/payment']))) {
         this.session.clear();
         this.message.set('We couldn’t open payment. Try again.');
       }
