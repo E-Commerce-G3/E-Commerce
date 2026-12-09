@@ -1,0 +1,125 @@
+/* AI sections inside Saif's pages (P4): brief features 4, 9, 10, 14 and 15.
+   Calls go through the AI services in src/app/services/ai-api*.ts. Tokens: design-system/tokens.css. */
+.ai-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* A collapsed AI section (for example "Search by photo"). */
+details.ai-panel {
+  margin-block-start: var(--space-4);
+  padding-block: var(--space-3);
+}
+
+details.ai-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ai-panel h2 {
+  margin: 0;
+}
+
+.ai-eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ai-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ai-field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ai-field.wide,
+.ai-actions {
+  grid-column: 1 / -1;
+}
+
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Holds the result's place while the AI works (20–30 s), so the page doesn't jump. */
+.ai-wait {
+  block-size: 160px;
+}
+
+.ai-result {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ai-summary {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.ai-ranking {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-ranking > li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.ai-ranking p,
+.ai-ranking ul {
+  margin: 0;
+}
+
+.ai-ranking ul {
+  padding-inline-start: var(--space-5);
+}
+
+/* Contact Us: the support chat needs a fixed height so its log scrolls. */
+.support {
+  margin-block: var(--space-4) var(--space-6);
+}
+
+.support-chat {
+  display: block;
+  block-size: min(60vh, 520px);
+}
+
+.ai-photo {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 320px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--bg);
+}
