@@ -9,6 +9,15 @@
     <a class="flow-button secondary" routerLink="/account/bookings">My bookings</a>
   </header>
 
+  <ol class="flow-steps" aria-label="Booking steps">
+    @for (label of steps; track label; let i = $index) {
+      <li [class.done]="i + 1 < step()" [class.current]="i + 1 === step()" [attr.aria-current]="i + 1 === step() ? 'step' : null">
+        <span class="flow-step-number" aria-hidden="true">{{ i + 1 < step() ? '✓' : i + 1 }}</span>
+        <span>{{ label }}</span>
+      </li>
+    }
+  </ol>
+
   @if (loading()) {
     <p class="flow-message" role="status">Loading booking details…</p>
   } @else {
@@ -27,6 +36,26 @@
             <div class="flow-field">
               <label for="booking-event-type">Event type</label>
               <input id="booking-event-type" formControlName="eventType" required maxlength="100" />
+            </div>
+          } @else if (kind() === 'venue') {
+            <div class="flow-field">
+              <label for="booking-event-type">Event type</label>
+              <select id="booking-event-type" formControlName="eventType" required>
+                <option value="" disabled>Choose the event type</option>
+                @for (type of venueEventTypes; track type) {
+                  <option [value]="type">{{ type }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="flow-field">
+              <label for="booking-service-type">Service type</label>
+              <select id="booking-service-type" formControlName="serviceType" required>
+                <option value="" disabled>Choose the service type</option>
+                @for (type of cateringServiceTypes; track type) {
+                  <option [value]="type">{{ type }}</option>
+                }
+              </select>
             </div>
           }
 
@@ -51,7 +80,7 @@
             </div>
           </div>
           <div class="flow-field">
-            <label for="booking-guests">Guests</label>
+            <label for="booking-guests">{{ kind() === 'venue' ? 'Number of attendees' : 'Number of guests' }}</label>
             <input id="booking-guests" type="number" formControlName="guests" [min]="kind() === 'catering' ? (record.minimumOrder ?? 1) : 1"
               [attr.max]="kind() === 'venue' ? record.capacity : null" step="1" required
               [attr.aria-invalid]="form.controls.guests.touched && form.controls.guests.invalid" />
@@ -59,7 +88,22 @@
           @if (kind() !== 'venue') {
             <div class="flow-field">
               <label for="booking-location">{{ kind() === 'catering' ? 'Delivery location' : 'Event location' }}</label>
-              <input id="booking-location" formControlName="location" required maxlength="180" />
+              <input id="booking-location" formControlName="location" required maxlength="180"
+                [placeholder]="kind() === 'catering' ? 'e.g. University of Jordan, Amman' : ''" />
+            </div>
+          } @else if (locationLabel(record.location); as venueLocation) {
+            <div class="flow-field">
+              <span class="flow-label">Location</span>
+              <p class="flow-readonly">{{ venueLocation }}</p>
+            </div>
+          }
+          @if (kind() === 'catering') {
+            <div class="flow-field">
+              <label for="booking-budget">Approximate budget in JOD (optional)</label>
+              <input id="booking-budget" type="number" min="0" step="1" formControlName="budget" placeholder="e.g. 500"
+                aria-describedby="booking-budget-help"
+                [attr.aria-invalid]="form.controls.budget.touched && form.controls.budget.invalid" />
+              <small id="booking-budget-help">Helps the provider suggest a menu. The price is still the provider's.</small>
             </div>
           }
           @if (packages().length) {
@@ -99,10 +143,12 @@
           }
           <div class="flow-field">
             <label for="booking-notes">{{ kind() === 'service' ? 'Notes (optional)' : 'Special requirements (optional)' }}</label>
-            <textarea id="booking-notes" formControlName="notes" maxlength="500"></textarea>
+            <textarea id="booking-notes" formControlName="notes" maxlength="500"
+              [placeholder]="kind() === 'catering' ? 'e.g. vegetarian options, no nuts' : kind() === 'venue' ? 'e.g. screen, sound system' : ''"></textarea>
           </div>
           <button class="flow-button" type="submit" [disabled]="saving() || !!success() || !dates().length">
-            {{ saving() ? 'Submitting…' : 'Request booking' }}
+            <svg class="flow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+            {{ saving() ? 'Sending…' : 'Send booking request' }}
           </button>
         </form>
 
@@ -119,6 +165,9 @@
             }
           </dl>
           @if (record.terms) { <p class="muted">{{ record.terms }}</p> }
+          @if (overBudget()) {
+            <p class="flow-message flow-warning" role="status">The estimate is above your budget of {{ values().budget | number:'1.0-2' }} JOD. Lower the guests or ask the provider in the notes.</p>
+          }
           <div><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | number:'1.0-2') + ' JOD' : 'Unavailable') }}</p></div>
         </aside>
       </div>

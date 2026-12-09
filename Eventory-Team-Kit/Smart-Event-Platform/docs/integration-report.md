@@ -172,6 +172,18 @@ Browser verification: Playwright (Edge) against emulator accounts and live MockA
 
 Observed limit: MockAPI filtered list reads can lag a few seconds behind writes, so a page opened right after a status change may show the old value until it is refreshed.
 
+## Venue and catering booking form, booking flow image (2026-12-09)
+
+Requested by Saif (P4) to match the team's booking-flow image. Lujain (P5) and Abdallah (P3) review.
+
+| Files | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/models/booking.ts` | Abdallah (P3) | `BookingDetails` gains optional `serviceType` (catering) and `budget` (JOD). Additive; older bookings are unchanged. |
+| `src/app/pages/booking-flow/booking-request.*`, `eventory-flow.css` | Abdallah (P3), Lujain (P5) | A six-step bar (browse, details, form, send, provider review, confirmed). Venue form starts with a required event type list; catering with a required service type list and an optional budget, with a warning when the estimate is above it. The venue's location is shown read-only. Button: "Send booking request". The service form is unchanged. |
+| `src/app/pages/booking-flow/booking-summary.html` | Abdallah (P3) | Shows the service type and the customer's budget when present. |
+| `src/app/pages/company/company-manage-services/company-manage-services.{html,ts}`, new `listing-form.css` | Lujain (P5) | The Add/Edit listing form follows the same image: a tinted header with an icon per listing type, an icon beside each label, labels beside the fields on wide screens, a side photo (`/images/<type>.jpg`, hidden under 900px) and a Save button with an icon. Same fields, names and validation; no data change. The new styles live in their own file to stay under the component CSS budget. |
+| `src/app/models/catering.ts`, `company-manage-services.{html,ts}`, `services/catalog/catalog.html` | Lujain (P5) | Catering listings gain an optional `location` (delivery areas, comma-separated), entered in the listing form and shown as "Delivers to …" on the catering list and details; the catalog's Location filter already searches it. Additive; older catering records have none and show nothing. |
+
 ## Remaining items and owners
 
 | Item | Owner | Dependency |

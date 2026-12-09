@@ -71,7 +71,7 @@ function validImage(value: string): boolean {
   selector: 'app-company-manage-services',
   imports: [DatePipe, FormsModule],
   templateUrl: './company-manage-services.html',
-  styleUrl: './company-manage-services.css',
+  styleUrls: ['./company-manage-services.css', './listing-form.css'],
 })
 export class CompanyManageServices {
   private readonly resources = {
@@ -87,6 +87,13 @@ export class CompanyManageServices {
     { id: 'packages', label: 'Packages' },
   ];
   protected readonly kind = signal<Kind>('services');
+  /** Form title and side picture per listing type (booking flow image, 2026-12-09). */
+  protected readonly formNoun = computed(() => ({
+    services: 'service listing', venues: 'venue listing', catering: 'catering listing', packages: 'package',
+  })[this.kind()]);
+  protected readonly formArt = computed(() => ({
+    services: '/images/service.jpg', venues: '/images/venue.jpg', catering: '/images/catering.jpg', packages: '/images/package.jpg',
+  })[this.kind()]);
   protected readonly api = computed(() => this.resources[this.kind()] as CatalogResource<Entry>);
   private readonly currentCompany = inject(CurrentCompany);
   private readonly directory = inject(MarketplaceDirectory);
@@ -305,6 +312,7 @@ export class CompanyManageServices {
         menu: lines(draft.menu),
         pricePerPerson: price,
         minimumOrder: capacity ?? 0,
+        location: draft.location.trim(),
       },
       packages: { ...common, price, items, description: draft.description.trim() },
     }[kind];

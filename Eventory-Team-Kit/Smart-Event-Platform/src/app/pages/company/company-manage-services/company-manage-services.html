@@ -34,11 +34,15 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
     @if (editing()) {
-      <form class="panel" #form="ngForm" (ngSubmit)="save(form)" novalidate>
-        <h2>{{ editingId ? 'Edit listing' : 'Add listing' }}</h2>
+      <form class="panel listing-form" #form="ngForm" (ngSubmit)="save(form)" novalidate>
+        <header class="form-head">
+          <span class="form-icon" [attr.data-kind]="kind()" aria-hidden="true"></span>
+          <h2>{{ editingId ? 'Edit' : 'Add' }} {{ formNoun() }}</h2>
+        </header>
+        <div class="form-body">
         <fieldset [disabled]="saving()">
-          <label>Name <input name="name" [(ngModel)]="draft.name" required /></label>
-          <label
+          <label data-icon="tag">Name <input name="name" [(ngModel)]="draft.name" required /></label>
+          <label data-icon="price"
             >{{ kind() === 'catering' ? 'Price per guest (JOD)' : 'Price (JOD)' }}
             <input
               type="number"
@@ -49,14 +53,14 @@
               required
             />
           </label>
-          @if (kind() === 'services' || kind() === 'venues') {
-            <label
-              >{{ kind() === 'services' ? 'Covered locations (comma-separated)' : 'Location' }}
-              <input name="location" [(ngModel)]="draft.location" />
+          @if (kind() !== 'packages') {
+            <label data-icon="pin"
+              >{{ kind() === 'services' ? 'Covered locations (comma-separated)' : kind() === 'catering' ? 'Delivery areas (comma-separated)' : 'Location' }}
+              <input name="location" [(ngModel)]="draft.location" [placeholder]="kind() === 'catering' ? 'e.g. Amman, Zarqa, Irbid' : ''" />
             </label>
           }
           @if (kind() === 'services') {
-            <label
+            <label data-icon="grid"
               >Category
               <select name="category" [(ngModel)]="draft.category" required>
                 <option value="" disabled>Choose a service category</option>
@@ -70,23 +74,23 @@
             </label>
           }
           @if (kind() !== 'catering') {
-            <label class="wide"
+            <label class="wide" data-icon="text"
               >Description <textarea name="description" [(ngModel)]="draft.description"></textarea>
             </label>
           }
           @if (kind() === 'services') {
-            <label class="wide"
+            <label class="wide" data-icon="list"
               >Service scope (what is included)
               <textarea name="scope" [(ngModel)]="draft.scope"></textarea>
             </label>
           }
           @if (kind() !== 'packages') {
-            <label
+            <label data-icon="photo"
               >Photo URLs, one per line
               <textarea name="images" [(ngModel)]="draft.images"></textarea>
             </label>
             <div class="availability">
-              <label for="listing-available-date">Available dates</label>
+              <label for="listing-available-date" data-icon="calendar">Available dates</label>
               <div class="actions date-picker">
                 <input
                   #dateInput
@@ -115,7 +119,7 @@
             </div>
           }
           @if (kind() === 'venues' || kind() === 'catering') {
-            <label
+            <label data-icon="people"
               >{{ kind() === 'venues' ? 'Capacity' : 'Minimum guest count' }}
               <input
                 type="number"
@@ -128,40 +132,43 @@
             </label>
           }
           @if (kind() === 'venues') {
-            <label
+            <label data-icon="star"
               >Event types, one per line
               <textarea name="eventTypes" [(ngModel)]="draft.eventTypes"></textarea>
             </label>
-            <label
+            <label data-icon="list"
               >Amenities, one per line
               <textarea name="amenities" [(ngModel)]="draft.amenities"></textarea>
             </label>
-            <label
+            <label data-icon="list"
               >Services, one per line
               <textarea name="services" [(ngModel)]="draft.services"></textarea>
             </label>
-            <label
+            <label data-icon="list"
               >Equipment, one per line
               <textarea name="equipment" [(ngModel)]="draft.equipment"></textarea>
             </label>
-            <label class="wide"
+            <label class="wide" data-icon="text"
               >Booking terms <textarea name="terms" [(ngModel)]="draft.terms"></textarea>
             </label>
           }
           @if (kind() === 'catering') {
-            <label class="wide"
+            <label class="wide" data-icon="menu"
               >Menu items, one per line <textarea name="menu" [(ngModel)]="draft.menu"></textarea>
             </label>
           }
           @if (kind() === 'packages') {
-            <label class="wide"
+            <label class="wide" data-icon="list"
               >Package items, one per line
               <textarea name="items" [(ngModel)]="draft.items" required></textarea>
             </label>
           }
         </fieldset>
+        <img class="form-art" [src]="formArt()" alt="" />
+        </div>
         <div class="actions">
           <button class="primary" type="submit" [disabled]="saving()">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
             {{ saving() ? 'Saving…' : 'Save listing' }}
           </button>
           <button type="button" [disabled]="saving()" (click)="close()">Cancel</button>

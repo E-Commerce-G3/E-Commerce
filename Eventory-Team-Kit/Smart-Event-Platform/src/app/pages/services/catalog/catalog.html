@@ -83,7 +83,7 @@
                 <a [routerLink]="['/', kind(), entry.id]">{{ entry.name }}</a>
               </h2>
               @if (locationText(entry)) {
-                <p>{{ locationText(entry) }}</p>
+                <p>{{ kind() === 'catering' ? 'Delivers to ' : '' }}{{ locationText(entry) }}</p>
               }
               @if ('capacity' in entry) {
                 <p>Up to {{ entry.capacity }} guests</p>
@@ -119,7 +119,7 @@
           <small>Demo listing</small>
         }
         @if (locationText(entry)) {
-          <p>{{ locationText(entry) }}</p>
+          <p>{{ kind() === 'catering' ? 'Delivers to ' : '' }}{{ locationText(entry) }}</p>
         }
       </header>
       <div class="detail">

@@ -158,7 +158,7 @@ ABD-07 uses the existing Eventory Auth MockAPI project. Bookings and events shar
 
 Booking and event page integration (provisional until the team reviews shared field shapes):
 
-- Existing booking fields stay usable by consumers. Optional `details` stores form-specific `eventType`, `location`, `notes`, and selected `menuItems`.
+- Existing booking fields stay usable by consumers. Optional `details` stores form-specific `eventType`, `serviceType` (catering), `budget` (catering, JOD), `location`, `notes`, and selected `menuItems`.
 - `events.requirements` checklist entries use `id`, `label`, `quantity`, `fulfilled`, and `links` (catalog `resource`, `id`, `name`). Entries from an older format are preserved on save.
 - Booking forms consume Lujain’s existing routes at `/services/:id/book`, `/venues/:id/book`, and `/catering/:id/book`. The booking forms use ISO dates and check venue conflicts by day, other booking conflicts by time, pending requests, and provider approval conflicts. Configure the provider and catalog URLs through the team-owned environment keys.
 - Use `/events/create?edit=<eventId>` to open the same form in edit mode. Event budget commitments use the confirmed or approved transactions available from the configured APIs.
