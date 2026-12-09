@@ -19,6 +19,22 @@ import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { MarketplaceDirectory, categoriesOfType } from '../../marketplace/marketplace-directory';
+import {
+  Highlight,
+  IconName,
+  RailItem,
+  UiCategoryRail,
+  UiEmptyState,
+  UiHighlights,
+  UiIcon,
+  UiListingCard,
+  UiPhotoMosaic,
+  UiRatingSummary,
+  UiReserveCard,
+  UiSheet,
+  UiSkeletonGrid,
+  UiStickyBar,
+} from '../../../shared/ui';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
@@ -43,7 +59,21 @@ const headings = {
 
 @Component({
   selector: 'app-provider-catalog',
-  imports: [RouterLink, MoneyPipe],
+  imports: [
+    RouterLink,
+    MoneyPipe,
+    UiCategoryRail,
+    UiEmptyState,
+    UiHighlights,
+    UiIcon,
+    UiListingCard,
+    UiPhotoMosaic,
+    UiRatingSummary,
+    UiReserveCard,
+    UiSheet,
+    UiSkeletonGrid,
+    UiStickyBar,
+  ],
   templateUrl: './catalog.html',
   styleUrls: ['./catalog.css', './catalog-detail.css'],
 })
@@ -345,6 +375,48 @@ export class ProviderCatalog {
         }),
   );
 
+  // ── Redesign v2 view helpers (display only; no data is read or written here) ──
+
+  /** Category rail: "All" plus each category, without placeholder labels. */
+  protected readonly railItems = computed<RailItem[]>(() => [
+    { key: 'all', label: 'All', icon: this.kind() === 'venues' ? 'venues' : this.kind() === 'catering' ? 'catering' : 'services' },
+    ...this.categories()
+      .map((value) => ({ key: value, label: this.categoryLabel(value), icon: railIcon(this.categoryLabel(value)) }))
+      .filter((item) => item.label !== 'Uncategorized' && item.label.length <= 32),
+  ]);
+
+  protected cardMeta(item: Item): string {
+    if ('minimumOrder' in item) return `Minimum ${item.minimumOrder} guests`;
+    return this.providerName(item.companyId) ? this.locationText(item) : '';
+  }
+
+  protected hostLine(item: Item): string {
+    const parts = [this.locationText(item)];
+    if ('categoryId' in item) parts.push(this.categoryLabel(item.categoryId));
+    if ('eventTypes' in item && item.eventTypes?.length) parts.push(item.eventTypes.slice(0, 3).join(', '));
+    return parts.filter((p) => p && p !== 'Uncategorized').join(' · ') || 'Eventory partner';
+  }
+
+  protected highlights(item: Item): Highlight[] {
+    const list: Highlight[] = [];
+    if ('capacity' in item) list.push({ icon: 'users', title: `Up to ${item.capacity} guests`, text: 'Maximum capacity set by the venue.' });
+    if ('minimumOrder' in item) list.push({ icon: 'users', title: `Minimum ${item.minimumOrder} guests`, text: 'The smallest order this caterer takes.' });
+    const dates = item.availableDates?.length ?? 0;
+    list.push(
+      dates
+        ? { icon: 'calendar', title: `${dates} available ${dates === 1 ? 'date' : 'dates'}`, text: 'Listed by the provider.' }
+        : { icon: 'calendar', title: 'Request your date', text: 'No dates listed; the provider confirms your request.' },
+    );
+    if (this.locationText(item)) list.push({ icon: 'location', title: this.locationText(item) });
+    return list;
+  }
+
+  /** Review counts for 5, 4, 3, 2 and 1 stars, from the reviews already loaded. */
+  protected barsFor(id: string): number[] {
+    const reviews = this.reviewsFor(id);
+    return [5, 4, 3, 2, 1].map((stars) => reviews.filter((r) => Math.round(Number(r.rating)) === stars).length);
+  }
+
   protected retry(): void {
     this.reload.update((count) => count + 1);
   }
@@ -388,4 +460,22 @@ export class ProviderCatalog {
     if (!('menu' in item) || !item.menu) return [];
     return this.labels(Array.isArray(item.menu) ? item.menu : Object.values(item.menu).flat());
   }
+}
+
+/** Picks a line icon for a service category or event type from its name (display only). */
+function railIcon(label: string): IconName {
+  const n = label.toLowerCase();
+  if (/photo|video|camera/.test(n)) return 'camera';
+  if (/music|dj|band|sound|entertain/.test(n)) return 'music';
+  if (/wedding|bride/.test(n)) return 'ring';
+  if (/conference|meeting|corporate|seminar/.test(n)) return 'mic';
+  if (/birthday|party|celebration/.test(n)) return 'cake';
+  if (/graduat/.test(n)) return 'cap';
+  if (/decor|flower|styling/.test(n)) return 'flower';
+  if (/plan|coordinat/.test(n)) return 'calendar';
+  if (/deliver|transport/.test(n)) return 'truck';
+  if (/food|cater|chef|cake/.test(n)) return 'catering';
+  if (/reception|gala|dinner/.test(n)) return 'party';
+  if (/light|stage|production/.test(n)) return 'light';
+  return 'sparkles';
 }
