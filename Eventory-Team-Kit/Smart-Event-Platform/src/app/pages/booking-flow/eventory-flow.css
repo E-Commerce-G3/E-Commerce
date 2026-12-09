@@ -108,3 +108,4 @@
   .flow-page { padding-block-start: var(--space-6); }
   .flow-card, .flow-message { padding: var(--space-4); }
 }
+.flow-field small { color: var(--muted); font-size: var(--text-sm); }

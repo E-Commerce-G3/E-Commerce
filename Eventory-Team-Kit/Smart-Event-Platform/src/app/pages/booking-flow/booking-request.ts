@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth';
 import { BOOKING_CATALOG, BookingCatalog, type CatalogItem } from '../../services/booking-catalog';
 import { BookingsApi } from '../../services/bookings-api';
 import { EventsApi } from '../../services/events-api';
-import { availableOn, isBookableDate, locationLabel, menuLabels, sameBookingSlot, todayInJordan } from './booking-rules';
+import { availableOn, isBookableDate, locationLabel, menuLabels, sameBookingSlot, upcomingDates } from './booking-rules';
 
 @Component({
   selector: 'app-booking-request',
@@ -36,8 +36,12 @@ export class BookingRequest implements OnInit {
   protected readonly error = signal('');
   protected readonly success = signal('');
   protected readonly selectedMenu = signal<string[]>([]);
-  protected readonly firstDate = todayInJordan();
   protected readonly locationLabel = locationLabel;
+  /** Only the provider's listed dates can be booked, so the form offers exactly those. */
+  protected readonly dates = computed(() => upcomingDates(this.item()?.availableDates));
+  protected readonly dateLabel = (date: string) =>
+    new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(date + 'T00:00:00Z'));
   protected readonly form = inject(FormBuilder).nonNullable.group({
     eventType: ['', Validators.maxLength(100)],
     date: ['', Validators.required],
@@ -217,7 +221,7 @@ export class BookingRequest implements OnInit {
 
   private checkRequest(item: CatalogItem, values: { date: string; guests: number; eventType: string; location: string }, menuItems: string[]): void {
     if (!isBookableDate(values.date) || !availableOn(item.availableDates, values.date)) {
-      throw new Error('Choose an available date today or later.');
+      throw new Error('That date is no longer available. Choose one of the listed dates.');
     }
     if (!Number.isInteger(values.guests) || values.guests < 1) {
       throw new Error('Enter a positive whole number of guests.');

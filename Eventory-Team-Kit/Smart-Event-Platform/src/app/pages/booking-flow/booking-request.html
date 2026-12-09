@@ -33,8 +33,16 @@
           <div class="flow-form-row">
             <div class="flow-field">
               <label for="booking-date">Date</label>
-              <input id="booking-date" type="date" formControlName="date" [min]="firstDate" required
-                [attr.aria-invalid]="form.controls.date.touched && form.controls.date.invalid" />
+              <select id="booking-date" formControlName="date" required aria-describedby="booking-date-help"
+                [attr.aria-invalid]="form.controls.date.touched && form.controls.date.invalid">
+                <option value="" disabled>{{ dates().length ? 'Choose a date' : 'No dates available' }}</option>
+                @for (date of dates(); track date) {
+                  <option [value]="date">{{ dateLabel(date) }}</option>
+                }
+              </select>
+              <small id="booking-date-help">
+                {{ dates().length ? 'Dates the provider has opened for booking.' : 'The provider has no upcoming dates. Check back later.' }}
+              </small>
             </div>
             <div class="flow-field">
               <label for="booking-time">Time</label>
@@ -93,7 +101,7 @@
             <label for="booking-notes">{{ kind() === 'service' ? 'Notes (optional)' : 'Special requirements (optional)' }}</label>
             <textarea id="booking-notes" formControlName="notes" maxlength="500"></textarea>
           </div>
-          <button class="flow-button" type="submit" [disabled]="saving() || !!success()">
+          <button class="flow-button" type="submit" [disabled]="saving() || !!success() || !dates().length">
             {{ saving() ? 'Submitting…' : 'Request booking' }}
           </button>
         </form>

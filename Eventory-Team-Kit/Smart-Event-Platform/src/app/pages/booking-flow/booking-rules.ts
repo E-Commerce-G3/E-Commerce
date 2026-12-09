@@ -20,6 +20,24 @@ export function availableOn(availability: unknown, date: string): boolean {
   });
 }
 
+/** The listing's bookable dates from today on (Asia/Amman), sorted and without duplicates. */
+export function upcomingDates(availability: unknown): string[] {
+  if (!Array.isArray(availability)) {
+    return [];
+  }
+  const dates = availability.flatMap((entry: unknown) => {
+    if (typeof entry === 'string') {
+      return [entry];
+    }
+    if (entry && typeof entry === 'object' && 'date' in entry && typeof entry.date === 'string' &&
+      (!('available' in entry) || entry.available !== false)) {
+      return [entry.date];
+    }
+    return [];
+  });
+  return [...new Set(dates.filter(isBookableDate))].sort();
+}
+
 export function sameBookingSlot(
   first: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,
   second: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,

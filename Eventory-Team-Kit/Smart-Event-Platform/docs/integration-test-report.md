@@ -69,6 +69,7 @@ Test defects fixed along the way: a race with categories loading, and a `waitFor
 | Check | Result |
 |---|---|
 | Wishlist: a customer adds 2 products on Product Details (`POST /wishlists` 201), and `/wishlist` shows both cards | Pass. No code change needed. The 404s on the "is it saved?" lookup are MockAPI's empty-filter response and are handled. |
+| Venue booking (`/venues/1/book`): the date list equals the venue's upcoming dates. Booking created `pending` at the venue price, listed in My Bookings, then deleted | 3/3 pass |
 | My Profile password change: a mismatched confirmation is rejected, a wrong current password is rejected, the correct one changes it, the old password then fails, the new password logs in, and there's no overflow at 390 px | 6/6 pass (Firebase Emulator account) |
 
 ## Not executed in this pass
