@@ -1,25 +1,31 @@
-<!-- Page 02 — About Us · Owner: P4 — Saif · Task: SAI-10 (tasks/saif.md) -->
+<!-- Page 02 — About Us · Owner: P4 — Saif · Task: SAI-10 (tasks/saif.md) · Airbnb redesign -->
 <section class="intro">
+  <div class="intro-copy">
+    <h1>About Eventory</h1>
+    <p class="intro-lead">
+      Eventory is a marketplace for events. It connects companies that own equipment, service
+      providers, and the customers who are organizing an occasion, a conference or an exhibition.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary btn-lg" routerLink="/register">Create an account</a>
+      <a class="btn btn-outline btn-lg" routerLink="/contact">Contact us</a>
+    </div>
+  </div>
   <img src="/images/conference.jpg" alt="" />
-  <h1>About Eventory</h1>
-  <p class="lead">
-    Eventory is a marketplace for events. It connects companies that own equipment, service
-    providers, and the customers who are organizing an occasion, a conference or an exhibition.
-  </p>
 </section>
 
-<section appReveal>
+<section class="block" appReveal>
   <h2>Our goals</h2>
-  <ul>
-    <li>Let companies earn from equipment they are not using, by selling or renting it.</li>
-    <li>Let customers search and compare offers and prices in one place.</li>
-    <li>Keep buying, renting and booking for one event together.</li>
+  <ul class="goals">
+    <li><span class="tick" aria-hidden="true"></span>Let companies earn from equipment they are not using, by selling or renting it.</li>
+    <li><span class="tick" aria-hidden="true"></span>Let customers search and compare offers and prices in one place.</li>
+    <li><span class="tick" aria-hidden="true"></span>Keep buying, renting and booking for one event together.</li>
   </ul>
 </section>
 
-<section appReveal>
+<section class="block" appReveal>
   <h2>Who uses Eventory</h2>
-  <ul class="grid">
+  <ul class="who">
     <li appReveal="0">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" /></svg>
       <h3>Customers</h3>
@@ -43,40 +49,26 @@
   </ul>
 </section>
 
-<section appReveal>
+<section class="block" appReveal>
   <h2>Products and services</h2>
-  <p>
+  <p class="body-muted narrow">
     Equipment such as tables, chairs, sound and lighting, screens, stages, booths and decoration,
     alongside venues, event services, food and catering, and complete packages.
   </p>
-  <p class="links">
-    <a routerLink="/products">Browse products</a>
-    <a routerLink="/services">Services</a>
-    <a routerLink="/venues">Venues</a>
-    <a routerLink="/catering">Catering</a>
-  </p>
+  <nav class="chips explore" aria-label="Explore">
+    <a class="chip" routerLink="/products">Browse equipment</a>
+    <a class="chip" routerLink="/services">Services</a>
+    <a class="chip" routerLink="/venues">Venues</a>
+    <a class="chip" routerLink="/catering">Catering</a>
+  </nav>
 </section>
 
-<section appReveal>
+<section class="block" appReveal>
   <h2>How it works</h2>
-  <ul class="grid steps">
-    <li appReveal="0">
-      <h3>Buying</h3>
-      <p>Choose a product and a quantity, add it to your cart and check out.</p>
-    </li>
-    <li appReveal="1">
-      <h3>Renting</h3>
-      <p>Pick the rental period and quantity, check availability, then return the equipment.</p>
-    </li>
-    <li appReveal="2">
-      <h3>Booking</h3>
-      <p>Request a venue or service. The provider accepts or rejects the request.</p>
-    </li>
-  </ul>
-  <p class="muted">Payments on this platform are simulated. No real money is charged.</p>
+  <ol class="how">
+    <li appReveal="0"><span class="num" aria-hidden="true">1</span><h3>Buying</h3><p>Choose a product and a quantity, add it to your cart and check out.</p></li>
+    <li appReveal="1"><span class="num" aria-hidden="true">2</span><h3>Renting</h3><p>Pick the rental period and quantity, check availability, then return the equipment.</p></li>
+    <li appReveal="2"><span class="num" aria-hidden="true">3</span><h3>Booking</h3><p>Request a venue or service. The provider accepts or rejects the request.</p></li>
+  </ol>
+  <p class="muted note">Payments on this platform are simulated. No real money is charged.</p>
 </section>
-
-<p class="links">
-  <a routerLink="/register">Create an account</a>
-  <a routerLink="/contact">Contact us</a>
-</p>

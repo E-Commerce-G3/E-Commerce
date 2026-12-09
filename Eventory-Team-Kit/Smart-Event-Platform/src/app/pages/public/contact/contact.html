@@ -1,9 +1,11 @@
-<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) -->
-<h1>Contact us</h1>
+<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) · Airbnb redesign -->
+<header class="page-head">
+  <h1>Contact us</h1>
+  <p class="lead">Get an instant answer from our assistant, or send the team a message.</p>
+</header>
 
 <section class="ai-panel support" aria-labelledby="support-title">
-  <p class="ai-eyebrow">AI</p>
-  <h2 id="support-title">Get an instant answer</h2>
+  <h2 id="support-title">Get an instant answer <span class="ai-eyebrow">AI</span></h2>
   <p class="muted">
     Ask about buying, renting, bookings, cancellation or delivery.
     @if (!signedIn()) {
@@ -22,67 +24,54 @@
 </section>
 
 <div class="layout">
-  <form appReveal [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label [class.has-error]="invalid('name')">
-      Name
-      <input formControlName="name" autocomplete="name" [attr.aria-invalid]="invalid('name')" />
-      @if (invalid('name')) {
-        <span role="alert">Enter your name (up to 100 characters).</span>
-      }
-    </label>
-    <label [class.has-error]="invalid('email')">
-      Email
-      <input
-        type="email"
-        formControlName="email"
-        autocomplete="email"
-        [attr.aria-invalid]="invalid('email')"
-      />
-      @if (invalid('email')) {
-        <span role="alert">Enter a valid email address.</span>
-      }
-    </label>
-    <label [class.has-error]="invalid('subject')">
-      Subject
-      <input formControlName="subject" [attr.aria-invalid]="invalid('subject')" />
-      @if (invalid('subject')) {
-        <span role="alert">Enter a subject (up to 100 characters).</span>
-      }
-    </label>
-    <label [class.has-error]="invalid('message')">
-      Message
-      <textarea
-        rows="5"
-        formControlName="message"
-        [attr.maxlength]="maxText"
-        [attr.aria-invalid]="invalid('message')"
-      ></textarea>
-      @if (invalid('message')) {
-        <span role="alert">Write your message (up to {{ maxText }} characters).</span>
-      }
-    </label>
+  <form class="card contact-form" appReveal [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2>Send a message</h2>
+    <div class="two">
+      <div class="field" [class.invalid]="invalid('name')">
+        <label for="c-name">Name</label>
+        <input id="c-name" formControlName="name" autocomplete="name" [attr.aria-invalid]="invalid('name')" />
+        @if (invalid('name')) { <p class="field-error" role="alert">Enter your name (up to 100 characters).</p> }
+      </div>
+      <div class="field" [class.invalid]="invalid('email')">
+        <label for="c-email">Email</label>
+        <input id="c-email" type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="invalid('email')" />
+        @if (invalid('email')) { <p class="field-error" role="alert">Enter a valid email address.</p> }
+      </div>
+    </div>
+    <div class="field" [class.invalid]="invalid('subject')">
+      <label for="c-subject">Subject</label>
+      <input id="c-subject" formControlName="subject" [attr.aria-invalid]="invalid('subject')" />
+      @if (invalid('subject')) { <p class="field-error" role="alert">Enter a subject (up to 100 characters).</p> }
+    </div>
+    <div class="field" [class.invalid]="invalid('message')">
+      <label for="c-message">Message</label>
+      <textarea id="c-message" rows="5" formControlName="message" [attr.maxlength]="maxText" [attr.aria-invalid]="invalid('message')"></textarea>
+      @if (invalid('message')) { <p class="field-error" role="alert">Write your message (up to {{ maxText }} characters).</p> }
+    </div>
     @if (error()) {
-      <p class="has-error" role="alert">{{ error() }}</p>
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
     }
     @if (status() === 'sent') {
-      <p class="sent" role="status">Your message was sent.</p>
+      <p class="alert alert-success" role="status">Your message was sent. We'll reply by email.</p>
     }
-    <button type="submit" class="btn btn-primary" [disabled]="status() === 'sending'">
+    <button type="submit" class="btn btn-primary btn-lg" [disabled]="status() === 'sending'">
       {{ status() === 'sending' ? 'Sending…' : 'Send message' }}
     </button>
   </form>
 
-  <section appReveal="1">
+  <section class="aside" appReveal="1">
     <img class="side" src="/images/service.jpg" alt="" />
     <h2>Contact details</h2>
-    <p>Our email and phone number will be published here.</p>
+    <p class="body-muted">Our email and phone number will be published here.</p>
 
-    <h2>Frequently asked questions</h2>
-    @for (f of faqs; track f.q) {
-      <details>
-        <summary>{{ f.q }}</summary>
-        <p>{{ f.a }}</p>
-      </details>
-    }
+    <h2 class="faq-title">Frequently asked questions</h2>
+    <div class="faqs">
+      @for (f of faqs; track f.q) {
+        <details>
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
+      }
+    </div>
   </section>
 </div>
