@@ -1,5 +1,22 @@
 export type CompanyVisibility = 'visible' | 'hidden';
 
+/**
+ * Integration 2026-12-09 (decided by Ahmad, P1): a company asks one Delivery service provider to
+ * prepare and deliver its orders and rentals; the provider accepts or declines. One partner at a
+ * time. Stored on the company's own record (services/delivery-partners.ts).
+ */
+export type DeliveryPartnershipStatus = 'pending' | 'accepted' | 'declined';
+
+export interface DeliveryPartnership {
+  /** The delivery provider's `companies` id. */
+  providerId: string;
+  status: DeliveryPartnershipStatus;
+  /** ISO date-time. */
+  requestedAt: string;
+  /** ISO date-time of the accept or decline. Earnings count from the accept. */
+  respondedAt?: string;
+}
+
 export interface CompanyContactInfo {
   email: string;
   phone: string;
@@ -18,6 +35,10 @@ export interface Company {
   contactInfo: CompanyContactInfo;
   status: CompanyVisibility;
   gallery: string[];
+  /** Service providers only: their service category id (`categories`, type `service`). */
+  categoryId?: string;
+  /** Companies (sellers) only: their delivery partner, or null/absent. */
+  deliveryPartner?: DeliveryPartnership | null;
 }
 
 export type CreateCompanyInput = Omit<Company, 'id'>;

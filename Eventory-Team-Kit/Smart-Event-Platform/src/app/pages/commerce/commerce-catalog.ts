@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import type { Cart } from '../../models/cart';
 import { CartsApi } from '../../services/carts-api';
 import { InventoryApi } from '../../services/inventory-api';
 import { rentalAvailability } from '../../services/inventory-stock';
+import { withCustomerPrices } from '../../services/delivery-pricing';
 import { ProductCatalog, type CatalogProduct } from '../../services/product-catalog';
 import { buildLine } from './cart-pricing';
 
@@ -39,7 +40,8 @@ export class CommerceCatalog {
     return { products, stock };
   }
 
+  /** The product at customer prices: the company's price + the delivery partner's 15%. */
   getProduct(id: string) {
-    return this.products.getById(id);
+    return this.products.getById(id).pipe(map(product => product && withCustomerPrices(product)));
   }
 }

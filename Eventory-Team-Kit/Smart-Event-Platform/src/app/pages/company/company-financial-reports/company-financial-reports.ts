@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isValidDateRange } from '../../../utils/date-range';
 import {
   CompanyMetrics,
@@ -28,6 +28,9 @@ interface MonthRow {
 })
 export class CompanyFinancialReports {
   private readonly metricsSource = inject(CompanyMetrics);
+  /** Page 49 serves /company (sales, rentals) and /provider (bookings), integration 2026-12-09. */
+  protected readonly base = inject(Router).url.startsWith('/provider') ? '/provider' : '/company';
+  protected readonly isProvider = this.base === '/provider';
 
   protected readonly startDate = signal('');
   protected readonly endDate = signal('');
@@ -42,9 +45,10 @@ export class CompanyFinancialReports {
     const data = this.data();
     const period = this.period();
     if (!data) return null;
-    const sales = data.orders.ok ? salesTotal(data.orders.records, period) : null;
-    const rentals = data.rentals.ok ? rentalTotal(data.rentals.records, period) : null;
-    const bookings = data.bookings.ok ? bookingTotal(data.bookings.records, period) : null;
+    // Each account type counts only its own business; the other sources are 0.
+    const sales = this.isProvider ? 0 : data.orders.ok ? salesTotal(data.orders.records, period) : null;
+    const rentals = this.isProvider ? 0 : data.rentals.ok ? rentalTotal(data.rentals.records, period) : null;
+    const bookings = !this.isProvider ? 0 : data.bookings.ok ? bookingTotal(data.bookings.records, period) : null;
     const total = sales === null || rentals === null || bookings === null ? null : round(sales + rentals + bookings);
     return { sales, rentals, bookings, total };
   });
@@ -63,9 +67,9 @@ export class CompanyFinancialReports {
       .map((month) => {
         const range = monthRange(month, period);
         if (!range) return null;
-        const sales = data.orders.ok ? salesTotal(data.orders.records, range) : 0;
-        const rentals = data.rentals.ok ? rentalTotal(data.rentals.records, range) : 0;
-        const bookings = data.bookings.ok ? bookingTotal(data.bookings.records, range) : 0;
+        const sales = !this.isProvider && data.orders.ok ? salesTotal(data.orders.records, range) : 0;
+        const rentals = !this.isProvider && data.rentals.ok ? rentalTotal(data.rentals.records, range) : 0;
+        const bookings = this.isProvider && data.bookings.ok ? bookingTotal(data.bookings.records, range) : 0;
         return { month, sales, rentals, bookings, total: round(sales + rentals + bookings) };
       })
       .filter((row): row is MonthRow => !!row && row.total > 0);

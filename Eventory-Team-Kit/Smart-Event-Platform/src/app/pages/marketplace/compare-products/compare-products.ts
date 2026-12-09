@@ -104,7 +104,7 @@ export class CompareProducts {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.list(),
+      products: this.productsApi.listForCustomers(),
       // Ratings are extra information: the table still works when reviews fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })

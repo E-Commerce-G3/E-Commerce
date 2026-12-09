@@ -7,6 +7,8 @@
 // - Rentals: approved, delivered, returned and returned-early rentals. Pending, rejected and
 //   cancelled rentals count zero.
 // - Bookings: approved and completed bookings.
+// - Integration 2026-12-09: sales and rentals count the company's share only. From
+//   DELIVERY_PRICING_SINCE, customer prices include 15% for the delivery partner.
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Booking } from '../../models/booking';
@@ -17,6 +19,7 @@ import type { Rental } from '../../models/rental';
 import type { Service } from '../../models/service';
 import { BookingsApi } from '../../services/bookings-api';
 import { isCommittedOrder } from '../../services/commerce-reporting';
+import { companyShareOn } from '../../services/delivery-pricing';
 import { OrdersApi } from '../../services/orders-api';
 import { ProductsApi } from '../../services/products-api';
 import { RentalsApi } from '../../services/rentals-api';
@@ -51,11 +54,11 @@ export function inPeriod(date: string | undefined, period: Period | null): boole
 const toFils = (value: unknown) => (Number.isFinite(Number(value)) ? Math.round(Number(value) * 1000) : 0);
 
 export function salesTotal(orders: readonly Order[], period: Period | null): number {
-  return orders.filter((o) => isCommittedOrder(o) && inPeriod(o.createdAt, period)).reduce((s, o) => s + toFils(o.totalPrice), 0) / 1000;
+  return orders.filter((o) => isCommittedOrder(o) && inPeriod(o.createdAt, period)).reduce((s, o) => s + toFils(companyShareOn(Number(o.totalPrice) || 0, o.createdAt)), 0) / 1000;
 }
 
 export function rentalTotal(rentals: readonly Rental[], period: Period | null): number {
-  return rentals.filter((r) => earningRentals.includes(r.status) && inPeriod(r.startDate, period)).reduce((s, r) => s + toFils(r.totalPrice), 0) / 1000;
+  return rentals.filter((r) => earningRentals.includes(r.status) && inPeriod(r.startDate, period)).reduce((s, r) => s + toFils(companyShareOn(Number(r.totalPrice) || 0, r.startDate)), 0) / 1000;
 }
 
 export function bookingTotal(bookings: readonly Booking[], period: Period | null): number {

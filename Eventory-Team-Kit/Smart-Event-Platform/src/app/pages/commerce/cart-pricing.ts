@@ -1,6 +1,27 @@
 import type { Cart, CartItem } from '../../models/cart';
 
 import type { CatalogProduct } from '../../services/product-catalog';
+import { availabilityProblem, availabilityWindow, isSwitchedOn, windowAllows } from '../../services/product-availability';
+import { todayIso } from '../../services/rental-rules';
+
+/** The last rented day: cart rental ranges end on the (exclusive) return date. */
+function dayBefore(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Why the product can't be bought or rented for this cart's dates, or null (integration 2026-12-09). */
+function windowIssue(cart: Cart, product: CatalogProduct): string | null {
+  if (!isSwitchedOn(product)) return 'This product is unavailable right now.';
+  const window = availabilityWindow(product);
+  if (cart.type === 'sale') return availabilityProblem(window, todayIso()) || null;
+  const dates = cart.rentalDates;
+  if (!dates) return null;
+  return windowAllows(window, dates.startDate, dayBefore(dates.endDate))
+    ? null
+    : `These dates are outside the product's availability (${[window.from, window.until].filter(Boolean).join(' – ')}).`;
+}
 
 export interface CartLine {
   key: string;
@@ -31,7 +52,9 @@ export function buildLine(
   const stock = Math.max(0, (available ?? 0) - reservedInCart);
 
   let issue: string | null = null;
+  const outsideWindow = product ? windowIssue(cart, product) : null;
   if (!product) issue = 'This product is no longer listed.';
+  else if (outsideWindow) issue = outsideWindow;
   else if (unitPrice === null) issue = 'This product is unavailable for this option.';
   else if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) issue = 'This item has an invalid quantity.';
   else if (days === null) issue = 'This rental date range is invalid. Remove it and choose new dates.';

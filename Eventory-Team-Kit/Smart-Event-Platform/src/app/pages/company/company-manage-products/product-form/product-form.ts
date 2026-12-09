@@ -8,6 +8,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { NewProduct, Product } from '../../../../models/product';
+import { customerPrice, DELIVERY_SHARE_RATE } from '../../../../services/delivery-pricing';
+import { availabilityWindow } from '../../../../services/product-availability';
+import { todayIso } from '../../../../services/rental-rules';
 import { CONDITIONS, OFFER_TYPES } from '../product-options';
 import { MarketplaceDirectory, categoriesOfType } from '../../../marketplace/marketplace-directory';
 
@@ -25,6 +28,10 @@ const wholeNumber = (c: AbstractControl): ValidationErrors | null =>
 
 const notBlank = (c: AbstractControl<string>): ValidationErrors | null =>
   c.value.trim() ? null : { required: true };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isoDate = (c: AbstractControl<string>): ValidationErrors | null =>
+  !c.value || ISO_DATE.test(c.value) ? null : { date: true };
 
 // TBD (team decision): `specifications` is stored as { key: value }, `availability` as { available }.
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -69,7 +76,22 @@ export class ProductForm implements OnChanges {
     images: ['', imageUrls],
     specifications: [''],
     available: [true],
+    // Integration 2026-12-09: the first (required) and last (optional) day the product can be
+    // bought or rented, stored in `availability` (src/app/services/product-availability.ts).
+    availableFrom: [todayIso(), [Validators.required, isoDate]],
+    availableUntil: ['', isoDate],
     rentalTerms: [''],
+  });
+
+  protected readonly deliveryPercent = Math.round(DELIVERY_SHARE_RATE * 100);
+  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  /** What customers will pay for each price (the company's price + the delivery partner's share). */
+  protected readonly customerPrices = computed(() => {
+    const v = this.values();
+    const show = (price: unknown) =>
+      typeof price === 'number' && price > 0 ? customerPrice(price) : null;
+    return { sale: show(v.salePrice), daily: show(v.dailyRentalPrice), weekly: show(v.weeklyRentalPrice) };
   });
 
   ngOnChanges(changes: { product?: unknown }): void {
@@ -86,7 +108,12 @@ export class ProductForm implements OnChanges {
               .join('\n')
           : '',
         available: !(isPlainObject(p.availability) && p.availability['available'] === false),
+        // Older products have no dates: they have been available already, so start from today.
+        availableFrom: availabilityWindow(p).from ?? todayIso(),
+        availableUntil: availabilityWindow(p).until ?? '',
       });
+    } else {
+      this.form.patchValue({ availableFrom: todayIso() });
     }
     setTimeout(() => this.nameInput()?.nativeElement.focus());
   }
@@ -112,6 +139,13 @@ export class ProductForm implements OnChanges {
       c.dailyRentalPrice.setValue(0);
       c.weeklyRentalPrice.setValue(0);
     }
+    // A product on offer needs a real price: 0 would list it for free or make it impossible to rent.
+    // The weekly price is optional (0 = charge daily); rental-rules.ts needs a daily price.
+    if (this.sells && !(c.salePrice.value > 0)) c.salePrice.setErrors({ min: true });
+    if (this.rents && !(c.dailyRentalPrice.value > 0)) c.dailyRentalPrice.setErrors({ min: true });
+    const from = c.availableFrom.value;
+    const until = c.availableUntil.value;
+    if (from && until && until < from) c.availableUntil.setErrors({ beforeStart: true });
     // A saved product can reference a category that was removed or is not a product category.
     if (this.allCategories() && !this.categories().some((cat) => cat.id === c.categoryId.value)) {
       c.categoryId.setErrors({ unknownCategory: true });
@@ -120,7 +154,8 @@ export class ProductForm implements OnChanges {
       this.form.markAllAsTouched();
       return;
     }
-    const { images, specifications, available, name, ...rest } = this.form.getRawValue();
+    const { images, specifications, available, availableFrom, availableUntil, name, ...rest } =
+      this.form.getRawValue();
     const original = this.product();
     const companyId = original?.companyId ?? this.companyId();
     if (!companyId) return; // the page doesn't open the form without a linked company
@@ -136,7 +171,7 @@ export class ProductForm implements OnChanges {
       companyId,
       images: lines(images),
       specifications: specs,
-      availability: { available },
+      availability: { available, availableFrom, availableUntil: availableUntil || null },
     });
   }
 }

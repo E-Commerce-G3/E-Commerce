@@ -90,10 +90,16 @@ export class CompanyManageServices {
   private readonly directory = inject(MarketplaceDirectory);
   private readonly bookingsApi = inject(BookingsApi);
   private readonly allCategories = toSignal(this.directory.freshCategories$, { initialValue: null });
-  /** Ruaa's service categories (P7). Services store the category's MockAPI id. */
-  protected readonly serviceCategories = computed(() =>
-    categoriesOfType(this.allCategories() ?? [], 'service'),
-  );
+  /**
+   * Ruaa's service categories (P7). Services store the category's MockAPI id.
+   * Integration 2026-12-09: a provider who chose a category at signup offers only that service.
+   */
+  private readonly providerCategoryId = signal('');
+  protected readonly serviceCategories = computed(() => {
+    const categories = categoriesOfType(this.allCategories() ?? [], 'service');
+    const own = this.providerCategoryId();
+    return own && categories.some((c) => c.id === own) ? categories.filter((c) => c.id === own) : categories;
+  });
   protected readonly categoriesFailed = this.directory.categoriesFailed;
   /** The signed-in provider's company id (Amani's `companies.userId` = Firebase uid), live API only. */
   protected readonly providerId = signal<string | null>(null);
@@ -134,7 +140,11 @@ export class CompanyManageServices {
     this.loadError.set(false);
     this.loading.set(true);
     try {
-      if (!api.isDemo) this.providerId.set(await this.currentCompany.id());
+      if (!api.isDemo) {
+        const company = await this.currentCompany.company();
+        this.providerId.set(company?.id ?? null);
+        this.providerCategoryId.set(company?.categoryId ?? '');
+      }
       if (!this.editable()) return;
       const rows = await firstValueFrom(api.list({ companyId: this.ownerId() }));
       if (sequence === this.loadSequence) this.rows.set(rows);
