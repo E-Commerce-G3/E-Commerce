@@ -23,9 +23,11 @@ interface CompanyProfileLoad {
   companyError: boolean;
 }
 
+import { UiEmptyState, UiIcon, UiListingCard, UiPhoto, UiPhotoMosaic, UiScroller, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-company-profile',
-  imports: [RouterLink, MoneyPipe],
+  imports: [RouterLink, MoneyPipe, UiEmptyState, UiIcon, UiListingCard, UiPhoto, UiPhotoMosaic, UiScroller, UiSkeletonGrid],
   templateUrl: './company-profile.html',
   styleUrl: './company-profile.css',
 })

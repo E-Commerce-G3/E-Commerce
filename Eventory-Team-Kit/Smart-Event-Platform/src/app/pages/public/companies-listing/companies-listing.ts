@@ -7,9 +7,11 @@ import { P6CompanyDataApi, type P6ProductRecord, type P6ReviewRecord, type P6Ser
 import { filterRecordsByCompanyId } from '../../../services/p6-company-data-utils';
 import type { Company } from '../../../models/company';
 
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-companies-listing',
-  imports: [RouterLink],
+  imports: [RouterLink, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid],
   templateUrl: './companies-listing.html',
   styleUrl: './companies-listing.css',
 })

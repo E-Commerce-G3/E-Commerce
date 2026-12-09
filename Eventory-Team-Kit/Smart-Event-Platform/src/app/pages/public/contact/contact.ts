@@ -10,15 +10,15 @@ import { AiChat } from '../../../shared/ai/ai-chat';
 import { SUPPORT_STARTERS } from '../../ai/a/customer-support/customer-support';
 import { ContactMessageService } from '../../../services/contact-messages-api';
 import { MAX_TEXT } from '../../company/company-manage-products/product-options';
-import { Reveal } from '../../saif-reveal';
+import { UiIcon } from '../../../shared/ui';
 
 // Page 03 — Contact Us. Owner: P4 — Saif. Task: SAI-11 in tasks/saif.md.
 // Messages are saved in Ruaa's `contactMessages` through her ContactMessageService (RUA-01).
 @Component({
   selector: 'app-contact',
-  imports: [ReactiveFormsModule, Reveal, AiChat],
+  imports: [ReactiveFormsModule, AiChat, UiIcon],
   templateUrl: './contact.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', './contact.css'],
+  styleUrls: ['../../saif-ai.css', './contact.css'],
 })
 export class Contact {
   // AI Customer Support (brief feature 14). Signed in, it also reads the customer's own

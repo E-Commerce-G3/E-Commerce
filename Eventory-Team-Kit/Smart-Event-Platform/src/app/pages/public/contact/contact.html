@@ -1,31 +1,43 @@
-<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) · Airbnb redesign -->
-<header class="page-head">
+<!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) · Redesign v2 (Airbnb help centre):
+     centred title, two ways to get help side by side (instant AI answer card and message form),
+     then the FAQ accordion and contact details. -->
+<header class="hero">
   <h1>Contact us</h1>
   <p class="lead">Get an instant answer from our assistant, or send the team a message.</p>
 </header>
 
-<section class="ai-panel support" aria-labelledby="support-title">
-  <h2 id="support-title">Get an instant answer <span class="ai-eyebrow">AI</span></h2>
-  <p class="muted">
-    Ask about buying, renting, bookings, cancellation or delivery.
-    @if (!signedIn()) {
-      Log in to ask about your own orders, rentals and bookings.
-    }
-    For anything else, send us a message below.
-  </p>
-  <app-ai-chat
-    class="support-chat"
-    label="Customer support"
-    intro="Hi! How can I help?"
-    placeholder="e.g. When will my chairs be delivered?"
-    [starters]="starters"
-    [send]="askSupport"
-  />
-</section>
+<div class="ways">
+  <section class="way ai-panel support" aria-labelledby="support-title">
+    <div class="way-head">
+      <span class="way-icon"><ui-icon name="sparkles" [size]="22" /></span>
+      <div>
+        <h2 id="support-title">Get an instant answer <span class="ai-eyebrow">AI</span></h2>
+        <p class="muted">
+          Ask about buying, renting, bookings, cancellation or delivery.
+          @if (!signedIn()) {
+            Log in to ask about your own orders, rentals and bookings.
+          }
+        </p>
+      </div>
+    </div>
+    <app-ai-chat
+      class="support-chat"
+      label="Customer support"
+      intro="Hi! How can I help?"
+      placeholder="e.g. When will my chairs be delivered?"
+      [starters]="starters"
+      [send]="askSupport"
+    />
+  </section>
 
-<div class="layout">
-  <form class="card contact-form" appReveal [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h2>Send a message</h2>
+  <form class="way contact-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="way-head">
+      <span class="way-icon"><ui-icon name="message" [size]="22" /></span>
+      <div>
+        <h2>Send a message</h2>
+        <p class="muted">For anything else, the team replies by email.</p>
+      </div>
+    </div>
     <div class="two">
       <div class="field" [class.invalid]="invalid('name')">
         <label for="c-name">Name</label>
@@ -58,20 +70,22 @@
       {{ status() === 'sending' ? 'Sending…' : 'Send message' }}
     </button>
   </form>
-
-  <section class="aside" appReveal="1">
-    <img class="side" src="/images/service.jpg" alt="" />
-    <h2>Contact details</h2>
-    <p class="body-muted">Our email and phone number will be published here.</p>
-
-    <h2 class="faq-title">Frequently asked questions</h2>
-    <div class="faqs">
-      @for (f of faqs; track f.q) {
-        <details>
-          <summary>{{ f.q }}</summary>
-          <p>{{ f.a }}</p>
-        </details>
-      }
-    </div>
-  </section>
 </div>
+
+<section class="faq-block">
+  <div class="faq-side">
+    <h2>Frequently asked questions</h2>
+    <div class="details">
+      <h3>Contact details</h3>
+      <p>Our email and phone number will be published here.</p>
+    </div>
+  </div>
+  <div class="faqs">
+    @for (f of faqs; track f.q) {
+      <details>
+        <summary>{{ f.q }} <ui-icon name="chevron-down" [size]="18" /></summary>
+        <p>{{ f.a }}</p>
+      </details>
+    }
+  </div>
+</section>

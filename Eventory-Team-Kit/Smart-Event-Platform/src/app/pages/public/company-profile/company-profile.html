@@ -1,107 +1,125 @@
-<!-- Company profile · Owner: P6 — Amani · Airbnb redesign (host-profile layout, English).
-     Data from the Companies API; the lists show team records whose company id matches exactly.
-     Venues and catering aren't shown: those APIs aren't on the given URLs. -->
+<!-- Company profile · Owner: P6 — Amani · Redesign v2 (Airbnb host profile): sticky host card on the
+     left (avatar, stats, contact); on the right the cover photo, about, product and service rows,
+     packages, gallery mosaic and reviews. Data from the Companies API and team APIs. -->
 @if (loading()) {
   <div class="profile-page" role="status" aria-busy="true" aria-label="Loading company">
-    <div class="skeleton sk-cover"></div>
+    <ui-skeleton-grid [count]="4" />
   </div>
 } @else if (loadError()) {
-  <div class="profile-page"><section class="empty-state" role="alert"><h1>The company profile could not be loaded</h1><p>Please try again later.</p></section></div>
+  <div class="profile-page">
+    <h1 class="sr-only">Company profile</h1>
+    <ui-empty-state icon="alert" title="The company profile could not be loaded" text="Please try again later." />
+  </div>
 } @else if (company(); as profile) {
   <div class="profile-page">
     <nav aria-label="Breadcrumb">
       <ol class="breadcrumb"><li><a routerLink="/companies">Companies</a></li><li aria-current="page">{{ profile.name }}</li></ol>
     </nav>
 
-    <div class="profile-cover"><img [src]="profile.coverImage" alt="" /></div>
-
-    <div class="profile-layout">
-      <aside class="host-card side-card">
-        <div class="company-mark" aria-hidden="true">
-          @if (profile.logo) { <img [src]="profile.logo" alt="" /> } @else { {{ profile.name.charAt(0) }} }
+    <div class="layout">
+      <aside class="host">
+        <div class="host-card">
+          <div class="host-id">
+            <span class="mark" aria-hidden="true">
+              @if (profile.logo) { <img [src]="profile.logo" alt="" /> } @else { {{ profile.name.charAt(0) }} }
+            </span>
+            <h1>{{ profile.name }}</h1>
+            <p class="sub">{{ profile.type }}</p>
+          </div>
+          <dl class="stats">
+            <div><dd>{{ companyProducts().length }}</dd><dt>Products</dt></div>
+            <div><dd>{{ companyServices().length + companyPackages().length }}</dd><dt>Services</dt></div>
+            <div><dd>{{ gallery().length }}</dd><dt>Photos</dt></div>
+          </dl>
         </div>
-        <h1>{{ profile.name }}</h1>
-        <p class="host-sub">{{ profile.type }}</p>
-        @if (profile.location) { <p class="host-sub">{{ profile.location }}</p> }
-        <dl class="host-stats">
-          <div><dt>Products</dt><dd>{{ companyProducts().length }}</dd></div>
-          <div><dt>Services</dt><dd>{{ companyServices().length + companyPackages().length }}</dd></div>
-          <div><dt>Photos</dt><dd>{{ gallery().length }}</dd></div>
-        </dl>
-        <div class="contact">
-          @if (profile.contactInfo.email) {
-            <a class="btn btn-dark btn-block" [href]="'mailto:' + profile.contactInfo.email">Email the company</a>
-          }
-          @if (profile.contactInfo.phone) {
-            <a class="btn btn-outline btn-block" [href]="'tel:' + profile.contactInfo.phone">Call {{ profile.contactInfo.phone }}</a>
-          }
-        </div>
+        @if (profile.location) {
+          <p class="fact"><ui-icon name="location" [size]="20" /> Based in {{ profile.location }}</p>
+        }
+        @if (profile.contactInfo.email || profile.contactInfo.phone) {
+          <div class="contact">
+            <h2>Contact {{ profile.name }}</h2>
+            @if (profile.contactInfo.email) {
+              <a class="btn btn-dark btn-block" [href]="'mailto:' + profile.contactInfo.email"><ui-icon name="message" [size]="16" /> Email the company</a>
+            }
+            @if (profile.contactInfo.phone) {
+              <a class="btn btn-outline btn-block" [href]="'tel:' + profile.contactInfo.phone">Call {{ profile.contactInfo.phone }}</a>
+            }
+          </div>
+        }
       </aside>
 
-      <div class="profile-main">
+      <div class="main">
+        <ui-photo class="cover" [src]="profile.coverImage" [label]="profile.name" ratio="21/9" [eager]="true" />
+
         <section class="block">
           <h2>About {{ profile.name }}</h2>
-          <p class="about-text">{{ profile.description || 'This company has not added a description yet.' }}</p>
+          <p class="about">{{ profile.description || 'This company has not added a description yet.' }}</p>
         </section>
 
         <section class="block" aria-labelledby="products-title">
-          <div class="section-head"><h2 id="products-title">Products and equipment</h2><span class="badge">{{ companyProducts().length }}</span></div>
+          <h2 id="products-title">Products and equipment <span class="n">{{ companyProducts().length }}</span></h2>
           @if (products() === null) { <p class="alert alert-danger" role="status">The Products API could not be loaded.</p> }
           @else if (companyProducts().length) {
-            <ul class="grid-listings">
+            <ui-scroller label="Products">
               @for (product of companyProducts(); track product.id) {
-                <li class="listing-card">
-                  <div class="listing-media">@if (product.images[0]) { <img [src]="product.images[0]" alt="" loading="lazy" /> }</div>
-                  <div class="listing-body">
-                    <h3 class="listing-title"><a class="listing-link" [routerLink]="['/products', product.id]">{{ product.name }}</a></h3>
-                    <p class="listing-price"><strong>{{ product.dailyRentalPrice | money }}</strong> <span>/ day · Buy {{ product.salePrice | money }}</span></p>
-                  </div>
-                </li>
+                <ui-listing-card
+                  [link]="['/products', product.id]"
+                  [image]="product.images[0]"
+                  [title]="product.name"
+                  [price]="product.dailyRentalPrice | money"
+                  priceSuffix="/ day"
+                  [priceNote]="'Buy ' + (product.salePrice | money)"
+                />
               }
-            </ul>
+            </ui-scroller>
           } @else { <p class="body-meta">No products are linked to this company yet.</p> }
         </section>
 
         <section class="block" aria-labelledby="services-title">
-          <div class="section-head"><h2 id="services-title">Services and packages</h2><span class="badge">{{ companyServices().length + companyPackages().length }}</span></div>
+          <h2 id="services-title">Services and packages <span class="n">{{ companyServices().length + companyPackages().length }}</span></h2>
           @if (services() === null || packages() === null) { <p class="alert alert-danger" role="status">One of the services or packages sources could not be loaded.</p> }
           @else if (companyServices().length || companyPackages().length) {
-            <ul class="grid-listings">
-              @for (service of companyServices(); track service.id) {
-                <li class="listing-card">
-                  <div class="listing-media">@if (service.images[0]) { <img [src]="service.images[0]" alt="" loading="lazy" /> }</div>
-                  <div class="listing-body">
-                    <h3 class="listing-title"><a class="listing-link" [routerLink]="['/services', service.id]">{{ service.name }}</a></h3>
-                    <p class="listing-price"><strong>{{ service.price | money }}</strong></p>
-                  </div>
-                </li>
-              }
-              @for (item of companyPackages(); track item.id) {
-                <li class="package-card">
-                  <span class="badge">Package</span>
-                  <h3>{{ item.name }}</h3>
-                  <p class="body-meta">{{ item.description }}</p>
-                  <p class="price">{{ item.price | money }}</p>
-                </li>
-              }
-            </ul>
+            @if (companyServices().length) {
+              <ui-scroller label="Services">
+                @for (service of companyServices(); track service.id) {
+                  <ui-listing-card [link]="['/services', service.id]" [image]="service.images[0]" [title]="service.name" [price]="service.price | money" />
+                }
+              </ui-scroller>
+            }
+            @if (companyPackages().length) {
+              <ul class="packages">
+                @for (item of companyPackages(); track item.id) {
+                  <li class="package">
+                    <ui-icon name="box" [size]="22" />
+                    <h3>{{ item.name }}</h3>
+                    @if (item.description) { <p class="body-meta">{{ item.description }}</p> }
+                    <p class="price">{{ item.price | money }}</p>
+                  </li>
+                }
+              </ul>
+            }
           } @else { <p class="body-meta">No services or packages are linked to this company yet.</p> }
+        </section>
+
+        <section class="block" aria-labelledby="gallery-title">
+          <h2 id="gallery-title">Gallery <span class="n">{{ gallery().length }}</span></h2>
+          @if (gallery().length) {
+            <ui-photo-mosaic [images]="gallery()" [label]="profile.name" />
+          } @else { <p class="body-meta">No gallery photos yet.</p> }
         </section>
 
         <section class="block" aria-labelledby="reviews-title">
           <h2 id="reviews-title">Reviews</h2>
-          <p class="body-meta" role="status">{{ reviewsSummary() }}</p>
-        </section>
-
-        <section class="block" aria-labelledby="gallery-title">
-          <div class="section-head"><h2 id="gallery-title">Gallery</h2><span class="badge">{{ gallery().length }} photos</span></div>
-          @if (gallery().length) {
-            <div class="gallery-grid">@for (image of gallery(); track image) { <img [src]="image" [alt]="'From the ' + profile.name + ' gallery'" loading="lazy" /> }</div>
-          } @else { <p class="body-meta">No gallery photos yet.</p> }
+          <p class="body-meta" role="status"><ui-icon name="star" [size]="16" /> {{ reviewsSummary() }}</p>
         </section>
       </div>
     </div>
   </div>
 } @else {
-  <div class="profile-page"><section class="empty-state" role="status"><h1>Company not found</h1><p>The link may be wrong, or the company isn't visible.</p><a class="btn btn-dark" routerLink="/companies">Browse companies</a></section></div>
+  <div class="profile-page">
+    <h1 class="sr-only">Company not found</h1>
+    <ui-empty-state icon="companies" title="Company not found" text="The link may be wrong, or the company isn't visible.">
+      <a class="btn btn-dark" routerLink="/companies">Browse companies</a>
+    </ui-empty-state>
+  </div>
 }
