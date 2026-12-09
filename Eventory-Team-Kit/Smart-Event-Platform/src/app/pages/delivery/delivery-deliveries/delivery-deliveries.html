@@ -1,93 +1,92 @@
+<!-- Delivery deliveries · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting dashboard) -->
 <section class="dash" aria-labelledby="deliveries-title">
-  <header class="page-head">
-    <div>
-      <h1 id="deliveries-title">Deliveries</h1>
-      <p>Confirmed orders and approved rentals from your partner companies. Mark them shipped and delivered as you go.</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
-    </div>
-  </header>
+  <ui-page-header title="Deliveries" description="Confirmed orders and approved rentals from your partner companies. Mark them shipped and delivered as you go.">
+    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
+      <ui-icon name="clock" [size]="16" /> Refresh
+    </button>
+  </ui-page-header>
+  <span id="deliveries-title" class="sr-only">Deliveries</span>
 
   @if (notice(); as n) {
-    <p class="alert" [class.alert-success]="n.ok" [class.alert-danger]="!n.ok" role="status">{{ n.message }}</p>
+    <p class="alert notice" [class.alert-success]="n.ok" [class.alert-danger]="!n.ok" role="status">{{ n.message }}</p>
   }
 
   @switch (state()) {
     @case ('loading') {
-      <div class="stack-2" role="status" aria-busy="true">
+      <div class="panel" aria-busy="true">
         <span class="sr-only">Loading deliveries…</span>
-        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+        <ui-skeleton-grid variant="row" [count]="3" />
       </div>
     }
     @case ('no-provider') {
-      <div class="empty-state">
-        <h2>Provider profile unavailable</h2>
-        <p>This page needs one provider profile linked to your account.</p>
+      <div class="panel">
+        <ui-empty-state icon="truck" title="Provider profile unavailable" text="This page needs one provider profile linked to your account." />
       </div>
     }
     @case ('error') {
-      <div class="alert alert-danger" role="alert">
-        <p><strong>We couldn't load deliveries.</strong> Check your connection and try again.</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn't load deliveries." text="Check your connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
       </div>
     }
     @case ('ready') {
       @if (incomplete()) {
-        <p class="alert alert-info" role="status">Some partner orders or rentals could not be read.</p>
+        <p class="alert alert-info notice" role="status">Some partner orders or rentals could not be read.</p>
       }
-      <div class="toolbar">
-      <div class="field">
-        <label for="delivery-stage">Show</label>
-        <select id="delivery-stage" [value]="stage()" (change)="setStage($event)">
-          @for (option of stages; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
-      </div>
-      </div>
-      @if (!rows().length) {
-        <div class="empty-state">
-          <h2>Nothing here</h2>
-          <p>Orders appear once a partner confirms them; rentals once a partner approves them.</p>
-        </div>
-      } @else {
-        <div class="table-wrap">
-          <table class="table">
-            <caption class="sr-only">Partner orders and rentals</caption>
-            <thead>
-              <tr>
-                <th scope="col">Reference</th>
-                <th scope="col">Company</th>
-                <th scope="col">Items</th>
-                <th scope="col">Date</th>
-                <th scope="col">Delivery address</th>
-                <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Action</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.key) {
-                <tr>
-                  <td class="cell-title">{{ row.reference }}</td>
-                  <td>{{ row.company }}</td>
-                  <td>{{ row.items }}</td>
-                  <td>{{ row.when }}</td>
-                  <td>{{ row.address || 'Ask the company' }}</td>
-                  <td><app-status-badge [status]="row.status" [kind]="row.kind" /></td>
-                  <td>
-                    @if (row.action; as action) {
-                      <button class="btn btn-dark btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">
-                        {{ busyKey() === row.key ? 'Saving…' : action.label }}
-                      </button>
-                    }
-                  </td>
-                </tr>
+      <section class="panel flush" aria-label="Partner orders and rentals">
+        <div class="filters panel-top">
+          <label class="pill" for="delivery-stage">
+            <span>Show</span>
+            <select id="delivery-stage" [value]="stage()" (change)="setStage($event)">
+              @for (option of stages; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
               }
-            </tbody>
-          </table>
+            </select>
+          </label>
         </div>
-      }
+        @if (!rows().length) {
+          <div class="table-state">
+            <ui-empty-state icon="truck" title="Nothing here" text="Orders appear once a partner confirms them; rentals once a partner approves them." />
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Partner orders and rentals</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Reference</th>
+                  <th scope="col">Company</th>
+                  <th scope="col">Items</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Delivery address</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                  @for (row of rows(); track row.key) {
+                    <tr>
+                      <td class="cell-title">{{ row.reference }}</td>
+                      <td>{{ row.company }}</td>
+                      <td>{{ row.items }}</td>
+                      <td>{{ row.when }}</td>
+                      <td>{{ row.address || 'Ask the company' }}</td>
+                      <td><app-status-badge [status]="row.status" [kind]="row.kind" /></td>
+                      <td>
+                        @if (row.action; as action) {
+                          <button class="btn btn-dark btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">
+                            {{ busyKey() === row.key ? 'Saving…' : action.label }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
     }
   }
 </section>

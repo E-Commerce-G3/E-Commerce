@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import type { Company } from '../../../models/company';
@@ -10,9 +11,9 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-requests',
-  imports: [DatePipe],
+  imports: [DatePipe, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid],
   templateUrl: './delivery-requests.html',
-  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
+  styleUrls: ['../../company/dashboard.css', '../delivery.css'],
 })
 export class DeliveryRequests {
   private readonly workspace = inject(DeliveryWorkspace);

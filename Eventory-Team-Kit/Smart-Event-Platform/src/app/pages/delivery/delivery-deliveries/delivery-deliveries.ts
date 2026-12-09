@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { StatusBadge, type StatusKind } from '../../../shared/status-badge/status-badge';
 import { DeliveryWorkspace, type PartnerWork } from '../delivery-workspace';
@@ -70,9 +71,9 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-deliveries',
-  imports: [StatusBadge],
+  imports: [StatusBadge, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid],
   templateUrl: './delivery-deliveries.html',
-  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
+  styleUrls: ['../../company/dashboard.css', '../delivery.css'],
 })
 export class DeliveryDeliveries {
   private readonly workspace = inject(DeliveryWorkspace);

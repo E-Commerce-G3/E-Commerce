@@ -1,57 +1,59 @@
+<!-- Delivery partner requests · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Reservations") -->
 <section class="dash" aria-labelledby="delivery-requests-title">
-  <header class="page-head">
-    <div>
-      <h1 id="delivery-requests-title">Partner requests</h1>
-      <p>Companies that want you to prepare and deliver their orders and rentals. You receive 15% of their prices.</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
-    </div>
-  </header>
+  <ui-page-header title="Partner requests" description="Companies that want you to prepare and deliver their orders and rentals. You receive 15% of their prices.">
+    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
+      <ui-icon name="clock" [size]="16" /> Refresh
+    </button>
+  </ui-page-header>
+  <span id="delivery-requests-title" class="sr-only">Partner requests</span>
 
   @if (notice()) {
-    <p class="alert alert-success" role="status">{{ notice() }}</p>
+    <p class="alert alert-success notice" role="status">{{ notice() }}</p>
   }
   @if (actionError()) {
-    <p class="alert alert-danger" role="alert">{{ actionError() }}</p>
+    <p class="alert alert-danger notice" role="alert">{{ actionError() }}</p>
   }
 
   @switch (state()) {
     @case ('loading') {
-      <div class="stack-2" role="status" aria-busy="true">
+      <div class="panel" aria-busy="true">
         <span class="sr-only">Loading requests…</span>
-        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+        <ui-skeleton-grid variant="row" [count]="3" />
       </div>
     }
     @case ('no-provider') {
-      <div class="empty-state">
-        <h2>Provider profile unavailable</h2>
-        <p>This page needs one provider profile linked to your account.</p>
+      <div class="panel">
+        <ui-empty-state icon="truck" title="Provider profile unavailable" text="This page needs one provider profile linked to your account." />
       </div>
     }
     @case ('error') {
-      <div class="alert alert-danger" role="alert">
-        <p><strong>We couldn't load requests.</strong> Check your connection and try again.</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn't load requests." text="Check your connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
       </div>
     }
     @case ('ready') {
-      <div class="card">
-        <h2>Waiting for your answer</h2>
+      <section class="panel" aria-labelledby="waiting-title">
+        <div class="panel-head">
+          <h2 id="waiting-title">Waiting for your answer</h2>
+          <span class="badge badge-muted" [attr.data-count]="data()!.requests.length">{{ data()!.requests.length }}</span>
+        </div>
         @if (!data()!.requests.length) {
-          <p class="panel body-meta">No requests right now. New partner requests from companies appear here.</p>
+          <p class="muted" role="status"><ui-icon name="check" [size]="16" /> No requests right now. New partner requests from companies appear here.</p>
         } @else {
-          <ul class="list">
+          <ul class="queue">
             @for (company of data()!.requests; track company.id) {
-              <li class="item">
-                <div>
+              <li>
+                <span class="avatar" aria-hidden="true">{{ company.name.charAt(0) }}</span>
+                <div class="queue-text">
                   <h3>{{ company.name }}</h3>
-                  <p class="body-meta">
+                  <p class="cell-sub">
                     {{ company.location || 'Location not provided' }} · Requested
                     {{ company.deliveryPartner?.requestedAt | date: 'mediumDate' }}
                   </p>
                 </div>
-                <div class="actions">
+                <div class="row-actions">
                   <button class="btn btn-outline btn-sm" type="button" [disabled]="!!savingId()" (click)="respond(company, false)">
                     Decline
                   </button>
@@ -63,19 +65,21 @@
             }
           </ul>
         }
-      </div>
+      </section>
+
       @if (data()!.declined.length) {
-        <div class="card">
-          <h2>Declined</h2>
-          <ul class="list">
+        <section class="panel" aria-labelledby="declined-title">
+          <div class="panel-head"><h2 id="declined-title">Declined</h2></div>
+          <ul class="queue">
             @for (company of data()!.declined; track company.id) {
-              <li class="item">
-                <span>{{ company.name }}</span>
-                <span class="body-meta">Declined {{ company.deliveryPartner?.respondedAt | date: 'mediumDate' }}</span>
+              <li>
+                <span class="avatar soft" aria-hidden="true">{{ company.name.charAt(0) }}</span>
+                <div class="queue-text"><h3>{{ company.name }}</h3></div>
+                <span class="cell-sub">Declined {{ company.deliveryPartner?.respondedAt | date: 'mediumDate' }}</span>
               </li>
             }
           </ul>
-        </div>
+        </section>
       }
     }
   }

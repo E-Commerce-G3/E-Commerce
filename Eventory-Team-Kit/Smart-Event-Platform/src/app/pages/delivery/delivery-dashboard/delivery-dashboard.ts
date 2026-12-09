@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiStat } from '../../../shared/ui';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -8,9 +9,9 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
 // Delivery provider · Dashboard. Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-dashboard',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState],
   templateUrl: './delivery-dashboard.html',
-  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
+  styleUrls: ['../../company/dashboard.css', '../delivery.css', './delivery-dashboard.css'],
 })
 export class DeliveryDashboard {
   private readonly workspace = inject(DeliveryWorkspace);

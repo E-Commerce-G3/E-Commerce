@@ -210,6 +210,11 @@ Routes outside the 59 that phase 2 also covers: `/company/delivery-partner`; the
 | Route | Page component | Owner | Old structure | New structure | Sections added/removed | Components used | Done by |
 |---|---|---|---|---|---|---|---|
 | `/company/delivery-partner` | `company/company-delivery-partner/company-delivery-partner` | P1 Ahmad | title → current partner card (inline end confirmation) → providers list card | UiPageHeader + Refresh → current partner card with avatar → provider card grid (avatar, location, Send request) → end-partnership confirmation in UiSheet | Inline end confirmation moved into a sheet; now has its own CSS file instead of `delivery.css` | UiPageHeader, UiSheet, UiEmptyState, UiSkeletonGrid, UiIcon | Agent B |
+| `/delivery/dashboard` | `delivery/delivery-dashboard/delivery-dashboard` | P1 Ahmad | title → stat grid → next steps card with three buttons | UiPageHeader + Refresh → UiStat KPIs → "Next steps" panel with three link tiles | None | UiPageHeader, UiStat, UiEmptyState, UiIcon | Agent B |
+| `/delivery/requests` | `delivery/delivery-requests/delivery-requests` | P1 Ahmad | title → "Waiting for your answer" card list → "Declined" card list | UiPageHeader + Refresh → waiting panel (avatar queue, Accept/Decline) → declined panel | Count badge on the waiting panel | UiPageHeader, UiEmptyState, UiSkeletonGrid, UiIcon | Agent B |
+| `/delivery/partners` | `delivery/delivery-partner-companies/delivery-partner-companies` | P1 Ahmad | title → partner table | UiPageHeader + Refresh → flush panel with partner table | None | UiPageHeader, UiEmptyState, UiSkeletonGrid, UiIcon | Agent B |
+| `/delivery/deliveries` | `delivery/delivery-deliveries/delivery-deliveries` | P1 Ahmad | title → "Show" select toolbar → deliveries table | UiPageHeader + Refresh → flush panel (stage pill filter, deliveries table) | None | UiPageHeader, UiEmptyState, UiSkeletonGrid, UiIcon | Agent B |
+| `/delivery/earnings` | `delivery/delivery-earnings/delivery-earnings` | P1 Ahmad | title → stat grid → earnings table → note | UiPageHeader + Refresh → dark total tile + UiStat → flush panel with earnings table and footnote | Total promoted to a hero tile | UiPageHeader, UiStat, UiEmptyState, UiIcon | Agent B |
 
 ### Junk listings in MockAPI
 

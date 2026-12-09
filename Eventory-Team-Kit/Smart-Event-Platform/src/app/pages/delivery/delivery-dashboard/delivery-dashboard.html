@@ -1,51 +1,55 @@
+<!-- Delivery dashboard · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Today") -->
 <section class="dash" aria-labelledby="delivery-dashboard-title">
-  <header class="page-head">
-    <div>
-      <h1 id="delivery-dashboard-title">Delivery dashboard</h1>
-      <p>{{ data()?.provider?.name || 'Your delivery business' }} · You prepare and deliver your partner companies' orders and rentals.</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
-    </div>
-  </header>
+  <ui-page-header title="Delivery dashboard" [description]="(data()?.provider?.name || 'Your delivery business') + ' · You prepare and deliver your partner companies\' orders and rentals.'">
+    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
+      <ui-icon name="clock" [size]="16" /> Refresh
+    </button>
+  </ui-page-header>
+  <span id="delivery-dashboard-title" class="sr-only">Delivery dashboard</span>
 
   @switch (state()) {
     @case ('loading') {
-      <div class="stack-2" role="status" aria-busy="true">
+      <div class="stats" aria-busy="true">
         <span class="sr-only">Loading your partners…</span>
-        @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }
+        @for (i of [1, 2, 3, 4]; track i) { <div class="sk sk-stat"></div> }
       </div>
     }
     @case ('no-provider') {
-      <div class="empty-state">
-        <h2>Provider profile unavailable</h2>
-        <p>This page needs one provider profile linked to your account.</p>
+      <div class="panel">
+        <ui-empty-state icon="truck" title="Provider profile unavailable" text="This page needs one provider profile linked to your account." />
       </div>
     }
     @case ('error') {
-      <div class="alert alert-danger" role="alert">
-        <p><strong>We couldn't load your dashboard.</strong> Check the connection and try again.</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn't load your dashboard." text="Check the connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
       </div>
     }
     @case ('ready') {
       @if (incomplete()) {
-        <p class="alert alert-info" role="status">Some partner orders or rentals could not be read. Totals leave them out.</p>
+        <p class="alert alert-info notice" role="status">Some partner orders or rentals could not be read. Totals leave them out.</p>
       }
-      <dl class="stat-grid" aria-label="Delivery summary">
-        <div class="stat"><dt class="stat-label">Partner requests</dt><dd class="stat-value">{{ data()!.requests.length }}</dd></div>
-        <div class="stat"><dt class="stat-label">Partner companies</dt><dd class="stat-value">{{ data()!.partners.length }}</dd></div>
-        <div class="stat"><dt class="stat-label">To deliver</dt><dd class="stat-value">{{ openDeliveries() }}</dd></div>
-        <div class="stat"><dt class="stat-label">Earnings (15%)</dt><dd class="stat-value">{{ earnings() | number: '1.2-3' }} JOD</dd></div>
-      </dl>
-      <div class="card next-steps">
-        <div class="card-head"><div><h2>Next steps</h2><p>Answer new partner requests first, then work through your deliveries.</p></div></div>
-        <div class="actions">
-          <a class="btn btn-primary" routerLink="/delivery/requests">Review requests</a>
-          <a class="btn btn-outline" routerLink="/delivery/deliveries">See deliveries</a>
-          <a class="btn btn-outline" routerLink="/delivery/earnings">See earnings</a>
+      <section class="stats" aria-label="Delivery summary">
+        <ui-stat label="Partner requests" icon="bell" [value]="'' + data()!.requests.length" />
+        <ui-stat label="Partner companies" icon="companies" [value]="'' + data()!.partners.length" />
+        <ui-stat label="To deliver" icon="truck" [value]="'' + openDeliveries()" />
+        <ui-stat label="Earnings (15%)" icon="chart" [value]="(earnings() | number: '1.2-3') + ' JOD'" />
+      </section>
+
+      <section class="panel" aria-labelledby="next-steps-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="next-steps-title">Next steps</h2>
+            <p>Answer new partner requests first, then work through your deliveries.</p>
+          </div>
         </div>
-      </div>
+        <div class="steps">
+          <a class="step primary" routerLink="/delivery/requests"><ui-icon name="bell" [size]="20" /><span>Review requests</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
+          <a class="step" routerLink="/delivery/deliveries"><ui-icon name="truck" [size]="20" /><span>See deliveries</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
+          <a class="step" routerLink="/delivery/earnings"><ui-icon name="chart" [size]="20" /><span>See earnings</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
+        </div>
+      </section>
     }
   }
 </section>

@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiStat } from '../../../shared/ui';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DELIVERY_SHARE_RATE } from '../../../services/delivery-pricing';
@@ -15,9 +16,9 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
 // the partnership was accepted. Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-earnings',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, UiPageHeader, UiIcon, UiStat, UiEmptyState],
   templateUrl: './delivery-earnings.html',
-  styleUrls: ['../../company/dash-page.css', '../delivery.css'],
+  styleUrls: ['../../company/dashboard.css', '../delivery.css', './delivery-earnings.css'],
 })
 export class DeliveryEarnings {
   private readonly workspace = inject(DeliveryWorkspace);

@@ -1,4 +1,4 @@
-/* Dashboard content area (redesign v2, Airbnb hosting dashboard). Replaces dash-page.css page by page:
+/* Dashboard content area (redesign v2, Airbnb hosting dashboard). Shared by every dashboard page:
    company, provider, admin and delivery pages load this file next to the shared/ui components
    (UiPageHeader, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid). Tokens and logical properties only. */
 :host { display: block; }
