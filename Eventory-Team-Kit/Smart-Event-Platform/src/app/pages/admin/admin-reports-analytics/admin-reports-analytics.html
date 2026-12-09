@@ -17,6 +17,14 @@
     @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
   </section>
 
+  <section class="finance-panel ai-report-panel" aria-labelledby="event-report-title">
+    <p class="eyebrow">AI feature 30 · Post-event report</p>
+    <h2 id="event-report-title">Review a completed event</h2>
+    <p>Generate attendance, cost-per-guest, budget variance, lessons, and next-time actions from an event’s planned and actual figures.</p>
+    <p class="body-meta">The AI report uses the figures you enter on its page; it does not add estimated revenue to the platform totals above.</p>
+    <a class="btn btn-primary" routerLink="/ai/events/report">Open post-event report</a>
+  </section>
+
   <section class="coverage-section" aria-labelledby="coverage-title">
     <div class="section-heading"><div><p class="eyebrow">Connected data</p><h2 id="coverage-title">Marketplace overview</h2><p>Counts come from the API responses. Unavailable totals are not estimated.</p></div></div>
     <div class="metrics-grid">

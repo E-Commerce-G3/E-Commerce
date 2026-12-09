@@ -10,6 +10,7 @@ import {
 } from '../../../services/auth';
 import { CompaniesApi } from '../../../services/companies-api';
 import { UsersApi } from '../../../services/users-api';
+import { RouterLink } from '@angular/router';
 
 type LinkState<T> =
   | { state: 'loading' }
@@ -41,11 +42,13 @@ const accountTypeLabels: Record<AccountType, string> = {
  */
 @Component({
   selector: 'app-admin-manage-users',
+  imports: [RouterLink],
   templateUrl: './admin-manage-users.html',
   styleUrls: [
     './admin-manage-users.css',
     './admin-manage-users-data.css',
     './admin-manage-users-dialog.css',
+    './admin-manage-users-ai.css',
   ],
 })
 export class AdminManageUsers {
