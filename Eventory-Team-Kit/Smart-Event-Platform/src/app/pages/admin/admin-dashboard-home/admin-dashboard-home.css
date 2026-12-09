@@ -1,11 +1,7 @@
-/* Page 51 — Admin dashboard. Shared classes from ui.css and ../../company/dash-page.css. */
-.stat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
-.stat h3.stat-label { font-size: var(--text-sm); font-weight: 600; }
-.stat-value small { font-size: var(--text-sm); font-weight: 500; color: var(--muted); letter-spacing: 0; }
-.stat-unavailable .stat-value { color: var(--meta); }
-.data-note { margin-block-start: auto; padding-block-start: var(--space-2); color: var(--meta); font-size: var(--text-xs); overflow-wrap: anywhere; }
-.sk-value { block-size: 36px; inline-size: 60%; margin-block: 2px; }
-
-.feature-card { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--surface-warm); }
-.feature-card > div { flex: 1 1 360px; }
-.feature-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); margin-block-end: var(--space-1); }
+/* Page 51 · Admin dashboard · redesign v2. Layout from ../../company/dashboard.css and ../admin-page.css. */
+.statistics { display: grid; gap: var(--space-4); }
+.section-head h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; }
+.section-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
+.metric { display: grid; gap: var(--space-2); align-content: start; min-inline-size: 0; }
+.metric.unavailable ui-stat { color: var(--meta); }
+.data-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding-inline: var(--space-1); color: var(--meta); font-size: var(--text-xs); overflow-wrap: anywhere; }

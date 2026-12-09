@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Catering } from '../../../models/catering';
 import { Service } from '../../../models/service';
@@ -12,8 +13,9 @@ type LoadState = 'loading' | 'ready' | 'error' | 'unavailable';
 
 @Component({
   selector: 'app-admin-manage-services-venues',
+  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-services-venues.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-services-venues.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-services-venues.css'],
 })
 export class AdminManageServicesVenues {
   private readonly servicesApi = inject(ServicesApi);

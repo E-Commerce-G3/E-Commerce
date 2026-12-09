@@ -1,77 +1,118 @@
+<!-- Page 59 · Admin Reports & Analytics · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting "Insights") -->
 <section class="dash reports-page" aria-labelledby="page-title">
+  <ui-page-header title="Reports & Analytics" description="Live record counts and date-based activity from connected team APIs.">
+    <span headerMeta class="eyebrow" id="page-title">Platform intelligence</span>
+    <button class="btn btn-outline" type="button" (click)="retry()"><ui-icon name="clock" [size]="16" /> Refresh reports</button>
+  </ui-page-header>
 
-  <header class="page-head">
-    <div><p class="eyebrow">Platform intelligence</p><h1 id="page-title">Reports &amp; Analytics</h1><p class="page-description">Live record counts and date-based activity from connected team APIs.</p></div>
-    <div class="page-actions"><button class="btn btn-outline" type="button" (click)="retry()">Refresh reports</button></div>
-  </header>
-
-  <section class="card period-panel" aria-labelledby="period-title">
-    <div><p class="eyebrow">Reporting period</p><h2 id="period-title">{{ periodLabel() }}</h2><p class="body-meta">Orders use creation date, rentals use start date, and bookings use scheduled date. These measures remain separate.</p></div>
-    <div class="filters period-controls">
-      <label><span>Start date</span><input type="date" [value]="startInput()" (input)="startInput.set($any($event.target).value)" /></label>
-      <label><span>End date</span><input type="date" [value]="endInput()" (input)="endInput.set($any($event.target).value)" /></label>
-      <div class="row"><button class="btn btn-dark" type="button" (click)="applyPeriod()">Apply</button>
-      <button class="btn btn-ghost" type="button" (click)="resetPeriod()">Reset</button></div>
+  <!-- Reporting period -->
+  <section class="period" aria-labelledby="period-title">
+    <p class="period-label">
+      <ui-icon name="calendar" [size]="16" />
+      <span><span class="sr-only">Reporting period: </span><strong id="period-title">{{ periodLabel() }}</strong></span>
+    </p>
+    <div class="period-fields">
+      <label class="pill-field" [class.invalid]="periodError()"><span>Start date</span>
+        <input type="date" [value]="startInput()" (input)="startInput.set($any($event.target).value)" />
+      </label>
+      <label class="pill-field" [class.invalid]="periodError()"><span>End date</span>
+        <input type="date" [value]="endInput()" (input)="endInput.set($any($event.target).value)" />
+      </label>
+      <button class="btn btn-dark btn-sm" type="button" (click)="applyPeriod()">Apply</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetPeriod()">Reset</button>
     </div>
-    @if (periodError()) { <p class="field-error period-error" role="alert">{{ periodError() }}</p> }
+    @if (periodError()) {
+      <p class="field-error period-error" role="alert">{{ periodError() }}</p>
+    }
   </section>
+  <p class="period-note">Orders use creation date, rentals use start date, and bookings use scheduled date. These measures remain separate.</p>
 
-  <section class="card ai-report-panel" aria-labelledby="event-report-title">
-    <div>
-      <h2 id="event-report-title">Review a completed event <span class="badge badge-info">AI feature 30</span></h2>
-      <p class="body-meta">Generate attendance, cost per guest, budget variance, lessons and next-time actions from an event’s planned and actual figures. The AI report uses the figures you enter on its page; it doesn't add estimated revenue to the platform totals.</p>
+  <!-- Marketplace overview -->
+  <section class="overview" aria-labelledby="coverage-title">
+    <div class="section-head">
+      <h2 id="coverage-title">Marketplace overview</h2>
+      <p>Counts come from the API responses. Unavailable totals are not estimated.</p>
     </div>
-    <a class="btn btn-dark" routerLink="/ai/events/report">Open post-event report</a>
-  </section>
-
-  <section class="card coverage-section" aria-labelledby="coverage-title">
-    <div class="card-head"><div><p class="eyebrow">Connected data</p><h2 id="coverage-title">Marketplace overview</h2><p>Counts come from the API responses. Unavailable totals are not estimated.</p></div></div>
-    <div class="stat-grid">
+    <div class="stats">
       @for (source of sources(); track source.key) {
-        <article class="stat metric-card">
-          <div class="metric-top"><h3>{{ source.title }}</h3><span class="badge badge-muted" [attr.data-state]="source.state">{{ source.state }}</span></div>
-          <p class="stat-value">{{ source.count === null ? '—' : source.count }}</p>
-          <p class="metric-endpoint"><code>{{ source.endpoint }}</code></p>
-          <p class="metric-note">{{ source.note }}</p>
-          @if (source.state === 'error') { <button class="link-btn" type="button" (click)="retry()">Retry all sources</button> }
-        </article>
+        <div class="metric">
+          <ui-stat [label]="source.title" [value]="source.count === null ? '—' : '' + source.count" [hint]="source.note" />
+          <p class="data-note">
+            <span class="badge badge-muted" [attr.data-state]="source.state">{{ source.state }}</span>
+            <code>{{ source.endpoint }}</code>
+          </p>
+          @if (source.state === 'error') {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="retry()">Retry all sources</button>
+          }
+        </div>
       }
     </div>
   </section>
 
-  <section class="card activity-panel" aria-labelledby="activity-title">
-    <div class="card-head"><div><p class="eyebrow">Activity over time</p><h2 id="activity-title">Dated records by month</h2><p>Each column uses its own documented date meaning; values are record counts.</p></div></div>
-    <div class="table-wrap"><table class="table">
-      <caption>Orders created, rentals starting, and bookings scheduled within {{ periodLabel() }}</caption>
-      <thead><tr><th scope="col">Month</th><th scope="col" class="num">Orders created</th><th scope="col" class="num">Rentals starting</th><th scope="col" class="num">Bookings scheduled</th></tr></thead>
-      <tbody>
-        @if (activityLoading()) {
-          <tr><td colspan="4"><div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading dated records…</span>@for (i of [1, 2, 3]; track i) { <div class="skeleton sk-row"></div> }</div></td></tr>
-        } @else if (monthRows().length === 0) {
-          <tr><td colspan="4"><div class="table-message">No dated records match this period.</div></td></tr>
-        } @else {
-          @for (row of monthRows(); track row.month) { <tr><th scope="row">{{ row.month }}</th><td class="num">{{ row.ordersCreated }}</td><td class="num">{{ row.rentalsStarting }}</td><td class="num">{{ row.bookingsScheduled }}</td></tr> }
-        }
-      </tbody>
-    </table></div>
-    @if (activityHasError()) { <p class="alert alert-warn" role="status">Some dated data sources failed to load. Review source statuses above; the table may be partial.</p> }
-  </section>
+  <div class="report-grid">
+    <!-- Dated records -->
+    <section class="panel flush" aria-labelledby="activity-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="activity-title">Dated records by month</h2>
+          <p>Each column uses its own documented date meaning; values are record counts.</p>
+        </div>
+      </div>
+      @if (activityLoading()) {
+        <div class="table-state" aria-busy="true">
+          <span class="sr-only">Loading dated records…</span>
+          <ui-skeleton-grid variant="row" [count]="3" />
+        </div>
+      } @else if (monthRows().length === 0) {
+        <div class="table-state">
+          <ui-empty-state icon="calendar" title="No dated records match this period." />
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <caption>Orders created, rentals starting, and bookings scheduled within {{ periodLabel() }}</caption>
+            <thead>
+              <tr><th scope="col">Month</th><th scope="col" class="num">Orders created</th><th scope="col" class="num">Rentals starting</th><th scope="col" class="num">Bookings scheduled</th></tr>
+            </thead>
+            <tbody>
+              @for (row of monthRows(); track row.month) {
+                <tr><th scope="row">{{ row.month }}</th><td class="num">{{ row.ordersCreated }}</td><td class="num">{{ row.rentalsStarting }}</td><td class="num">{{ row.bookingsScheduled }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (activityHasError()) {
+        <p class="alert alert-warn partial" role="status">Some dated data sources failed to load. Review source statuses above; the table may be partial.</p>
+      }
+    </section>
 
-  <section class="card finance-panel" aria-labelledby="finance-title">
-    <div class="card-head"><div><p class="eyebrow">Financial reporting · {{ periodLabel() }}</p><h2 id="finance-title">Purchase sales</h2></div></div>
-    @if (activityLoading()) {
-      <p class="loading-row" role="status"><span class="spinner"></span> Loading orders…</p>
-    } @else if (sourceState('orders') === 'error') {
-      <p class="alert alert-danger" role="alert">Orders couldn't be loaded, so sales aren't shown.</p>
-    } @else {
-      <p class="revenue">{{ revenue() }} <small>JOD</small></p>
-      <p class="body-meta">Orders created in this period with status {{ committedStatuses }}. Rental totals, deposits and booking prices are not added.</p>
-      <h3>Payments</h3>
-      <p class="body-meta">
-        {{ payments().stripePayments }} Stripe Sandbox payments ({{ payments().stripeOrders }} seller orders),
-        {{ payments().mockCardOrders }} mock card orders, {{ payments().cashOnDeliveryOrders }} cash on delivery orders.
-        A Stripe payment for several sellers counts once. Payment and order status are separate.
-      </p>
-    }
+    <!-- Purchase sales -->
+    <section class="sales" aria-labelledby="finance-title">
+      <p class="sales-period">Financial reporting · {{ periodLabel() }}</p>
+      <h2 id="finance-title">Purchase sales</h2>
+      @if (activityLoading()) {
+        <p class="loading-row" role="status"><span class="spinner"></span> Loading orders…</p>
+      } @else if (sourceState('orders') === 'error') {
+        <p class="alert alert-danger" role="alert">Orders couldn't be loaded, so sales aren't shown.</p>
+      } @else {
+        <p class="revenue">{{ revenue() }} <small>JOD</small></p>
+        <p class="sales-note">Orders created in this period with status {{ committedStatuses }}. Rental totals, deposits and booking prices are not added.</p>
+        <h3>Payments</h3>
+        <p class="sales-note">
+          {{ payments().stripePayments }} Stripe Sandbox payments ({{ payments().stripeOrders }} seller orders),
+          {{ payments().mockCardOrders }} mock card orders, {{ payments().cashOnDeliveryOrders }} cash on delivery orders.
+          A Stripe payment for several sellers counts once. Payment and order status are separate.
+        </p>
+      }
+    </section>
+  </div>
+
+  <section class="ai-band" aria-labelledby="event-report-title">
+    <div>
+      <h2 id="event-report-title">Review a completed event <span class="badge badge-info">AI feature 30</span></h2>
+      <p>Generate attendance, cost per guest, budget variance, lessons and next-time actions from an event’s planned and actual figures. The AI report uses the figures you enter on its page; it doesn't add estimated revenue to the platform totals.</p>
+    </div>
+    <a class="btn btn-dark" routerLink="/ai/events/report">Open post-event report</a>
   </section>
 </section>

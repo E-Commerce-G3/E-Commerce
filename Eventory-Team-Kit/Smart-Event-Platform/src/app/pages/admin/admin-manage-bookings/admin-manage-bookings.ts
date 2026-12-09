@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Booking } from '../../../models/booking';
 import { BookingsApi } from '../../../services/bookings-api';
@@ -6,8 +7,9 @@ type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-admin-manage-bookings',
+  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-bookings.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-bookings.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-bookings.css'],
 })
 export class AdminManageBookings {
   private readonly bookingsApi = inject(BookingsApi);

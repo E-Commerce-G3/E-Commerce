@@ -1,5 +1,5 @@
-/* Page 57 — Admin products. Shared classes: ui.css, ../../company/dash-page.css, ../admin-page.css. */
-.products-panel { overflow: hidden; }
+/* Page 57 · Admin products · redesign v2. Layout from ../../company/dashboard.css, ../admin-page.css and ../admin-dialog.css. */
+.source-note { display: flex; gap: var(--space-2); margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface); color: var(--fg-2); font-size: var(--text-sm); }
+.source-note ui-icon { flex: none; margin-block-start: 2px; }
+fieldset.filters { margin: 0; border: 0; min-inline-size: 0; }
 .table td:first-child { max-inline-size: 22rem; }
-.sheet .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 639px) { .sheet .form-grid { grid-template-columns: minmax(0, 1fr); } }

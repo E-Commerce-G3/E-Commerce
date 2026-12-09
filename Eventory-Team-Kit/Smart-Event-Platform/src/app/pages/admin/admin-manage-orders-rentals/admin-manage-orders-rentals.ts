@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Order } from '../../../models/order';
 import { Rental } from '../../../models/rental';
@@ -10,8 +11,9 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-admin-manage-orders-rentals',
+  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-orders-rentals.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-orders-rentals.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-orders-rentals.css'],
 })
 export class AdminManageOrdersRentals {
   private readonly ordersApi = inject(OrdersApi);

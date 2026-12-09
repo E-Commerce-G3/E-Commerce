@@ -1,90 +1,77 @@
+<!-- Page 53 · Admin Manage Companies · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
 <section class="dash companies-page" aria-labelledby="page-title">
+  <ui-page-header title="Manage Companies" description="Review companies (sell and rent), service providers and delivery providers, and their listing visibility.">
+    <span headerMeta class="eyebrow" id="page-title">Account administration</span>
+    <button class="btn btn-outline" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
+      <ui-icon name="clock" [size]="16" /> {{ isLoading() ? 'Loading…' : 'Refresh list' }}
+    </button>
+  </ui-page-header>
 
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Account administration</p>
-      <h1 id="page-title">Manage Companies</h1>
-      <p class="page-description">Review companies (sell and rent), service providers and delivery providers, and their listing visibility.</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-outline" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
-        {{ isLoading() ? 'Loading…' : 'Refresh list' }}
-      </button>
-    </div>
-  </header>
-
-  <aside class="dependency-notice" role="note">
-    <h2>Account approval and listing visibility are separate</h2>
-    <p>
+  <p class="source-note" role="note">
+    <ui-icon name="info" [size]="16" />
+    <span>
+      <strong>Account approval and listing visibility are separate.</strong>
       Approve, reject, suspend and reactivate change the Firebase account status. Show and hide change only the
       listing's <code>status</code> in the Companies API. A listing can be shown only for an active account.
-    </p>
-  </aside>
+    </span>
+  </p>
 
   @if (actionError()) {
-    <p class="alert alert-danger" role="alert">{{ actionError() }}</p>
+    <p class="alert alert-danger notice" role="alert">{{ actionError() }}</p>
   }
   @if (notice()) {
-    <p class="alert alert-success" role="status">{{ notice() }}</p>
+    <p class="alert alert-success notice" role="status">{{ notice() }}</p>
   }
   @if (accountListError()) {
-    <p class="alert alert-danger" role="alert">{{ accountListError() }}</p>
+    <p class="alert alert-danger notice" role="alert">{{ accountListError() }}</p>
   }
 
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="card-head">
-      <div>
-        <h2 id="statistics-title">Company statistics</h2>
-        <p>Company listings joined to Firebase accounts by UID.</p>
-      </div>
-    </div>
-    <div class="stat-grid">
-      @for (stat of statistics(); track stat.label) {
-        <article class="stat">
-          <h3>{{ stat.label }}</h3>
-          @if (isLoading()) {
-            <div class="skeleton sk-value" role="status" aria-label="Loading…"></div>
-          } @else if (loadError()) {
-            <p class="stat-value metric-unavailable">—</p>
-          } @else {
-            <p class="stat-value">{{ stat.value }}</p>
-          }
-        </article>
+  <section class="stats" aria-label="Company statistics. Company listings joined to Firebase accounts by UID.">
+    @for (stat of statistics(); track stat.label) {
+      @if (isLoading()) {
+        <div class="sk sk-stat" role="status" [attr.aria-label]="stat.label + ': loading…'"></div>
+      } @else {
+        <ui-stat [label]="stat.label" [value]="loadError() ? '—' : '' + stat.value" />
       }
-    </div>
+    }
   </section>
 
-  <section class="card queue-panel" aria-labelledby="queue-title">
-    <div class="card-head">
+  <!-- Review queue -->
+  <section class="panel" aria-labelledby="queue-title">
+    <div class="panel-head">
       <div>
-        <p class="eyebrow">Review queue</p>
         <h2 id="queue-title">Pending applications</h2>
+        <p>Review queue</p>
       </div>
-      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : pendingRows().length + ' pending' }}</span>
+      <span class="badge badge-muted" [attr.data-status]="pendingRows().length ? 'pending' : null">{{ isLoading() ? 'Loading' : pendingRows().length + ' pending' }}</span>
     </div>
     @if (isLoading()) {
-      <div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading company accounts…</span>@for (i of [1, 2]; track i) { <div class="skeleton sk-row"></div> }</div>
+      <div aria-busy="true">
+        <span class="sr-only">Loading company accounts…</span>
+        <ui-skeleton-grid variant="row" [count]="2" />
+      </div>
     } @else if (loadError()) {
-      <div class="alert alert-danger state-panel" role="alert">
+      <div class="alert alert-danger notice" role="alert">
         <p><strong>{{ loadError() }}</strong></p>
         <button class="btn btn-outline btn-sm" type="button" (click)="loadCompanies()">Retry</button>
       </div>
     } @else if (pendingRows().length === 0) {
-      <p class="panel body-meta" role="status">No accounts are waiting for approval. New company and provider sign-ups appear here.</p>
+      <p class="muted" role="status"><ui-icon name="check" [size]="16" /> No accounts are waiting for approval. New company and provider sign-ups appear here.</p>
     } @else {
-      <div class="pending-list">
+      <ul class="queue">
         @for (row of pendingRows(); track rowKey(row)) {
-          <article class="pending-item">
-            <div>
+          <li>
+            <span class="avatar" aria-hidden="true">{{ rowName(row).charAt(0) }}</span>
+            <div class="queue-text">
               <h3>{{ rowName(row) }}</h3>
-              <p class="body-meta">
+              <p class="cell-sub">
                 {{ ownerName(row) }} · {{ accountType(row) }}
                 @if (!row.company) {
                   · <span class="state-warn">No company listing yet</span>
                 }
               </p>
             </div>
-            <div class="pending-actions">
+            <div class="row-actions">
               <button
                 class="btn btn-outline btn-sm"
                 type="button"
@@ -102,28 +89,30 @@
                 {{ savingUid() === row.uid ? 'Saving…' : 'Approve account' }}
               </button>
             </div>
-          </article>
+          </li>
         }
-      </div>
+      </ul>
     }
   </section>
 
-  <section class="card companies-panel" aria-labelledby="companies-title">
-    <div class="card-head">
+  <!-- Directory -->
+  <section class="panel flush" aria-labelledby="companies-title">
+    <div class="panel-head">
       <div>
-        <p class="eyebrow">Directory</p>
         <h2 id="companies-title">Companies and providers</h2>
+        <p>Directory</p>
       </div>
       <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredRows().length + ' records' }}</span>
     </div>
 
     <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
-      <label class="search-field">
-        <span>Search companies</span>
+      <legend class="sr-only">Filter companies</legend>
+      <label class="search">
+        <span class="sr-only">Search companies</span>
+        <ui-icon name="search" [size]="16" />
         <input type="search" placeholder="Search company, owner or email" [value]="search()" (input)="setSearch($event)" />
       </label>
-      <label>
-        <span>Role</span>
+      <label class="pill"><span>Role</span>
         <select [value]="roleFilter()" (change)="setRoleFilter($event)">
           <option value="">All roles</option>
           <option value="company">Companies</option>
@@ -131,8 +120,7 @@
           <option value="delivery">Delivery providers</option>
         </select>
       </label>
-      <label>
-        <span>Account status</span>
+      <label class="pill"><span>Account status</span>
         <select [value]="accountStatusFilter()" (change)="setAccountStatusFilter($event)">
           <option value="">All account statuses</option>
           <option value="pending">Pending</option>
@@ -142,8 +130,7 @@
           <option value="missing">No RTDB account</option>
         </select>
       </label>
-      <label>
-        <span>Listing visibility</span>
+      <label class="pill"><span>Listing visibility</span>
         <select [value]="visibilityFilter()" (change)="setVisibilityFilter($event)">
           <option value="">All visibility statuses</option>
           <option value="visible">Visible</option>
@@ -151,20 +138,28 @@
           <option value="none">No listing</option>
         </select>
       </label>
-      <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
     </fieldset>
 
     @if (loadError()) {
-      <div class="alert alert-danger state-panel" role="alert">{{ loadError() }}</div>
+      <div class="table-state" role="alert">
+        <ui-empty-state icon="alert" [title]="loadError()" />
+      </div>
     } @else if (isLoading()) {
-      <div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading company records…</span>@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div>
+      <div class="table-state" aria-busy="true">
+        <span class="sr-only">Loading company records…</span>
+        <ui-skeleton-grid variant="row" [count]="4" />
+      </div>
     } @else if (rows().length === 0) {
-      <div class="empty-state state-panel" role="status">
-        <h3>No company accounts or listings were returned</h3>
-        <p>This is an empty response, not a failed request.</p>
+      <div class="table-state" role="status">
+        <ui-empty-state icon="companies" title="No company accounts or listings were returned" text="This is an empty response, not a failed request." />
       </div>
     } @else if (filteredRows().length === 0) {
-      <div class="empty-state state-panel" role="status"><h3>No company records match these filters</h3><button class="btn btn-outline btn-sm" type="button" (click)="resetFilters()">Reset filters</button></div>
+      <div class="table-state" role="status">
+        <ui-empty-state icon="filter" title="No company records match these filters">
+          <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+        </ui-empty-state>
+      </div>
     } @else {
       <div class="table-wrap">
         <table class="table">
@@ -186,20 +181,20 @@
                 <td>
                   <strong>{{ rowName(row) }}</strong>
                   @if (row.company) {
-                    <span class="cell-detail">#{{ row.company.id }} · {{ row.company.location || 'Location not provided' }}</span>
+                    <span class="cell-sub">#{{ row.company.id }} · {{ row.company.location || 'Location not provided' }}</span>
                   } @else {
-                    <span class="cell-detail">No company listing yet</span>
+                    <span class="cell-sub">No company listing yet</span>
                   }
                   @if (row.duplicateListing) {
-                    <span class="cell-detail state-error">More than one listing uses this owner</span>
+                    <span class="cell-sub state-error">More than one listing uses this owner</span>
                   }
                 </td>
                 <td>
                   {{ ownerName(row) }}
                   @if (row.accountState === 'error') {
-                    <span class="cell-detail state-error">RTDB account could not be read</span>
+                    <span class="cell-sub state-error">RTDB account could not be read</span>
                   } @else if (row.accountState === 'missing') {
-                    <span class="cell-detail">No matching RTDB account</span>
+                    <span class="cell-sub">No matching RTDB account</span>
                   }
                 </td>
                 <td>{{ accountType(row) }}</td>
@@ -209,7 +204,7 @@
                     <span class="badge badge-muted" [attr.data-status]="row.company.status">{{ row.company.status }}</span>
                     @if (visibilityAction(row); as visibility) {
                       <button
-                        class="btn btn-outline visibility-button"
+                        class="btn btn-outline btn-sm visibility-button"
                         type="button"
                         [disabled]="!visibility.allowed || savingUid() === row.uid"
                         [attr.title]="visibility.allowed ? null : 'Approve the account before showing its listing'"
@@ -219,16 +214,16 @@
                       </button>
                     }
                   } @else {
-                    <span class="cell-detail">—</span>
+                    <span class="cell-sub">—</span>
                   }
                 </td>
                 <td>{{ registrationDate(row) }}</td>
-                <td><div class="row-actions">
+                <td><div class="row-actions start">
                   @if (isSelf(row)) {
-                    <span class="cell-detail">Your account</span>
+                    <span class="cell-sub">Your account</span>
                   } @else if (nextAction(row); as action) {
                     <button
-                      class="btn btn-outline"
+                      class="btn btn-dark btn-sm"
                       type="button"
                       [disabled]="row.accountState !== 'loaded' || savingUid() === row.uid"
                       (click)="requestStatusChange(row)"
@@ -237,7 +232,7 @@
                     </button>
                     @if (canReject(row)) {
                       <button
-                        class="btn btn-danger visibility-button"
+                        class="btn btn-danger btn-sm"
                         type="button"
                         [disabled]="savingUid() === row.uid"
                         (click)="requestStatusChange(row, 'rejected')"
@@ -246,7 +241,7 @@
                       </button>
                     }
                   } @else {
-                    <span class="cell-detail">Unavailable</span>
+                    <span class="cell-sub">Unavailable</span>
                   }
                 </div></td>
               </tr>
@@ -255,48 +250,52 @@
         </table>
       </div>
     }
-    <p class="panel-footnote">
+    <p class="footnote">
       Account changes go to Firebase. Visibility changes go to the Companies API. Other admins see them after a refresh.
     </p>
   </section>
 </section>
 
-@if (confirmation(); as request) {
-  <div class="sheet-backdrop" role="presentation">
-    <section class="sheet confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <div class="sheet-head"><div><p class="eyebrow">Account status change</p>
-      <h2 id="confirm-title">
-        {{ request.nextStatus === 'active' ? (request.row.account?.status === 'suspended' ? 'Reactivate this account?' : 'Approve this account?') : request.nextStatus === 'rejected' ? 'Reject this application?' : 'Suspend this account?' }}
-      </h2></div></div>
+<!-- Account status change -->
+<ui-sheet
+  [open]="!!confirmation()"
+  [title]="!confirmation() ? '' : confirmation()!.nextStatus === 'active' ? (confirmation()!.row.account?.status === 'suspended' ? 'Reactivate this account?' : 'Approve this account?') : confirmation()!.nextStatus === 'rejected' ? 'Reject this application?' : 'Suspend this account?'"
+  (closed)="!savingUid() && cancelStatusChange()"
+>
+  @if (confirmation(); as request) {
+    <div class="dialog-body">
       <p>
         {{ rowName(request.row) }} will have the RTDB account status set to
         <strong>{{ request.nextStatus }}</strong>. Listing visibility will not change.
       </p>
       <div class="dialog-actions">
-        <button class="btn btn-outline" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>
+        <button class="btn btn-ghost" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>
         <button class="btn btn-primary" type="button" [disabled]="!!savingUid()" (click)="confirmStatusChange()">
           {{ savingUid() ? 'Saving…' : 'Confirm status change' }}
         </button>
       </div>
-    </section>
-  </div>
-}
+    </div>
+  }
+</ui-sheet>
 
-@if (visibilityConfirmation(); as request) {
-  <div class="sheet-backdrop" role="presentation">
-    <section class="sheet confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="visibility-title">
-      <div class="sheet-head"><div><p class="eyebrow">Listing visibility</p>
-      <h2 id="visibility-title">{{ request.nextVisibility === 'visible' ? 'Show this listing?' : 'Hide this listing?' }}</h2></div></div>
+<!-- Listing visibility change -->
+<ui-sheet
+  [open]="!!visibilityConfirmation()"
+  [title]="visibilityConfirmation()?.nextVisibility === 'visible' ? 'Show this listing?' : 'Hide this listing?'"
+  (closed)="!savingUid() && cancelVisibilityChange()"
+>
+  @if (visibilityConfirmation(); as request) {
+    <div class="dialog-body">
       <p>
         {{ request.company.name || 'This company' }} will be <strong>{{ request.nextVisibility }}</strong> in public
         company lists. The account status will not change.
       </p>
       <div class="dialog-actions">
-        <button class="btn btn-outline" type="button" [disabled]="!!savingUid()" (click)="cancelVisibilityChange()">Cancel</button>
+        <button class="btn btn-ghost" type="button" [disabled]="!!savingUid()" (click)="cancelVisibilityChange()">Cancel</button>
         <button class="btn btn-primary" type="button" [disabled]="!!savingUid()" (click)="confirmVisibilityChange()">
           {{ savingUid() ? 'Saving…' : 'Confirm visibility change' }}
         </button>
       </div>
-    </section>
-  </div>
-}
+    </div>
+  }
+</ui-sheet>

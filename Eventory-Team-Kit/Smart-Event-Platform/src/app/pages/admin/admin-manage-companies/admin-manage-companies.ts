@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, signal } from '@angular/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import type { Category } from '../../../models/category';
@@ -46,8 +47,9 @@ type BusinessRole = 'company' | 'serviceProvider' | 'delivery' | 'unknown';
 
 @Component({
   selector: 'app-admin-manage-companies',
+  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-companies.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-companies.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-companies.css'],
 })
 export class AdminManageCompanies {
   protected readonly rows = signal<CompanyAccountRow[]>([]);

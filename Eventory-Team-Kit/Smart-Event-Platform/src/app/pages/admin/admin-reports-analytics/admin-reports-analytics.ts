@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -23,9 +24,9 @@ interface MonthRow { month: string; ordersCreated: number; rentalsStarting: numb
 
 @Component({
   selector: 'app-admin-reports-analytics',
-  imports: [RouterLink],
+  imports: [RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-reports-analytics.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-reports-analytics.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', './admin-reports-analytics.css'],
 })
 export class AdminReportsAnalytics {
   private readonly companiesApi = inject(CompaniesApi);

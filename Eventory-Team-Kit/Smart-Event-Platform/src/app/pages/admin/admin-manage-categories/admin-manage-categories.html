@@ -1,20 +1,11 @@
+<!-- Page 58 · Admin Manage Categories · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
 <section class="dash categories-page" aria-labelledby="page-title">
-
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Catalog management</p>
-      <h1 id="page-title">Manage Categories</h1>
-      <p class="page-description">
-        Organize the equipment and service categories used by the catalog.
-      </p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-primary" type="button" (click)="openCreateModal()">
-        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        Add category
-      </button>
-    </div>
-  </header>
+  <ui-page-header title="Manage Categories" description="Organize the equipment and service categories used by the catalog.">
+    <span headerMeta class="eyebrow" id="page-title">Catalog management</span>
+    <button class="btn btn-primary" type="button" (click)="openCreateModal()">
+      <ui-icon name="plus" [size]="16" /> Add category
+    </button>
+  </ui-page-header>
 
   @if (notice(); as currentNotice) {
     <div
@@ -26,84 +17,35 @@
       aria-live="polite"
     >
       <span>{{ currentNotice.message }}</span>
-      <button
-        class="btn-icon notice-close"
-        type="button"
-        aria-label="Dismiss message"
-        (click)="notice.set(null)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <button class="notice-close" type="button" aria-label="Dismiss message" (click)="notice.set(null)">
+        <ui-icon name="close" [size]="14" />
       </button>
     </div>
   }
 
-  <div class="alert alert-info decision-banner" role="status">
-    <div>
-      <strong>Approved category types: product and service</strong>
-      <p class="body-meta">
-        Categories with other types are excluded from this list and left unchanged in the shared API.
+  <div class="notes">
+    <p class="source-note" role="status">
+      <ui-icon name="info" [size]="16" />
+      <span><strong>Approved category types: product and service.</strong> Categories with other types are excluded from this list and left unchanged in the shared API.</span>
+    </p>
+    @if (hiddenUnverifiedCount() > 0) {
+      <p class="source-note" role="status">
+        <ui-icon name="eye" [size]="16" />
+        <span>{{ hiddenUnverifiedCount() }} unverified sample records are hidden from the catalog list; none were changed or deleted.</span>
       </p>
-    </div>
+    }
+    @if (!canCheckCategoryUsage) {
+      <p class="source-note warn" role="status">
+        <ui-icon name="alert" [size]="16" />
+        <span><strong>Deletion is paused.</strong> Product and service data services are not integrated, so this page cannot check category references. Existing categories are protected.</span>
+      </p>
+    }
   </div>
-  @if (hiddenUnverifiedCount() > 0) {
-    <div class="alert alert-info" role="status">
-      {{ hiddenUnverifiedCount() }} unverified sample records are hidden from the catalog list; none were changed or deleted.
-    </div>
-  }
 
-  <section class="card filters filter-panel" aria-label="Category filters">
-    <label class="search-field">
-      <span class="sr-only">Search categories by name</span>
-      <input
-        type="search"
-        placeholder="Search categories"
-        [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)"
-      />
-    </label>
-
-    <label class="type-filter">
-      <span>Category type</span>
-      <select
-        [disabled]="!hasApprovedTypes"
-        [ngModel]="typeFilter()"
-        (ngModelChange)="typeFilter.set($event)"
-        aria-label="Filter by category type"
-      >
-        <option value="">All types</option>
-        @for (type of approvedCategoryTypes; track type) {
-          <option [value]="type">{{ type }}</option>
-        }
-      </select>
-    </label>
-
-    <button
-      class="btn btn-outline reset-button"
-      type="button"
-      [disabled]="!hasActiveFilters"
-      (click)="resetFilters()"
-    >
-      Reset filters
-    </button>
-  </section>
-
-  @if (!canCheckCategoryUsage) {
-    <div class="alert alert-warn deletion-banner" role="status">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3 22 20H2L12 3Z" />
-        <path d="M12 9v5m0 3h.01" />
-      </svg>
-      <p>
-        <strong>Deletion is paused.</strong> Product and service data services are not integrated,
-        so this page cannot check category references. Existing categories are protected.
-      </p>
-    </div>
-  }
-
-  <section class="card table-card" aria-label="Categories">
-    <div class="card-head table-heading">
+  <section class="panel flush" aria-labelledby="categories-title">
+    <div class="panel-head">
       <div>
-        <h2>Categories</h2>
+        <h2 id="categories-title">Categories</h2>
         <p>Categories currently stored in the Administration API.</p>
       </div>
       @if (!isLoading() && !loadError()) {
@@ -111,39 +53,43 @@
       }
     </div>
 
+    <div class="filters" role="group" aria-label="Category filters">
+      <label class="search">
+        <span class="sr-only">Search categories by name</span>
+        <ui-icon name="search" [size]="16" />
+        <input type="search" placeholder="Search categories" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+      </label>
+      <label class="pill"><span>Category type</span>
+        <select [disabled]="!hasApprovedTypes" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" aria-label="Filter by category type">
+          <option value="">All types</option>
+          @for (type of approvedCategoryTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </label>
+      <button class="btn btn-ghost btn-sm" type="button" [disabled]="!hasActiveFilters" (click)="resetFilters()">Reset filters</button>
+    </div>
+
     @if (isLoading()) {
-      <div class="stack-2" role="status" aria-live="polite" aria-busy="true">
+      <div class="table-state" aria-live="polite" aria-busy="true">
         <span class="sr-only">Loading categories… Connecting to the Administration API.</span>
-        @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }
+        <ui-skeleton-grid variant="row" [count]="4" />
       </div>
     } @else if (loadError()) {
-      <div class="alert alert-danger state-panel" role="alert">
-        <p><strong>Categories couldn't be loaded.</strong> {{ loadError() }}</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="loadCategories()">
-          Retry
-        </button>
+      <div class="table-state" role="alert">
+        <ui-empty-state icon="alert" title="Categories couldn't be loaded." [text]="loadError()">
+          <button class="btn btn-dark" type="button" (click)="loadCategories()">Retry</button>
+        </ui-empty-state>
       </div>
     } @else if (categories().length === 0) {
-      <div class="empty-state state-panel">
-        <span class="empty-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
-            <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.5" />
-          </svg>
-        </span>
-        <h3>No categories yet</h3>
-        <p>
-          The API has no categories to display. Adding categories will be available after the team
-          approves their types.
-        </p>
+      <div class="table-state">
+        <ui-empty-state icon="box" title="No categories yet" text="The API has no categories to display. Adding categories will be available after the team approves their types." />
       </div>
     } @else if (filteredCategories().length === 0) {
-      <div class="empty-state state-panel">
-        <h3>No matching categories</h3>
-        <p>Try another name or reset the filters.</p>
-        <button class="btn btn-outline btn-sm" type="button" (click)="resetFilters()">
-          Reset filters
-        </button>
+      <div class="table-state">
+        <ui-empty-state icon="filter" title="No matching categories" text="Try another name or reset the filters.">
+          <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+        </ui-empty-state>
       </div>
     } @else {
       <div class="table-wrap" role="region" aria-label="Categories table" tabindex="0">
@@ -154,7 +100,7 @@
               <th scope="col">Category name</th>
               <th scope="col">Type</th>
               <th scope="col">Description</th>
-              <th scope="col" class="actions-heading"><span class="sr-only">Actions</span></th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -175,42 +121,20 @@
                       role="img"
                       aria-label="No category image available"
                     >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <circle cx="8.5" cy="9" r="1.5" />
-                        <path d="m21 15-5-5L5 20" />
-                      </svg>
+                      <ui-icon name="photo" [size]="20" />
                     </span>
                   }
                 </td>
                 <td class="category-name">{{ category.name || 'Untitled category' }}</td>
-                <td>
-                  <span class="badge badge-muted">{{ category.type || 'Type not set' }}</span>
-                </td>
+                <td><span class="badge badge-muted">{{ category.type || 'Type not set' }}</span></td>
                 <td class="description-cell">{{ category.description || 'No description' }}</td>
                 <td>
                   <div class="row-actions">
-                    <button
-                      class="btn-icon"
-                      type="button"
-                      [attr.aria-label]="'Edit ' + category.name"
-                      title="Edit category"
-                      (click)="openEditModal(category)"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m15 5 4 4M4 20l4-.8L19.2 8a2.8 2.8 0 0 0-4-4L4 15.2 4 20Z" />
-                      </svg>
+                    <button class="round" type="button" [attr.aria-label]="'Edit ' + category.name" title="Edit category" (click)="openEditModal(category)">
+                      <ui-icon name="edit" [size]="16" />
                     </button>
-                    <button
-                      class="btn-icon icon-button-danger"
-                      type="button"
-                      [attr.aria-label]="'Delete ' + category.name"
-                      title="Delete category"
-                      (click)="openDeleteModal(category)"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-                      </svg>
+                    <button class="round danger" type="button" [attr.aria-label]="'Delete ' + category.name" title="Delete category" (click)="openDeleteModal(category)">
+                      <ui-icon name="trash" [size]="16" />
                     </button>
                   </div>
                 </td>
@@ -223,194 +147,125 @@
   </section>
 </section>
 
-@if (modalMode) {
-  <div class="sheet-backdrop" (click)="closeFormModal()">
-    <section
-      class="sheet modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="category-modal-title"
-      (click)="$event.stopPropagation()"
-      tabindex="-1"
-    >
-      <header class="sheet-head">
-        <div>
-          <p class="eyebrow">Category details</p>
-          <h2 id="category-modal-title">
-            {{ modalMode === 'edit' ? 'Edit category' : 'Add category' }}
-          </h2>
-        </div>
-        <button
-          class="btn-icon modal-close"
-          type="button"
-          aria-label="Close dialog"
-          [disabled]="isSubmitting()"
-          (click)="closeFormModal()"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </header>
-
-      <form #categoryFormRef="ngForm" (ngSubmit)="saveCategory(categoryFormRef)" novalidate>
-        <div class="form-grid">
-          <label class="form-field form-field-full">
-            <span>Category name <b aria-hidden="true">*</b></span>
-            <input
-              #nameControl="ngModel"
-              [(ngModel)]="draft.name"
-              name="name"
-              required
-              maxlength="80"
-              autocomplete="off"
-              autofocus
-              placeholder="Enter a category name"
-            />
-            @if (nameControl.invalid && (nameControl.touched || categoryFormRef.submitted)) {
-              <small class="field-error">Enter a category name.</small>
-            }
-            @if (duplicateName) {
-              <small class="field-error"
-                >A category with this name already exists for this type.</small
-              >
-            }
-          </label>
-
-          <label class="form-field">
-            <span>Category type <b aria-hidden="true">*</b></span>
-            <select
-              #typeControl="ngModel"
-              [(ngModel)]="draft.type"
-              name="type"
-              required
-              [disabled]="!hasApprovedTypes"
-            >
-              <option value="" disabled>Select a type</option>
-              @if (modalMode === 'edit' && !hasApprovedTypes && draft.type) {
-                <option [value]="draft.type">{{ draft.type }} (current value, not approved)</option>
-              }
-              @for (type of approvedCategoryTypes; track type) {
-                <option [value]="type">{{ type }}</option>
-              }
-            </select>
-            @if (!hasApprovedTypes) {
-              <small class="field-help"
-                >Waiting for the team to approve the allowed type values.</small
-              >
-            } @else if (typeControl.invalid && (typeControl.touched || categoryFormRef.submitted)) {
-              <small class="field-error">Choose an approved category type.</small>
-            }
-          </label>
-
-          <label class="form-field">
-            <span>Image URL</span>
-            <input
-              #imageControl="ngModel"
-              [(ngModel)]="draft.image"
-              name="image"
-              type="url"
-              maxlength="500"
-              placeholder="Optional image URL"
-            />
-            @if (imageControl.invalid && (imageControl.touched || categoryFormRef.submitted)) {
-              <small class="field-error"
-                >Enter a valid image URL starting with http:// or https://.</small
-              >
-            }
-          </label>
-
-          <label class="form-field form-field-full">
-            <span>Description</span>
-            <textarea
-              #descriptionControl="ngModel"
-              [(ngModel)]="draft.description"
-              name="description"
-              rows="4"
-              maxlength="300"
-              placeholder="Describe what belongs in this category"
-            ></textarea>
-            <span class="field-count">{{ draft.description.length }}/300</span>
-            @if (
-              descriptionControl.invalid &&
-              (descriptionControl.touched || categoryFormRef.submitted)
-            ) {
-              <small class="field-error">Enter a description.</small>
-            }
-          </label>
-        </div>
-
-        @if (!hasApprovedTypes) {
-          <p class="form-blocker" role="status">
-            Choose either approved type: product or service.
-          </p>
-        }
-        @if (formError) {
-          <p class="alert alert-danger" role="alert">{{ formError }}</p>
-        }
-
-        <footer class="modal-actions">
-          <button
-            class="btn btn-outline"
-            type="button"
-            [disabled]="isSubmitting()"
-            (click)="closeFormModal()"
-          >
-            Cancel
-          </button>
-          <button
-            class="btn btn-primary"
-            type="submit"
-            [disabled]="isSubmitting() || !hasApprovedTypes || categoryFormRef.invalid"
-          >
-            @if (isSubmitting()) {
-              Saving…
-            } @else {
-              Save category
-            }
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
-}
-
-@if (deleteTarget; as categoryToDelete) {
-  <div class="sheet-backdrop" (click)="closeDeleteModal()">
-    <section
-      class="sheet modal delete-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-modal-title"
-      aria-describedby="delete-modal-description"
-      (click)="$event.stopPropagation()"
-      tabindex="-1"
-    >
-      <div class="sheet-head"><h2 id="delete-modal-title">Delete category?</h2></div>
-      <p id="delete-modal-description">
-        You selected <strong>{{ categoryToDelete.name }}</strong>.
-      </p>
-      <p class="form-blocker" role="status">{{ deleteBlockedReason }}</p>
-      <footer class="modal-actions">
-        <button
-          class="btn btn-outline"
-          type="button"
-          [disabled]="isDeleting()"
-          (click)="closeDeleteModal()"
-        >
-          Cancel
-        </button>
-        <button
-          class="btn btn-danger"
-          type="button"
-          [disabled]="!canCheckCategoryUsage || isDeleting()"
-          (click)="confirmDelete()"
-        >
-          @if (isDeleting()) {
-            Deleting…
-          } @else {
-            Confirm delete
+<!-- Add / edit category -->
+<ui-sheet [open]="!!modalMode" [title]="modalMode === 'edit' ? 'Edit category' : 'Add category'" (closed)="closeFormModal()">
+  @if (modalMode) {
+    <form class="dialog-body" #categoryFormRef="ngForm" (ngSubmit)="saveCategory(categoryFormRef)" novalidate>
+      <div class="form-grid">
+        <label class="form-field form-field-full">
+          <span>Category name <b aria-hidden="true">*</b></span>
+          <input
+            #nameControl="ngModel"
+            [(ngModel)]="draft.name"
+            name="name"
+            required
+            maxlength="80"
+            autocomplete="off"
+            autofocus
+            placeholder="Enter a category name"
+          />
+          @if (nameControl.invalid && (nameControl.touched || categoryFormRef.submitted)) {
+            <small class="field-error">Enter a category name.</small>
           }
+          @if (duplicateName) {
+            <small class="field-error"
+              >A category with this name already exists for this type.</small
+            >
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Category type <b aria-hidden="true">*</b></span>
+          <select
+            #typeControl="ngModel"
+            [(ngModel)]="draft.type"
+            name="type"
+            required
+            [disabled]="!hasApprovedTypes"
+          >
+            <option value="" disabled>Select a type</option>
+            @if (modalMode === 'edit' && !hasApprovedTypes && draft.type) {
+              <option [value]="draft.type">{{ draft.type }} (current value, not approved)</option>
+            }
+            @for (type of approvedCategoryTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+          @if (!hasApprovedTypes) {
+            <small class="field-help"
+              >Waiting for the team to approve the allowed type values.</small
+            >
+          } @else if (typeControl.invalid && (typeControl.touched || categoryFormRef.submitted)) {
+            <small class="field-error">Choose an approved category type.</small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Image URL</span>
+          <input
+            #imageControl="ngModel"
+            [(ngModel)]="draft.image"
+            name="image"
+            type="url"
+            maxlength="500"
+            placeholder="Optional image URL"
+          />
+          @if (imageControl.invalid && (imageControl.touched || categoryFormRef.submitted)) {
+            <small class="field-error"
+              >Enter a valid image URL starting with http:// or https://.</small
+            >
+          }
+        </label>
+
+        <label class="form-field form-field-full">
+          <span>Description</span>
+          <textarea
+            #descriptionControl="ngModel"
+            [(ngModel)]="draft.description"
+            name="description"
+            rows="4"
+            maxlength="300"
+            placeholder="Describe what belongs in this category"
+          ></textarea>
+          <span class="field-count">{{ draft.description.length }}/300</span>
+          @if (
+            descriptionControl.invalid &&
+            (descriptionControl.touched || categoryFormRef.submitted)
+          ) {
+            <small class="field-error">Enter a description.</small>
+          }
+        </label>
+      </div>
+
+      @if (!hasApprovedTypes) {
+        <p class="form-blocker" role="status">Choose either approved type: product or service.</p>
+      }
+      @if (formError) {
+        <p class="alert alert-danger" role="alert">{{ formError }}</p>
+      }
+
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" [disabled]="isSubmitting()" (click)="closeFormModal()">Cancel</button>
+        <button class="btn btn-primary" type="submit" [disabled]="isSubmitting() || !hasApprovedTypes || categoryFormRef.invalid">
+          @if (isSubmitting()) { Saving… } @else { Save category }
         </button>
-      </footer>
-    </section>
-  </div>
-}
+      </div>
+    </form>
+  }
+</ui-sheet>
+
+<!-- Delete category -->
+<ui-sheet [open]="!!deleteTarget" title="Delete category?" (closed)="closeDeleteModal()">
+  @if (deleteTarget; as categoryToDelete) {
+    <div class="dialog-body">
+      <p id="delete-modal-description">You selected <strong>{{ categoryToDelete.name }}</strong>.</p>
+      <p class="form-blocker" role="status">{{ deleteBlockedReason }}</p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" [disabled]="isDeleting()" (click)="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" type="button" [disabled]="!canCheckCategoryUsage || isDeleting()" (click)="confirmDelete()">
+          @if (isDeleting()) { Deleting… } @else { Confirm delete }
+        </button>
+      </div>
+    </div>
+  }
+</ui-sheet>

@@ -247,7 +247,7 @@
     </ui-sheet>
 
     <!-- Delete confirmation -->
-    <ui-sheet [open]="!!pendingDelete()" title="Delete listing" (closed)="!saving() && pendingDelete.set(null)">
+    <ui-sheet [open]="!!pendingDelete()" title="Delete listing" (closed)="saving() || pendingDelete.set(null); saving() || error.set('')">
       @if (pendingDelete(); as entry) {
         <p>Delete <strong>{{ entry.name }}</strong> from this demo catalog?</p>
         @if (error()) {

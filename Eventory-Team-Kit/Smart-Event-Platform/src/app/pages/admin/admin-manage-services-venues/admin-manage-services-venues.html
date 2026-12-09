@@ -1,75 +1,83 @@
+<!-- Page 55 · Admin Manage Services & Venues · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
 <section class="dash catalog-page" aria-labelledby="page-title">
+  <ui-page-header title="Manage Services & Venues" description="Review services, venues, and catering offers from the team APIs.">
+    <span headerMeta class="eyebrow" id="page-title">Catalog administration</span>
+  </ui-page-header>
 
-  <header class="page-head">
-    <div>
-      <p class="eyebrow">Catalog administration</p>
-      <h1 id="page-title">Manage Services &amp; Venues</h1>
-      <p class="page-description">Review services, venues, and catering offers from the team APIs.</p>
-    </div>
-  </header>
-
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="card-head">
-      <div><h2 id="statistics-title">Catalog overview</h2><p>Each count reflects its own API response.</p></div>
-    </div>
-    <div class="stat-grid">
-      @for (type of listingTypes; track type.key) {
-        <article class="stat">
-          <span class="badge badge-muted" [attr.data-state]="state(type.key)">{{ state(type.key) }}</span>
-          <h3>Total {{ type.label }}</h3>
-          <p class="stat-value">{{ count(type.key) }}</p>
-        </article>
-      }
-    </div>
+  <section class="stats" aria-label="Catalog overview">
+    @for (type of listingTypes; track type.key) {
+      <ui-stat [label]="'Total ' + type.label" [icon]="type.key === 'services' ? 'services' : type.key === 'venues' ? 'venues' : 'catering'" [value]="'' + count(type.key)" [hint]="state(type.key) === 'ready' ? 'Each count reflects its own API response.' : state(type.key)" />
+    }
   </section>
 
-  <section class="card catalog-panel" aria-labelledby="listings-title">
-    <div class="card-head">
-      <div><p class="eyebrow">Marketplace catalog</p><h2 id="listings-title">Listings</h2></div>
+  <section class="panel flush" aria-labelledby="listings-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="listings-title">Listings</h2>
+        <p>{{ activeListing().description }}</p>
+      </div>
       <span class="badge badge-muted" [attr.data-state]="state(activeType())">{{ activeListing().label }} · {{ state(activeType()) }}</span>
     </div>
 
-    <div class="tabs" role="group" aria-label="Listing type">
+    <nav class="tabs type-tabs" aria-label="Listing type">
       @for (type of listingTypes; track type.key) {
-        <button class="tab" type="button" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">
-          {{ type.label }}
-        </button>
+        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }}</button>
       }
-    </div>
+    </nav>
 
-    <div class="listing-content" aria-live="polite">
-      <p class="listing-description">{{ activeListing().description }}</p>
-      <div class="filters">
-        <label class="search-field"><span>Search {{ activeListing().label.toLowerCase() }}</span>
-          <input type="search" placeholder="Name or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
-        </label>
-        @if (activeType() === 'services') {
-          <label><span>Category ID</span><select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+    <div class="filters" role="group" aria-label="Filter listings">
+      <label class="search">
+        <span class="sr-only">Search {{ activeListing().label.toLowerCase() }}</span>
+        <ui-icon name="search" [size]="16" />
+        <input type="search" placeholder="Name or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
+      </label>
+      @if (activeType() === 'services') {
+        <label class="pill"><span>Category ID</span>
+          <select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
             <option value="">All categories</option>
             @for (category of categoryOptions(); track category) { <option [value]="category">{{ category }}</option> }
-          </select></label>
-        }
-        <label><span>Provider ID</span><select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
+          </select>
+        </label>
+      }
+      <label class="pill"><span>Provider ID</span>
+        <select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
           <option value="">All providers</option>
           @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ provider }}</option> }
-        </select></label>
-        <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
-      </div>
+        </select>
+      </label>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
+    </div>
 
-      <div class="table-wrap">
-        <table class="table">
-          <caption>{{ activeListing().label }} from the configured team API</caption>
-          <thead><tr><th scope="col">Listing</th><th scope="col">Provider ID</th><th scope="col">Category / location</th><th scope="col">Price</th><th scope="col">Capacity / minimum</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>
-            @if (state(activeType()) === 'loading') {
-              <tr><td colspan="6"><div class="stack-2" role="status" aria-busy="true"><span class="sr-only">Loading {{ activeListing().label.toLowerCase() }}…</span>@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-row"></div> }</div></td></tr>
-            } @else if (state(activeType()) === 'error') {
-              <tr><td colspan="6"><div class="table-message error" role="alert"><strong>Couldn’t load this listing type.</strong><button class="btn btn-outline" type="button" (click)="load(activeType())">Retry</button></div></td></tr>
-            } @else if (state(activeType()) === 'unavailable') {
-              <tr><td colspan="6"><div class="table-message" role="status"><strong>Data source unavailable.</strong><span>This service is configured to use demo fallback data, so the admin page withholds it.</span></div></td></tr>
-            } @else if (visibleRecords().length === 0) {
-              <tr><td colspan="6"><div class="table-message"><strong>No matching {{ activeListing().label.toLowerCase() }} were returned.</strong><button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button></div></td></tr>
-            } @else {
+    <div aria-live="polite">
+      @if (state(activeType()) === 'loading') {
+        <div class="table-state" aria-busy="true">
+          <span class="sr-only">Loading {{ activeListing().label.toLowerCase() }}…</span>
+          <ui-skeleton-grid variant="row" [count]="4" />
+        </div>
+      } @else if (state(activeType()) === 'error') {
+        <div class="table-state" role="alert">
+          <ui-empty-state icon="alert" title="Couldn’t load this listing type.">
+            <button class="btn btn-dark" type="button" (click)="load(activeType())">Retry</button>
+          </ui-empty-state>
+        </div>
+      } @else if (state(activeType()) === 'unavailable') {
+        <div class="table-state" role="status">
+          <ui-empty-state icon="info" title="Data source unavailable." text="This service is configured to use demo fallback data, so the admin page withholds it." />
+        </div>
+      } @else if (visibleRecords().length === 0) {
+        <div class="table-state">
+          <ui-empty-state icon="filter" [title]="'No matching ' + activeListing().label.toLowerCase() + ' were returned.'">
+            <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+          </ui-empty-state>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <caption>{{ activeListing().label }} from the configured team API</caption>
+            <thead>
+              <tr><th scope="col">Listing</th><th scope="col">Provider ID</th><th scope="col">Category / location</th><th scope="col">Price</th><th scope="col">Capacity / minimum</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
               @for (item of visibleRecords(); track item.id) {
                 <tr>
                   <td><strong>{{ item.name }}</strong><small>{{ item.id }}</small></td>
@@ -77,24 +85,27 @@
                   <td>{{ contextValue(item) }}</td>
                   <td>{{ primaryValue(item) }}</td>
                   <td>{{ dimensionValue(item) }}</td>
-                  <td><button class="btn btn-outline" type="button" (click)="showDetails(item)">Details</button></td>
+                  <td><button class="btn btn-outline btn-sm" type="button" (click)="showDetails(item)">Details</button></td>
                 </tr>
               }
-            }
-          </tbody>
-        </table>
-      </div>
-      <p class="panel-footnote">Listing visibility and edit/remove actions are withheld until their fields and moderation rules are approved by the resource owners. Category values are shown exactly as stored.</p>
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
+    <p class="footnote">Listing visibility and edit/remove actions are withheld until their fields and moderation rules are approved by the resource owners. Category values are shown exactly as stored.</p>
   </section>
 
-  @if (selectedListing(); as item) {
-    <div class="sheet-backdrop" role="presentation" (click)="closeDetails()">
-      <section class="sheet details-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
-        <div class="sheet-head"><div><p class="eyebrow">Listing details</p><h2 id="details-title">{{ item.name }}</h2></div><button class="btn-icon" type="button" aria-label="Close details" (click)="closeDetails()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-        <dl>@for (line of detailLines(item); track line) { <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div> }</dl>
-        <p class="panel-footnote">This view is read-only until the team approves listing moderation fields.</p>
-      </section>
-    </div>
-  }
+  <ui-sheet [open]="!!selectedListing()" [title]="'Listing details' + (selectedListing() ? ' · ' + selectedListing()!.name : '')" (closed)="closeDetails()">
+    @if (selectedListing(); as item) {
+      <div class="dialog-body">
+        <dl class="detail-list">
+          @for (line of detailLines(item); track line) {
+            <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div>
+          }
+        </dl>
+        <p class="dialog-note">This view is read-only until the team approves listing moderation fields.</p>
+      </div>
+    }
+  </ui-sheet>
 </section>

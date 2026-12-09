@@ -115,7 +115,7 @@
 
       <!-- End partnership confirmation -->
       <ui-sheet [open]="confirmEnd()" title="End partnership" (closed)="!saving() && confirmEnd.set(false)">
-        <p>End your partnership with <strong>{{ partner()?.name || 'this provider' }}</strong>? You can choose another provider afterwards.</p>
+        <p><strong>{{ partner()?.name || 'Provider #' + partnership()?.providerId }}</strong></p>
         <div class="form-actions">
           <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="confirmEnd.set(false)">Keep partner</button>
           <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="clear()">Confirm end</button>

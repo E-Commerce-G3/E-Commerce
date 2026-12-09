@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Company } from '../../../models/company';
@@ -18,8 +19,9 @@ type ProductDraft = {
 
 @Component({
   selector: 'app-admin-manage-products',
+  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-products.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-products.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-products.css'],
 })
 export class AdminManageProducts {
   protected readonly products = signal<Product[]>([]);

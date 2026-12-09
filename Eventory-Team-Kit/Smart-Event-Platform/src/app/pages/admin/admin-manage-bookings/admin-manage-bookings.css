@@ -1,3 +1,2 @@
-/* Page 56 — Admin bookings (monitoring). Shared classes: ui.css, ../../company/dash-page.css, ../admin-page.css. */
-.statistics .stat { max-inline-size: 24rem; }
-.bookings-panel { overflow: hidden; }
+/* Page 56 · Admin bookings (monitoring) · redesign v2. Layout from ../../company/dashboard.css and ../admin-page.css. */
+.stats { grid-template-columns: minmax(0, 24rem); }

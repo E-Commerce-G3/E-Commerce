@@ -1,4 +1,2 @@
-/* Page 55 — Admin services, venues and catering. Shared classes: ui.css, ../../company/dash-page.css, ../admin-page.css. */
-.catalog-panel { overflow: hidden; }
-.listing-content { display: flex; flex-direction: column; gap: var(--space-4); }
-.listing-description { color: var(--muted); font-size: var(--text-sm); }
+/* Page 55 · Admin services, venues and catering · redesign v2. Layout from ../../company/dashboard.css and ../admin-page.css. */
+:host { display: block; }

@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Company } from '../../../models/company';
@@ -42,9 +43,9 @@ const accountTypeLabels: Record<AccountType, string> = {
  */
 @Component({
   selector: 'app-admin-manage-users',
-  imports: [RouterLink],
+  imports: [RouterLink, UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-users.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-users.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-users.css'],
 })
 export class AdminManageUsers {
   private readonly authService = inject(AuthService);

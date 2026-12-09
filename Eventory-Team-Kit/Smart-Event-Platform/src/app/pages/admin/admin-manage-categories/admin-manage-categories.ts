@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -17,9 +18,9 @@ const inUse = (usage: CategoryUsage) => usage.products.length + usage.services.l
 
 @Component({
   selector: 'app-admin-manage-categories',
-  imports: [FormsModule],
+  imports: [FormsModule, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-manage-categories.html',
-  styleUrls: ['../../company/dash-page.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-categories.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-categories.css'],
 })
 export class AdminManageCategories {
   // P7's category seed uses the product/service values requested for the real catalog.

@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
 import { Component, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -50,9 +51,9 @@ interface ActivityEntry {
 
 @Component({
   selector: 'app-admin-dashboard-home',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-dashboard-home.html',
-  styleUrls: ['../../company/dash-page.css', './admin-dashboard-home.css', './admin-dashboard-activity.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', './admin-dashboard-home.css', './admin-dashboard-activity.css'],
 })
 export class AdminDashboardHome {
   protected readonly metrics = signal<DashboardMetric[]>([

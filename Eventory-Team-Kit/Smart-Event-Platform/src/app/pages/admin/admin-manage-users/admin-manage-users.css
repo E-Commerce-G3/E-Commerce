@@ -1,4 +1,4 @@
-/* Page 52 — Admin users. Shared classes: ui.css, ../../company/dash-page.css, ../admin-page.css. */
-.users-panel { overflow: hidden; }
-.sk-value { block-size: 36px; inline-size: 50%; }
-.sheet code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+/* Page 52 · Admin users · redesign v2. Layout from ../../company/dashboard.css, ../admin-page.css and ../admin-dialog.css. */
+.source-note { display: flex; gap: var(--space-2); margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface); color: var(--fg-2); font-size: var(--text-sm); }
+.source-note ui-icon { flex: none; margin-block-start: 2px; }
+fieldset.filters { margin: 0; border: 0; min-inline-size: 0; }
