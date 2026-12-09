@@ -1,193 +1,184 @@
 /* ─────────────────────────────────────────────────────────────────────────
- * design-systems/meta/tokens.css
+ * design-systems/airbnb/tokens.css
  *
- * Structured token bindings for "Design System Inspired by Meta (Store)".
- * Photography-first retail: pure white canvas, Optimistic VF typography,
- * Meta Blue (#0064E0) reserved for action, generous gallery whitespace,
- * pill-shaped CTAs, dual-shadow elevation.
+ * Structured token bindings for the Airbnb design system — pristine
+ * Canvas White surfaces, a single Rausch coral-pink accent (#ff385c),
+ * generous soft-circle radii, and Airbnb Cereal VF as the lone type
+ * family. The system reads like a travel magazine that happens to be
+ * an app: the interface disappears so the listings can breathe.
  *
- * Brand-specific schema decisions (each one bends a schema convention to
- * match Meta's voice rather than the cross-brand default):
+ * This file pre-compiles the values described in `DESIGN.md` into the
+ * schema shared with every OD design system. Agents should paste the
+ * `:root { … }` block verbatim into the first `<style>` of an artifact,
+ * then resolve every value via `var(--*)` from that point on.
  *
- *   1. `--bg` is pure white (#FFFFFF), `--surface` is Warm Gray
- *      (#F7F8FA — Dolly's --flat-card-bg), and `--surface-warm` is
- *      independently bound to Linen (#F2F0E6) — the "warm off-white for
- *      lifestyle-adjacent sections" called out in DESIGN.md §2. Three
- *      genuinely different surface tiers ladder up: white for browsing,
- *      warm gray for card differentiation, linen for the lifestyle /
- *      Ray-Ban-adjacent moments. Aliasing `--surface-warm` to surface
- *      would collapse a meaningful brand tier.
+ * Schema notes (brand-specific bindings worth flagging — section
+ * references point into `DESIGN.md`):
  *
- *   2. The foreground ramp binds four distinct tiers — Dark Charcoal
- *      (#1C2B33) → Slate Gray (#5D6C7B) → Secondary Text (#65676B) →
- *      CTA Disabled Text (#8595A4). DESIGN.md §2 names each one as a
- *      shipped Dolly/FDS token with its own role (heading vs body vs
- *      caption vs muted/disabled), so `--fg-2` and `--meta` are bound
- *      independently rather than aliased to `--fg` / `--muted`.
+ *   #Bind 1  — --bg and --surface both resolve to Canvas White
+ *              (#ffffff). Airbnb cards sit directly on the page
+ *              without a tonal step; separation comes from the
+ *              Hairline Gray (--border) edge and from the
+ *              photograph inside the card, never from a surface
+ *              tint (§4 Listing Card).
  *
- *   3. `--accent` is Meta Blue (#0064E0), NOT Facebook Blue (#1877F2).
- *      DESIGN.md §7 ("Don'ts") explicitly forbids Facebook Blue as a
- *      primary CTA color — the corporate Meta Store layer overlays a
- *      slightly deeper, more saturated blue on the FDS gray ramp.
- *      `--accent-hover` and `--accent-active` are bound to the exact
- *      Meta Blue Hover (#0143B5) and Pressed (#004BB9) hexes from
- *      DESIGN.md §2 rather than computed via `color-mix()`, because
- *      the Dolly hover/pressed pair is hand-tuned to land on different
- *      hue points than a flat luminance darken.
+ *   #Bind 2  — --surface-warm binds to Soft Cloud (#f7f7f7), the
+ *              brand-named subsurface tier used for footers, map
+ *              wrappers, and the calendar's middle-of-range dates.
+ *              A real value rather than `var(--surface)` because
+ *              Airbnb publishes a distinct tier here (§2 Surface).
  *
- *   4. Semantic colors bind to the Dolly-store palette: Success Green
- *      (#31A24C), Warning Amber (#F7B928), Error Red (#E41E3F) — the
- *      "badge" tier from DESIGN.md §2. Darker store-confirmation
- *      variants (#007D1E, #C80A28) live in components, not the schema,
- *      because they are state overrides on top of the shared semantic
- *      slot rather than the slot itself.
+ *   #Bind 3  — --accent-hover and --accent-active are hand-picked,
+ *              NOT formula-derived. DESIGN.md §2 publishes Deep
+ *              Rausch (#e00b41) as the pressed/active state.
+ *              color-mix would overshoot that saturation and
+ *              under-shoot the brand's gradient terminal stop,
+ *              so we hand-bind both states.
  *
- *   5. `--font-display` and `--font-body` share the Optimistic VF
- *      stack with the documented fallbacks (Montserrat, Helvetica,
- *      Arial, Noto Sans). Inter is added as a humanist sans bridge for
- *      hosts that have neither Optimistic nor Montserrat installed —
- *      it matches Optimistic's geometric warmth more closely than the
- *      Helvetica/Arial fallbacks alone. The variable font keeps weight
- *      300/400/500/700 all available; component CSS picks the weight,
- *      not the face.
+ *   #Bind 4  — Radius scale concentrates on the brand's signature
+ *              soft-circle geometry: 8px for buttons/inputs, 14px
+ *              for listing cards (the workhorse), 20px for the
+ *              booking panel and hero photo frames, 9999px for
+ *              the circular icon buttons and avatars that
+ *              punctuate every surface (§5 Border Radius Scale).
  *
- *   6. The type scale tracks DESIGN.md §3 verbatim: 12 / 14 / 16 / 18
- *      / 28 / 36 / 48 / 64. The 18px tier (`--text-lg`) is Meta's
- *      primary body size — Body and Heading 3 BOTH live there per
- *      DESIGN.md §3 — while `--text-base` (16px) is Body Compact
- *      reserved for navigation and dense UI. Display tracking stays
- *      neutral (`-0.01em`) because DESIGN.md §3 specifies negative
- *      letter-spacing only at small sizes (`-0.14px` to `-0.16px` on
- *      14–16px UI text), not on display headlines.
+ *   #Bind 5  — --elev-raised encodes Airbnb's signature three-
+ *              layer booking-panel shadow verbatim — a 2% hairline
+ *              ring, a 4% short blur, and a 10% medium blur. The
+ *              brand forbids single drop shadows; this stacked
+ *              triple is what gives the booking panel its premium
+ *              anti-aliased perimeter (§6 Depth & Elevation).
  *
- *   7. Section rhythm is gallery-generous: 80 / 64 / 48 px desktop /
- *      tablet / phone, mirroring the responsive padding ladder
- *      DESIGN.md §8 prescribes ("Section padding: 80 → 64 → 48 → 32").
- *      The 32px floor folds into component-level overrides on the
- *      smallest viewports rather than into the shared schema.
+ *   #Bind 6  — --focus-ring is 2px solid Ink Black (#222222), NOT
+ *              the schema's accent-tinted default. DESIGN.md §6
+ *              mandates this specific ring so focus reads cleanly
+ *              against full-bleed colorful photography — a Rausch
+ *              ring would disappear against warm sunset shots or
+ *              sea-blue overlays. Pair with the 4px white
+ *              separator ring at circular buttons floating on
+ *              images.
  *
- *   8. Radius scale: 8 / 20 / 24 / 100. DESIGN.md §5 explicitly
- *      enumerates these four tiers — 8px inputs, 20px standard cards
- *      (--card-corner-radius), 24px feature cards & ghost buttons,
- *      100px pill — and `--radius-pill` is bound to literal `100px`
- *      (not the schema's 9999px sentinel) because the brand's pill
- *      radius IS 100px and that value flows into actual padding /
- *      stroke calculations on Meta-Blue CTAs.
+ *   #Bind 7  — --leading-body is 1.43 (generous). Airbnb pairs
+ *              tight display leading (1.18–1.25) with notably
+ *              open body leading; that two-mode rhythm is why
+ *              the system reads as a travel magazine rather than
+ *              a utility app (§3 Principles).
  *
- *   9. `--elev-raised` reproduces DESIGN.md §6 Level 2 dual-shadow
- *      pattern verbatim: a small sharp shadow (0 2px 4px rgba(0,0,0,
- *      0.1)) for direct-light contact + a large diffused shadow
- *      (0 12px 28px rgba(0,0,0,0.2)) for ambient-light depth.
- *      Reordering or dropping a layer breaks Meta's "physically
- *      plausible depth" feel — the brand specifically uses two
- *      shadows together, not one blurred soft shadow.
- *
- *  10. Container caps at 1440px per DESIGN.md §5 ("Max container
- *      width: ~1440px"), wider than Vercel's 1200 because the store
- *      surfaces full-bleed cinematic product photography that needs
- *      the room. Gutters step 40 / 24 / 16 to preserve generous
- *      breathing room around hero imagery on every breakpoint.
- *
- * Source contracts:
- *   - Standard token names: design-systems/_schema/tokens.schema.ts
- *   - A2 fallback parity:   design-systems/_schema/defaults.css
- *   - Lint enforcement:     apps/daemon/src/lint-artifact.ts
- *
- * Optimistic VF is not embedded; the stack falls back through
- * Montserrat → Helvetica → Arial → Noto Sans so artifacts render
- * acceptably on hosts that haven't loaded the commissioned face.
+ * Brand-specific extensions: none in this revision. The Plus
+ * Magenta (#92174d) and Luxe Purple (#460479) product-tier accents
+ * called out in DESIGN.md §2 stay inline at the tier-specific
+ * components that need them; promoting them to schema slots would
+ * encourage non-tier surfaces to reach for them.
  * ─────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* ─── Surface (3 levels — schema slot) ─────────────────────────────
-   * Binary plus a warm tier: pure white for browsing/information,
-   * Warm Gray for flat card differentiation, Linen as the lifestyle-
-   * adjacent warm off-white. DESIGN.md §1 calls out the binary
-   * white/dark cadence; Linen lives between for Ray-Ban-flavored
-   * sections where pure white feels too cold. Dark immersive
-   * surfaces (#1C1E21 / #181A1B / #000000) are component-level
-   * overrides, not surface tokens — they're product-context, not
-   * canvas. */
-  --bg: #ffffff;                       /* White — primary canvas, nav, default cards */
-  --surface: #f7f8fa;                  /* Warm Gray — flat card, subtle differentiation */
-  --surface-warm: #f2f0e6;             /* Linen — lifestyle-adjacent warm off-white */
+  /* ─── Surface (3 levels) ────────────────────────────────────────
+   * Canvas White is both the page and the card — Airbnb refuses a
+   * tonal shift between the two. Cards earn their edges from the
+   * Hairline Gray border and from full-bleed photography. The
+   * tertiary tier (--surface-warm) is Soft Cloud, used only for
+   * footer backgrounds, map-view wrappers, and middle-of-range
+   * date cells in the date picker. */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-warm: #f7f7f7;
 
-  /* ─── Foreground ramp (4 levels) ──────────────────────────────────
-   * Dark Charcoal heading → Slate Gray body → Secondary Text caption
-   * → CTA Disabled muted blue-gray. DESIGN.md §2 names each tier as
-   * a shipped Dolly/FDS token with its own role, so the four-level
-   * ramp resolves to four distinct values rather than aliasing. */
-  --fg: #1c2b33;                       /* Dark Charcoal — Dolly primary text, headings */
-  --fg-2: #5d6c7b;                     /* Slate Gray — Meta Store secondary text, body */
-  --muted: #65676b;                    /* Secondary Text — captions, labels, timestamps */
-  --meta: #8595a4;                     /* CTA Disabled — placeholder, muted blue-gray */
+  /* ─── Foreground ramp (4 levels) ────────────────────────────────
+   * Ink Black (#222222) carries roughly ninety percent of every
+   * page — every heading, every body paragraph, every nav label,
+   * every price. The brand's near-black is never true #000000.
+   * Charcoal (--fg-2) is a one-step-down emphasis tier reserved
+   * for focused-input text. Ash Gray (--muted) is the secondary
+   * label — "Cottage rentals" subtitles, muted footer links.
+   * Mute Gray (--meta) is reserved for disabled buttons and
+   * low-priority metadata. */
+  --fg: #222222;
+  --fg-2: #3f3f3f;
+  --muted: #6a6a6a;
+  --meta: #929292;
 
-  /* ─── Border (2 levels) ──────────────────────────────────────────
-   * Standard divider for input/card edges, lighter inner divider for
-   * Dolly section separators that should not visually compete. */
-  --border: #ced0d4;                   /* Divider — content separators, input borders */
-  --border-soft: #dee3e9;              /* Divider Gray — lighter Dolly inner separator */
+  /* ─── Border (2 levels) ─────────────────────────────────────────
+   * Hairline Gray (#dddddd) is the workhorse — every card-to-card
+   * divider, every amenity-row separator, every footer-column
+   * rule. The soft tier is a lighter hairline used to break up
+   * dense list interiors without competing with the primary card
+   * edge. */
+  --border: #dddddd;
+  --border-soft: #ebebeb;
 
-  /* ─── Accent ─────────────────────────────────────────────────────
-   * Meta Blue is the single action color. DESIGN.md §7 forbids
-   * Facebook Blue (#1877F2) for primary CTAs — Meta Blue (#0064E0)
-   * is the deeper, more saturated corporate-store variant. Hover
-   * and active states are hand-tuned hexes from DESIGN.md §2, not
-   * `color-mix()` derivations, because Dolly's interactive states
-   * shift hue, not just luminance. */
-  --accent: #0064e0;                   /* Meta Blue — primary CTA, links, focus */
-  --accent-on: #ffffff;                /* white label on Meta Blue */
-  --accent-hover: #0143b5;             /* Meta Blue Hover — hand-tuned, not a darken */
-  --accent-active: #004bb9;            /* Meta Blue Pressed — deepest interactive state */
+  /* ─── Accent ────────────────────────────────────────────────────
+   * Rausch coral-pink — the single signature color. Reserve for
+   * primary CTAs (Reserve, Search, Add dates), the active-tab
+   * underline, the wishlist heart fill, and price emphasis. Hard
+   * cap of two visible uses per viewport; if a third Rausch
+   * element shows up, neutralize one. Plus Magenta (#92174d) and
+   * Luxe Purple (#460479) are kept inline at their product-tier
+   * surfaces, not promoted to shared accent slots. */
+  --accent: #ff385c;
+  --accent-on: #ffffff;
+  --accent-hover: #e31c5f;       /* hand-picked, between Rausch and Deep Rausch */
+  --accent-active: #e00b41;      /* Deep Rausch — DESIGN.md §2 pressed-state value */
 
-  /* ─── Semantic ───────────────────────────────────────────────────
-   * Dolly badge tier — bright enough to read on white surfaces.
-   * Darker store-confirmation variants (#007D1E success, #C80A28
-   * error) are component-level state overrides, not slot bindings. */
-  --success: #31a24c;                  /* Success Green — badge, positive indicators */
-  --warn: #f7b928;                     /* Warning Amber — attention, caution badges */
-  --danger: #e41e3f;                   /* Error Red — critical badges, notifications */
+  /* ─── Semantic ──────────────────────────────────────────────────
+   * Error Red is explicit from DESIGN.md §2; success and warn are
+   * not specified by the brand and are bound to desaturated values
+   * that survive the white canvas without competing with Rausch.
+   * Keep total semantic-color pixels well under five percent of
+   * any page — the brand almost never renders status. */
+  --success: #008a05;            /* hand-picked warm green — available/in-stock */
+  --warn: #c47700;               /* burnt amber — never tailwind yellow */
+  --danger: #c13515;             /* DESIGN.md §2 Error Red */
 
-  /* ─── Typography ─────────────────────────────────────────────────
-   * Optimistic VF is Meta's commissioned variable face; the documented
-   * fallbacks (Montserrat → Helvetica → Arial → Noto Sans) ensure
-   * artifacts read consistently on hosts without the licensed font.
-   * Inter bridges between Optimistic and Helvetica when neither the
-   * commissioned face nor Montserrat is loaded — it's the closest
-   * humanist geometric sans available system-wide. Display and body
-   * share one stack; weight (300/400/500/700) and size carry hierarchy. */
-  --font-display: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
-  --font-body: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  /* ─── Typography — fonts ────────────────────────────────────────
+   * Airbnb Cereal VF is the proprietary face that carries every
+   * label from 8px superscript to 28px section heading. The
+   * documented fallback chain renders acceptably on macOS/iOS
+   * where system-ui resolves to San Francisco. Display and body
+   * share the same stack — the visual identity comes from the
+   * family itself, never from typeface mixing. Mono is a generic
+   * stack for kbd, tabular metrics, and the rare code label. */
+  --font-display:
+    "Airbnb Cereal VF", "Airbnb Cereal App", Circular,
+    -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+  --font-body:
+    "Airbnb Cereal VF", "Airbnb Cereal App", Circular,
+    -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco,
+    Consolas, monospace;
 
-  /* Type scale — DESIGN.md §3 verbatim. The 18px tier (text-lg) is
-   * Meta's primary body size (Body AND Heading 3 both live at 18/?);
-   * 16px (text-base) is Body Compact for navigation and dense UI.
-   * Display 1 lands at 64px on desktop; Display 2 at 48px; Heading 1
-   * at 36px; Heading 2 at 28px. */
-  --text-xs: 12px;                     /* Small — footer, legal, timestamps */
-  --text-sm: 14px;                     /* Caption — labels, button text, metadata */
-  --text-base: 16px;                   /* Body Compact — navigation, dense UI */
-  --text-lg: 18px;                     /* Body / Heading 3 — primary reading size */
-  --text-xl: 28px;                     /* Heading 2 — light-weight subheading */
-  --text-2xl: 36px;                    /* Heading 1 — major section heading */
-  --text-3xl: 48px;                    /* Display 2 — section heroes, product titles */
-  --text-4xl: 64px;                    /* Display 1 — hero headlines on desktop */
+  /* ─── Typography — type scale (px) ──────────────────────────────
+   * Derived from DESIGN.md §3 Hierarchy table. The system clusters
+   * tightly between 11 and 22px (the conversational range) and
+   * jumps to 28px for section headings; the higher tiers are used
+   * sparingly for the Guest Favorite rating lockup (44–56px) and
+   * the rare hero numeral. No 400-regular: Cereal's body weight
+   * is 500, which any consuming component should set explicitly. */
+  --text-xs: 12px;               /* micro / footer disclaimer */
+  --text-sm: 14px;               /* button default, link, caption */
+  --text-base: 16px;             /* body medium, button large, subtitle bold */
+  --text-lg: 20px;               /* listing title */
+  --text-xl: 22px;               /* subsection heading */
+  --text-2xl: 28px;              /* section heading */
+  --text-3xl: 44px;              /* Guest Favorite rating, hero numeral */
+  --text-4xl: 56px;              /* display ceiling — Guest Favorite max */
 
-  /* Body leading 1.5 (16px Body Compact ratio); tight leading 1.16
-   * (Display 1 ratio) for hero headlines. Display tracking stays
-   * neutral (-0.01em) — DESIGN.md §3 reserves negative tracking for
-   * small UI (-0.14px on Caption / Button), not for headlines. */
-  --leading-body: 1.5;
-  --leading-tight: 1.16;
-  --tracking-display: -0.01em;
+  /* ─── Typography — leading & tracking ───────────────────────────
+   * Tight for display (1.20 — chiseled headlines), generous for
+   * body (1.43 — magazine reading comfort). Display tracking
+   * compresses negatively at sizes ≥20px; body and caption hold
+   * at zero. The two-mode rhythm is what gives Airbnb pages
+   * their travel-magazine feel rather than a utility-app feel. */
+  --leading-body: 1.43;
+  --leading-tight: 1.2;
+  --tracking-display: -0.02em;   /* applied at sizes ≥20px only */
 
-  /* ─── Spacing ────────────────────────────────────────────────────
-   * 8px-base scale per DESIGN.md §5 ("Base unit: 8px"). The 1px /
-   * 10px / 14px / 18px sub-tiers from DESIGN.md (hairlines, card
-   * horizontal padding, caption rhythm, body vertical rhythm) are
-   * inlined per-component because they are too fine to belong in
-   * the shared schema. */
+  /* ─── Spacing — base scale ──────────────────────────────────────
+   * 8px base unit per DESIGN.md §5. The brand uses fine-grained
+   * off-grid values (5.5, 10, 11, 18.5, 22) for pixel-perfect
+   * icon alignment, but the shared scale stays on the standard
+   * 4px grid — off-grid spacing belongs inline at the component
+   * level, not in shared tokens. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -197,66 +188,73 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* Section rhythm — DESIGN.md §8: "Section padding: 80 → 64 → 48
-   * → 32 as viewport narrows". We bind the documented desktop /
-   * tablet / phone tiers; the 32px ultra-narrow floor falls into
-   * component-level @media overrides, not the schema. */
-  --section-y-desktop: 80px;
-  --section-y-tablet: 64px;
-  --section-y-phone: 48px;
+  /* ─── Section rhythm ────────────────────────────────────────────
+   * Section padding ranges 48–64px on desktop, 24–32px on mobile
+   * per DESIGN.md §5. We bind the upper bound on desktop because
+   * Airbnb's content-dense pages benefit from generous breathing
+   * room between content blocks; the lower phone bound keeps the
+   * vertical rhythm tight on small screens. */
+  --section-y-desktop: 64px;
+  --section-y-tablet: 48px;
+  --section-y-phone: 32px;
 
-  /* ─── Radius ─────────────────────────────────────────────────────
-   * DESIGN.md §5 enumerates 8 / 20 / 24 / 100 px. Pill is literal
-   * 100px (not 9999px sentinel) because Meta's pill radius IS 100px
-   * — DESIGN.md §4 buttons specify "Border radius: fully rounded
-   * pill (100px)". For most components 100px and 9999px render
-   * identically, but 100px flows correctly into outline / focus
-   * geometry calculations in product. */
-  --radius-sm: 8px;                    /* Inputs, small UI, glimmer placeholders */
-  --radius-md: 20px;                   /* --card-corner-radius — standard cards */
-  --radius-lg: 24px;                   /* Feature cards, ghost buttons */
-  --radius-pill: 100px;                /* Pill buttons, tags, badges (DESIGN.md §5) */
+  /* ─── Radius ────────────────────────────────────────────────────
+   * The brand's signature soft-circle geometry. 14px (--radius-md)
+   * is the workhorse — every listing card photograph, every
+   * amenity badge, every generic content container lands here.
+   * 20px (--radius-lg) is reserved for the booking panel and hero
+   * photo frames; 8px (--radius-sm) is the small radius for
+   * buttons, dropdowns, and inputs; --radius-pill (9999px) is the
+   * system's signature round geometry, applied to every circular
+   * icon button, every avatar, and the wishlist heart. */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
 
-  /* ─── Elevation ──────────────────────────────────────────────────
-   * Three sanctioned levels. `--elev-raised` is DESIGN.md §6 Level 2
-   * dual-shadow pattern reproduced verbatim: small sharp shadow for
-   * direct-light contact + large diffused shadow for ambient-light
-   * depth. Together they create "physically plausible depth without
-   * heavy visual weight" — never collapse to a single soft blur.
-   * Most surface differentiation in Meta comes from background
-   * color shifts (white → soft gray → dark), not shadow; cards in
-   * dark sections SHOULD use --elev-flat per DESIGN.md §7 ("Don'ts"). */
+  /* ─── Elevation ─────────────────────────────────────────────────
+   * Airbnb forbids single drop shadows; the system uses stacked
+   * layered shadows or no shadow at all. Listing cards sit flat
+   * on the canvas. Booking panels, modals, and dropdowns use the
+   * signature three-layer stack — a 2% hairline ring, a 4% short
+   * blur, and a 10% medium blur — which reads as one cohesive
+   * lift while giving the perimeter a premium anti-aliased edge. */
   --elev-flat: none;
   --elev-ring: 0 0 0 1px var(--border);
   --elev-raised:
-    0 12px 28px 0 rgba(0, 0, 0, 0.2),
-    0 2px 4px 0 rgba(0, 0, 0, 0.1);
+    rgba(0, 0, 0, 0.02) 0 0 0 1px,
+    rgba(0, 0, 0, 0.04) 0 2px 6px 0,
+    rgba(0, 0, 0, 0.1) 0 4px 8px 0;
 
-  /* ─── Focus ring ─────────────────────────────────────────────────
-   * DESIGN.md §4 inputs: "Focus: border color shifts to accent blue,
-   * 3px outer ring". DESIGN.md §4 buttons: "Focus: 3px ring in accent
-   * color". The schema-default 3px alpha glow at the accent matches
-   * Meta's documented behavior; the inner-element border-color shift
-   * is component-level. */
-  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 70%);
+  /* ─── Focus ring ────────────────────────────────────────────────
+   * 2px solid Ink Black, NOT the schema's accent-tinted default.
+   * DESIGN.md §6 mandates this exact treatment so focus indicators
+   * read cleanly against full-bleed colorful photography — a
+   * Rausch-tinted ring would disappear against warm sunset shots
+   * or sea-blue beach overlays. Pair with a 4px white separator
+   * ring at circular-icon buttons that float on images. */
+  --focus-ring: 0 0 0 2px var(--fg);
 
-  /* ─── Motion ─────────────────────────────────────────────────────
-   * DESIGN.md §4 buttons: "Transition: background 200ms ease,
-   * transform 150ms ease". Two durations, one easing curve. The
-   * scale(1.1) hover and scale(0.9) press transforms from DESIGN.md
-   * are component-level animation, not schema. */
+  /* ─── Motion ────────────────────────────────────────────────────
+   * DESIGN.md did not capture transition timings (static
+   * extraction scope). We bind defaults consistent with the
+   * brand's tactile feel: 150ms for micro-states (the famous
+   * `transform: scale(0.92)` pressed-button rebound) and 200ms
+   * for general state changes. Standard easing is the schema
+   * default — short, purposeful, no overshoot. */
   --motion-fast: 150ms;
   --motion-base: 200ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  /* ─── Layout ─────────────────────────────────────────────────────
-   * DESIGN.md §5: "Max container width: ~1440px, centered with auto
-   * margins". Wider than Vercel/Mistral because Meta surfaces full-
-   * bleed cinematic product photography that needs the room. Gutters
-   * step 40 / 24 / 16 — DESIGN.md §5 names "Page horizontal padding:
-   * 24-40px depending on breakpoint" and §8 collapses to 16px on
-   * mobile to preserve gallery-style breathing room. */
-  --container-max: 1440px;
+  /* ─── Layout ────────────────────────────────────────────────────
+   * Detail pages cap at 1280px per DESIGN.md §5; the homepage
+   * listing grid lets the canvas breathe to 1760–1920px on
+   * ultra-wide. We bind the detail-page width as the shared
+   * default because that is the geometry agents will most often
+   * generate (rooms, experiences, host profiles). Gutters
+   * tighten progressively: 40px desktop, 24px tablet, 16px
+   * phone per DESIGN.md §8 small-mobile clause. */
+  --container-max: 1280px;
   --container-gutter-desktop: 40px;
   --container-gutter-tablet: 24px;
   --container-gutter-phone: 16px;

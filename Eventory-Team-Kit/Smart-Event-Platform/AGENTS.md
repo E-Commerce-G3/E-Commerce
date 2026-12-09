@@ -210,40 +210,35 @@ Be honest about it: this is a **device-side gate**. No server verifies the signa
 
 **Real passkey sign-in** needs a server (Firebase Cloud Functions) to verify the passkey and issue a Firebase custom token. Cloud Functions need the **Blaze (pay-as-you-go) plan**. This is not decided yet.
 
-## Design system (decided 2026-12-08)
+## Design system (switched to Airbnb on 2026-12-09, Ghaith)
 
-This project uses the **Meta (Store)** design system from Open Design (category: E-Commerce & Retail), copied into `design-system/`. Every page and component follows it.
+This project uses the **Airbnb** design system from Open Design (category: E-Commerce & Retail), copied into `design-system/`. It replaces the earlier Meta (Store) system. Interaction patterns: **Airbnb** for browsing, listing cards, detail pages, date pickers and the sticky booking panel; **Shopify** for cart, checkout and order pages. Every page and component follows it. The redesign lives on branch `redesign/airbnb` until it is merged into `develop2`.
 
 ### Read order before any UI work
 
 1. `design-system/USAGE.md`: package contract.
 2. `design-system/DESIGN.md`: visual rules, components, do's and don'ts.
-3. `design-system/tokens.css`: paste its `:root` block once into the global stylesheet. Use the variables; no raw hex values elsewhere.
-4. `design-system/components.html` and `components.manifest.json`: reuse these components before inventing new ones.
-5. `design-system/preview/`: open in a browser for a visual check.
+3. `design-system/tokens.css`: loaded once through `angular.json`. Use the variables; no raw hex values elsewhere.
+4. `src/app/shared/styles/ui.css`: the shared classes and components (index at the top of the file). Use them before writing page CSS.
+5. `design-system/components.html` and `preview/`: visual reference.
 
 ### Core rules (from DESIGN.md)
 
-- White pages for browsing and information; dark sections (`#1C1E21`) only for featured highlights.
-- One accent blue (`#0064E0`) for actions only: Buy, Rent, Book, Checkout, links and focus rings.
-- Pill buttons (100px radius). Cards 20–24px radius. Inputs 8px radius. Nothing sharper than 8px.
-- Photography leads every listing (equipment, venues, catering, services).
-- 8px spacing grid. Product grid: 3 columns on desktop, 2 on tablet, 1 on mobile. 24px gap.
-- Short copy: 2–3 lines per block and at most 2 text levels per card.
-- Success, error and warning colors are used only for status (order, rental and booking states).
-- Touch targets at least 44×44px.
+- White canvas; photography leads every listing (4:3, 14px radius, no text on photos, no card shadows).
+- One accent, Rausch (`--accent`), for primary actions only: Reserve/Rent/Book/Checkout/Search and the active wishlist heart. At most two accent elements per viewport. Links and everything else are Ink Black (`--fg`).
+- Buttons 8px radius (`.btn`), circular icon buttons (`.btn-icon`), search bar and chips as pills. Cards 14px radius with a hairline border (`--border`); the booking/checkout panel (`.side-card`) uses the three-layer `--elev-raised` shadow.
+- Type: one family (Inter, standing in for Airbnb Cereal), weights 400/500/600/700; headings tight with negative tracking, body 1.43 line height. No all-caps labels.
+- Focus ring: 2px Ink Black. Touch targets at least 44×44px. 8px spacing grid. Listing grids reflow 5 → 4 → 3 → 2 → 1 (`.grid-listings`).
+- Status colors (success, warn, danger) only for status.
 
 ### Project adaptations (these override DESIGN.md where they conflict)
 
-- **Own brand, not Meta's.** Use the project's own name and logo. Never use the Meta wordmark, the "Meta Store" name, or Meta product imagery.
-- **Font:** Optimistic VF is proprietary. Use its listed fallback **Montserrat** (weights 300/400/500/700), then Helvetica and Arial.
-- **No product-line accents.** Skip Ray-Ban red, Quest purple and Portal blue. Use only the core blue and the neutral palette.
-- **Additions the brief needs, built from existing tokens:**
-  - Booking/rental side card: date range, quantity, live total (e.g. 10 × 2 JOD × 3 days), primary pill button. Sticky on detail pages.
-  - Company/service-provider profile header, reviews and rating blocks.
-  - Status badges for orders, rentals and bookings.
-- **Dashboards (Company pages 41–50, Admin pages 51–59):** same tokens, denser layout. Use 32–40px section padding instead of 64–80px, data tables and compact cards. No dark showcase sections.
-- **Currency:** JOD. The brief also asks for multiple languages (feature 31), so layouts must work in RTL (Arabic). Use logical CSS properties (`margin-inline-start`, etc.).
-- **Validation (brief note):** every date, email and quantity field shows the error state from DESIGN.md (error-red border and label).
+- **Own brand, not Airbnb's.** Use the Eventory name and logo. Never use the Airbnb wordmark, the Bélo logo, Airbnb product names or Airbnb photography.
+- **Font:** Airbnb Cereal VF is proprietary; use **Inter** (DESIGN.md's named free substitute).
+- **`--surface` means the soft tint** (Soft Cloud) in this codebase; cards and panels sit on `--bg` with a hairline border.
+- **The dashboard sidebar (company, provider, admin, delivery layouts) is kept as it is.** Only the content area is restyled.
+- **Dashboards (Company, Provider, Admin, Delivery pages):** same tokens, denser: `.stat` tiles, `.table` in `.table-wrap`, `.tabs`/`.chips` filters, 24–32px section spacing.
+- **Currency:** JOD. Layouts must work in RTL (Arabic, feature 31). Use logical CSS properties.
+- **Validation:** every date, email and quantity field shows the error state (`.field.invalid`, `.field-error`).
 
-Open Design project: not created yet (keeps credits). These files are the source of truth until then.
+Open Design project: not created (keeps credits). These files are the source of truth.

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "brandId": "meta",
+  "brandId": "airbnb",
   "source": {
     "componentsHtml": "components.html",
     "tokensCss": "tokens.css"
   },
   "fixture": {
-    "title": "Meta — reference components",
-    "description": "Reference fixture for design-systems/meta. Photography-first retail polish: white canvas, Optimistic VF type, Meta Blue (#0064E0) pill CTAs, gallery whitespace.",
+    "title": "Airbnb — reference components",
+    "description": "Reference fixture for design-systems/airbnb. Every visible value comes from tokens.css; the page itself follows Airbnb's rules — Canvas White surfaces, a single Rausch accent capped at two visible uses per viewport, Cereal at weight 500 for body, the signature 14-20px soft-circle radii, the three- layer booking-panel elevation, and the 2px Ink Black focus ring that survives full-bleed photography.",
     "styleBlockCount": 1,
-    "selectorCount": 55,
-    "classCount": 31,
-    "elementCount": 25
+    "selectorCount": 111,
+    "classCount": 67,
+    "elementCount": 28
   },
   "tokens": {
     "declared": [
@@ -84,6 +84,7 @@
       "--container-gutter-phone",
       "--container-gutter-tablet",
       "--container-max",
+      "--danger",
       "--ease-standard",
       "--elev-raised",
       "--elev-ring",
@@ -95,7 +96,7 @@
       "--font-mono",
       "--leading-body",
       "--leading-tight",
-      "--motion-base",
+      "--meta",
       "--motion-fast",
       "--muted",
       "--radius-lg",
@@ -105,6 +106,7 @@
       "--section-y-desktop",
       "--section-y-phone",
       "--section-y-tablet",
+      "--space-1",
       "--space-12",
       "--space-2",
       "--space-3",
@@ -117,7 +119,6 @@
       "--surface-warm",
       "--text-2xl",
       "--text-3xl",
-      "--text-4xl",
       "--text-base",
       "--text-lg",
       "--text-sm",
@@ -126,61 +127,115 @@
       "--tracking-display"
     ],
     "unusedDeclared": [
-      "--danger",
       "--elev-flat",
-      "--meta",
-      "--space-1",
+      "--motion-base",
+      "--text-4xl",
       "--warn"
     ],
     "undeclaredReferenced": []
   },
   "selectors": [
+    ".award",
+    ".award-label",
+    ".award-laurel",
+    ".award-laurel.right",
+    ".award-rating",
+    ".award-row",
+    ".award-sub",
     ".badge",
-    ".badge-dot",
-    ".badge-muted",
-    ".badge-success",
+    ".badge-rausch",
+    ".badge-soft",
+    ".badge-status",
+    ".badge-status .badge-dot",
     ".body-meta",
     ".body-muted",
     ".body-sm",
-    ".brand-mark",
-    ".brand-mark::before",
+    ".booking-cell-label",
+    ".booking-cell-value",
+    ".booking-disclaimer",
+    ".booking-grid",
+    ".booking-grid-cell",
+    ".booking-grid-cell + .booking-grid-cell",
+    ".booking-grid-cell.full",
+    ".booking-headline",
+    ".booking-panel",
+    ".booking-per",
+    ".booking-price",
     ".btn",
+    ".btn-icon",
+    ".btn-icon svg",
+    ".btn-icon:active",
+    ".btn-icon:focus-visible",
+    ".btn-icon:hover",
     ".btn-primary",
     ".btn-primary:active",
     ".btn-primary:hover",
     ".btn-secondary",
     ".btn-secondary:hover",
+    ".btn-sm",
+    ".btn:active",
     ".btn:focus-visible",
-    ".card",
-    ".card-feature",
-    ".card:hover",
     ".container",
+    ".divider-soft",
     ".eyebrow",
-    ".features-grid",
     ".field",
     ".field input",
     ".field input::placeholder",
     ".field input:focus-visible",
     ".field label",
+    ".field select",
+    ".field select:focus-visible",
+    ".field-error .field-help",
+    ".field-error input",
     ".field-help",
     ".form",
-    ".form-actions",
     ".form-row",
     ".hero-actions",
     ".hero-grid",
-    ".hero-meta",
     ".icon",
-    ".lead",
+    ".lede",
+    ".listing",
+    ".listing-meta",
+    ".listing-photo",
+    ".listing-photo .btn-icon",
+    ".listing-photo .listing-badge",
+    ".listing-photo::before",
+    ".listing-price",
+    ".listing-price .per",
+    ".listing-rating",
+    ".listing-row",
+    ".listing-subtitle",
+    ".listing-title",
+    ".listings-grid",
+    ".nav-logo",
+    ".nav-row",
     ".row-between",
+    ".row-cluster",
+    ".search-pill",
+    ".search-segment",
+    ".search-segment + .search-segment",
+    ".search-segment-label",
+    ".search-segment-value",
+    ".search-submit",
+    ".search-submit svg",
+    ".search-submit:active",
+    ".search-submit:focus-visible",
+    ".search-submit:hover",
+    ".stack-2 > * + *",
     ".stack-3 > * + *",
     ".stack-4 > * + *",
     ".stack-6 > * + *",
-    ".stack-8 > * + *",
-    ".surface-soft",
+    ".tab",
+    ".tab-glyph",
+    ".tab-new",
+    ".tab[aria-selected=\"true\"]",
+    ".tab[aria-selected=\"true\"]::after",
+    ".tabs",
     "*",
     "*::after",
     "*::before",
     "a",
+    "a:focus-visible",
     "a:hover",
     "body",
     "h1",
@@ -189,40 +244,77 @@
     "html",
     "kbd",
     "p",
-    "section"
+    "section",
+    "section + section"
   ],
   "classes": [
+    "award",
+    "award-label",
+    "award-laurel",
+    "award-rating",
+    "award-row",
+    "award-sub",
     "badge",
     "badge-dot",
-    "badge-success",
+    "badge-rausch",
+    "badge-soft",
+    "badge-status",
     "body-meta",
     "body-muted",
-    "body-sm",
-    "brand-mark",
+    "booking-cell-label",
+    "booking-cell-value",
+    "booking-disclaimer",
+    "booking-grid",
+    "booking-grid-cell",
+    "booking-headline",
+    "booking-panel",
+    "booking-per",
+    "booking-price",
     "btn",
+    "btn-icon",
     "btn-primary",
     "btn-secondary",
-    "card",
-    "card-feature",
+    "btn-sm",
     "container",
+    "divider-soft",
     "eyebrow",
-    "features-grid",
     "field",
+    "field-error",
     "field-help",
     "form",
-    "form-actions",
     "form-row",
+    "full",
     "hero-actions",
     "hero-grid",
-    "hero-meta",
     "icon",
-    "lead",
+    "lede",
+    "listing",
+    "listing-badge",
+    "listing-meta",
+    "listing-photo",
+    "listing-price",
+    "listing-rating",
+    "listing-row",
+    "listing-subtitle",
+    "listing-title",
+    "listings-grid",
+    "nav-logo",
+    "nav-row",
+    "per",
+    "right",
     "row-between",
+    "row-cluster",
+    "search-pill",
+    "search-segment",
+    "search-segment-label",
+    "search-segment-value",
+    "search-submit",
     "stack-3",
     "stack-4",
-    "stack-6",
-    "stack-8",
-    "surface-soft"
+    "tab",
+    "tab-glyph",
+    "tab-new",
+    "tabs"
   ],
   "elements": [
     "a",
@@ -230,18 +322,21 @@
     "aside",
     "body",
     "button",
+    "circle",
     "div",
+    "ellipse",
     "form",
     "h1",
     "h2",
-    "h3",
     "head",
+    "hr",
     "html",
     "input",
     "kbd",
     "label",
     "main",
     "meta",
+    "nav",
     "p",
     "path",
     "section",
@@ -258,33 +353,45 @@
       "present": true,
       "selectors": [
         ".btn",
+        ".btn-icon",
+        ".btn-icon svg",
+        ".btn-icon:active",
+        ".btn-icon:focus-visible",
+        ".btn-icon:hover",
         ".btn-primary",
         ".btn-primary:active",
         ".btn-primary:hover",
         ".btn-secondary",
         ".btn-secondary:hover",
-        ".btn:focus-visible"
+        ".btn-sm",
+        ".btn:active",
+        ".btn:focus-visible",
+        ".listing-photo .btn-icon"
       ],
       "classes": [
         "btn",
+        "btn-icon",
         "btn-primary",
-        "btn-secondary"
+        "btn-secondary",
+        "btn-sm"
       ],
       "elements": [
         "button"
       ],
       "tokenReferences": [
-        "--accent",
-        "--accent-active",
-        "--accent-on",
-        "--bg",
+        "--accent-hover",
+        "--border",
         "--ease-standard",
-        "--fg-2",
-        "--font-body",
-        "--motion-base",
+        "--elev-ring",
+        "--fg",
+        "--focus-ring",
+        "--font-display",
         "--motion-fast",
-        "--radius-pill",
+        "--radius-lg",
+        "--radius-sm",
         "--space-2",
+        "--surface",
+        "--text-base",
         "--text-sm"
       ]
     },
@@ -293,18 +400,25 @@
       "label": "Form fields and controls",
       "present": true,
       "selectors": [
+        ".award-label",
+        ".booking-cell-label",
         ".field",
         ".field input",
         ".field input::placeholder",
         ".field input:focus-visible",
         ".field label",
-        ".field-help"
+        ".field select",
+        ".field select:focus-visible",
+        ".field-error .field-help",
+        ".field-error input",
+        ".field-help",
+        ".search-segment-label"
       ],
       "classes": [
         "field",
+        "field-error",
         "field-help",
         "form",
-        "form-actions",
         "form-row"
       ],
       "elements": [
@@ -313,31 +427,26 @@
         "label"
       ],
       "tokenReferences": [
-        "--accent",
+        "--border",
+        "--danger",
+        "--ease-standard",
         "--fg",
-        "--focus-ring",
+        "--motion-fast",
         "--muted",
-        "--text-sm",
-        "--text-xs"
+        "--radius-sm",
+        "--space-2",
+        "--surface",
+        "--text-base"
       ]
     },
     {
       "id": "cards",
       "label": "Cards and panels",
-      "present": true,
-      "selectors": [
-        ".card",
-        ".card-feature",
-        ".card:hover"
-      ],
-      "classes": [
-        "card",
-        "card-feature"
-      ],
+      "present": false,
+      "selectors": [],
+      "classes": [],
       "elements": [],
-      "tokenReferences": [
-        "--elev-raised"
-      ]
+      "tokenReferences": []
     },
     {
       "id": "badges",
@@ -345,22 +454,25 @@
       "present": true,
       "selectors": [
         ".badge",
-        ".badge-dot",
-        ".badge-muted",
-        ".badge-success"
+        ".badge-rausch",
+        ".badge-soft",
+        ".badge-status",
+        ".badge-status .badge-dot"
       ],
       "classes": [
         "badge",
         "badge-dot",
-        "badge-success"
+        "badge-rausch",
+        "badge-soft",
+        "badge-status"
       ],
       "elements": [],
       "tokenReferences": [
-        "--muted",
-        "--radius-pill",
-        "--space-2",
-        "--surface",
-        "--text-xs"
+        "--accent",
+        "--accent-on",
+        "--fg",
+        "--radius-md",
+        "--surface-warm"
       ]
     },
     {
@@ -369,6 +481,7 @@
       "present": true,
       "selectors": [
         "a",
+        "a:focus-visible",
         "a:hover"
       ],
       "classes": [],
@@ -376,9 +489,12 @@
         "a"
       ],
       "tokenReferences": [
-        "--accent",
+        "--border",
         "--ease-standard",
-        "--motion-fast"
+        "--fg",
+        "--focus-ring",
+        "--motion-fast",
+        "--radius-sm"
       ]
     },
     {
@@ -392,14 +508,7 @@
       "elements": [
         "kbd"
       ],
-      "tokenReferences": [
-        "--border-soft",
-        "--font-mono",
-        "--muted",
-        "--radius-sm",
-        "--surface",
-        "--text-xs"
-      ]
+      "tokenReferences": []
     },
     {
       "id": "icons",
@@ -424,31 +533,25 @@
         ".body-muted",
         ".body-sm",
         ".eyebrow",
-        ".lead",
         "h1",
         "h2",
         "h3"
       ],
       "classes": [
         "body-muted",
-        "body-sm",
-        "eyebrow",
-        "lead"
+        "eyebrow"
       ],
       "elements": [
         "h1",
         "h2",
-        "h3",
         "p"
       ],
       "tokenReferences": [
-        "--fg-2",
+        "--font-display",
+        "--leading-tight",
         "--muted",
-        "--text-2xl",
-        "--text-3xl",
-        "--text-4xl",
-        "--text-lg",
-        "--text-xs",
+        "--text-sm",
+        "--text-xl",
         "--tracking-display"
       ]
     },
@@ -458,40 +561,45 @@
       "present": true,
       "selectors": [
         ".container",
+        ".nav-logo",
+        ".nav-row",
         ".row-between",
+        ".stack-2 > * + *",
         ".stack-3 > * + *",
         ".stack-4 > * + *",
         ".stack-6 > * + *",
-        ".stack-8 > * + *",
-        "section"
+        "section",
+        "section + section"
       ],
       "classes": [
+        "booking-grid",
+        "booking-grid-cell",
         "container",
-        "features-grid",
         "hero-grid",
+        "listings-grid",
         "row-between",
         "stack-3",
-        "stack-4",
-        "stack-6",
-        "stack-8"
+        "stack-4"
       ],
       "elements": [
         "main",
+        "nav",
         "section"
       ],
       "tokenReferences": [
+        "--border",
         "--container-gutter-desktop",
         "--container-gutter-phone",
         "--container-gutter-tablet",
         "--container-max",
-        "--space-4",
-        "--space-8"
+        "--space-2",
+        "--space-4"
       ]
     }
   ],
   "literals": {
-    "colorExpressions": 7,
-    "pixelValues": 30,
-    "hardcodedFontFamilies": 5
+    "colorExpressions": 1,
+    "pixelValues": 61,
+    "hardcodedFontFamilies": 12
   }
 }

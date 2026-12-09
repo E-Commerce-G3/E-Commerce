@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceScope": "open-design-bundled-fixture",
-  "brandId": "meta",
+  "brandId": "airbnb",
   "files": [
     "DESIGN.md",
     "tokens.css",
@@ -13,337 +13,337 @@
       "name": "--bg",
       "value": "#ffffff",
       "layer": "A1-identity",
-      "source": "tokens.css:111"
+      "source": "tokens.css:82"
     },
     {
       "name": "--surface",
-      "value": "#f7f8fa",
+      "value": "#ffffff",
       "layer": "A1-identity",
-      "source": "tokens.css:112"
+      "source": "tokens.css:83"
     },
     {
       "name": "--surface-warm",
-      "value": "#f2f0e6",
+      "value": "#f7f7f7",
       "layer": "B-slot",
-      "source": "tokens.css:113"
+      "source": "tokens.css:84"
     },
     {
       "name": "--fg",
-      "value": "#1c2b33",
+      "value": "#222222",
       "layer": "A1-identity",
-      "source": "tokens.css:120"
+      "source": "tokens.css:95"
     },
     {
       "name": "--fg-2",
-      "value": "#5d6c7b",
+      "value": "#3f3f3f",
       "layer": "B-slot",
-      "source": "tokens.css:121"
+      "source": "tokens.css:96"
     },
     {
       "name": "--muted",
-      "value": "#65676b",
+      "value": "#6a6a6a",
       "layer": "A1-identity",
-      "source": "tokens.css:122"
+      "source": "tokens.css:97"
     },
     {
       "name": "--meta",
-      "value": "#8595a4",
+      "value": "#929292",
       "layer": "B-slot",
-      "source": "tokens.css:123"
+      "source": "tokens.css:98"
     },
     {
       "name": "--border",
-      "value": "#ced0d4",
+      "value": "#dddddd",
       "layer": "A1-identity",
-      "source": "tokens.css:128"
+      "source": "tokens.css:106"
     },
     {
       "name": "--border-soft",
-      "value": "#dee3e9",
+      "value": "#ebebeb",
       "layer": "B-slot",
-      "source": "tokens.css:129"
+      "source": "tokens.css:107"
     },
     {
       "name": "--accent",
-      "value": "#0064e0",
+      "value": "#ff385c",
       "layer": "A1-identity",
-      "source": "tokens.css:138"
+      "source": "tokens.css:117"
     },
     {
       "name": "--accent-on",
       "value": "#ffffff",
       "layer": "A2",
-      "source": "tokens.css:139"
+      "source": "tokens.css:118"
     },
     {
       "name": "--accent-hover",
-      "value": "#0143b5",
+      "value": "#e31c5f",
       "layer": "A2",
-      "source": "tokens.css:140"
+      "source": "tokens.css:119"
     },
     {
       "name": "--accent-active",
-      "value": "#004bb9",
+      "value": "#e00b41",
       "layer": "A2",
-      "source": "tokens.css:141"
+      "source": "tokens.css:120"
     },
     {
       "name": "--success",
-      "value": "#31a24c",
+      "value": "#008a05",
       "layer": "A2",
-      "source": "tokens.css:147"
+      "source": "tokens.css:128"
     },
     {
       "name": "--warn",
-      "value": "#f7b928",
+      "value": "#c47700",
       "layer": "A2",
-      "source": "tokens.css:148"
+      "source": "tokens.css:129"
     },
     {
       "name": "--danger",
-      "value": "#e41e3f",
+      "value": "#c13515",
       "layer": "A2",
-      "source": "tokens.css:149"
+      "source": "tokens.css:130"
     },
     {
       "name": "--font-display",
-      "value": "\"Optimistic VF\", \"Optimistic\", Inter, Montserrat, Helvetica, Arial, \"Noto Sans\", sans-serif",
+      "value": "\"Airbnb Cereal VF\", \"Airbnb Cereal App\", Circular, -apple-system, system-ui, \"Helvetica Neue\", Roboto, sans-serif",
       "layer": "A1-identity",
-      "source": "tokens.css:159"
+      "source": "tokens.css:140"
     },
     {
       "name": "--font-body",
-      "value": "\"Optimistic VF\", \"Optimistic\", Inter, Montserrat, Helvetica, Arial, \"Noto Sans\", sans-serif",
+      "value": "\"Airbnb Cereal VF\", \"Airbnb Cereal App\", Circular, -apple-system, system-ui, \"Helvetica Neue\", Roboto, sans-serif",
       "layer": "A1-identity",
-      "source": "tokens.css:160"
+      "source": "tokens.css:143"
     },
     {
       "name": "--font-mono",
       "value": "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, Monaco, Consolas, monospace",
       "layer": "A2",
-      "source": "tokens.css:161"
+      "source": "tokens.css:146"
     },
     {
       "name": "--text-xs",
       "value": "12px",
       "layer": "A1-structure",
-      "source": "tokens.css:168"
+      "source": "tokens.css:157"
     },
     {
       "name": "--text-sm",
       "value": "14px",
       "layer": "A1-structure",
-      "source": "tokens.css:169"
+      "source": "tokens.css:158"
     },
     {
       "name": "--text-base",
       "value": "16px",
       "layer": "A1-structure",
-      "source": "tokens.css:170"
+      "source": "tokens.css:159"
     },
     {
       "name": "--text-lg",
-      "value": "18px",
+      "value": "20px",
       "layer": "A1-structure",
-      "source": "tokens.css:171"
+      "source": "tokens.css:160"
     },
     {
       "name": "--text-xl",
+      "value": "22px",
+      "layer": "A1-structure",
+      "source": "tokens.css:161"
+    },
+    {
+      "name": "--text-2xl",
       "value": "28px",
+      "layer": "A1-structure",
+      "source": "tokens.css:162"
+    },
+    {
+      "name": "--text-3xl",
+      "value": "44px",
+      "layer": "A1-structure",
+      "source": "tokens.css:163"
+    },
+    {
+      "name": "--text-4xl",
+      "value": "56px",
+      "layer": "A1-structure",
+      "source": "tokens.css:164"
+    },
+    {
+      "name": "--leading-body",
+      "value": "1.43",
       "layer": "A1-structure",
       "source": "tokens.css:172"
     },
     {
-      "name": "--text-2xl",
-      "value": "36px",
+      "name": "--leading-tight",
+      "value": "1.2",
       "layer": "A1-structure",
       "source": "tokens.css:173"
     },
     {
-      "name": "--text-3xl",
-      "value": "48px",
+      "name": "--tracking-display",
+      "value": "-0.02em",
       "layer": "A1-structure",
       "source": "tokens.css:174"
-    },
-    {
-      "name": "--text-4xl",
-      "value": "64px",
-      "layer": "A1-structure",
-      "source": "tokens.css:175"
-    },
-    {
-      "name": "--leading-body",
-      "value": "1.5",
-      "layer": "A1-structure",
-      "source": "tokens.css:181"
-    },
-    {
-      "name": "--leading-tight",
-      "value": "1.16",
-      "layer": "A1-structure",
-      "source": "tokens.css:182"
-    },
-    {
-      "name": "--tracking-display",
-      "value": "-0.01em",
-      "layer": "A1-structure",
-      "source": "tokens.css:183"
     },
     {
       "name": "--space-1",
       "value": "4px",
       "layer": "A2",
-      "source": "tokens.css:191"
+      "source": "tokens.css:182"
     },
     {
       "name": "--space-2",
       "value": "8px",
       "layer": "A2",
-      "source": "tokens.css:192"
+      "source": "tokens.css:183"
     },
     {
       "name": "--space-3",
       "value": "12px",
       "layer": "A2",
-      "source": "tokens.css:193"
+      "source": "tokens.css:184"
     },
     {
       "name": "--space-4",
       "value": "16px",
       "layer": "A2",
-      "source": "tokens.css:194"
+      "source": "tokens.css:185"
     },
     {
       "name": "--space-5",
       "value": "20px",
       "layer": "A2",
-      "source": "tokens.css:195"
+      "source": "tokens.css:186"
     },
     {
       "name": "--space-6",
       "value": "24px",
       "layer": "A2",
-      "source": "tokens.css:196"
+      "source": "tokens.css:187"
     },
     {
       "name": "--space-8",
       "value": "32px",
       "layer": "A2",
-      "source": "tokens.css:197"
+      "source": "tokens.css:188"
     },
     {
       "name": "--space-12",
       "value": "48px",
       "layer": "A2",
-      "source": "tokens.css:198"
+      "source": "tokens.css:189"
     },
     {
       "name": "--section-y-desktop",
-      "value": "80px",
+      "value": "64px",
       "layer": "A1-structure",
-      "source": "tokens.css:204"
+      "source": "tokens.css:197"
     },
     {
       "name": "--section-y-tablet",
-      "value": "64px",
+      "value": "48px",
       "layer": "A1-structure",
-      "source": "tokens.css:205"
+      "source": "tokens.css:198"
     },
     {
       "name": "--section-y-phone",
-      "value": "48px",
+      "value": "32px",
       "layer": "A1-structure",
-      "source": "tokens.css:206"
+      "source": "tokens.css:199"
     },
     {
       "name": "--radius-sm",
       "value": "8px",
       "layer": "A2",
-      "source": "tokens.css:215"
+      "source": "tokens.css:210"
     },
     {
       "name": "--radius-md",
-      "value": "20px",
+      "value": "14px",
       "layer": "A2",
-      "source": "tokens.css:216"
+      "source": "tokens.css:211"
     },
     {
       "name": "--radius-lg",
-      "value": "24px",
+      "value": "20px",
       "layer": "A2",
-      "source": "tokens.css:217"
+      "source": "tokens.css:212"
     },
     {
       "name": "--radius-pill",
-      "value": "100px",
+      "value": "9999px",
       "layer": "A2",
-      "source": "tokens.css:218"
+      "source": "tokens.css:213"
     },
     {
       "name": "--elev-flat",
       "value": "none",
       "layer": "A2",
-      "source": "tokens.css:229"
+      "source": "tokens.css:222"
     },
     {
       "name": "--elev-ring",
       "value": "0 0 0 1px var(--border)",
       "layer": "A2",
-      "source": "tokens.css:230"
+      "source": "tokens.css:223"
     },
     {
       "name": "--elev-raised",
-      "value": "0 12px 28px 0 rgba(0, 0, 0, 0.2), 0 2px 4px 0 rgba(0, 0, 0, 0.1)",
+      "value": "rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0",
       "layer": "A2",
-      "source": "tokens.css:231"
+      "source": "tokens.css:224"
     },
     {
       "name": "--focus-ring",
-      "value": "0 0 0 3px color-mix(in oklab, var(--accent), transparent 70%)",
+      "value": "0 0 0 2px var(--fg)",
       "layer": "A2",
-      "source": "tokens.css:241"
+      "source": "tokens.css:236"
     },
     {
       "name": "--motion-fast",
       "value": "150ms",
       "layer": "A2",
-      "source": "tokens.css:248"
+      "source": "tokens.css:245"
     },
     {
       "name": "--motion-base",
       "value": "200ms",
       "layer": "A2",
-      "source": "tokens.css:249"
+      "source": "tokens.css:246"
     },
     {
       "name": "--ease-standard",
       "value": "cubic-bezier(0.2, 0, 0, 1)",
       "layer": "A2",
-      "source": "tokens.css:250"
+      "source": "tokens.css:247"
     },
     {
       "name": "--container-max",
-      "value": "1440px",
+      "value": "1280px",
       "layer": "A1-structure",
-      "source": "tokens.css:259"
+      "source": "tokens.css:257"
     },
     {
       "name": "--container-gutter-desktop",
       "value": "40px",
       "layer": "A1-structure",
-      "source": "tokens.css:260"
+      "source": "tokens.css:258"
     },
     {
       "name": "--container-gutter-tablet",
       "value": "24px",
       "layer": "A1-structure",
-      "source": "tokens.css:261"
+      "source": "tokens.css:259"
     },
     {
       "name": "--container-gutter-phone",
       "value": "16px",
       "layer": "A1-structure",
-      "source": "tokens.css:262"
+      "source": "tokens.css:260"
     }
   ]
 }

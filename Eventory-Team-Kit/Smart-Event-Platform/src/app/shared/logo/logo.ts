@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 
 /**
  * Eventory logo (owner: Ghaith, P2). The "o" is a confetti ring.
- * Inline SVG so it uses the app's Montserrat font and token colours.
+ * Inline SVG so it uses the app font (Inter) and token colours.
  * Standalone files for favicons and documents: public/brand/.
  *
  *   <app-logo />               wordmark, 28px tall
@@ -27,7 +27,7 @@ import { Component, input } from '@angular/core';
       </svg>
     } @else {
       <svg viewBox="0 -70 450 94" aria-hidden="true">
-        <g font-family="Montserrat, Helvetica, Arial, sans-serif" font-weight="500" font-size="100" fill="currentColor">
+        <g font-family="Inter, -apple-system, system-ui, Helvetica Neue, sans-serif" font-weight="500" font-size="100" fill="currentColor">
           <text x="0" y="0">event</text>
           <text x="348.8" y="0">ry</text>
         </g>
