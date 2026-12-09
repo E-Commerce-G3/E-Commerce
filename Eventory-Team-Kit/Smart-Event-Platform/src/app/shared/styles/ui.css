@@ -367,6 +367,7 @@ html {
 .listing-price { margin-block-start: var(--space-1); font-size: var(--text-base); }
 .listing-price strong { font-weight: 600; }
 .listing-price span { color: var(--muted); font-size: var(--text-sm); }
+.listing-price > * + *, .price > * + * { margin-inline-start: 0.3em; }
 .listing-card a.listing-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-md); }
 .listing-card a.listing-link { color: inherit; text-decoration: none; }
 .listing-card a.listing-link:focus-visible::after { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }

@@ -1,163 +1,187 @@
-<!-- Page 06 — Products Listing · Owner: P4 — Saif · Task: SAI-03 (tasks/saif.md) -->
-<h1>Products</h1>
+<!-- Page 06 — Products Listing · Owner: P4 — Saif · Task: SAI-03 (tasks/saif.md) · Airbnb redesign -->
+<header class="page-head">
+  <h1>Event equipment</h1>
+  <p class="lead">Buy it or rent it for your event days, from companies across Jordan.</p>
+</header>
 
-<button
-  type="button"
-  class="btn toggle"
-  aria-controls="filters"
-  [attr.aria-expanded]="filtersOpen()"
-  (click)="filtersOpen.set(!filtersOpen())"
->
-  Filters
-</button>
+<nav class="cat-chips" aria-label="Categories">
+  <button type="button" class="chip" [attr.aria-pressed]="!filters().categoryId" (click)="set('categoryId', '')">All</button>
+  @for (c of categories(); track c.id) {
+    <button type="button" class="chip" [attr.aria-pressed]="filters().categoryId === c.id" (click)="set('categoryId', c.id)">{{ c.name }}</button>
+  }
+</nav>
 
-<div class="layout">
-  <form
-    id="filters"
-    class="filters"
-    [class.open]="filtersOpen()"
-    aria-label="Filters"
-    (submit)="$event.preventDefault()"
+<div class="toolbar">
+  <div class="segmented" role="group" aria-label="Sale or rent">
+    <button type="button" [attr.aria-pressed]="filters().offer === ''" (click)="set('offer', '')">All</button>
+    <button type="button" [attr.aria-pressed]="filters().offer === 'sale'" (click)="set('offer', 'sale')">Buy</button>
+    <button type="button" [attr.aria-pressed]="filters().offer === 'rent'" (click)="set('offer', 'rent')">Rent</button>
+  </div>
+  @if (state() === 'ready') {
+    <p class="count" role="status">{{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}</p>
+  }
+  <button
+    type="button"
+    class="btn btn-outline filters-btn"
+    aria-controls="filters"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="filtersOpen()"
+    (click)="filtersOpen.set(true)"
   >
-    <label>
-      Category
-      <select [value]="filters().categoryId" (change)="set('categoryId', text($event))">
-        <option value="">All categories</option>
-        @for (c of categories(); track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Sale or rent
-      <select [value]="filters().offer" (change)="set('offer', offer($event))">
-        <option value="">Sale and rent</option>
-        <option value="sale">For sale</option>
-        <option value="rent">For rent</option>
-      </select>
-    </label>
-    <label [class.has-error]="priceError()">
-      Lowest price (JOD)
-      <input
-        type="number"
-        min="0"
-        [value]="filters().minPrice ?? ''"
-        (input)="set('minPrice', number($event))"
-        [attr.aria-invalid]="priceError()"
-      />
-    </label>
-    <label [class.has-error]="priceError()">
-      Highest price (JOD)
-      <input
-        type="number"
-        min="0"
-        [value]="filters().maxPrice ?? ''"
-        (input)="set('maxPrice', number($event))"
-        [attr.aria-invalid]="priceError()"
-      />
-    </label>
-    @if (priceError()) {
-      <p class="error" role="alert">
-        Use prices of 0 or more, with the lowest not above the highest.
-      </p>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+    Filters
+    @if (activeCount()) {
+      <span class="filter-count">{{ activeCount() }}</span>
     }
-    <label>
-      Company
-      <select [value]="filters().companyId" (change)="set('companyId', text($event))">
-        <option value="">All companies</option>
-        @for (c of companies(); track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Location
-      <select [value]="filters().location" (change)="set('location', text($event))">
-        <option value="">All locations</option>
-        @for (l of locations(); track l) {
-          <option [value]="l">{{ l }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Rating
-      <select [value]="filters().minRating" (change)="set('minRating', number($event) ?? 0)">
-        <option value="0">Any rating</option>
-        @for (r of ratings; track r) {
-          <option [value]="r">{{ r }} and up</option>
-        }
-      </select>
-    </label>
-    <button type="button" class="btn" (click)="reset()">Clear filters</button>
-  </form>
+  </button>
+</div>
 
-  <section aria-label="Results">
-    @switch (state()) {
-      @case ('loading') {
-        <div class="grid" role="status" aria-label="Loading products">
-          @for (i of [1, 2, 3]; track i) {
-            <div class="skeleton"></div>
+@if (filtersOpen()) {
+  <div class="sheet-backdrop" (click)="filtersOpen.set(false)" (keydown.escape)="filtersOpen.set(false)">
+    <form
+      id="filters"
+      class="sheet filters"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="filters-title"
+      (click)="$event.stopPropagation()"
+      (submit)="$event.preventDefault(); filtersOpen.set(false)"
+    >
+      <div class="sheet-head">
+        <button type="button" class="btn-icon" aria-label="Close filters" (click)="filtersOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 id="filters-title">Filters</h2>
+        <span aria-hidden="true"></span>
+      </div>
+
+      <fieldset class="group">
+        <legend>Price range (JOD)</legend>
+        <div class="price-row">
+          <div class="field" [class.invalid]="priceError()">
+            <label for="min-price">Minimum</label>
+            <input id="min-price" type="number" min="0" placeholder="0" [value]="filters().minPrice ?? ''" (input)="set('minPrice', number($event))" [attr.aria-invalid]="priceError()" />
+          </div>
+          <span class="dash" aria-hidden="true">–</span>
+          <div class="field" [class.invalid]="priceError()">
+            <label for="max-price">Maximum</label>
+            <input id="max-price" type="number" min="0" placeholder="Any" [value]="filters().maxPrice ?? ''" (input)="set('maxPrice', number($event))" [attr.aria-invalid]="priceError()" />
+          </div>
+        </div>
+        @if (priceError()) {
+          <p class="field-error" role="alert">Use prices of 0 or more, with the lowest not above the highest.</p>
+        }
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Seller</legend>
+        <div class="two">
+          <div class="field">
+            <label for="f-company">Company</label>
+            <select id="f-company" [value]="filters().companyId" (change)="set('companyId', text($event))">
+              <option value="">All companies</option>
+              @for (c of companies(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-location">Location</label>
+            <select id="f-location" [value]="filters().location" (change)="set('location', text($event))">
+              <option value="">All locations</option>
+              @for (l of locations(); track l) {
+                <option [value]="l">{{ l }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Rating</legend>
+        <div class="chips">
+          <button type="button" class="chip" [attr.aria-pressed]="!filters().minRating" (click)="set('minRating', 0)">Any</button>
+          @for (r of ratings; track r) {
+            <button type="button" class="chip" [attr.aria-pressed]="filters().minRating === r" (click)="set('minRating', r)">★ {{ r }}+</button>
           }
         </div>
-      }
-      @case ('error') {
-        <div class="empty" role="alert">
-          <p>Products could not be loaded.</p>
-          <button type="button" class="btn" (click)="load()">Try again</button>
-        </div>
-      }
-      @default {
-        <p class="count" role="status">
-          {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
-        </p>
-        @if (results().length === 0) {
-          <div class="empty">
-            <p>No products match these filters.</p>
-            <button type="button" class="btn" (click)="reset()">Clear filters</button>
+      </fieldset>
+
+      <div class="sheet-foot">
+        <button type="button" class="link-btn" (click)="reset()">Clear all</button>
+        <button type="submit" class="btn btn-dark btn-lg">
+          Show {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+<section aria-label="Results">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="grid-listings" role="status" aria-label="Loading products">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="stack-2">
+            <div class="skeleton sk-photo"></div>
+            <div class="skeleton sk-line"></div>
+            <div class="skeleton sk-line short"></div>
           </div>
-        } @else {
-          <ul class="grid">
-            @for (p of results(); track p.id) {
-              <li class="card" [appReveal]="$index">
-                <span class="tag">{{ offerLabel(p.offerType) }}</span>
-                @if (p.images?.[0] && !brokenImages().has(p.id)) {
-                  <img
-                    class="photo"
-                    [src]="p.images[0]"
-                    alt=""
-                    loading="lazy"
-                    (error)="imageFailed(p.id)"
-                  />
-                } @else {
-                  <div class="photo no-photo">No photo</div>
-                }
-                <div class="body">
-                  <h2>
-                    <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-                  </h2>
-                  <p class="muted">{{ p.companyName }}</p>
-                  <p class="price">
-                    @if (p.offerType !== 'rent') {
-                      <span>Buy {{ p.salePrice }} JOD</span>
-                    }
-                    @if (p.offerType !== 'sale') {
-                      <span>Rent {{ p.dailyRentalPrice }} JOD / day</span>
-                    }
-                  </p>
-                  <p class="meta">
-                    <span>{{
-                      p.rating === null ? 'No reviews yet' : '★ ' + p.rating.toFixed(1)
-                    }}</span>
-                    <span class="badge" [class.ok]="p.available">{{
-                      p.available ? 'Available' : 'Unavailable'
-                    }}</span>
-                  </p>
-                </div>
-              </li>
-            }
-          </ul>
         }
+      </div>
+    }
+    @case ('error') {
+      <div class="empty-state" role="alert">
+        <h2>Products could not be loaded</h2>
+        <p>Check your connection and try again.</p>
+        <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (results().length === 0) {
+        <div class="empty-state">
+          <h2>No exact matches</h2>
+          <p>Try changing or removing some of your filters.</p>
+          <button type="button" class="btn btn-outline" (click)="reset()">Clear filters</button>
+        </div>
+      } @else {
+        <ul class="grid-listings">
+          @for (p of results(); track p.id) {
+            <li class="listing-card" [appReveal]="$index">
+              <div class="listing-media">
+                @if (p.images?.[0] && !brokenImages().has(p.id)) {
+                  <img [src]="p.images[0]" alt="" loading="lazy" (error)="imageFailed(p.id)" />
+                } @else {
+                  <div class="no-photo">No photo yet</div>
+                }
+                <span class="media-badge">{{ offerLabel(p.offerType) }}</span>
+              </div>
+              <div class="listing-body">
+                <h2 class="listing-title">
+                  <a class="listing-link" [routerLink]="['/products', p.id]">{{ p.name }}</a>
+                  @if (p.rating !== null) {
+                    <span class="rating">{{ p.rating.toFixed(1) }}</span>
+                  }
+                </h2>
+                <p class="listing-sub">{{ p.companyName }}{{ p.location ? ' · ' + p.location : '' }}</p>
+                @if (!p.available) {
+                  <p class="listing-sub unavailable">Unavailable right now</p>
+                }
+                <p class="listing-price">
+                  @if (p.offerType !== 'sale') {
+                    <strong>{{ p.dailyRentalPrice | money }}</strong> <span>/ day</span>
+                    @if (p.offerType !== 'rent') {
+                      <span class="or">· Buy {{ p.salePrice | money }}</span>
+                    }
+                  } @else {
+                    <strong>{{ p.salePrice | money }}</strong>
+                  }
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
       }
     }
-  </section>
-</div>
+  }
+</section>

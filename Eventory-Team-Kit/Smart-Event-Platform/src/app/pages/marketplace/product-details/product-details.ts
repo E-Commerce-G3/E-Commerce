@@ -13,6 +13,7 @@ import { availabilityLabel, availabilityProblem, availabilityWindow } from '../.
 import { todayIso } from '../../../services/rental-rules';
 import { WishlistsApi } from '../../../services/wishlists-api';
 import { Reveal } from '../../saif-reveal';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   PRODUCT_ITEM_TYPE,
 } from '../../company/company-manage-products/product-options';
@@ -25,7 +26,7 @@ import { ProductReviews } from './product-reviews';
 // The signed-in uid comes from Abdallah's AuthService. Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink, ProductReviews, ProductComments, Reveal],
+  imports: [RouterLink, ProductReviews, ProductComments, Reveal, MoneyPipe],
   templateUrl: './product-details.html',
   styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './product-details.css'],
 })
@@ -38,6 +39,7 @@ export class ProductDetails {
   private readonly router = inject(Router);
   private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
 
+  protected readonly Math = Math;
   protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
   protected readonly product = signal<Product | null>(null);
   protected readonly similar = signal<Product[]>([]);
@@ -84,6 +86,11 @@ export class ProductDetails {
         takeUntilDestroyed(),
       )
       .subscribe((result) => this.show(result));
+  }
+
+  /** "For sale", "For rent" or "For sale and rent" for the host line. */
+  protected offerText(offerType: string): string {
+    return offerType === 'rent' ? 'For rent' : offerType === 'sale' ? 'For sale' : 'For sale and rent';
   }
 
   protected retry(): void {

@@ -17,9 +17,7 @@ h3 { font-size: var(--text-base); font-weight: 600; }
 .muted { color: var(--muted); font-size: var(--text-sm); }
 .error, .has-error, .invalid { color: var(--danger); }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']),
-select,
-textarea {
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
   min-block-size: 48px;
   min-inline-size: 0;
   padding: 12px 14px;
@@ -31,8 +29,8 @@ textarea {
   outline: none;
   transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
-input:hover, select:hover, textarea:hover { border-color: var(--meta); }
-input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+:where(input, select, textarea):hover { border-color: var(--meta); }
+:where(input, select, textarea):focus-visible { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--fg); }
 
 .has-error input, .has-error select, .has-error textarea,

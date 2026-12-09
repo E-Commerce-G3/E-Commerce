@@ -7,6 +7,7 @@ import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
 import { Reveal } from '../../saif-reveal';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   MAX_RATING,
   offerLabel,
@@ -28,7 +29,7 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, MoneyPipe],
   templateUrl: './products-listing.html',
   styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './products-listing.css'],
 })
@@ -51,6 +52,11 @@ export class ProductsListing {
   private readonly products = signal<ListingProduct[]>([]);
   protected readonly results = computed(() => applyFilters(this.products(), this.filters()));
   protected readonly priceError = computed(() => badPriceRange(this.filters()));
+  /** Filters set inside the filter sheet (category and sale/rent have their own controls). */
+  protected readonly activeCount = computed(() => {
+    const f = this.filters();
+    return [f.minPrice !== null || f.maxPrice !== null, f.companyId, f.location, f.minRating].filter(Boolean).length;
+  });
   protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
