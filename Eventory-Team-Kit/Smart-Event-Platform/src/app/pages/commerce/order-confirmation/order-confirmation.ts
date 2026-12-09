@@ -1,32 +1,44 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { auditTime, combineLatest, startWith, Subject, switchMap } from 'rxjs';
+import { OrderPurchaseItems } from '../order-purchase-items';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { ConfirmationData, type ConfirmationState } from './confirmation-data';
+import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 
-// Page 33 — Order Confirmation. Owner: P1 — Ahmad. Task(s): AHM-05 in tasks/ahmad.md.
-// TODO(P1 Ahmad): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-order-confirmation',
-  imports: [PagePlaceholder],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
   templateUrl: './order-confirmation.html',
   styleUrl: './order-confirmation.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderConfirmation {
-  protected readonly assignment: PageAssignment = {
-    number: '33',
-    title: 'Order Confirmation',
-    owner: 'P1 — Ahmad',
-    area: 'Purchase, Cart & Inventory',
-    briefSection: 'E-Commerce (brief pages 30–35)',
-    intendedUser: 'Customer (signed in)',
-    route: '/orders/confirmation/:id',
-    responsibilities: [
-      'Load the order by its MockAPI id from the route.',
-      'Show a success message, the order number and purchase details.',
-      'Link to My Orders (page 34).',
-    ],
-    ownResources: 'orders (Commerce API — Ahmad)',
-    sharedResources: 'products (Saif), companies (Amani)',
-    relatedPages: 'Payment (Ahmad), My Orders (Ahmad)',
-    tasks: 'AHM-05',
-    taskFile: 'tasks/ahmad.md',
-  };
+  private readonly route = inject(ActivatedRoute);
+  private readonly data = inject(ConfirmationData);
+  private readonly retryRequested = new Subject<void>();
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  protected readonly testParams = computed(() => cartTestParams(getCartTestUid(this.query().get('cartTestUid'))));
+  protected readonly cartNeedsReview = computed(() => this.query().get('cartReview') === '1');
+  protected readonly state = toSignal(
+    combineLatest([this.route.paramMap, this.route.queryParamMap, this.retryRequested.pipe(startWith(undefined))]).pipe(
+      auditTime(0),
+      switchMap(([params, query]) => this.data.load(
+        params.get('id'), getCartTestUid(query.get('cartTestUid')), query.getAll('orderIds'),
+      )),
+    ),
+    { initialValue: { kind: 'loading' } as ConfirmationState },
+  );
+
+  protected readonly cancelledCount = computed(() => {
+    const view = this.state();
+    return view.kind === 'ready' ? view.orders.filter(receipt => receipt.order.status === 'cancelled').length : 0;
+  });
+
+  protected retry(): void {
+    this.retryRequested.next();
+  }
 }

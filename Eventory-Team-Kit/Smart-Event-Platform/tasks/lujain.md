@@ -186,7 +186,8 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## LUJ-01 — Services and Venues & Catering API projects, models and data access
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** All four API resources are live, seeded and linked locally. Nested field formats still need team confirmation.
 **Project Brief Page(s):** 16 Services Listing, 17 Service Details, 20 Venues Listing, 21 Venue Details, 23 Catering Listing, 24 Catering Details, 45 Manage Services (supporting task)
 
 ### Objective
@@ -273,7 +274,8 @@ Create the Services (`services`, `packages`) and Venues & Catering (`venues`, `c
 ## LUJ-02 — Manage Services page (provider)
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Provider authentication, company identity and shared catalog APIs are pending. Local demo CRUD is implemented.
 **Project Brief Page(s):** 45 Manage Services
 
 ### Objective
@@ -359,7 +361,8 @@ Let providers manage services, venues, catering and packages.
 ## LUJ-03 — Services Listing page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Browsing, filtering and shared company, category and review reads are implemented. The category endpoint currently has no service categories, and the reviews endpoint has no review records.
 **Project Brief Page(s):** 16 Services Listing
 
 ### Objective
@@ -446,7 +449,8 @@ Browse service offers.
 ## LUJ-04 — Service Details page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Provider and review reads, local details and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 17 Service Details
 
 ### Objective
@@ -533,7 +537,8 @@ Show a service and link to booking.
 ## LUJ-05 — Venues Listing page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Browsing, filtering and shared company and review reads are implemented. Live review records are pending.
 **Project Brief Page(s):** 20 Venues Listing
 
 ### Objective
@@ -618,7 +623,8 @@ Browse venues with filters.
 ## LUJ-06 — Venue Details page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Provider and review reads, local details and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 21 Venue Details
 
 ### Objective
@@ -705,7 +711,8 @@ Show a venue and link to booking.
 ## LUJ-07 — Catering Listing page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Browsing, filtering and shared company and review reads are implemented. Live review records are pending.
 **Project Brief Page(s):** 23 Catering Listing
 
 ### Objective
@@ -791,7 +798,8 @@ Browse catering providers.
 ## LUJ-08 — Catering Details page
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** Provider and review reads, menu, pricing and booking links are implemented. Wishlist and signed-in customer integration are pending.
 **Project Brief Page(s):** 24 Catering Details
 
 ### Objective
@@ -878,7 +886,8 @@ Show a catering offer and link to booking.
 ## LUJ-09 — Booking flow integration check
 
 **Owner:** Lujain (P5)
-**Status:** TODO
+**Status:** BLOCKED
+**Blocked by:** The booking routes exist, but the booking forms, provider approval and admin monitoring are still placeholders. End-to-end booking could not be verified.
 **Project Brief Page(s):** 17 Service Details, 21 Venue Details, 24 Catering Details, 45 Manage Services (supporting task)
 
 ### Objective

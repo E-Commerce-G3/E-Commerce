@@ -130,7 +130,7 @@ Used by everyone. Change them in small, separate commits and tell the team first
 |---|---|
 | `src/app/app.routes.ts` | All 59 routes. Already complete; Abdallah adds guards (ABD-05) after the team agrees the guard table. |
 | `src/app/app.config.ts` | App providers. The first member who needs HTTP adds `provideHttpClient()`; Abdallah adds Firebase providers (ABD-02). |
-| `src/app/layouts/` | Temporary development navigation and the three layouts. Who builds the real header, footer and sidebars is an open team decision. |
+| `src/app/layouts/` | The three layouts: public navbar and footer, company and admin sidebars. Owner: Ghaith (P2), agreed 2026-12-08. |
 | `src/app/shared/` | Shared UI (buttons, cards, booking card, status badges). Build once, reuse everywhere (`AGENTS.md`). |
 | `src/app/services/`, `src/app/models/` | One service/model per resource, written by the resource owner. |
 | `src/environments/environment.ts` | One row per MockAPI project; each owner fills in only their own URL. |

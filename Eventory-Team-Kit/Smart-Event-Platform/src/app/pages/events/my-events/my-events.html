@@ -1,3 +1,45 @@
-<!-- Page 27 — My Events · Owner: P3 — Abdallah · Task(s): ABD-14 (tasks/abdallah.md) -->
-<!-- TODO(P3 Abdallah): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="flow-page" aria-labelledby="my-events-heading">
+  <header class="flow-heading">
+    <h1 id="my-events-heading">My events</h1>
+    <a class="flow-button" routerLink="/events/create">Create event</a>
+  </header>
+  @if (error()) { <p class="flow-message flow-error" role="alert">{{ error() }}</p> }
+  @if (selected(); as event) {
+    <div class="flow-card" role="group" aria-labelledby="delete-event-title">
+      <h2 id="delete-event-title">Delete {{ event.name }}?</h2>
+      <p class="flow-message flow-warning">Any linked orders, rentals or bookings will remain. Review them first if you need to keep this event link.</p>
+      <div class="flow-actions">
+        <button class="flow-button secondary danger" type="button" (click)="remove()" [disabled]="busy()">Confirm delete</button>
+        <button class="flow-button secondary" type="button" (click)="selected.set(null)" [disabled]="busy()">Cancel</button>
+      </div>
+    </div>
+  }
+  @if (loading()) {
+    <p class="flow-message" role="status">Loading your events…</p>
+  } @else if (rows().length) {
+    <ul class="flow-list">
+      @for (event of rows(); track event.id) {
+        <li>
+          <article class="flow-card">
+            <header class="row-heading">
+              <div>
+                <h2><a [routerLink]="['/events', event.id]">{{ event.name }}</a></h2>
+                <p class="muted">{{ event.type }} · {{ event.date }} · {{ locationLabel(event.location) }}</p>
+              </div>
+              <span>{{ event.attendees }} attendees · {{ event.budget | currency:'JOD' }}</span>
+            </header>
+            <div class="flow-actions">
+              <a class="flow-button secondary" [routerLink]="['/events', event.id]">View details</a>
+              <a class="flow-button secondary" routerLink="/events/create" [queryParams]="{edit: event.id}">Edit</a>
+              <button class="flow-button secondary danger" type="button" (click)="selected.set(event)" [disabled]="busy()">Delete</button>
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  } @else if (!error()) {
+    <p class="flow-message">You don’t have any events yet. Create an event to start planning.</p>
+  } @else {
+    <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
+  }
+</section>

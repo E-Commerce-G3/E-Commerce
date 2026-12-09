@@ -1,0 +1,63 @@
+/* Page 47 — Availability Calendar (GHA-09). Status colours only for booked states; shared classes in ui.css. */
+
+:host {
+  --free: color-mix(in oklab, var(--success), transparent 86%);
+  --partial: color-mix(in oklab, var(--warn), transparent 70%);
+  --full: color-mix(in oklab, var(--danger), transparent 78%);
+  display: flex; flex-direction: column; gap: var(--space-5);
+}
+
+h1 { margin: 0; font-size: var(--text-2xl); font-weight: 500; line-height: var(--leading-tight); }
+h2 { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+p { margin: 0; }
+
+.page-head { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.item-field { flex: 0 1 340px; }
+.month-nav { display: flex; align-items: center; gap: var(--space-2); }
+.month { min-inline-size: 150px; text-align: center; }
+.icon { inline-size: 40px; padding: 0; font-size: var(--text-lg); }
+.icon:dir(rtl) { transform: scaleX(-1); }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--fg-2); }
+.legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.swatch { inline-size: 16px; block-size: 16px; border-radius: 4px; }
+.swatch.free { background: var(--free); }
+.swatch.partial { background: var(--partial); }
+.swatch.full { background: var(--full); }
+.swatch.off, .day.off { background: var(--surface); }
+.swatch.off { box-shadow: inset 0 0 0 1px var(--border, currentColor); }
+.dot { inline-size: 8px; block-size: 8px; border-radius: var(--radius-pill); background: var(--accent); }
+
+.calendar { padding: var(--space-5); gap: var(--space-2); }
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.weekdays span { color: var(--muted); font-size: var(--text-xs); text-align: center; }
+.days { margin: 0; padding: 0; list-style: none; }
+
+.day {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  min-block-size: 72px; padding: var(--space-2); border-radius: var(--radius-sm);
+}
+.day.free { background: var(--free); }
+.day.partial { background: var(--partial); }
+.day.full { background: var(--full); }
+.day.past { opacity: 0.45; }
+.day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.day .num { font-weight: 700; }
+.day .units { font-size: var(--text-xs); color: var(--fg-2); }
+.day.off .num { color: var(--muted); font-weight: 500; }
+.day .dot { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); }
+
+.list ul { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
+
+.empty { align-items: flex-start; }
+
+@media (max-width: 639px) {
+  .calendar { padding: var(--space-3); }
+  .weekdays, .days { gap: 4px; }
+  .day { min-block-size: 52px; padding: 4px; }
+  .day .units { font-size: 10px; }
+  .month { min-inline-size: 120px; font-size: var(--text-base); }
+}

@@ -1,3 +1,81 @@
-<!-- Page 13 — Rental Confirmation · Owner: P2 — Ghaith · Task(s): GHA-05 (tasks/ghaith.md) -->
-<!-- TODO(P2 Ghaith): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 13 — Rental Confirmation · Owner: P2 — Ghaith · Task: GHA-05 (tasks/ghaith.md) -->
+@switch (state()) {
+  @case ('loading') {
+    <p class="state" role="status">Loading your rental…</p>
+  }
+  @case ('error') {
+    <section class="card state" role="alert">
+      <h1>We couldn't load this rental</h1>
+      <p class="body-muted">Check your connection and try again.</p>
+      <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+    </section>
+  }
+  @case ('notFound') {
+    <section class="card state">
+      <h1>Rental not found</h1>
+      <p class="body-muted">We couldn't find a rental with this number.</p>
+      <a class="btn btn-primary" routerLink="/account/rentals">Go to My Rentals</a>
+    </section>
+  }
+  @case ('ready') {
+    @let r = rental()!;
+    <section class="card confirm" aria-labelledby="confirm-title">
+      <header class="head">
+        <span class="check" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </span>
+        <div class="stack-2">
+          <h1 id="confirm-title">{{ r.status === 'pending' ? 'Rental request sent' : 'Your rental' }}</h1>
+          <p class="body-muted">Rental number <strong class="number">#{{ r.id }}</strong></p>
+        </div>
+        <app-status-badge class="badge-slot" [status]="r.status" kind="rental" />
+      </header>
+
+      @if (nextStep()) {
+        <p class="next">{{ nextStep() }}</p>
+      }
+
+      <dl class="details">
+        <div>
+          <dt>Equipment</dt>
+          <dd>{{ product()?.name ?? 'Product ' + r.productId }} <span class="body-meta">× {{ r.quantity }}</span></dd>
+        </div>
+        <div>
+          <dt>Company</dt>
+          <dd>{{ companyName() }}</dd>
+        </div>
+        <div>
+          <dt>Rental period</dt>
+          <dd>
+            {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
+            <span class="body-meta">({{ days() }} {{ days() === 1 ? 'day' : 'days' }})</span>
+          </dd>
+        </div>
+      </dl>
+
+      <dl class="summary" aria-label="Cost">
+        <div>
+          <dt>Rental and delivery</dt>
+          <dd>{{ money(r.totalPrice) }}</dd>
+        </div>
+        <div>
+          <dt>Deposit <span class="body-meta">(refundable)</span></dt>
+          <dd>{{ money(r.deposit) }}</dd>
+        </div>
+        <div class="total">
+          <dt>Total</dt>
+          <dd>{{ money(r.totalPrice + r.deposit) }}</dd>
+        </div>
+      </dl>
+
+      <div class="actions">
+        <a class="btn btn-primary" routerLink="/account/rentals">Go to My Rentals</a>
+        <a class="btn btn-secondary" [routerLink]="['/account/rentals', r.id]">View rental details</a>
+      </div>
+
+      @if (!product()) {
+        <p class="body-meta sample-note">The product name appears when the Products API can be reached.</p>
+      }
+    </section>
+  }
+}

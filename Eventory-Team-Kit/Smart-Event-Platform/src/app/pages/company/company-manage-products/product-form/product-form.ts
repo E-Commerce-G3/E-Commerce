@@ -1,0 +1,135 @@
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, ElementRef, OnChanges, inject, input, output, viewChild } from '@angular/core';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { NewProduct, Product } from '../../../../models/product';
+import { CONDITIONS, OFFER_TYPES } from '../product-options';
+import { MarketplaceDirectory } from '../../../marketplace/marketplace-directory';
+
+const lines = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+const imageUrls = (c: AbstractControl<string>): ValidationErrors | null =>
+  lines(c.value).every((l) => /^https?:\/\/\S+$/i.test(l)) ? null : { url: true };
+
+const wholeNumber = (c: AbstractControl): ValidationErrors | null =>
+  c.value === null || Number.isInteger(c.value) ? null : { integer: true };
+
+const notBlank = (c: AbstractControl<string>): ValidationErrors | null =>
+  c.value.trim() ? null : { required: true };
+
+// TBD (team decision): `specifications` is stored as { key: value }, `availability` as { available }.
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
+@Component({
+  selector: 'app-product-form',
+  imports: [ReactiveFormsModule],
+  templateUrl: './product-form.html',
+  styleUrls: ['../../../saif-ui.css', '../../../saif-motion.css', './product-form.css'],
+})
+export class ProductForm implements OnChanges {
+  /** The product being edited, or null to create one. */
+  readonly product = input<Product | null>(null);
+  readonly saving = input(false);
+  /** The signed-in company's id, given by the page; saving a new product needs it. */
+  readonly companyId = input('');
+  readonly saved = output<NewProduct>();
+  readonly cancelled = output<void>();
+
+  protected readonly offerTypes = OFFER_TYPES;
+  protected readonly conditions = CONDITIONS;
+  // Ruaa's categories (RUA-02); empty while loading or when the API fails.
+  protected readonly categories = toSignal(inject(MarketplaceDirectory).categories$, { initialValue: [] });
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+
+  private readonly fb = inject(NonNullableFormBuilder);
+  private price = () => this.fb.control(0, [Validators.required, Validators.min(0)]);
+  protected readonly form = this.fb.group({
+    name: ['', notBlank],
+    categoryId: ['', Validators.required],
+    description: [''],
+    offerType: ['both', Validators.required],
+    salePrice: this.price(),
+    dailyRentalPrice: this.price(),
+    weeklyRentalPrice: this.price(),
+    quantity: [1, [Validators.required, Validators.min(0), wholeNumber]],
+    condition: ['new'],
+    images: ['', imageUrls],
+    specifications: [''],
+    available: [true],
+    rentalTerms: [''],
+  });
+
+  ngOnChanges(changes: { product?: unknown }): void {
+    if (!changes.product) return;
+    const p = this.product();
+    this.form.reset();
+    if (p) {
+      this.form.patchValue({
+        ...p,
+        images: (p.images ?? []).join('\n'),
+        specifications: isPlainObject(p.specifications)
+          ? Object.entries(p.specifications)
+              .map(([k, v]) => `${k}: ${v}`)
+              .join('\n')
+          : '',
+        available: !(isPlainObject(p.availability) && p.availability['available'] === false),
+      });
+    }
+    setTimeout(() => this.nameInput()?.nativeElement.focus());
+  }
+
+  protected get sells(): boolean {
+    return this.form.controls.offerType.value !== 'rent';
+  }
+
+  protected get rents(): boolean {
+    return this.form.controls.offerType.value !== 'sale';
+  }
+
+  protected invalid(name: keyof typeof this.form.controls): boolean {
+    const control = this.form.controls[name];
+    return control.invalid && control.touched;
+  }
+
+  protected submit(): void {
+    // Prices of an offer type that is not selected are stored as 0, so they can't block saving.
+    const c = this.form.controls;
+    if (!this.sells) c.salePrice.setValue(0);
+    if (!this.rents) {
+      c.dailyRentalPrice.setValue(0);
+      c.weeklyRentalPrice.setValue(0);
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { images, specifications, available, name, ...rest } = this.form.getRawValue();
+    const original = this.product();
+    const companyId = original?.companyId ?? this.companyId();
+    if (!companyId) return; // the page doesn't open the form without a linked company
+    const specs = Object.fromEntries(
+      lines(specifications).map((line) => {
+        const [key, ...value] = line.split(':');
+        return [key.trim(), value.join(':').trim()];
+      }),
+    );
+    this.saved.emit({
+      ...rest,
+      name: name.trim(),
+      companyId,
+      images: lines(images),
+      specifications: specs,
+      availability: { available },
+    });
+  }
+}

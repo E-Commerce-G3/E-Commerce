@@ -1,3 +1,28 @@
-<!-- Page 46 — Manage Bookings · Owner: P3 — Abdallah · Task(s): ABD-12 (tasks/abdallah.md) -->
-<!-- TODO(P3 Abdallah): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="flow-page" aria-labelledby="manage-bookings-heading">
+  <header class="flow-heading">
+    <h1 id="manage-bookings-heading">Manage bookings</h1>
+    <button class="flow-button secondary" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">Refresh</button>
+  </header>
+  @if (error()) { <p class="flow-message flow-error" role="alert">{{ error() }}</p> }
+  @if (changed()) { <p class="flow-message flow-success" role="status">{{ changed() }}</p> }
+  @if (loading()) {
+    <p class="flow-message" role="status">Loading booking requests…</p>
+  } @else if (rows().length) {
+    <ul class="flow-list">
+      @for (booking of rows(); track booking.id) {
+        <li>
+          <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
+            @if (booking.status === 'pending') {
+              <div class="flow-actions">
+                <button class="flow-button" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
+                <button class="flow-button secondary" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
+              </div>
+            }
+          </app-booking-summary>
+        </li>
+      }
+    </ul>
+  } @else if (!error()) {
+    <p class="flow-message">Your company has no booking requests yet.</p>
+  }
+</section>

@@ -1,0 +1,108 @@
+/* Effects shared by Saif's pages (P4): hover, reveal, photo motion. Tokens only. */
+/* Cards lift and their photo zooms slightly (DESIGN.md: subtle lift, 300ms). */
+.card {
+  transition:
+    translate 300ms var(--ease-standard),
+    box-shadow 300ms var(--ease-standard);
+}
+
+.card img {
+  transition: scale 700ms var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .card:has(a):hover {
+    translate: 0 -4px;
+    box-shadow: 0 18px 36px color-mix(in srgb, var(--fg) 14%, transparent);
+  }
+
+  .card:has(a):hover img {
+    scale: 1.06;
+  }
+}
+
+/* Offer label on a card photo. */
+.tag {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 1;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* Slow zoom-out for hero photos. */
+@keyframes drift {
+  from {
+    scale: 1.12;
+  }
+}
+
+/* Arrow that nudges forward on hover. */
+.arrow {
+  display: inline-block;
+  transition: translate 300ms var(--ease-standard);
+}
+
+.arrow:dir(rtl) {
+  scale: -1 1;
+}
+
+.card:hover .arrow {
+  translate: var(--space-1) 0;
+}
+
+.card:hover .arrow:dir(rtl) {
+  translate: calc(var(--space-1) * -1) 0;
+}
+
+/* Initial-letter avatar. */
+.avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  margin-block-end: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 14%, transparent);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Scroll reveal (saif-reveal.ts). */
+.reveal {
+  opacity: 0;
+}
+
+.reveal.shown {
+  animation: rise 700ms var(--ease-standard) var(--reveal-delay, 0ms) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+  }
+
+  *,
+  .reveal.shown {
+    animation: none !important;
+    transition: none !important;
+  }
+}

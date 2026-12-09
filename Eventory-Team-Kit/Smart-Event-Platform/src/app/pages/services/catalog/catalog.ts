@@ -1,0 +1,334 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { CompaniesApi } from '../../../services/companies-api';
+import { Service } from '../../../models/service';
+import { Venue } from '../../../models/venue';
+import { Catering } from '../../../models/catering';
+import { Package } from '../../../models/package';
+import { CatalogResource, demoCompanyId } from '../../../services/catalog-resource';
+import { CateringApi } from '../../../services/catering-api';
+import { PackagesApi } from '../../../services/packages-api';
+import { ServicesApi } from '../../../services/services-api';
+import { VenuesApi } from '../../../services/venues-api';
+
+export type CatalogKind = 'services' | 'venues' | 'catering';
+type Item = Service | Venue | Catering;
+type Result = { state: 'loading' | 'ready' | 'error' | 'missing'; items: Item[] };
+
+interface CatalogReview {
+  id: string;
+  targetId: string;
+  targetType: string;
+  rating: number;
+  review: string;
+}
+
+interface ServiceCategory {
+  id: string;
+  name: string;
+  type: string;
+}
+
+const reviewTarget = { services: 'service', venues: 'venue', catering: 'catering' } as const;
+
+const headings = {
+  services: {
+    title: 'Event services',
+    summary: 'Find planners, photographers, and production teams for your event.',
+  },
+  venues: {
+    title: 'Event venues',
+    summary: 'Find a space that fits your guest list and the way you want to host.',
+  },
+  catering: {
+    title: 'Food & catering',
+    summary: 'Browse menus, coffee breaks, and catering for groups.',
+  },
+};
+
+@Component({
+  selector: 'app-provider-catalog',
+  imports: [RouterLink],
+  templateUrl: './catalog.html',
+  styleUrl: './catalog.css',
+})
+export class ProviderCatalog {
+  readonly kind = input.required<CatalogKind>();
+  readonly detail = input(false);
+  private readonly http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute);
+  private readonly services = inject(ServicesApi);
+  private readonly venues = inject(VenuesApi);
+  private readonly catering = inject(CateringApi);
+  private readonly packagesApi = inject(PackagesApi);
+  private readonly reload = signal(0);
+  protected readonly query = signal('');
+  protected readonly location = signal('');
+  protected readonly category = signal('');
+  protected readonly amenity = signal('');
+  protected readonly date = signal('');
+  protected readonly budget = signal('');
+  protected readonly guests = signal('');
+  protected readonly activePhoto = signal('');
+  protected readonly heading = computed(() => headings[this.kind()]);
+  protected readonly api = computed<Pick<CatalogResource<Item>, 'get' | 'list' | 'isDemo'>>(
+    () =>
+      ({
+        services: this.services,
+        venues: this.venues,
+        catering: this.catering,
+      })[this.kind()],
+  );
+  protected readonly result = toSignal(
+    combineLatest([
+      toObservable(this.api),
+      this.route.paramMap,
+      toObservable(this.reload),
+      toObservable(this.detail),
+    ]).pipe(
+      switchMap(([api, params, , detail]) => {
+        const id = params.get('id');
+        const source =
+          detail && id ? api.get(id).pipe(map((item) => (item ? [item] : []))) : api.list();
+        return source.pipe(
+          map((items): Result => ({ state: detail && !items.length ? 'missing' : 'ready', items })),
+          startWith<Result>({ state: 'loading', items: [] }),
+          catchError((error: unknown) =>
+            of<Result>({
+              state:
+                error instanceof HttpErrorResponse && error.status === 404 && detail
+                  ? 'missing'
+                  : 'error',
+              items: [],
+            }),
+          ),
+        );
+      }),
+    ),
+    { initialValue: { state: 'loading', items: [] } as Result },
+  );
+  protected readonly item = computed(() => this.result().items[0]);
+  protected readonly packages = toSignal(
+    toObservable(this.item).pipe(
+      switchMap((item) =>
+        this.detail() &&
+        item &&
+        !('capacity' in item) &&
+        this.api().isDemo === this.packagesApi.isDemo
+          ? this.packagesApi.list({ companyId: item.companyId }).pipe(
+              startWith([] as Package[]),
+              catchError(() => of(null)),
+            )
+          : of([] as Package[]),
+      ),
+    ),
+    { initialValue: [] as Package[] },
+  );
+  protected readonly categories = computed(() =>
+    [
+      ...new Set(
+        this.result().items.flatMap((item) =>
+          'categoryId' in item
+            ? [item.categoryId]
+            : 'capacity' in item
+              ? (item.eventTypes ?? [])
+              : [],
+        ),
+      ),
+    ]
+      .filter(Boolean)
+      .sort(),
+  );
+  // Provider names from Amani's CompaniesApi (the only source of companies), visible listings only.
+  private readonly companies = toSignal(
+    inject(CompaniesApi).getCompanies().pipe(
+      map(
+        (items) =>
+          new Map(
+            items
+              .filter((item) => item.status === 'visible' && item.name.trim())
+              .map((item) => [item.id, item.name]),
+          ),
+      ),
+      catchError(() => of(new Map<string, string>())),
+    ),
+    { initialValue: new Map<string, string>() },
+  );
+
+  protected providerName(companyId: string): string | undefined {
+    return companyId === demoCompanyId ? 'Demo provider' : this.companies().get(String(companyId));
+  }
+
+  private readonly serviceCategories = toSignal(
+    toObservable(this.kind).pipe(
+      switchMap((kind) =>
+        kind === 'services' && environment.api.admin
+          ? this.http.get<ServiceCategory[]>(environment.api.admin + '/categories').pipe(
+              map(
+                (items) =>
+                  new Map(
+                    items
+                      .filter(
+                        (item) =>
+                          ['service', 'services'].includes(item.type?.toLowerCase()) &&
+                          item.name?.trim(),
+                      )
+                      .map((item) => [String(item.id), item.name]),
+                  ),
+              ),
+              catchError(() => of(new Map<string, string>())),
+            )
+          : of(new Map<string, string>()),
+      ),
+    ),
+    { initialValue: new Map<string, string>() },
+  );
+  protected readonly reviewState = toSignal(
+    toObservable(this.kind).pipe(
+      switchMap((kind) =>
+        environment.api.products
+          ? this.http
+              .get<CatalogReview[]>(environment.api.products + '/reviews', {
+                params: { targetType: reviewTarget[kind] },
+              })
+              .pipe(
+                map((records) => ({
+                  status: 'ready' as const,
+                  records: records.filter(
+                    (record) =>
+                      record.targetType === reviewTarget[kind] &&
+                      Number.isFinite(Number(record.rating)) &&
+                      Number(record.rating) >= 1 &&
+                      Number(record.rating) <= 5,
+                  ),
+                })),
+                startWith({ status: 'loading' as const, records: [] }),
+                catchError(() => of({ status: 'error' as const, records: [] })),
+              )
+          : of({ status: 'error' as const, records: [] }),
+      ),
+    ),
+    { initialValue: { status: 'loading', records: [] } },
+  );
+  private readonly reviewsByItem = computed(() => {
+    const groups = new Map<string, CatalogReview[]>();
+    for (const review of this.reviewState().records) {
+      const id = String(review.targetId);
+      const entries = groups.get(id) ?? [];
+      entries.push(review);
+      groups.set(id, entries);
+    }
+    return groups;
+  });
+
+  protected reviewsFor(id: string): CatalogReview[] {
+    return this.reviewsByItem().get(String(id)) ?? [];
+  }
+
+  protected ratingFor(id: string): string | undefined {
+    const reviews = this.reviewsFor(id);
+    if (!reviews.length) return undefined;
+    return (
+      reviews.reduce((sum, review) => sum + Number(review.rating), 0) / reviews.length
+    ).toFixed(1);
+  }
+
+  protected categoryLabel(id: string): string {
+    return this.kind() === 'services' ? (this.serviceCategories().get(String(id)) ?? id) : id;
+  }
+
+  protected readonly invalidNumbers = computed(() => {
+    const budget = Number(this.budget());
+    const guests = Number(this.guests());
+    return (
+      !Number.isFinite(budget) ||
+      budget < 0 ||
+      (!!this.guests() && (!Number.isSafeInteger(guests) || guests < 1))
+    );
+  });
+  protected readonly filtered = computed(() =>
+    this.invalidNumbers()
+      ? []
+      : this.result().items.filter((item) => {
+          const location = this.locationText(item);
+          const query = this.query().trim().toLowerCase();
+          const guests = Number(this.guests());
+          return (
+            [
+              item.name,
+              this.description(item),
+              location,
+              ...this.menu(item),
+              'categoryId' in item ? this.categoryLabel(item.categoryId) : '',
+            ]
+              .join(' ')
+              .toLowerCase()
+              .includes(query) &&
+            location.toLowerCase().includes(this.location().trim().toLowerCase()) &&
+            (!this.category() ||
+              ('categoryId' in item
+                ? item.categoryId === this.category()
+                : 'capacity' in item && item.eventTypes?.includes(this.category()))) &&
+            (!this.amenity().trim() ||
+              ('capacity' in item &&
+                (item.amenities ?? [])
+                  .join(' ')
+                  .toLowerCase()
+                  .includes(this.amenity().trim().toLowerCase()))) &&
+            (!this.date() || item.availableDates?.includes(this.date())) &&
+            (!this.budget() || this.price(item) <= Number(this.budget())) &&
+            (!this.guests() ||
+              ('capacity' in item && item.capacity >= guests) ||
+              ('minimumOrder' in item && item.minimumOrder <= guests))
+          );
+        }),
+  );
+
+  protected retry(): void {
+    this.reload.update((count) => count + 1);
+  }
+
+  protected reset(): void {
+    this.query.set('');
+    this.location.set('');
+    this.category.set('');
+    this.amenity.set('');
+    this.date.set('');
+    this.budget.set('');
+    this.guests.set('');
+  }
+
+  protected locationText(item: Item): string {
+    if (!('location' in item) || !item.location) return '';
+    if (typeof item.location === 'string') return item.location;
+    return Object.values(item.location)
+      .filter((value) => typeof value === 'string')
+      .join(', ');
+  }
+
+  protected price(item: Item): number {
+    return 'price' in item ? item.price : item.pricePerPerson;
+  }
+  protected description(item: Item): string {
+    return 'description' in item ? (item.description ?? '') : '';
+  }
+
+  protected labels(values: unknown[]): string[] {
+    return values.flatMap((value) => {
+      if (typeof value === 'string') return [value];
+      if (!value || typeof value !== 'object') return [];
+      const entry = value as Record<string, unknown>;
+      const label = entry['name'] ?? entry['title'] ?? entry['label'];
+      return typeof label === 'string' ? [label] : [];
+    });
+  }
+
+  protected menu(item: Item): string[] {
+    if (!('menu' in item) || !item.menu) return [];
+    return this.labels(Array.isArray(item.menu) ? item.menu : Object.values(item.menu).flat());
+  }
+}

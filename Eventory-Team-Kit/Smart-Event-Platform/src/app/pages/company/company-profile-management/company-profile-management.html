@@ -1,3 +1,19 @@
-<!-- Page 50 — Company Profile Management · Owner: P6 — Amani · Task(s): AMA-02 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="management-page" dir="rtl">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">ملف الشركة</p>
+      <h1>إدارة الملف التعريفي</h1>
+      <p class="lead">تعديل هذا الملف متاح لصاحب الشركة بعد التحقق من هويته.</p>
+    </div>
+    <span class="demo-badge">بانتظار تكامل الدخول</span>
+  </header>
+
+  <section class="notice" role="alert">
+    <h2>لا يمكن فتح نموذج التعديل بعد</h2>
+    <p>
+      Users API متاح للقراءة، لكن لا توجد في Angular خدمة P3 توفر Firebase UID الحالي. لذلك لن نحمّل سجلًا افتراضيًا
+      أو نسمح بتعديل شركة قبل التحقق من أن الحساب يملكها.
+    </p>
+    <p>السجلات الحالية لا تربط UIDs الموجودة بسجلات شركات P6. بعد إصلاح الربط وتوفر خدمة الهوية، سيُحمّل ملف الحساب المصرح به.</p>
+  </section>
+</main>

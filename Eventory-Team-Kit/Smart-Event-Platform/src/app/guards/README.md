@@ -1,11 +1,14 @@
 # guards/ — owned by Abdallah (P3)
 
-Empty on purpose. The scaffold has no authentication and no guards, so every page can be reviewed.
+## Account guards
 
-Abdallah adds route guards here when Login (36) and Register (37) are implemented:
+- `customerGuard`: active customer for the booking, rental, checkout, wishlist,
+  and event routes listed by ABD-05.
+- `signedInGuard`: active account (or a console-designated admin) for shared
+  account pages.
+- `companyGuard`: active company or service provider for `/company/**`.
+- `adminGuard`: console-designated admin for `/admin/**`.
 
-- Signed-in check backed by the Firebase session.
-- Account status check from RTDB `users/{uid}`: block `pending` and `suspended` accounts.
-- Account type / admin checks: `customer`, `company`, `serviceProvider`, and admins (`admins/{uid}: true`).
-
-Which routes need which guard is a team decision; record it in `AGENTS.md` before wiring guards into `src/app/app.routes.ts`.
+The guards wait for Firebase session restoration, check RTDB, and redirect to
+`/login` with the requested URL on denial. Permission for RTDB writes is
+enforced by Firebase rules. MockAPI does not authenticate these sessions.

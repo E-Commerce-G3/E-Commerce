@@ -1,15 +1,18 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './guards/account-access';
+import { adminGuard, companyGuard, customerGuard, signedInGuard } from './guards/account-access';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
+import { checkoutRequired } from './pages/commerce/checkout-required';
 import { PublicLayout } from './layouts/public-layout/public-layout';
+import { aiAAdminRoutes, aiACompanyRoutes, aiAPublicRoutes } from './pages/ai/ai-a.routes';
+import { aiBAdminRoutes, aiBCompanyRoutes, aiBPublicRoutes } from './pages/ai/ai-b.routes';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
 // Keep static paths (e.g. products/compare) above parameterised ones (products/:id).
-// No guards yet: Abdallah (P3) adds them later in src/app/guards/ (task ABD-05).
 export const routes: Routes = [
   {
     path: 'company',
+    canActivateChild: [companyGuard],
     component: CompanyLayout,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -83,6 +86,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
       },
+      // AI and advanced features (brief section 8).
+      ...aiACompanyRoutes,
+      ...aiBCompanyRoutes,
     ],
   },
   {
@@ -154,6 +160,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/admin-reports-analytics/admin-reports-analytics').then((m) => m.AdminReportsAnalytics),
       },
+      // AI and advanced features (brief section 8).
+      ...aiAAdminRoutes,
+      ...aiBAdminRoutes,
     ],
   },
   {
@@ -220,6 +229,7 @@ export const routes: Routes = [
       // 09 · Wishlist · P4 Saif
       {
         path: 'wishlist',
+        canActivate: [customerGuard],
         title: 'Wishlist · Eventory',
         loadComponent: () =>
           import('./pages/marketplace/wishlist/wishlist').then((m) => m.Wishlist),
@@ -241,6 +251,7 @@ export const routes: Routes = [
       // 12 · Rental Checkout · P2 Ghaith
       {
         path: 'rentals/checkout',
+        canActivate: [customerGuard],
         title: 'Rental Checkout · Eventory',
         loadComponent: () =>
           import('./pages/rentals/rental-checkout/rental-checkout').then((m) => m.RentalCheckout),
@@ -255,6 +266,7 @@ export const routes: Routes = [
       // 14 · My Rentals · P2 Ghaith
       {
         path: 'account/rentals',
+        canActivate: [customerGuard],
         title: 'My Rentals · Eventory',
         loadComponent: () =>
           import('./pages/rentals/my-rentals/my-rentals').then((m) => m.MyRentals),
@@ -262,6 +274,7 @@ export const routes: Routes = [
       // 15 · Rental Order Details · P2 Ghaith
       {
         path: 'account/rentals/:id',
+        canActivate: [customerGuard],
         title: 'Rental Order Details · Eventory',
         loadComponent: () =>
           import('./pages/rentals/rental-order-details/rental-order-details').then((m) => m.RentalOrderDetails),
@@ -283,6 +296,7 @@ export const routes: Routes = [
       // 18 · Service Booking · P3 Abdallah
       {
         path: 'services/:id/book',
+        canActivate: [customerGuard],
         title: 'Service Booking · Eventory',
         loadComponent: () =>
           import('./pages/services/service-booking/service-booking').then((m) => m.ServiceBooking),
@@ -290,6 +304,7 @@ export const routes: Routes = [
       // 19 · My Bookings · P3 Abdallah
       {
         path: 'account/bookings',
+        canActivate: [customerGuard],
         title: 'My Bookings · Eventory',
         loadComponent: () =>
           import('./pages/services/my-bookings/my-bookings').then((m) => m.MyBookings),
@@ -311,6 +326,7 @@ export const routes: Routes = [
       // 22 · Venue Booking · P3 Abdallah
       {
         path: 'venues/:id/book',
+        canActivate: [customerGuard],
         title: 'Venue Booking · Eventory',
         loadComponent: () =>
           import('./pages/venues/venue-booking/venue-booking').then((m) => m.VenueBooking),
@@ -332,6 +348,7 @@ export const routes: Routes = [
       // 25 · Catering Booking · P3 Abdallah
       {
         path: 'catering/:id/book',
+        canActivate: [customerGuard],
         title: 'Catering Booking · Eventory',
         loadComponent: () =>
           import('./pages/catering/catering-booking/catering-booking').then((m) => m.CateringBooking),
@@ -339,6 +356,7 @@ export const routes: Routes = [
       // 26 · Create Event · P3 Abdallah
       {
         path: 'events/create',
+        canActivate: [customerGuard],
         title: 'Create Event · Eventory',
         loadComponent: () =>
           import('./pages/events/create-event/create-event').then((m) => m.CreateEvent),
@@ -346,6 +364,7 @@ export const routes: Routes = [
       // 27 · My Events · P3 Abdallah
       {
         path: 'events',
+        canActivate: [customerGuard],
         title: 'My Events · Eventory',
         loadComponent: () =>
           import('./pages/events/my-events/my-events').then((m) => m.MyEvents),
@@ -353,6 +372,7 @@ export const routes: Routes = [
       // 28 · Event Details · P3 Abdallah
       {
         path: 'events/:id',
+        canActivate: [customerGuard],
         title: 'Event Details · Eventory',
         loadComponent: () =>
           import('./pages/events/event-details/event-details').then((m) => m.EventDetails),
@@ -360,6 +380,7 @@ export const routes: Routes = [
       // 29 · Event Requirements · P3 Abdallah
       {
         path: 'events/:id/requirements',
+        canActivate: [customerGuard],
         title: 'Event Requirements · Eventory',
         loadComponent: () =>
           import('./pages/events/event-requirements/event-requirements').then((m) => m.EventRequirements),
@@ -367,6 +388,7 @@ export const routes: Routes = [
       // 30 · Shopping Cart · P1 Ahmad
       {
         path: 'cart',
+        canActivate: [customerGuard],
         title: 'Shopping Cart · Eventory',
         loadComponent: () =>
           import('./pages/commerce/shopping-cart/shopping-cart').then((m) => m.ShoppingCart),
@@ -374,6 +396,7 @@ export const routes: Routes = [
       // 31 · Checkout · P1 Ahmad
       {
         path: 'checkout',
+        canActivate: [customerGuard],
         title: 'Checkout · Eventory',
         loadComponent: () =>
           import('./pages/commerce/checkout/checkout').then((m) => m.Checkout),
@@ -381,6 +404,7 @@ export const routes: Routes = [
       // 32 · Payment · P1 Ahmad
       {
         path: 'payment',
+        canActivate: [customerGuard, checkoutRequired],
         title: 'Payment · Eventory',
         loadComponent: () =>
           import('./pages/commerce/payment/payment').then((m) => m.Payment),
@@ -388,6 +412,14 @@ export const routes: Routes = [
       // 33 · Order Confirmation · P1 Ahmad
       {
         path: 'orders/confirmation/:id',
+        canActivate: [customerGuard],
+        title: 'Order Confirmation · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
+      },
+      {
+        path: 'orders/confirmation',
+        pathMatch: 'full',
         title: 'Order Confirmation · Eventory',
         loadComponent: () =>
           import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
@@ -395,6 +427,7 @@ export const routes: Routes = [
       // 34 · My Orders · P1 Ahmad
       {
         path: 'account/orders',
+        canActivate: [customerGuard],
         title: 'My Orders · Eventory',
         loadComponent: () =>
           import('./pages/commerce/my-orders/my-orders').then((m) => m.MyOrders),
@@ -402,10 +435,47 @@ export const routes: Routes = [
       // 35 · Order Details · P1 Ahmad
       {
         path: 'account/orders/:id',
+        canActivate: [customerGuard],
         title: 'Order Details · Eventory',
         loadComponent: () =>
           import('./pages/commerce/order-details/order-details').then((m) => m.OrderDetails),
       },
+      // 38 · My Profile · P6 Amani
+      {
+        path: 'account/profile',
+        canActivate: [signedInGuard],
+        title: 'My Profile · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-profile/my-profile').then((m) => m.MyProfile),
+      },
+      // 39 · My Addresses · P6 Amani
+      {
+        path: 'account/addresses',
+        canActivate: [signedInGuard],
+        title: 'My Addresses · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-addresses/my-addresses').then((m) => m.MyAddresses),
+      },
+      // 40 · My Reviews · P6 Amani
+      {
+        path: 'account/reviews',
+        canActivate: [signedInGuard],
+        title: 'My Reviews · Eventory',
+        loadComponent: () =>
+          import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
+      },
+      // AI and advanced features (brief section 8): Agent A and Agent B route files.
+      ...aiAPublicRoutes,
+      ...aiBPublicRoutes,
+    ],
+  },
+  // Login and Register (Abdallah) come after PublicLayout: an empty-path parent placed first
+  // would also match '/' and show an empty AuthLayout instead of the Home page.
+  {
+    path: '',
+    data: { hideDevelopmentDirectory: true },
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    children: [
       // 36 · Login · P3 Abdallah
       {
         path: 'login',
@@ -419,27 +489,6 @@ export const routes: Routes = [
         title: 'Register · Eventory',
         loadComponent: () =>
           import('./pages/auth/register/register').then((m) => m.Register),
-      },
-      // 38 · My Profile · P6 Amani
-      {
-        path: 'account/profile',
-        title: 'My Profile · Eventory',
-        loadComponent: () =>
-          import('./pages/account/my-profile/my-profile').then((m) => m.MyProfile),
-      },
-      // 39 · My Addresses · P6 Amani
-      {
-        path: 'account/addresses',
-        title: 'My Addresses · Eventory',
-        loadComponent: () =>
-          import('./pages/account/my-addresses/my-addresses').then((m) => m.MyAddresses),
-      },
-      // 40 · My Reviews · P6 Amani
-      {
-        path: 'account/reviews',
-        title: 'My Reviews · Eventory',
-        loadComponent: () =>
-          import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
       },
     ],
   },

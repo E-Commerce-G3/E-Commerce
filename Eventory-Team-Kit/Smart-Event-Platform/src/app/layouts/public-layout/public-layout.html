@@ -1,28 +1,160 @@
+<a class="skip-link" href="#main">Skip to content</a>
+
 <header class="site-header">
-  <a class="brand" routerLink="/">Eventory</a>
-  <nav aria-label="Development navigation">
-    <span class="dev-label">Dev nav</span>
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-    <a routerLink="/products" routerLinkActive="active">Products</a>
-    <a routerLink="/services" routerLinkActive="active">Services</a>
-    <a routerLink="/venues" routerLinkActive="active">Venues</a>
-    <a routerLink="/catering" routerLinkActive="active">Catering</a>
-    <a routerLink="/companies" routerLinkActive="active">Companies</a>
-    <a routerLink="/events" routerLinkActive="active">My Events</a>
-    <a routerLink="/cart" routerLinkActive="active">Cart</a>
-    <a routerLink="/account/profile" routerLinkActive="active">Account</a>
-    <a routerLink="/login" routerLinkActive="active">Login</a>
-    <a routerLink="/register" routerLinkActive="active">Register</a>
-    <a routerLink="/company">Company dashboard</a>
-    <a routerLink="/admin">Admin dashboard</a>
-  </nav>
+  <div class="header-inner">
+    <a class="brand" routerLink="/" aria-label="Eventory home"><app-logo /></a>
+
+    <nav class="main-nav" aria-label="Main">
+      @for (item of mainLinks; track item.link) {
+        <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+      }
+    </nav>
+
+    <form class="search" role="search" (submit)="search($event, searchInput)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input #searchInput type="search" name="q" placeholder="Search products, services, venues" aria-label="Search Eventory" />
+    </form>
+
+    <div class="actions">
+      <a class="icon-btn search-icon" routerLink="/search" routerLinkActive="active" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </a>
+      <a class="icon-btn" routerLink="/cart" routerLinkActive="active" aria-label="Cart">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" />
+          <circle cx="9" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" />
+        </svg>
+      </a>
+
+      <div class="account">
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label="My account"
+          aria-controls="account-panel"
+          [attr.aria-expanded]="accountOpen()"
+          (click)="toggleAccount()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+        </button>
+
+        @if (accountOpen()) {
+          <div id="account-panel" class="account-panel">
+            @switch (session.role()) {
+              @case ('customer') {
+                <p class="panel-title">{{ session.name() || 'My account' }}</p>
+                <nav aria-label="Account" (click)="closeAll()">
+                  @for (item of accountLinks; track item.link) {
+                    <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+                  }
+                </nav>
+              }
+              @case ('loading') {
+                <p class="panel-title">My account</p>
+              }
+              @case ('guest') {
+                <p class="panel-title">My account</p>
+                <p class="panel-note">Log in to see your orders, rentals and bookings.</p>
+                <nav aria-label="Account" (click)="closeAll()">
+                  <a routerLink="/login">Login</a>
+                  <a routerLink="/register">Register</a>
+                </nav>
+              }
+              @default {
+                <p class="panel-title">{{ session.name() || 'My account' }}</p>
+                <nav aria-label="Account" (click)="closeAll()">
+                  <a [routerLink]="session.dashboardLink()">Dashboard</a>
+                  <a routerLink="/account/profile" routerLinkActive="active">Profile</a>
+                </nav>
+              }
+            }
+            @if (session.role() !== 'guest' && session.role() !== 'loading') {
+              <button type="button" class="sign-out" (click)="signOut()">Log out</button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (session.role() === 'guest') {
+        <a class="btn btn-ghost auth-btn" routerLink="/login">Login</a>
+        <a class="btn btn-primary auth-btn" routerLink="/register">Register</a>
+      } @else if (session.dashboardLink(); as dashboard) {
+        <a class="btn btn-primary auth-btn" [routerLink]="dashboard">Dashboard</a>
+      }
+
+      <button
+        type="button"
+        class="icon-btn menu-btn"
+        aria-controls="mobile-menu"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+        (click)="toggleMenu()"
+      >
+        @if (menuOpen()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (menuOpen()) {
+    <div id="mobile-menu" class="mobile-menu">
+      <form class="search" role="search" (submit)="search($event, mobileSearch)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input #mobileSearch type="search" name="q" placeholder="Search Eventory" aria-label="Search Eventory" />
+      </form>
+      @if (session.role() === 'guest') {
+        <div class="mobile-auth" (click)="closeAll()">
+          <a class="btn btn-secondary" routerLink="/login">Login</a>
+          <a class="btn btn-primary" routerLink="/register">Register</a>
+        </div>
+      } @else if (session.role() !== 'loading') {
+        <div class="mobile-auth">
+          @if (session.dashboardLink(); as dashboard) {
+            <a class="btn btn-primary" [routerLink]="dashboard" (click)="closeAll()">Dashboard</a>
+          }
+          <button type="button" class="btn btn-secondary" (click)="signOut()">Log out</button>
+        </div>
+      }
+      <nav aria-label="Main" (click)="closeAll()">
+        @for (item of mainLinks; track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+        }
+      </nav>
+      @if (session.role() === 'customer') {
+        <nav class="mobile-account" aria-label="Account" (click)="closeAll()">
+          <p class="panel-title">{{ session.name() || 'My account' }}</p>
+          @for (item of accountLinks; track item.link) {
+            <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }}</a>
+          }
+        </nav>
+      }
+    </div>
+  }
 </header>
 
-<main class="site-main">
+<main id="main" class="site-main" tabindex="-1">
   <router-outlet />
 </main>
 
+<app-ai-launcher />
+
 <footer class="site-footer">
-  Eventory scaffold — every page is a placeholder assigned to a team member. See
-  <code>docs/page-registry.md</code>.
+  <div class="footer-inner">
+    <div class="footer-brand stack-3">
+      <app-logo />
+      <p class="body-meta">Plan your event and book everything for it in one place.</p>
+    </div>
+    @for (column of footerColumns; track column.title) {
+      <nav class="footer-col" [attr.aria-label]="column.title">
+        <h2>{{ column.title }}</h2>
+        @for (item of column.links; track item.link) {
+          <a [routerLink]="item.link">{{ item.label }}</a>
+        }
+      </nav>
+    }
+  </div>
+  <p class="footer-legal">© {{ year }} Eventory</p>
 </footer>

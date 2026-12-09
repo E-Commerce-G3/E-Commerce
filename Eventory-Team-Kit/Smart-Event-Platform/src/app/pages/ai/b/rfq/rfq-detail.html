@@ -1,0 +1,126 @@
+<div class="adv-page stack-6">
+  <p><a routerLink="/rfqs" class="btn btn-ghost btn-sm">← My requests</a></p>
+  <app-advanced-data-note />
+
+  @switch (state()) {
+    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('missing') { <p class="alert alert-danger" role="alert">This request doesn't exist or isn't yours.</p> }
+    @case ('error') { <p class="alert alert-danger" role="alert">The request could not be loaded. Refresh to try again.</p> }
+    @case ('ready') {
+      @if (rfq(); as r) {
+        <header class="stack-2">
+          <p class="eyebrow">Quote request #{{ r.id }} · {{ r.status }}</p>
+          <h1>{{ r.title }}</h1>
+          <p class="body-meta">
+            {{ r.eventType }} · {{ r.eventDate }} · {{ r.location }} · {{ r.attendees }} guests · budget {{ jod(r.budget) }} · offers due {{ r.deadline }}
+          </p>
+          <p class="body-meta">
+            Sent to: {{ r.invitedCompanyIds.length ? '' : 'every supplier on Eventory' }}
+            @for (id of r.invitedCompanyIds; track id; let last = $last) { {{ company(id) }}{{ last ? '' : ', ' }} }
+          </p>
+        </header>
+
+        @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
+        @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+
+        @if (r.status === 'awarded') {
+          <section class="card stack-3">
+            <h2>Offer accepted: {{ winner() ? company(winner()!.companyId) + ', ' + jod(winner()!.total) : '' }}</h2>
+            @if (r.contractId) {
+              <p>Your digital contract is ready to review and sign.</p>
+              <p><a class="btn btn-primary" [routerLink]="['/contracts', r.contractId]">Open the contract</a></p>
+            } @else {
+              <p>The contract hasn't been created yet.</p>
+              <p><button type="button" class="btn btn-primary" (click)="createMissingContract()" [disabled]="busy() === 'contract'">Create the contract</button></p>
+            }
+          </section>
+        }
+
+        <section class="card stack-3">
+          <h2>What you asked for</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th class="num">Qty</th><th>Notes</th>
+                @for (b of bids(); track b.id) { <th class="num">{{ company(b.companyId) }}<br /><span class="body-meta">per unit</span></th> }
+              </tr></thead>
+              <tbody>
+                @for (row of matrix(); track row.item.label) {
+                  <tr>
+                    <td>{{ row.item.label }}</td>
+                    <td class="num">{{ row.item.quantity }}</td>
+                    <td class="body-muted">{{ row.item.notes }}</td>
+                    @for (p of row.prices; track $index) { <td class="num">{{ p === null ? 'not quoted' : jod(p) }}</td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="stack-3">
+          <div class="row spread">
+            <h2>Offers ({{ bids().length }})</h2>
+            @if (r.status === 'open') {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="cancelRfq()" [disabled]="!!busy()">Cancel request</button>
+            }
+          </div>
+          @if (!bids().length) {
+            <p class="card body-muted">No offers yet. Suppliers see your request on their RFQ page and can bid until {{ r.deadline }}.</p>
+          } @else {
+            <div class="table-wrap card">
+              <table>
+                <thead><tr><th>Supplier</th><th class="num">Total</th><th class="num">Delivery</th><th class="num">Deposit</th><th>Valid until</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (b of bids(); track b.id) {
+                    <tr [class.best]="b.id === cheapestId()">
+                      <td>{{ company(b.companyId) }} @if (b.id === cheapestId()) { <span class="badge badge-success">Lowest price</span> }</td>
+                      <td class="num">{{ jod(b.total) }} @if (b.total > r.budget) { <br /><span class="badge badge-warn">Over budget</span> }</td>
+                      <td class="num">{{ jod(b.deliveryFee) }}</td>
+                      <td class="num">{{ jod(b.deposit) }}</td>
+                      <td>{{ b.validUntil }} @if (b.validUntil < today) { <span class="badge badge-danger">Expired</span> }</td>
+                      <td><span [class]="statusBadge(b.status)">{{ b.status }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <app-quote-insight [offers]="offersForAi()" [context]="r.title + ', ' + r.attendees + ' guests, budget ' + r.budget + ' JOD'" />
+
+            <ul class="list">
+              @for (b of bids(); track b.id) {
+                <li class="card stack-3">
+                  <div class="row spread">
+                    <h3>{{ company(b.companyId) }} · {{ jod(b.total) }}</h3>
+                    <span [class]="statusBadge(b.status)">{{ b.status }}</span>
+                  </div>
+                  @if (b.terms) { <p class="body-muted"><strong>Terms:</strong> {{ b.terms }}</p> }
+                  @if (b.messages.length) {
+                    <ul class="thread" aria-label="Negotiation">
+                      @for (m of b.messages; track m.at) {
+                        <li [class.mine]="m.from === 'customer'"><span class="body-meta">{{ m.from === 'customer' ? 'You' : company(b.companyId) }} · {{ m.at.slice(0, 16).replace('T', ' ') }}</span><br />{{ m.text }}</li>
+                      }
+                    </ul>
+                  }
+                  @if (r.status === 'open' && b.status !== 'rejected') {
+                    <div class="field">
+                      <label [for]="'msg-' + b.id">Negotiate</label>
+                      <textarea [id]="'msg-' + b.id" rows="2" maxlength="600" [(ngModel)]="drafts[b.id]" [name]="'msg-' + b.id"
+                        placeholder="e.g. Can you do 1,800 JOD if we skip the delivery fee?"></textarea>
+                    </div>
+                    <div class="row">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="sendMessage(b)" [disabled]="!!busy()">Send message</button>
+                      <button type="button" class="btn btn-primary btn-sm" (click)="accept(b)" [disabled]="!!busy() || b.validUntil < today">
+                        {{ busy() === 'accept' + b.id ? 'Accepting…' : 'Accept this offer' }}
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  }
+</div>

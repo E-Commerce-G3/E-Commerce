@@ -1,0 +1,25 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+  background: var(--bg);
+}
+
+.auth-header {
+  padding: var(--space-5) clamp(var(--space-6), 5vw, var(--space-12));
+  border-block-end: 1px solid var(--border-soft);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+main {
+  display: grid;
+}
+
+main > router-outlet {
+  display: none;
+}

@@ -1,0 +1,71 @@
+<section aria-labelledby="reviews-title">
+  <h2 id="reviews-title">Reviews</h2>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p role="status" class="muted">Loading reviews…</p>
+    }
+    @case ('error') {
+      <div role="alert">
+        <p class="error">Reviews could not be loaded.</p>
+        <button type="button" class="btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (average() !== null) {
+        <p class="summary">
+          <strong>{{ average()!.toFixed(1) }}</strong> out of {{ ratings.length }} ·
+          {{ reviews().length }} {{ reviews().length === 1 ? 'review' : 'reviews' }}
+        </p>
+      } @else {
+        <p class="muted">No reviews yet.</p>
+      }
+
+      @if (customerId) {
+        <form (submit)="submit($event)" novalidate>
+          <label class="field" [class.invalid]="submitted() && !rating()">
+            Your rating
+            <select #stars [value]="rating()" (change)="rating.set(+stars.value)">
+              <option value="0">Choose a rating</option>
+              @for (n of ratings; track n) {
+                <option [value]="n">{{ n }} out of {{ ratings.length }}</option>
+              }
+            </select>
+          </label>
+          <label class="field" [class.invalid]="submitted() && !text().trim()">
+            Your review
+            <textarea
+              #body
+              rows="3"
+              [maxLength]="maxText"
+              [value]="text()"
+              (input)="text.set(body.value)"
+            ></textarea>
+          </label>
+          <p class="muted">{{ text().length }} / {{ maxText }}</p>
+          @if (submitted() && (!rating() || !text().trim())) {
+            <p class="error" role="alert">Choose a rating and write your review.</p>
+          }
+          @if (postError()) {
+            <p class="error" role="alert">{{ postError() }}</p>
+          }
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">Post review</button>
+        </form>
+      } @else {
+        <p class="muted">Sign in to write a review.</p>
+      }
+
+      <ul class="entries">
+        @for (r of reviews(); track r.id) {
+          <li>
+            <p class="meta">
+              {{ r.customerId === customerId ? 'You' : 'Customer' }} · {{ r.rating }} out of
+              {{ ratings.length }}
+            </p>
+            <p>{{ r.review }}</p>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

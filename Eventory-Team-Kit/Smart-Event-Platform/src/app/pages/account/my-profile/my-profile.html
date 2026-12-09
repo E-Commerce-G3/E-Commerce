@@ -1,3 +1,76 @@
-<!-- Page 38 — My Profile · Owner: P6 — Amani · Task(s): AMA-05 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="account-page" dir="rtl">
+  <header class="page-heading">
+    <p class="eyebrow">حسابي</p>
+    <h1>معلومات الملف الشخصي</h1>
+    <p>راجع معلومات التواصل المرتبطة بحسابك.</p>
+  </header>
+
+  <section class="integration-note" role="status">
+    <h2>الهوية المرتبطة بالحساب غير متاحة بعد</h2>
+    <p>Users API متاح للقراءة، لكن تطبيق Angular لا يحتوي بعد على تكامل P3 الذي يوفر Firebase UID الحالي؛ لذلك لا نحمّل سجل مستخدم أو نرسل تغييرات.</p>
+  </section>
+
+  @if (loading()) {
+    <section class="state-panel" role="status" aria-busy="true">جار تحميل الملف الشخصي…</section>
+  } @else {
+    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="profile-form" novalidate>
+      <h2>بيانات التواصل</h2>
+      <p class="section-description">ستُحمّل هذه الحقول وتُحفظ عبر users API بعد ربط Firebase UID وخدمة P3.</p>
+
+      <label class="field" for="profile-name">
+        <span>الاسم <b aria-hidden="true">*</b></span>
+        <input id="profile-name" name="name" [(ngModel)]="profile.name" required autocomplete="name" [disabled]="saving()" />
+        @if (profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid) {
+          <span class="field-error">الاسم مطلوب.</span>
+        }
+      </label>
+
+      <label class="field" for="profile-email">
+        <span>البريد الإلكتروني <b aria-hidden="true">*</b></span>
+        <input id="profile-email" name="email" [(ngModel)]="profile.email" required email type="email" autocomplete="email" />
+        @if (profileForm.controls['email']?.touched && profileForm.controls['email']?.errors?.['required']) {
+          <span class="field-error">البريد الإلكتروني مطلوب.</span>
+        } @else if (profileForm.controls['email']?.touched && profileForm.controls['email']?.errors?.['email']) {
+          <span class="field-error">أدخل بريدًا إلكترونيًا صالحًا.</span>
+        }
+      </label>
+
+      <label class="field" for="profile-phone">
+        <span>رقم الهاتف <small>(اختياري)</small></span>
+        <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" />
+        @if (profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid) {
+          <span class="field-error">استخدم 7 إلى 15 رقمًا، ويمكن أن يبدأ الرقم بعلامة +.</span>
+        }
+      </label>
+
+      <div class="form-feedback" aria-live="polite">
+        @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
+        @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+      </div>
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="saving() || profileForm.invalid">
+          {{ saving() ? 'جار الحفظ…' : 'حفظ التغييرات' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <section class="password-section">
+    <div>
+      <h2>كلمة المرور</h2>
+      <p>تغيير كلمة المرور متاح عبر Firebase Authentication بعد ربط خدمة P3 فقط.</p>
+    </div>
+    <button class="secondary-button" type="button" disabled>بانتظار خدمة Firebase لدى P3</button>
+  </section>
+
+  <section class="activity-section">
+    <div><h2>نشاط الحساب</h2><p>ستظهر السجلات بعد توفر خدمات الفريق وربطها بحسابك.</p></div>
+    <nav aria-label="روابط نشاط الحساب">
+      <a routerLink="/account/orders">المشتريات — P1</a>
+      <a routerLink="/account/rentals">التأجيرات — P2</a>
+      <a routerLink="/account/bookings">الحجوزات — P3</a>
+      <a routerLink="/account/addresses">العناوين</a>
+      <a routerLink="/account/reviews">التقييمات</a>
+    </nav>
+  </section>
+</main>

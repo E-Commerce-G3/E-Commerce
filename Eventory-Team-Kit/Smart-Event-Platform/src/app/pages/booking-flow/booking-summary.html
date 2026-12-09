@@ -1,0 +1,27 @@
+<article class="flow-card" [attr.aria-label]="'Booking ' + booking().id">
+  <header class="row-heading">
+    <div>
+      <h2>{{ itemName() || (booking().bookingType | titlecase) + ' booking' }}</h2>
+      <p class="muted">#{{ booking().id }} · {{ booking().date }} · {{ booking().time }}</p>
+    </div>
+    <span class="flow-badge" [attr.data-status]="booking().status">{{ booking().status }}</span>
+  </header>
+  <dl class="flow-data">
+    <div><dt>Guests</dt><dd>{{ booking().guests }}</dd></div>
+    <div><dt>Total</dt><dd>{{ booking().price | currency:'JOD' }}</dd></div>
+    @if (booking().details?.location; as location) {
+      <div><dt>Location</dt><dd>{{ location }}</dd></div>
+    }
+    @if (booking().details?.eventType; as type) {
+      <div><dt>Event type</dt><dd>{{ type }}</dd></div>
+    }
+    @if (booking().details?.menuItems?.length) {
+      <div><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
+    }
+  </dl>
+  @if (booking().details?.notes; as notes) { <p class="muted">{{ notes }}</p> }
+  @if (showEventLink() && booking().eventId) {
+    <a [routerLink]="['/events', booking().eventId]">View linked event</a>
+  }
+  <ng-content />
+</article>

@@ -125,7 +125,7 @@ Reuse these through their owners' services and endpoints. **Never create a dupli
 ## GHA-01 — Rental API project, model and data access
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 11 Rental Details, 12 Rental Checkout, 13 Rental Confirmation, 14 My Rentals, 15 Rental Order Details, 43 Manage Rentals, 47 Availability Calendar (supporting task)
 
 ### Objective
@@ -183,10 +183,10 @@ Create the Rental MockAPI project (`rentals`) and the shared data access for it.
 
 ### Acceptance Criteria
 
-- [ ] Project and resource exist with documented fields.
-- [ ] URL shared via environment.ts and AGENTS.md.
-- [ ] Model matches documented field names.
-- [ ] `npm run build` succeeds.
+- [x] Project and resource exist with documented fields.
+- [x] URL shared via environment.ts and AGENTS.md.
+- [x] Model matches documented field names.
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
@@ -215,7 +215,7 @@ Create the Rental MockAPI project (`rentals`) and the shared data access for it.
 ## GHA-02 — Rental pricing and availability rules
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 11 Rental Details, 12 Rental Checkout, 43 Manage Rentals, 47 Availability Calendar (supporting task)
 
 ### Objective
@@ -269,12 +269,21 @@ Define and implement the rental calculation and overlap-check logic used by your
 
 - Same-day rental; periods crossing a week boundary; overlapping partial periods; product without rental prices.
 
+### Rules (decided by Ghaith, 2026-12-08; code: `src/app/services/rental-rules.ts`)
+
+1. **Days are inclusive:** Dec 20 → Dec 22 = 3 days; start = end is 1 day.
+2. **Weekly price:** full weeks × `weeklyRentalPrice` + leftover days × `dailyRentalPrice` (daily only when there is no weekly price). Example: 10 days at 2 JOD/day and 10 JOD/week = 16 JOD per unit.
+3. **Fees:** flat delivery fee 5 JOD per rental; refundable deposit 20% of the rental cost. `rentals.totalPrice` = rental cost + delivery fee; `rentals.deposit` is stored separately. Brief example: 60 + 5 = 65, deposit 12, paid up front 77 JOD.
+4. **Early return:** status `returnedEarly`, `returnDate` saved; `totalPrice` is recalculated for the days used (start → return date, inclusive) + delivery fee; the deposit is unchanged.
+5. **Stock (needs Ahmad's agreement, AHM-08):** only `approved` and `delivered` rentals hold stock, for every day from `startDate` to `endDate`. `pending` requests don't hold stock; availability is re-checked when the company approves. Units free on a day = `products.quantity` − held units that day.
+6. Amounts are rounded to 3 decimals (fils).
+
 ### Acceptance Criteria
 
-- [ ] Brief example produces 60 JOD before fees.
-- [ ] Overlapping requests beyond stock are rejected.
-- [ ] Rules are documented in your task notes and agreed with Ahmad.
-- [ ] `npm run build` succeeds.
+- [x] Brief example produces 60 JOD before fees.
+- [x] Overlapping requests beyond stock are rejected.
+- [ ] Rules are documented in your task notes and agreed with Ahmad. (Documented above; Ahmad's agreement on rule 5 pending.)
+- [x] `npm run build` succeeds.
 
 ### Integration Requirements
 
@@ -299,7 +308,7 @@ Define and implement the rental calculation and overlap-check logic used by your
 ## GHA-03 — Rental Details page
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 11 Rental Details
 
 ### Objective
@@ -363,13 +372,15 @@ Let a customer choose rental dates and quantity for a product.
 
 ### Acceptance Criteria
 
-- [ ] Totals update live and match GHA-02.
-- [ ] Invalid input blocks continuation.
-- [ ] Valid input opens Rental Checkout with the selection.
-- [ ] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
-- [ ] Loading, empty and error states are handled.
-- [ ] Layout is responsive and uses design-system tokens only.
-- [ ] `npm run build` succeeds.
+- [x] Totals update live and match GHA-02.
+- [x] Invalid input blocks continuation.
+- [x] Valid input opens Rental Checkout with the selection.
+- [x] The page placeholder (`<app-page-placeholder>` and `assignment`) is removed from the page.
+- [x] Loading, empty and error states are handled.
+- [x] Layout is responsive and uses design-system tokens only.
+- [x] `npm run build` succeeds.
+
+> **Review note (2026-12-08):** the product comes from temporary in-page sample data until Saif's `products` service is published; rentals are read live from MockAPI. The signed-in guard waits for Abdallah's auth guard. Component CSS is 5.1 kB, above the 4 kB `anyComponentStyle` budget (warning only), because the page defines its own button and field styles until shared ones exist.
 
 ### Integration Requirements
 
@@ -383,11 +394,11 @@ Let a customer choose rental dates and quantity for a product.
 
 ### Completion Checklist
 
-- [ ] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
-- [ ] Only this task's scope was implemented; no other member's files or contracts changed.
-- [ ] Every acceptance criterion above verified.
+- [x] Required reading done and prerequisites confirmed (or task set to `BLOCKED` with the reason).
+- [x] Only this task's scope was implemented; no other member's files or contracts changed.
+- [x] Every acceptance criterion above verified.
 - [ ] Shared services, models and components reused; no duplicate resources or hard-coded URLs.
-- [ ] `npm run build` run successfully (and tests, if the team has added them).
+- [x] `npm run build` run successfully (and tests, if the team has added them).
 - [ ] Status updated to `REVIEW` (or `BLOCKED`), and coordination notes sent to the affected members.
 
 ---
@@ -395,7 +406,7 @@ Let a customer choose rental dates and quantity for a product.
 ## GHA-04 — Rental Checkout page
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 12 Rental Checkout
 
 ### Objective
@@ -486,7 +497,7 @@ Review and confirm a rental request.
 ## GHA-05 — Rental Confirmation page
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 13 Rental Confirmation
 
 ### Objective
@@ -573,7 +584,7 @@ Confirm a submitted rental.
 ## GHA-06 — My Rentals page
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 14 My Rentals
 
 ### Objective
@@ -662,7 +673,7 @@ List the customer's rentals.
 ## GHA-07 — Rental Order Details page
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 15 Rental Order Details
 
 ### Objective
@@ -749,7 +760,7 @@ Show full details of one rental.
 ## GHA-08 — Manage Rentals page (company)
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 43 Manage Rentals
 
 ### Objective
@@ -841,7 +852,7 @@ Let a company process rental requests through to return.
 ## GHA-09 — Availability Calendar page (company)
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** REVIEW
 **Project Brief Page(s):** 47 Availability Calendar
 
 ### Objective
@@ -931,7 +942,7 @@ Show booked and available dates for equipment, services and venues.
 ## GHA-10 — Rental flow integration check
 
 **Owner:** Ghaith (P2)
-**Status:** TODO
+**Status:** BLOCKED — Ghaith's part passed end to end on 2026-12-08 (request → approve → deliver → early return → customer pages and calendar). The rental pages now read Saif's live Products API and use the signed-in customer's Firebase uid from Abdallah's AuthService (both merged locally, not yet in main); the calendar also reads Lujain's services, venues and catering and Abdallah's `booking-events` (checked with the demo provider's dates; no live booking for a demo item, so the booked overlay is untested). Company names, contact details and the signed-in company now come from Amani's `companies` (`userId` = Firebase uid), but Saif's products and the rentals still use `test-company-*` ids and the demo companies have placeholder uids, so names show as "Company <id>" and the company pages say no company profile is linked until the ids line up. The temporary stand-in data was removed. Rental Checkout can link a rental to one of the customer's events (`eventId`), and `RentalsApi.listByEvent` is ready for Abdallah's Event Details; existing rentals have no `eventId` (not run signed in). Ahmad's inventory (AHM-08) exists on his branch, not merged here (read, not run: it treats returned and returnedEarly as closed). Still waiting for Ruaa's monitoring page (57). Open: test company ids differ (test-company-1, eventory-demo-provider, demo-abd07-provider, Amani's 1–5), and bookings live at `/auth/booking-events`, not `{events}/bookings` as documented.
 **Project Brief Page(s):** 11 Rental Details, 12 Rental Checkout, 13 Rental Confirmation, 14 My Rentals, 15 Rental Order Details, 43 Manage Rentals, 47 Availability Calendar (supporting task)
 
 ### Objective
