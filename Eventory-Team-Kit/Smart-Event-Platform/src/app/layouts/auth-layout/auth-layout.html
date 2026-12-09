@@ -1,6 +1,13 @@
+<!-- Auth layout, redesign v2: slim logo bar, then a split screen. The form column on the start side and,
+     from 1024px, a photo panel on the end side (no text on the photo). -->
 <header class="auth-header">
   <a class="auth-brand" routerLink="/" aria-label="Eventory home"><app-logo /></a>
 </header>
-<main>
-  <router-outlet />
-</main>
+<div class="split">
+  <main>
+    <router-outlet />
+  </main>
+  <aside class="visual" aria-hidden="true">
+    <ui-photo src="/images/conference.jpg" label="Eventory" ratio="auto" [eager]="true" />
+  </aside>
+</div>

@@ -1,25 +1,20 @@
-/* Auth layout: slim white header with the logo; the card page fills the rest. Light only. */
-:host {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-block-size: 100dvh;
-  background: var(--surface-warm);
-}
-
+/* Auth layout, redesign v2: slim logo bar over a split screen (form | photo panel). Light only. */
+:host { display: grid; grid-template-rows: auto 1fr; min-block-size: 100dvh; background: var(--bg); }
 .auth-header {
-  display: flex;
-  align-items: center;
-  block-size: 72px;
-  padding-inline: var(--container-gutter-desktop);
-  border-block-end: 1px solid var(--border);
-  background: var(--bg);
+  display: flex; align-items: center; block-size: 72px; padding-inline: var(--container-gutter-desktop);
+  border-block-end: 1px solid var(--border); background: var(--bg);
 }
-
 .auth-brand { display: inline-flex; align-items: center; min-block-size: 44px; --logo-size: 30px; }
-
+.split { display: grid; grid-template-columns: minmax(0, 1fr); }
 main { display: grid; }
 main > router-outlet { display: none; }
+.visual { display: none; }
 
+@media (min-width: 1024px) {
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .visual { position: sticky; inset-block-start: 0; display: block; block-size: calc(100dvh - 72px); padding: var(--space-4); }
+  .visual ui-photo { block-size: 100%; border-radius: var(--radius-lg); }
+}
 @media (max-width: 767px) {
   .auth-header { block-size: 60px; padding-inline: var(--container-gutter-phone); }
 }

@@ -1,9 +1,8 @@
+<!-- Login (36) · Owner: P3 — Abdallah · Redesign v2: flat form column beside the auth layout's photo panel;
+     large heading, the email form, an "or" divider, then the passkey and Google options grouped together. -->
 <section class="auth-page" aria-labelledby="login-heading">
   <div class="auth-card">
     <header class="auth-header">
-      <span class="auth-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-      </span>
       <h1 id="login-heading">Log in</h1>
       <p class="auth-subtitle">Welcome back. Plan, buy, rent and book in one place.</p>
     </header>
@@ -94,6 +93,7 @@
 
       <p class="divider">or</p>
 
+      <div class="alt">
       @if (passkeyAvailable()) {
         <button class="button button-outline" type="button" [disabled]="busy() || deviceBusy()" (click)="loginWithPasskey()">
           Sign in with a passkey
@@ -113,6 +113,7 @@
         </svg>
         Continue with Google
       </button>
+      </div>
 
       <p class="auth-switch">New here? <a routerLink="/register">Create an account</a></p>
     }

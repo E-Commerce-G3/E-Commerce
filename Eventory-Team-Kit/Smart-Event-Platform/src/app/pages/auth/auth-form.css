@@ -29,34 +29,19 @@
   display: grid;
   place-items: start center;
   min-block-size: 100%;
-  padding: clamp(var(--space-6), 6vh, 64px) var(--space-6) var(--space-12);
-  background: var(--c-bg);
+  padding: clamp(var(--space-8), 8vh, 96px) var(--space-6) var(--space-12);
 }
 
+/* Redesign v2: a flat form column beside the layout's photo panel (no boxed modal). */
 .auth-card {
   display: grid;
   align-content: start;
   gap: var(--space-5);
-  inline-size: min(100%, 35.5rem);
-  padding: 0 var(--space-6) var(--space-6);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-  background: var(--c-surface);
-  box-shadow: var(--shadow);
+  inline-size: min(100%, 30rem);
   animation: card-in var(--speed) var(--ease) both;
 }
 
-/* Card title bar, like the Airbnb modal header. */
-.auth-header {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  margin-inline: calc(-1 * var(--space-6));
-  padding: var(--space-5) var(--space-6);
-  border-block-end: 1px solid var(--c-border);
-  text-align: center;
-}
-
+.auth-header { display: grid; gap: var(--space-2); margin-block-end: var(--space-3); }
 .auth-badge { display: none; }
 
 .auth-badge svg,
@@ -70,8 +55,8 @@
   stroke-width: 1.8;
 }
 
-.auth-header h1 { margin: 0; font-size: var(--text-base); font-weight: 700; letter-spacing: 0; }
-.auth-subtitle { margin: 0; color: var(--c-muted); font-size: var(--text-sm); }
+.auth-header h1 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 700; letter-spacing: var(--tracking-display); }
+.auth-subtitle { margin: 0; color: var(--c-muted); font-size: var(--text-base); }
 
 .auth-form { display: grid; gap: var(--space-4); }
 
@@ -142,10 +127,10 @@
   transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease), transform var(--motion-fast) var(--ease);
 }
 .button:active:not(:disabled) { transform: scale(0.98); }
-.button-primary { background: linear-gradient(90deg, var(--c-accent), var(--accent-active)); color: var(--c-on-accent); }
+.button-primary { background: var(--c-accent); color: var(--c-on-accent); }
 .button-primary:hover:not(:disabled) { background: var(--c-accent-hover); }
-.button-outline { border-color: var(--c-text); background: var(--c-surface); color: var(--c-text); }
-.button-outline:hover:not(:disabled) { background: var(--surface-warm); }
+.button-outline { border-color: var(--border); background: var(--c-surface); color: var(--c-text); }
+.button-outline:hover:not(:disabled) { border-color: var(--c-text); background: var(--surface-warm); }
 .button:disabled { background: var(--border-soft); border-color: transparent; color: var(--meta); cursor: not-allowed; }
 
 .button:focus-visible,
@@ -170,7 +155,7 @@
 .auth-switch { margin: 0; color: var(--c-muted); text-align: center; font-size: var(--text-sm); }
 .auth-switch a { color: var(--c-text); font-weight: 600; }
 
-.session-actions { display: grid; gap: var(--space-3); }
+.session-actions, .alt { display: grid; gap: var(--space-3); }
 
 .visually-hidden {
   position: absolute;
@@ -184,9 +169,7 @@
 @keyframes card-in { from { opacity: 0; transform: translateY(12px); } }
 
 @media (max-width: 480px) {
-  .auth-page { padding: 0; background: var(--c-surface); }
-  .auth-card { border: 0; border-radius: 0; box-shadow: none; padding-inline: var(--space-5); }
-  .auth-header { margin-inline: calc(-1 * var(--space-5)); }
+  .auth-page { padding: var(--space-6) var(--space-5) var(--space-10, 40px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
