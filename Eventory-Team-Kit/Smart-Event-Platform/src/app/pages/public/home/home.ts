@@ -13,8 +13,11 @@ import {
   PRODUCT_TARGET_TYPE,
 } from '../../company/company-manage-products/product-options';
 import { MarketplaceDirectory, visibleCompanies } from '../../marketplace/marketplace-directory';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 
-const ROW = 3;
+const ROW = 5; // listing cards per product row (fills the Airbnb grid)
+const COMPANIES = 4;
+const REVIEWS = 3;
 
 // Page 01 — Home Page. Owner: P4 — Saif. Task: SAI-09 in tasks/saif.md.
 // The navigation bar and footer belong to the app shell (who builds them is a team decision).
@@ -22,9 +25,9 @@ const ROW = 3;
 // (visible listings only). The AI section is deferred.
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, MoneyPipe],
   templateUrl: './home.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './home.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './home.css', './home-sections.css'],
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);
@@ -51,8 +54,9 @@ export class Home {
     { title: 'Run your event', text: 'Add venues, services and catering to the same plan.', icon: 'M5 5h14v15H5V5Zm0 5h14M9 3v4m6-4v4' },
   ];
   private readonly allCompanies = toSignal(this.directory.companies$, { initialValue: [] });
-  protected readonly companies = computed(() => visibleCompanies(this.allCompanies()).slice(0, ROW));
+  protected readonly companies = computed(() => visibleCompanies(this.allCompanies()).slice(0, COMPANIES));
   protected readonly maxRating = MAX_RATING;
+  protected readonly quickSearches = ['Chairs', 'Speakers', 'Tents', 'Lighting', 'Tables', 'Stages'];
   protected readonly serviceSections = [
     { title: 'Venues', text: 'Halls and outdoor spaces for your event.', link: '/venues', image: '/images/venue.jpg' },
     { title: 'Services', text: 'Photography, sound, decoration and more.', link: '/services', image: '/images/service.jpg' },
@@ -94,7 +98,7 @@ export class Home {
 
   protected readonly latestReviews = computed(() =>
     this.reviews()
-      .slice(-ROW)
+      .slice(-REVIEWS)
       .reverse()
       .map((r) => ({ ...r, product: this.products().find((p) => p.id === r.targetId) }))
       .filter((r) => r.product),
@@ -123,6 +127,17 @@ export class Home {
         },
         error: () => this.state.set('error'),
       });
+  }
+
+  /** A product photo URL that fails to load leaves the tinted photo frame instead of a broken icon. */
+  protected hideBroken(event: Event): void {
+    (event.target as HTMLImageElement).style.visibility = 'hidden';
+  }
+
+  /** Filled and empty stars for a review rating (visual only; screen readers get the number). */
+  protected stars(rating: number): string {
+    const filled = Math.max(0, Math.min(MAX_RATING, Math.round(rating)));
+    return '★'.repeat(filled) + '☆'.repeat(MAX_RATING - filled);
   }
 
   protected search(event: Event, input: HTMLInputElement): void {

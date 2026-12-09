@@ -4,7 +4,7 @@
  * page; ask the owner for a new variant instead of restyling one inside a page.
  *
  * Layout    .page, .page-narrow, .page-wide, .section, .section-head, .grid-listings, .split
- * Text      .eyebrow, .lead, .body-muted, .body-meta, .price, .rating, .stack-1..12, .sr-only
+ * Text      .eyebrow, .lead, .body-muted, .body-meta, .price, .rating, .stack-1..12, .ui-row, .ui-row-between, .sr-only
  * Buttons   .btn + .btn-primary | .btn-secondary | .btn-ghost | .btn-dark | .btn-danger,
  *           size .btn-sm | .btn-lg, shape .btn-pill, .btn-block, .btn-icon (circular), .link-btn
  * Forms     .field (label + control), .field-help, .field-error, .field.invalid, .input-group,
@@ -14,7 +14,7 @@
  *           .heart (wishlist), .media-badge
  * Nav       .tabs/.tab (underline), .chips/.chip (filter pills), .breadcrumb, .segmented
  * Status    .badge + .badge-success | -warn | -danger | -info | -muted | -dark, .alert + variants
- * Commerce  .steps (checkout progress), .summary-list (totals), .order-line, .trust-row
+ * Commerce  .checkout-steps (checkout progress), .summary-list (totals), .order-line, .trust-row
  * Feedback  .empty-state, .skeleton, .spinner, .toast
  * Data      .table (dashboard tables), .stat (KPI tile), .kv (definition grid)
  * Overlay   .sheet-backdrop, .sheet (modal / drawer), .menu (dropdown)
@@ -111,8 +111,8 @@ html {
 .stack-8 > * + * { margin-block-start: var(--space-8); }
 .stack-12 > * + * { margin-block-start: var(--space-12); }
 
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ui-row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
 .sr-only {
   position: absolute;
@@ -452,11 +452,11 @@ html {
 .alert-warn    { border-inline-start-color: var(--warn); background: color-mix(in oklab, var(--warn), transparent 94%); }
 
 /* ─── Commerce (Shopify checkout patterns) ──────────────────────── */
-.steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--muted); }
-.steps li { display: inline-flex; align-items: center; gap: var(--space-2); }
-.steps li + li::before { content: '›'; color: var(--meta); }
-.steps [aria-current='step'] { color: var(--fg); font-weight: 600; }
-.steps .done { color: var(--fg); }
+.checkout-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--muted); }
+.checkout-steps li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.checkout-steps li + li::before { content: '›'; color: var(--meta); }
+.checkout-steps [aria-current='step'] { color: var(--fg); font-weight: 600; }
+.checkout-steps .done { color: var(--fg); }
 
 .summary-list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
 .summary-list > div { display: flex; justify-content: space-between; gap: var(--space-4); }
