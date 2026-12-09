@@ -85,6 +85,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
       },
+      {
+        path: 'portfolio',
+        title: 'Portfolio & Reviews · Eventory',
+        data: { equipmentPortfolio: true },
+        loadComponent: () =>
+          import('./pages/provider/provider-portfolio/provider-portfolio').then((m) => m.ProviderPortfolio),
+      },
       // Delivery partner (integration 2026-12-09) · P1 Ahmad
       {
         path: 'delivery-partner',
@@ -128,6 +135,12 @@ export const routes: Routes = [
         title: 'Manage Bookings · Eventory',
         loadComponent: () =>
           import('./pages/company/company-manage-bookings/company-manage-bookings').then((m) => m.CompanyManageBookings),
+      },
+      {
+        path: 'portfolio',
+        title: 'Portfolio & Reviews · Eventory',
+        loadComponent: () =>
+          import('./pages/provider/provider-portfolio/provider-portfolio').then((m) => m.ProviderPortfolio),
       },
       // 49 · Financial Reports · P6 Amani
       {

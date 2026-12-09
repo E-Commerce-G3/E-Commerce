@@ -143,10 +143,10 @@
                   <button
                     class="button button-danger"
                     type="button"
-                    [disabled]="checkingDeleteId() === product.id || deletingId() === product.id"
+                    [attr.aria-label]="'Delete ' + product.name"
                     (click)="requestDelete(product)"
                   >
-                    {{ checkingDeleteId() === product.id ? 'Checking…' : deletingId() === product.id ? 'Removing…' : 'Remove' }}
+                    Delete
                   </button>
                 </td>
               </tr>
@@ -155,10 +155,6 @@
         </table>
       </div>
     }
-    <p class="panel-footnote">
-      Removal checks the orders and rentals APIs first and blocks when any transaction references the product.
-      A delete request is sent only after confirmation.
-    </p>
   </section>
 </main>
 
@@ -184,6 +180,9 @@
         <div class="detail-full"><dt>Description</dt><dd>{{ product.description || 'Not provided' }}</dd></div>
         <div class="detail-full"><dt>Condition</dt><dd>{{ product.condition || 'Not provided' }}</dd></div>
         <div class="detail-full"><dt>Rental terms</dt><dd>{{ product.rentalTerms || 'Not provided' }}</dd></div>
+        <div class="detail-full"><dt>Delivery terms</dt><dd>{{ product.deliveryTerms || 'Not provided' }}</dd></div>
+        <div class="detail-full"><dt>Return terms</dt><dd>{{ product.returnTerms || 'Not provided' }}</dd></div>
+        <div class="detail-full"><dt>Additional fees</dt><dd>{{ product.additionalFees || 'Not provided' }}</dd></div>
       </dl>
       <div class="dialog-actions">
         <button class="button button-secondary" type="button" (click)="closeDetails()">Close</button>
@@ -238,19 +237,25 @@
   </div>
 }
 
-@if (deleteCandidate(); as product) {
-  <div class="modal-backdrop" role="presentation">
-    <section class="product-dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-      <p class="eyebrow">Remove product</p>
-      <h2 id="delete-title">Remove {{ product.name }}?</h2>
-      <p>This removes the product record from Saif’s Products API. This action cannot be undone.</p>
-      @if (deleteError()) { <p class="action-error" role="alert">{{ deleteError() }}</p> }
-      <div class="dialog-actions">
-        <button class="button button-secondary" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>
-        <button class="button button-danger" type="button" [disabled]="deletingId() === product.id" (click)="confirmDelete()">
-          {{ deletingId() === product.id ? 'Removing…' : 'Remove product' }}
-        </button>
-      </div>
-    </section>
+<dialog
+  #deleteDialog
+  class="product-dialog confirm-dialog"
+  aria-labelledby="delete-title"
+  aria-describedby="delete-description"
+  (cancel)="cancelDelete($event)"
+>
+  <h2 id="delete-title">Delete {{ deleteCandidate()?.name }}?</h2>
+  <p id="delete-description">This permanently deletes the product from Eventory.</p>
+  @if (deleteError()) { <p class="action-error" role="alert">{{ deleteError() }}</p> }
+  @if (deleteBusy()) {
+    <p role="status">{{ deleteState() === 'checking' ? 'Checking orders and rentals…' : 'Deleting product…' }}</p>
+  }
+  <div class="dialog-actions">
+    <button class="button button-secondary" type="button" autofocus [disabled]="deleteBusy()" (click)="cancelDelete()">
+      {{ deleteState() === 'blocked' ? 'Close' : 'Cancel' }}
+    </button>
+    @if (deleteState() !== 'blocked') {
+      <button class="button button-danger" type="button" [disabled]="deleteBusy()" (click)="confirmDelete()">Delete product</button>
+    }
   </div>
-}
+</dialog>

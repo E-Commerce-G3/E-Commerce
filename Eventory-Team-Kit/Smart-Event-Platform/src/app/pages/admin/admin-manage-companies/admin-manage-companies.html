@@ -13,10 +13,10 @@
   </header>
 
   <aside class="dependency-notice" role="note">
-    <h2>Account approval and listing visibility are separate</h2>
+    <h2>Business listing visibility</h2>
     <p>
-      Approve, reject, suspend and reactivate change the Firebase account status. Show and hide change only the
-      listing's <code>status</code> in the Companies API. A listing can be shown only for an active account.
+      Approval publishes the business listing. Suspension and rejection hide it.
+      Use Show listing or Hide listing to change visibility for an existing account.
     </p>
   </aside>
 
@@ -271,7 +271,8 @@
       </h2>
       <p>
         {{ rowName(request.row) }} will have the RTDB account status set to
-        <strong>{{ request.nextStatus }}</strong>. Listing visibility will not change.
+        <strong>{{ request.nextStatus }}</strong>.
+        {{ request.nextStatus === 'active' ? 'This publishes the linked listing.' : 'This hides the linked listing.' }}
       </p>
       <div class="dialog-actions">
         <button class="button button-secondary" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>

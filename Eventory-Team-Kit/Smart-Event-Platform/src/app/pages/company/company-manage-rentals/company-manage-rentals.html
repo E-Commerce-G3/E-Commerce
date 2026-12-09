@@ -68,7 +68,13 @@
               </td>
               <td data-label="Qty" class="num">{{ r.quantity }}</td>
               <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
-              <td data-label="Status"><app-status-badge [status]="r.status" kind="rental" /></td>
+              <td data-label="Status">
+                @if (r.status === 'approved' && r.dispatchedAt) {
+                  <span class="badge badge-info">Out for delivery</span>
+                } @else {
+                  <app-status-badge [status]="r.status" kind="rental" />
+                }
+              </td>
               <td class="actions">
                 @switch (r.status) {
                   @case ('pending') {
@@ -76,7 +82,11 @@
                     <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy" (click)="reject(r)">Reject</button>
                   }
                   @case ('approved') {
-                    <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
+                    @if (r.dispatchedAt) {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="markDelivered(r)">Mark delivered</button>
+                    } @else {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="dispatch(r)">Send out for delivery</button>
+                    }
                     <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy" (click)="cancel(r)">Cancel</button>
                   }
                   @case ('delivered') {
@@ -122,7 +132,12 @@
             @if (expandedId() === r.id) {
               <tr class="sub" [id]="'rental-details-' + r.id">
                 <td colspan="7">
+                  <app-fulfillment-timeline kind="rental" [status]="r.status" [dispatchedAt]="r.dispatchedAt"
+                    [deliveredOn]="r.deliveryDate" [returnedOn]="r.returnDate" />
                   <dl class="details">
+                    @if (r.deliveryAddress) {
+                      <div><dt>Delivery address</dt><dd>{{ r.deliveryAddress }}</dd></div>
+                    }
                     <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
                     <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
                     <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>

@@ -55,6 +55,7 @@
     <section class="catalog-section" aria-labelledby="reviews-title">
       <div class="section-heading"><div><p class="eyebrow">آراء العملاء</p><h2 id="reviews-title">التقييمات</h2></div></div>
       <p class="empty-state" role="status">{{ reviewsSummary() }}</p>
+      <div dir="ltr"><app-product-reviews [productId]="profile.id" targetType="company" /></div>
     </section>
 
     <section class="gallery-section"><div class="section-heading"><div><p class="eyebrow">من أعمالنا</p><h2>معرض الشركة</h2></div><span>{{ gallery().length }} صور</span></div>

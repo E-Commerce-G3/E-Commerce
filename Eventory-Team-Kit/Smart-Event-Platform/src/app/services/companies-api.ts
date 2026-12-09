@@ -10,6 +10,7 @@ import type {
   UpdateCompanyInput,
 } from '../models/company';
 import { companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
+import { emptyListOn404, exactMatches } from './mockapi';
 
 /**
  * Owns all HTTP access and serialization for the P6 companies resource.
@@ -26,7 +27,8 @@ export class CompaniesApi {
       if (query.type) params = params.set('type', query.type);
 
       return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
-        map((companies) => companies.map(companyFromApiDto)),
+        emptyListOn404<CompanyApiDto>(),
+        map((companies) => exactMatches(companies.map(companyFromApiDto), query)),
       );
     });
   }

@@ -17,6 +17,11 @@
                 <button class="flow-button" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
                 <button class="flow-button secondary" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
               </div>
+            } @else if (booking.status === 'approved') {
+              <div class="flow-actions">
+                <button class="flow-button" type="button" (click)="changeStatus(booking, 'completed')" [disabled]="!!busyId()">Mark complete</button>
+                <button class="flow-button secondary" type="button" (click)="changeStatus(booking, 'cancelled')" [disabled]="!!busyId()">Cancel booking</button>
+              </div>
             }
           </app-booking-summary>
         </li>

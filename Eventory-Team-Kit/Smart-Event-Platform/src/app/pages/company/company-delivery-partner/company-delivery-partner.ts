@@ -8,7 +8,7 @@ import { CurrentCompany } from '../../../shared/current-company';
 type State = 'loading' | 'error' | 'no-company' | 'ready';
 
 // Company · Delivery partner: choose the delivery provider that prepares and delivers this
-// company's orders and rentals. The provider accepts or declines; one partner at a time.
+// company's orders and rentals. One partner at a time.
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-company-delivery-partner',
@@ -54,7 +54,7 @@ export class CompanyDeliveryPartner {
   protected async choose(provider: Company): Promise<void> {
     const company = this.company();
     if (!company || this.saving()) return;
-    await this.save(() => this.partners.request(company, provider), `Request sent to ${provider.name}.`);
+    await this.save(() => this.partners.select(company, provider.id), `${provider.name} is now your delivery partner.`);
   }
 
   protected async clear(): Promise<void> {

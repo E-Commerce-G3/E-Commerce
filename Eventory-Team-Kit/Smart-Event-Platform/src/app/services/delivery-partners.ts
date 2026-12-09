@@ -1,8 +1,8 @@
 // Delivery partnerships (integration 2026-12-09, decided by Ahmad, P1).
 // - A delivery provider is a service provider whose `companies.categoryId` is the service category
 //   named "Delivery" (Administration API, Ruaa).
-// - A company (seller) sends a request to one delivery provider; the provider accepts or declines.
-//   The request lives on the company's record as `deliveryPartner` (Amani's CompaniesApi).
+// - A seller selects one approved delivery provider. Older requests can still be answered.
+//   The partnership lives on the company's record as `deliveryPartner`.
 // - Customers pay the company's price + 15%; the 15% is the partner's share (delivery-pricing.ts).
 // MockAPI gives no security or atomic writes: each write re-reads the record first.
 import { Injectable, inject } from '@angular/core';
@@ -11,6 +11,8 @@ import type { Category } from '../models/category';
 import type { Company, DeliveryPartnership } from '../models/company';
 import { CategoryService } from './categories-api';
 import { CompaniesApi } from './companies-api';
+import { OrdersApi } from './orders-api';
+import { RentalsApi } from './rentals-api';
 
 export const DELIVERY_CATEGORY_NAME = 'Delivery';
 
@@ -28,6 +30,8 @@ export class PartnershipChangedError extends Error {
 export class DeliveryPartners {
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompaniesApi);
+  private readonly orders = inject(OrdersApi);
+  private readonly rentals = inject(RentalsApi);
 
   /** The "Delivery" service category id, or null when it doesn't exist yet. */
   async deliveryCategoryId(): Promise<string | null> {
@@ -54,14 +58,23 @@ export class DeliveryPartners {
     return companies.filter((c) => c.deliveryPartner?.providerId === providerId);
   }
 
-  /** A company asks a provider. Replaces any earlier request or partnership. */
-  async request(company: Company, provider: Company): Promise<Company> {
-    const latest = await this.fresh(company.id);
+  /** Select one listed delivery provider. A legacy pending selection can be replaced. */
+  async select(company: Company, providerId: string): Promise<Company> {
+    const [latest, provider, deliveryCategoryId] = await Promise.all([
+      this.fresh(company.id), this.fresh(providerId), this.deliveryCategoryId(),
+    ]);
     if (!sameRequest(latest.deliveryPartner, company.deliveryPartner)) throw new PartnershipChangedError();
+    if (latest.deliveryPartner?.status === 'accepted') throw new Error('End the current partnership before selecting another provider.');
+    if (!deliveryCategoryId || provider.categoryId !== deliveryCategoryId ||
+      provider.status !== 'visible' || provider.id === latest.id) {
+      throw new Error('Select an approved delivery provider.');
+    }
+    const now = new Date().toISOString();
     const deliveryPartner: DeliveryPartnership = {
       providerId: provider.id,
-      status: 'pending',
-      requestedAt: new Date().toISOString(),
+      status: 'accepted',
+      requestedAt: now,
+      respondedAt: now,
     };
     return firstValueFrom(this.companiesApi.updateCompany(company.id, { deliveryPartner }));
   }
@@ -70,6 +83,16 @@ export class DeliveryPartners {
   async clear(company: Company): Promise<Company> {
     const latest = await this.fresh(company.id);
     if (!sameRequest(latest.deliveryPartner, company.deliveryPartner)) throw new PartnershipChangedError();
+    if (latest.deliveryPartner?.status === 'accepted') {
+      const [orders, rentals] = await Promise.all([
+        firstValueFrom(this.orders.listByCompany(company.id)),
+        firstValueFrom(this.rentals.listByCompany(company.id)),
+      ]);
+      if (orders.some((order) => ['confirmed', 'shipped'].includes(order.status)) ||
+        rentals.some((rental) => ['approved', 'delivered'].includes(rental.status))) {
+        throw new Error('Complete the current orders and rentals before ending this partnership.');
+      }
+    }
     return firstValueFrom(this.companiesApi.updateCompany(company.id, { deliveryPartner: null }));
   }
 

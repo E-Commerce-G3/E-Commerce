@@ -7,7 +7,6 @@ import { RentalsApi } from '../../../services/rentals-api';
 import { CartsApi } from '../../../services/carts-api';
 import {
   RentalRequest,
-  availableQuantity,
   quoteRental,
   todayIso,
   validateRentalRequest,
@@ -16,6 +15,7 @@ import { RentalProduct, RentalProducts, canRent } from '../rental-products';
 import { availabilityWindow } from '../../../services/product-availability';
 import { RentalCustomer, RentalCustomers } from '../rental-customer';
 import { CustomerEvent, RentalEvents } from '../rental-events';
+import { InventoryApi } from '../../../services/inventory-api';
 
 // Page 12 — Rental Checkout. Owner: P2 — Ghaith. Task: GHA-04 in tasks/ghaith.md.
 // Brief: review equipment, quantities, duration, prices, extra fees, total cost, customer
@@ -24,8 +24,7 @@ import { CustomerEvent, RentalEvents } from '../rental-events';
 // Open team decisions (reported, not invented):
 //  - Payment: rental payment may go through Ahmad's Payment page (32). Until decided, Confirm
 //    sends the request as `pending` with no payment step.
-//  - Delivery address: `rentals` has no address field, so the chosen address is not saved yet.
-//    Saved addresses (Amani, page 39) are optional here: with none, the company arranges delivery.
+// A selected saved address is copied to the rental. Without one, the company arranges delivery.
 // The route's customerGuard (Abdallah) lets only signed-in customers in; `customerId` is their uid.
 // Optional event link: the customer's events from Abdallah's API; `eventId` is saved only when one
 // is picked, so his Event Details can list the rental (RentalsApi.listByEvent). If his API fails,
@@ -53,6 +52,7 @@ const longDate = new Intl.DateTimeFormat('en', {
 })
 export class RentalCheckout {
   private readonly rentalsApi = inject(RentalsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly rentalProducts = inject(RentalProducts);
   private readonly router = inject(Router);
   private readonly cartsApi = inject(CartsApi);
@@ -75,8 +75,7 @@ export class RentalCheckout {
   protected readonly eventId = signal('');
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<SubmitError>('');
-  /** Units still free when the last confirm found a conflict. */
-  protected readonly freeNow = signal(0);
+  protected readonly availabilityError = signal('');
 
   /** False when the link is missing values, has bad dates/quantity, or the product can't be rented. */
   protected readonly valid = computed(() => {
@@ -167,7 +166,7 @@ export class RentalCheckout {
    * Re-checks availability with fresh data, then creates exactly one `rentals` record.
    * MockAPI has no locking: two customers confirming at the same moment can still both pass.
    */
-  protected confirm(): void {
+  protected async confirm(): Promise<void> {
     if (this.submitting()) return;
     const product = this.product();
     const quote = this.quote();
@@ -183,44 +182,34 @@ export class RentalCheckout {
     this.submitting.set(true);
     this.submitError.set('');
 
-    this.rentalsApi.listByProduct(product.id).subscribe({
-      next: (rentals) => {
-        const free = availableQuantity(
-          product.quantity,
-          rentals,
-          request.startDate,
-          request.endDate,
-        );
-        if (free < request.quantity) {
-          this.freeNow.set(free);
-          this.submitError.set('conflict');
-          this.submitting.set(false);
-          return;
-        }
-        const rental: NewRental = {
-          customerId: customer.firebaseUid,
-          companyId: product.companyId,
-          productId: product.id,
-          quantity: request.quantity,
-          startDate: request.startDate,
-          endDate: request.endDate,
-          totalPrice: quote.totalPrice,
-          deposit: quote.deposit,
-          status: 'pending',
-        };
-        // Only an event from the customer's own list is saved.
-        const eventId = this.eventId();
-        if (eventId && this.events().some((e) => e.id === eventId)) rental.eventId = eventId;
-        this.rentalsApi.create(rental).subscribe({
-          next: async (created) => {
-            await this.removeFromCart(rental.productId);
-            await this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true });
-          },
-          error: () => this.fail(),
-        });
-      },
-      error: () => this.fail(),
-    });
+    const address = this.selectedAddress()?.line;
+    const eventId = this.eventId();
+    const rental: NewRental = {
+      customerId: customer.firebaseUid,
+      companyId: product.companyId,
+      productId: product.id,
+      ...request,
+      totalPrice: quote.totalPrice,
+      deposit: quote.deposit,
+      status: 'pending',
+      ...(address ? { deliveryAddress: address } : {}),
+      ...(eventId && this.events().some((event) => event.id === eventId) ? { eventId } : {}),
+    };
+    try {
+      const availability = await this.inventory.validateRental(rental);
+      if (!availability.approved) {
+        this.availabilityError.set(availability.issues.join(' '));
+        this.submitError.set('conflict');
+        return;
+      }
+      const created = await firstValueFrom(this.rentalsApi.create(rental));
+      await this.removeFromCart(rental.productId);
+      await this.router.navigate(['/rentals/confirmation', created.id], { replaceUrl: true });
+    } catch {
+      this.submitError.set('failed');
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   protected money(value: number): string {
@@ -269,8 +258,4 @@ export class RentalCheckout {
     }
   }
 
-  private fail(): void {
-    this.submitError.set('failed');
-    this.submitting.set(false);
-  }
 }

@@ -86,7 +86,15 @@
 
       <section class="card" aria-labelledby="delivery-title">
         <h2 id="delivery-title">Delivery and return</h2>
+        <app-fulfillment-timeline kind="rental" [status]="r.status" [dispatchedAt]="r.dispatchedAt"
+          [deliveredOn]="r.deliveryDate" [returnedOn]="r.returnDate" />
+        @if (r.status === 'pending' || r.status === 'approved' || r.status === 'delivered') {
+          <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Refresh tracking</button>
+        }
         <dl class="facts">
+          @if (r.deliveryAddress) {
+            <div class="wide"><dt>Delivery address</dt><dd>{{ r.deliveryAddress }}</dd></div>
+          }
           <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled yet' }}</dd></div>
           <div>
             <dt>Return</dt>

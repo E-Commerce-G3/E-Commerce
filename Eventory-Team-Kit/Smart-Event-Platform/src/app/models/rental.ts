@@ -35,6 +35,10 @@ export interface Rental {
   totalPrice: number;
   /** JOD. */
   deposit: number;
+  /** Snapshot of the customer's selected delivery address. */
+  deliveryAddress?: string;
+  /** ISO timestamp when the rental started its outbound delivery. */
+  dispatchedAt?: string;
   /** Set when delivery is scheduled or done. */
   deliveryDate?: IsoDate;
   /** Set when the equipment comes back (possibly before `endDate`). */

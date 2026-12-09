@@ -50,7 +50,10 @@
             />
           </label>
           @if (kind() === 'services' || kind() === 'venues') {
-            <label>Location <input name="location" [(ngModel)]="draft.location" /></label>
+            <label
+              >{{ kind() === 'services' ? 'Covered locations (comma-separated)' : 'Location' }}
+              <input name="location" [(ngModel)]="draft.location" />
+            </label>
           }
           @if (kind() === 'services') {
             <label
@@ -69,6 +72,12 @@
           @if (kind() !== 'catering') {
             <label class="wide"
               >Description <textarea name="description" [(ngModel)]="draft.description"></textarea>
+            </label>
+          }
+          @if (kind() === 'services') {
+            <label class="wide"
+              >Service scope (what is included)
+              <textarea name="scope" [(ngModel)]="draft.scope"></textarea>
             </label>
           }
           @if (kind() !== 'packages') {

@@ -26,6 +26,7 @@ const emptyDraft = () => ({
   price: null as number | null,
   location: '',
   category: '',
+  scope: '',
   description: '',
   images: '',
   dates: [] as string[],
@@ -185,6 +186,7 @@ export class CompanyManageServices {
             : Object.values(entry.location ?? {}).join(', ');
       }
       if ('categoryId' in entry) this.draft.category = entry.categoryId ?? '';
+      if ('scope' in entry) this.draft.scope = entry.scope ?? '';
       if ('capacity' in entry) {
         this.draft.capacity = entry.capacity;
         this.draft.amenities = displayLines(entry.amenities);
@@ -282,6 +284,7 @@ export class CompanyManageServices {
         description: draft.description.trim(),
         location: draft.location.trim(),
         categoryId: draft.category.trim(),
+        scope: draft.scope.trim(),
       },
       venues: {
         ...common,

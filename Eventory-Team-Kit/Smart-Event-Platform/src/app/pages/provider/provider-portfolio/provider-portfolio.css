@@ -1,0 +1,98 @@
+:host {
+  display: block;
+}
+
+.page-heading,
+.actions,
+.review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.page-heading,
+.review-heading {
+  justify-content: space-between;
+}
+
+.page-heading {
+  margin-block-end: var(--space-6);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.gallery-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  text-align: center;
+}
+
+.gallery-image img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.gallery-image span {
+  padding: var(--space-4);
+}
+
+.reviews {
+  margin-block-start: var(--space-8);
+}
+
+.review-list {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-copy {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1024px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}

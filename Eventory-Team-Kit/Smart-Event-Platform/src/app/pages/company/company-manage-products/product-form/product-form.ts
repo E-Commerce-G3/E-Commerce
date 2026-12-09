@@ -81,6 +81,9 @@ export class ProductForm implements OnChanges {
     availableFrom: [todayIso(), [Validators.required, isoDate]],
     availableUntil: ['', isoDate],
     rentalTerms: [''],
+    deliveryTerms: [''],
+    returnTerms: [''],
+    additionalFees: [''],
   });
 
   protected readonly deliveryPercent = Math.round(DELIVERY_SHARE_RATE * 100);

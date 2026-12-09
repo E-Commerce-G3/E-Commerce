@@ -77,11 +77,11 @@
                   <h3>{{ provider.name }}</h3>
                   <p class="muted">{{ provider.location || 'Location not provided' }}@if (provider.description) { · {{ provider.description }} }</p>
                 </div>
-                @if (partnership()?.providerId === provider.id && partnership()?.status !== 'declined') {
-                  <span class="muted">{{ partnership()?.status === 'accepted' ? 'Your partner' : 'Request sent' }}</span>
+                @if (partnership()?.providerId === provider.id && partnership()?.status === 'accepted') {
+                  <span class="muted">Your partner</span>
                 } @else {
                   <button class="btn btn-primary" type="button" [disabled]="saving() || partnership()?.status === 'accepted'" (click)="choose(provider)">
-                    {{ saving() ? 'Saving…' : 'Send request' }}
+                    {{ saving() ? 'Saving…' : 'Choose provider' }}
                   </button>
                 }
               </li>

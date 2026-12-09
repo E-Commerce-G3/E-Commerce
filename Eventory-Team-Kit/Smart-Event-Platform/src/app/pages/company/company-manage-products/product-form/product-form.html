@@ -171,7 +171,20 @@
         <label for="rentalTerms">Rental terms</label>
         <textarea id="rentalTerms" rows="2" formControlName="rentalTerms"></textarea>
       </div>
+      <div class="field wide">
+        <label for="returnTerms">Return terms <span class="hint">(optional)</span></label>
+        <textarea id="returnTerms" rows="2" formControlName="returnTerms" placeholder="e.g. Return clean and complete; early returns pay only the days used."></textarea>
+      </div>
     }
+
+    <div class="field wide">
+      <label for="deliveryTerms">Delivery terms <span class="hint">(optional)</span></label>
+      <textarea id="deliveryTerms" rows="2" formControlName="deliveryTerms" placeholder="e.g. Delivered and set up by our delivery partner within 48 hours."></textarea>
+    </div>
+    <div class="field wide">
+      <label for="additionalFees">Additional fees <span class="hint">(optional)</span></label>
+      <textarea id="additionalFees" rows="2" formControlName="additionalFees" placeholder="e.g. Late return: 5 JOD per day. Damage is charged at repair cost."></textarea>
+    </div>
   </div>
 
   <div class="actions">

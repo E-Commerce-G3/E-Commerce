@@ -209,7 +209,7 @@ export class AdminManageUsers {
         this.confirmation.set(null);
         return;
       }
-      await this.authService.updateAccountStatus(uid, request.nextStatus);
+      const result = await this.authService.updateAccountStatus(uid, request.nextStatus);
       const saved = await this.authService.readAccount(uid);
       this.replaceAccount(uid, saved);
       this.confirmation.set(null);
@@ -218,6 +218,7 @@ export class AdminManageUsers {
           ? `${request.account.fullName || request.account.email} is now ${request.nextStatus}.`
           : 'The status change could not be confirmed. Reload the list to check the saved status.',
       );
+      if (result.listingIssue) this.actionError.set(result.listingIssue);
     } catch {
       this.confirmation.set(null);
       this.actionError.set('The account status was not changed. Check admin access and retry.');

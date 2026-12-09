@@ -19,7 +19,7 @@ export class ProductsApi {
       .get<Product[]>(this.url, { params: filterParams(filter) })
       .pipe(
         emptyListOn404<Product>(),
-        map((products) => exactMatches(products, filter)),
+        map((products) => exactMatches(products, filter).sort((a, b) => Number(b.id) - Number(a.id))),
       );
   }
 

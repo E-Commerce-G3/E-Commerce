@@ -54,12 +54,21 @@
         </div>
       </dl>
 
-      @if (p.rentalTerms.length) {
+      @if (p.rentalTerms.length || p.returnTerms || p.deliveryTerms || p.additionalFees) {
         <section class="stack-2" aria-labelledby="terms-title">
           <h2 id="terms-title">Rental terms</h2>
           <ul class="terms">
             @for (term of p.rentalTerms; track term) {
               <li>{{ term }}</li>
+            }
+            @if (p.deliveryTerms) {
+              <li><strong>Delivery:</strong> {{ p.deliveryTerms }}</li>
+            }
+            @if (p.returnTerms) {
+              <li><strong>Returns:</strong> {{ p.returnTerms }}</li>
+            }
+            @if (p.additionalFees) {
+              <li><strong>Additional fees:</strong> {{ p.additionalFees }}</li>
             }
             <li>Delivery is included in the price. A refundable deposit is added at checkout.</li>
           </ul>

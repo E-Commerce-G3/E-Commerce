@@ -146,6 +146,12 @@
               <p>{{ description(entry) }}</p>
             </section>
           }
+          @if ('scope' in entry && entry.scope) {
+            <section>
+              <h2>Service scope</h2>
+              <p>{{ entry.scope }}</p>
+            </section>
+          }
           @if ('capacity' in entry) {
             <section>
               <h2>About the venue</h2>
@@ -201,30 +207,7 @@
           } @else {
             <p>Packages could not be loaded.</p>
           }
-          <section>
-            <h2>Customer reviews</h2>
-            @switch (reviewState().status) {
-              @case ('loading') {
-                <p role="status">Loading reviews…</p>
-              }
-              @case ('error') {
-                <p>Reviews could not be loaded.</p>
-              }
-              @case ('ready') {
-                @if (ratingFor(entry.id); as rating) {
-                  <p>Average rating · {{ rating }} / 5</p>
-                }
-                @for (review of reviewsFor(entry.id); track review.id) {
-                  <article class="card card-body">
-                    <strong>{{ review.rating }} / 5</strong>
-                    <p>{{ review.review }}</p>
-                  </article>
-                } @empty {
-                  <p>No reviews yet.</p>
-                }
-              }
-            }
-          </section>
+          <app-product-reviews [productId]="entry.id" [targetType]="reviewTargetType()" />
         </div>
         <aside class="card card-body booking">
           <h2>{{ price(entry) }} JOD{{ kind() === 'catering' ? ' per guest' : '' }}</h2>
@@ -242,6 +225,16 @@
             </ul>
           } @else {
             <p>No dates listed.</p>
+          }
+          @if (bookedDates(entry); as booked) {
+            @if (booked.length) {
+              <h3>Already booked</h3>
+              <ul>
+                @for (day of booked; track day) {
+                  <li><time [attr.datetime]="day">{{ day }}</time></li>
+                }
+              </ul>
+            }
           }
           <a class="action" [routerLink]="['/', kind(), entry.id, 'book']">Book</a>
         </aside>

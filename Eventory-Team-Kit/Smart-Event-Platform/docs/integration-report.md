@@ -101,6 +101,77 @@ Requested and decided by Ahmad (P1) as coordinator: request + accept partnership
 
 Known limits: MockAPI has no transactions, so two companies' simultaneous requests can't conflict, but a company and its provider writing the same record at once can (each write re-reads first and reports a change). Existing service providers have no `categoryId`, so they stay general providers until they re-register or an owner sets it. Delivery partners ship and deliver; the selling company still confirms, cancels and records returns.
 
+## Provider portfolio and reviews (AMA-02, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/app.routes.ts` | Abdallah (P3), shared routing | Added `/provider/portfolio` under the existing service provider guard. |
+| `src/app/layouts/provider-layout/provider-layout.ts` | Ghaith (P2), shared UI | Added Portfolio & reviews to the service provider sidebar. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.ts` | Amani (P6) | Reads the signed-in provider's company record and matches reviews by target type and ID. For services, venues and catering, the target must belong to that provider. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.html` | Amani (P6) | Shows portfolio images, review text and ratings, and links to the existing profile editor. |
+| `src/app/pages/provider/provider-portfolio/provider-portfolio.css` | Amani (P6) | Uses shared UI classes and tokens for the responsive gallery and review list. |
+| `docs/page-registry.md` | Shared | Registered the new dashboard view alongside the 59 brief pages. |
+| `tasks/amani.md` | Amani (P6) | Set AMA-02 to REVIEW. |
+
+Browser checks in Edge covered sidebar navigation on desktop and mobile, saving a gallery edit through the profile and seeing it on the portfolio page, review ownership and target-type matching, broken image previews, and empty and retry states. The browser loaded two gallery images from live MockAPI using a demo identity supplied by the test. The live reviews collection was empty, so populated reviews and profile writes were verified with browser fixtures. `npm run build` passed and `npm test` passed all 33 tests.
+
+## Admin product deletion (RUA-06, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/pages/admin/admin-manage-products/admin-manage-products.ts` | Ruaa (P7) | Checks fresh open orders and product-specific rental records after confirmation. Follows the company-side rule: delivered and cancelled orders retain their item snapshots, and rental records still need the product. |
+| `src/app/pages/admin/admin-manage-products/admin-manage-products.html` | Ruaa (P7) | Opens a confirmation dialog from the product row and shows the blocking reason or retry action inside it. |
+| `src/app/pages/admin/admin-manage-products/admin-manage-products-dialog.css` | Ruaa (P7) | Styles the native dialog backdrop and keeps the confirmation within the viewport. |
+| `src/app/services/rentals-api.ts` | Ghaith (P2) | Rental list requests bypass the browser cache, so deletion checks use current records. Filters and response shapes are unchanged. |
+
+Edge browser checks used isolated fixtures for confirmation and cancellation, an order added after the dialog opened, active and returned rentals, failed read and delete requests, and successful deletion. The build and all 33 tests passed. MockAPI checks and deletion are separate requests.
+
+## Admin service, venue and catering management (RUA-07, 2026-12-09)
+
+| File | Responsible | Change and compatibility |
+|---|---|---|
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues.ts` | Ruaa (P7) | Saves validated listing details through the corresponding catalog API. Checks bookings by item ID and type before deleting. Any matching booking blocks deletion. |
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues.html` | Ruaa (P7) | Adds Edit and Delete to all three tabs, with a named confirmation and inline feedback. |
+| `src/app/pages/admin/admin-manage-services-venues/admin-manage-services-venues-dialog.css` | Ruaa (P7) | Styles the dialog and lets row actions wrap on narrow screens. |
+| `src/app/services/catalog-resource.ts` | Lujain (P5) | Accepts partial updates using MockAPI PUT. Local demo updates merge the same way, and callers can still send full updates. |
+| `src/app/services/booking-events-client.ts` | Abdallah (P3) | List requests bypass the browser cache so the delete check uses current booking data. |
+| `tasks/ruaa.md` | Ruaa (P7) | Moved RUA-07 to REVIEW. |
+
+Edge browser checks with isolated fixtures covered editing and deleting each type, validation, cancellation, same-ID bookings for different listing types, booking lookup failure and retry, and the existing Products and Categories controls. The build and all 33 tests passed.
+
+## Catalog, approvals, portfolios and delivery tracking (2026-12-09)
+
+| Files | Owner | Change and compatibility |
+|---|---|---|
+| `products-api.ts`, `company-manage-products.ts`, `products-listing/*`, `product-details` page, `advanced-search` page | Saif (P4) | Newest numeric MockAPI IDs first. Product cards and purchase actions use the shared stock read. Customer pricing stays in ProductsApi. |
+| `catalog-resource.ts`, `services/catalog/catalog.ts`, `catalog.html` | Lujain (P5) | Newest listings first. Approved bookings mark the matching service, venue or caterer as reserved. Existing partial edit support is preserved. |
+| `auth.ts`, `register.spec.ts`, `companies-api.ts`, `admin-manage-companies` page, `admin-manage-users.ts`, `companies-listing` page | Abdallah (P3), Amani (P6), Ruaa (P7) | Admin approval publishes the business. Account and listing updates still use their respective stores. The directory handles an empty list and shows ratings from matching records. Previously approved hidden listings can be published from Manage Companies. Registration tests stub the category API. |
+| `app.routes.ts`, `company-layout.ts`, `provider-portfolio` page | Ghaith (P2), Amani (P6) | Both sidebar routes share the portfolio view. It combines profile photos, completed transactions and reviews for the current business. |
+| `inventory-api.ts`, `inventory-stock.ts`, `inventory-stock.test.mjs`, `rental-details` page, `rental-checkout` page, `company-manage-rentals` page | Ahmad (P1), Ghaith (P2) | An active approved transaction reserves the entire product across both sale and rental. Follow-up requests and approvals check fresh stock. Delivered sales still consume their sold quantity. |
+| `bookings-api.ts`, `booking-request.ts`, `booking-rules.ts`, `booking-summary`, `company-manage-bookings` page | Abdallah (P3) | Checks active reservations by provider, listing type and ID, and by selected package. Provider completion and cancellation release the reservation. Customers and providers can see the booking stages. |
+| `delivery-partners.ts`, `company-delivery-partner` page, `delivery-workspace.ts`, `delivery-deliveries` page, `models/rental.ts`, `rentals-api.ts` | Ahmad (P1), Ghaith (P2), Amani (P6) | Selecting a courier creates the active partnership in one step. Existing pending partnerships remain readable and actionable. Existing rental statuses are preserved. New rentals can carry a delivery address and an outbound timestamp. |
+| `shared/fulfillment-timeline/*`, `order-details` page, `company-manage-orders` page, `rental-order-details` page | Ahmad (P1), Ghaith (P2) | Reuses the same milestones across customer, company and courier views. Open customer details periodically refresh saved statuses. Company and courier pages also offer a manual refresh. |
+
+Browser verification covered creation and newest-first ordering, business publication, both portfolio views, competing purchase and rental approvals, cross-time booking conflicts, release after completion or return, and order and rental dispatch and delivery. Authenticated workflows used Firebase Emulator accounts and isolated API fixtures. Public directories were also checked on the live-configured local app. MockAPI has separate reads and writes, so simultaneous approval requests can still race.
+
+## Brief compliance pass: rentals, bookings, events, reviews (2026-12-09)
+
+Requested by Ahmad (P1). Ahmad chose to follow the brief over the whole-listing lock added earlier the same day.
+
+| Files | Responsible | Change |
+|---|---|---|
+| `inventory-stock.ts`, `inventory-api.ts`, `inventory-stock.test.mjs`, `products-listing/*`, `product-details.html`, `advanced-search.html`, `rental-details.html` | Ahmad (P1), Saif (P4), Ghaith (P2) | Removed the `reserved` whole-listing lock. Orders consume their quantity. Approved rentals hold their quantity on their own days, end day included (matches rental pricing). Other dates and the remaining units stay available. |
+| `bookings-api.ts`, `booking-request.ts`, `services/catalog/*` | Abdallah (P3), Lujain (P5) | An approved booking holds only its slot: a venue's day, or a service's or caterer's date and time. Other dates stay bookable. Listing pages show "Already booked" dates. The status transitions approved → completed/cancelled are kept. |
+| `models/product.ts`, `product-form/*`, `product-details.html`, `rental-details.html`, `admin-manage-products.html` | Saif (P4), Ghaith (P2), Ruaa (P7) | Optional `deliveryTerms`, `returnTerms` and `additionalFees` (text, brief 3.1), shown to customers and admins. |
+| `models/service.ts`, `company-manage-services.*`, `catalog.html` | Lujain (P5) | Optional service `scope` (brief 3.2/page 17). The services location field is labelled "Covered locations". |
+| `product-reviews.ts`, `catalog.*`, `company-profile.*` | Saif (P4), Lujain (P5), Amani (P6) | The review component takes an optional `targetType`. Customers can now review services, venues, catering and companies, not only products. My Reviews lists them. |
+| `delivery-deliveries.ts` | Ahmad (P1) | "To deliver" also lists items already sent out that still need "Mark delivered". |
+| `booking-request`, `booking-summary`, `event-details`, `my-events` | Abdallah (P3) | Money shown as "2,000 JOD" like the rest of the app (was "JOD2,000.000"). |
+
+Browser verification: Playwright (Edge) against emulator accounts and live MockAPI with tagged fixtures, all deleted afterwards. Covered: registration and approval of company, delivery and provider accounts; partner selection; product with terms; rental quote (4 × 2.3 × 3 = 27.6 JOD + deposit); date and quantity validation; request, approval, overlap limit (6 of 10 left; a 7th refused at approval); later dates fully available; partner dispatch and delivery; customer tracking; early return re-priced to days used (9.2 JOD); service, venue and catering listings and bookings; slot conflicts; accept, reject and complete; My Bookings; provider report (1500 JOD); event creation, requirements linking and budget (500 committed); purchase at 23 JOD a unit; partner ship and deliver; 15% earnings counted once (customer 55.20 = company 48 + partner 7.20); wishlist; reviews; comment replies; search; admin monitoring pages. `npm run build`, 33 unit tests, 15 node tests and 5 Stripe tests pass.
+
+Observed limit: MockAPI filtered list reads can lag a few seconds behind writes, so a page opened right after a status change may show the old value until it is refreshed.
+
 ## Remaining items and owners
 
 | Item | Owner | Dependency |

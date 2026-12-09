@@ -282,15 +282,17 @@ export class AdminManageCompanies {
         this.confirmation.set(null);
         return;
       }
-      await this.authService.updateAccountStatus(uid, request.nextStatus);
+      const result = await this.authService.updateAccountStatus(uid, request.nextStatus);
       const saved = await this.authService.readAccount(uid);
       this.updateOwner(uid, { account: saved, accountState: saved ? 'loaded' : 'missing' });
       this.confirmation.set(null);
       this.notice.set(
         saved?.status === request.nextStatus
-          ? `${this.rowName(request.row)} is now ${request.nextStatus}. Listing visibility did not change.`
+          ? `${this.rowName(request.row)} is now ${request.nextStatus}.`
           : 'The status change could not be confirmed. Reload the list to check the saved status.',
       );
+      await this.loadCompanies();
+      if (result.listingIssue) this.actionError.set(result.listingIssue);
     } catch {
       this.confirmation.set(null);
       this.actionError.set('The account status was not changed. Check admin access and retry.');
@@ -319,9 +321,17 @@ export class AdminManageCompanies {
     this.savingUid.set(request.row.uid);
     this.actionError.set('');
     try {
-      const latest = await firstValueFrom(this.companiesApi.getCompanyById(company.id));
+      const [latest, account] = await Promise.all([
+        firstValueFrom(this.companiesApi.getCompanyById(company.id)),
+        this.authService.readAccount(company.userId),
+      ]);
       if (!latest || latest.userId !== company.userId || latest.status !== company.status) {
         this.actionError.set('This company listing changed or was removed. Reload the list and try again.');
+        this.visibilityConfirmation.set(null);
+        return;
+      }
+      if (request.nextVisibility === 'visible' && account?.status !== 'active') {
+        this.actionError.set('Approve the account before showing its listing.');
         this.visibilityConfirmation.set(null);
         return;
       }

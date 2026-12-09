@@ -48,7 +48,7 @@ Filters always re-check the exact ID after a MockAPI query because MockAPI filte
 | Entity | Values | Notes |
 |---|---|---|
 | Account (RTDB) | `active`, `pending`, `suspended` | Customers start active; companies and providers start pending. Only admins change it. |
-| Listing visibility (`companies.status`) | `visible`, `hidden` | Starts hidden. Admin-only on page 53, and only for active accounts (proposed default). |
+| Listing visibility (`companies.status`) | `visible`, `hidden` | Starts hidden. Admin approval publishes the listing. Suspension and rejection hide it. Admins can show an active account's listing from page 53. |
 | Orders | `pending → confirmed → shipped → delivered`, `pending/confirmed → cancelled` | Payment status (`payment.status` for Stripe) is separate from fulfillment. |
 | Rentals | `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled` | Proposed. |
 | Bookings | `pending`, `approved`, `rejected`, `completed`, `cancelled` | Proposed. |

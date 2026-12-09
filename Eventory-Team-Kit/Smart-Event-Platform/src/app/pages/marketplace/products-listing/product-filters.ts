@@ -1,4 +1,7 @@
 import { Product } from '../../../models/product';
+import type { InventoryBalance } from '../../../services/inventory-stock';
+import { availabilityProblem, availabilityWindow, isSwitchedOn } from '../../../services/product-availability';
+import { todayIso } from '../../../services/rental-rules';
 
 export interface ListingProduct extends Product {
   companyName: string;
@@ -15,6 +18,16 @@ export interface Filters {
   minPrice: number | null;
   maxPrice: number | null;
   minRating: number;
+}
+
+export function productListingAvailability(product: Product, balance?: InventoryBalance) {
+  const window = availabilityWindow(product);
+  const today = todayIso();
+  const sale = product.offerType !== 'rent' && (balance?.saleAvailable ?? 0) > 0 &&
+    !availabilityProblem(window, today);
+  const rental = product.offerType !== 'sale' && (balance?.available ?? 0) > 0 &&
+    (!window.until || window.until >= today);
+  return { available: isSwitchedOn(product) && (sale || rental) };
 }
 
 export const NO_FILTERS: Filters = {

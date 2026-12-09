@@ -1,4 +1,3 @@
-import type { Booking } from '../../models/booking';
 import { isCalendarDate } from '../../services/booking-events-client';
 
 export function todayInJordan(): string {
@@ -36,15 +35,6 @@ export function upcomingDates(availability: unknown): string[] {
     return [];
   });
   return [...new Set(dates.filter(isBookableDate))].sort();
-}
-
-export function sameBookingSlot(
-  first: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,
-  second: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,
-): boolean {
-  return first.providerId === second.providerId && first.bookingType === second.bookingType &&
-    first.itemId === second.itemId && first.date === second.date &&
-    (first.bookingType === 'venue' || first.time === second.time);
 }
 
 export function menuLabels(menu: unknown): string[] {

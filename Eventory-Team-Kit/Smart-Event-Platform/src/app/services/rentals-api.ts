@@ -1,8 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { NewRental, Rental, RentalFilter } from '../models/rental';
+import { NewRental, Rental, RentalFilter, RentalStatus } from '../models/rental';
 
 /**
  * Data access for the Rental API (`rentals`), owned by Ghaith (P2).
@@ -25,7 +25,7 @@ export class RentalsApi {
     for (const [key, value] of Object.entries(filter)) {
       if (value) params[key] = value;
     }
-    return this.request(() => this.http.get<Rental[]>(this.url(), { params })).pipe(
+    return this.request(() => this.http.get<Rental[]>(this.url(), { params, cache: 'no-store' })).pipe(
       map((rentals) =>
         rentals.filter((rental) =>
           Object.entries(params).every(([key, value]) => rental[key as keyof RentalFilter] === value),
@@ -54,7 +54,7 @@ export class RentalsApi {
 
   /** Returns the rental, or null when the id doesn't exist. */
   getById(id: string): Observable<Rental | null> {
-    return this.request(() => this.http.get<Rental>(this.url(id))).pipe(
+    return this.request(() => this.http.get<Rental>(this.url(id), { cache: 'no-store' })).pipe(
       catchError((error) => (isNotFound(error) ? of(null) : throwError(() => error))),
     );
   }
@@ -64,8 +64,16 @@ export class RentalsApi {
   }
 
   /** Updates some fields (status, dates, ...). MockAPI merges the body into the record. */
-  update(id: string, changes: Partial<NewRental>): Observable<Rental> {
-    return this.request(() => this.http.put<Rental>(this.url(id), changes));
+  update(id: string, changes: Partial<NewRental>, expectedStatus?: RentalStatus): Observable<Rental> {
+    const write = () => this.request(() => this.http.put<Rental>(this.url(id), changes));
+    if (!expectedStatus) return write();
+    return this.getById(id).pipe(switchMap((rental) => {
+      if (rental?.status !== expectedStatus) {
+        throw new Error('This rental changed. Refresh it before choosing another action.');
+      }
+      if (changes.dispatchedAt && rental.dispatchedAt) return of(rental);
+      return write();
+    }));
   }
 
   private url(id?: string): string {

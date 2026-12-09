@@ -68,7 +68,7 @@
               <select id="booking-package" formControlName="packageId">
                 <option value="">Standard service</option>
                 @for (option of packages(); track option.id) {
-                  <option [value]="option.id">{{ option.name }} · {{ option.price | currency:'JOD' }}</option>
+                  <option [value]="option.id">{{ option.name }} · {{ option.price | number:'1.0-2' }} JOD</option>
                 }
               </select>
             </div>
@@ -114,12 +114,12 @@
             @if (locationLabel(record.location); as location) { <div><dt>Location</dt><dd>{{ location }}</dd></div> }
             @if (kind() === 'venue') { <div><dt>Capacity</dt><dd>{{ record.capacity }} guests</dd></div> }
             @if (kind() === 'catering') {
-              <div><dt>Per guest</dt><dd>{{ record.pricePerPerson | currency:'JOD' }}</dd></div>
+              <div><dt>Per guest</dt><dd>{{ record.pricePerPerson | number:'1.0-2' }} JOD</dd></div>
               <div><dt>Minimum</dt><dd>{{ record.minimumOrder }} guests</dd></div>
             }
           </dl>
           @if (record.terms) { <p class="muted">{{ record.terms }}</p> }
-          <div><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</p></div>
+          <div><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | number:'1.0-2') + ' JOD' : 'Unavailable') }}</p></div>
         </aside>
       </div>
     } @else {

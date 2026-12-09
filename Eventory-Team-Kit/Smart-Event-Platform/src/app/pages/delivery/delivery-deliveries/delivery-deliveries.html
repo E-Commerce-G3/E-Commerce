@@ -67,7 +67,18 @@
                   <td>{{ row.items }}</td>
                   <td>{{ row.when }}</td>
                   <td>{{ row.address || 'Ask the company' }}</td>
-                  <td><app-status-badge [status]="row.status" [kind]="row.kind" /></td>
+                  <td>
+                    @if (row.kind === 'rental' && row.status === 'approved' && row.dispatchedAt) {
+                      <span class="badge badge-info">Out for delivery</span>
+                    } @else {
+                      <app-status-badge [status]="row.status" [kind]="row.kind" />
+                    }
+                    <details>
+                      <summary>Track delivery</summary>
+                      <app-fulfillment-timeline [kind]="row.kind" [status]="row.status" [dispatchedAt]="row.dispatchedAt"
+                        [deliveredOn]="row.deliveredOn" [returnedOn]="row.returnedOn" />
+                    </details>
+                  </td>
                   <td>
                     @if (row.action; as action) {
                       <button class="btn btn-primary btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">

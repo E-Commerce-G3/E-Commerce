@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { StatusBadge, type StatusKind } from '../../../shared/status-badge/status-badge';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { DeliveryWorkspace, type PartnerWork } from '../delivery-workspace';
 
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
@@ -9,7 +10,7 @@ interface DeliveryRow {
   key: string;
   /** The next step the delivery partner can take, if any. */
   action: { label: string; run: () => Promise<{ ok: boolean; message: string }> } | null;
-  kind: StatusKind;
+  kind: 'order' | 'rental';
   reference: string;
   company: string;
   items: string;
@@ -17,6 +18,9 @@ interface DeliveryRow {
   address: string;
   status: string;
   stage: Stage;
+  dispatchedAt?: string;
+  deliveredOn?: string;
+  returnedOn?: string;
 }
 
 const ORDER_STAGES: Record<string, Stage> = { confirmed: 'todo', shipped: 'out', delivered: 'done' };
@@ -51,15 +55,22 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
     .filter((r) => RENTAL_STAGES[r.status])
     .map((r): DeliveryRow => ({
       key: 'rental-' + r.id,
-      action: r.status === 'approved' ? { label: 'Mark delivered', run: () => workspace.deliverRental(r) } : null,
+      action: r.status === 'approved'
+        ? r.dispatchedAt
+          ? { label: 'Mark delivered', run: () => workspace.advanceRental(r, 'deliver') }
+          : { label: 'Send out for delivery', run: () => workspace.advanceRental(r, 'dispatch') }
+        : null,
       kind: 'rental',
       reference: 'Rental #' + r.id,
       company: work.company.name,
       items: `${work.productNames.get(r.productId) ?? 'Product #' + r.productId} × ${r.quantity}`,
       when: `${r.startDate} → ${r.endDate}`,
-      address: '',
+      address: r.deliveryAddress ?? '',
       status: r.status,
-      stage: RENTAL_STAGES[r.status],
+      stage: r.status === 'approved' && r.dispatchedAt ? 'out' : RENTAL_STAGES[r.status],
+      dispatchedAt: r.dispatchedAt,
+      deliveredOn: r.deliveryDate,
+      returnedOn: r.returnDate,
     }));
   return [...orders, ...rentals];
 }
@@ -70,7 +81,7 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-deliveries',
-  imports: [StatusBadge],
+  imports: [StatusBadge, FulfillmentTimeline],
   templateUrl: './delivery-deliveries.html',
   styleUrl: '../delivery.css',
 })
@@ -91,7 +102,8 @@ export class DeliveryDeliveries {
     const stage = this.stage();
     return this.work()
       .flatMap((w) => rowsOf(w, this.workspace))
-      .filter((row) => !stage || row.stage === stage)
+      // "To deliver" lists everything still waiting for the partner, including items already sent out.
+      .filter((row) => !stage || row.stage === stage || (stage === 'todo' && !!row.action))
       .sort((a, b) => a.when.localeCompare(b.when));
   });
   protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));

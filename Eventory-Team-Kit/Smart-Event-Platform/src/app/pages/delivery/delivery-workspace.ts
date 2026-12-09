@@ -2,7 +2,7 @@
 // One loader for the delivery pages: the signed-in provider, the companies that asked it, and the
 // orders and rentals of its accepted partners. Work counts from the day the partnership was
 // accepted; earlier work belonged to no partner. Reads the owners' services only (Amani's
-// companies, Ahmad's orders, Ghaith's rentals, Saif's products); it never writes them.
+// companies, Ahmad's orders, Ghaith's rentals, and Saif's products).
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Company } from '../../models/company';
@@ -85,8 +85,7 @@ export class DeliveryWorkspace {
     return { ok: result.tone === 'success', message: result.messages.join(' ') };
   }
 
-  /** Mark an approved partner rental as delivered today, after fresh reads of the rental and the partnership. */
-  async deliverRental(rental: Rental): Promise<{ ok: boolean; message: string }> {
+  async advanceRental(rental: Rental, target: 'dispatch' | 'deliver'): Promise<{ ok: boolean; message: string }> {
     const [provider, seller, latest] = await Promise.all([
       this.currentCompany.company(),
       firstValueFrom(this.companiesApi.getCompanyById(rental.companyId)),
@@ -101,9 +100,13 @@ export class DeliveryWorkspace {
     if (latest.status !== 'approved') {
       return { ok: false, message: `Rental #${latest.id} is now ${latest.status}. Refresh and review it.` };
     }
-    const saved = await firstValueFrom(this.rentalsApi.update(latest.id, { status: 'delivered', deliveryDate: todayIso() }));
-    return saved.status === 'delivered'
-      ? { ok: true, message: `Rental #${saved.id} marked as delivered.` }
+    const changes = target === 'dispatch'
+      ? { dispatchedAt: latest.dispatchedAt || new Date().toISOString() }
+      : { status: 'delivered' as const, deliveryDate: todayIso() };
+    const saved = await firstValueFrom(this.rentalsApi.update(latest.id, changes, 'approved'));
+    const reachedTarget = target === 'dispatch' ? !!saved.dispatchedAt : saved.status === 'delivered';
+    return reachedTarget
+      ? { ok: true, message: `Rental #${saved.id} marked ${target === 'dispatch' ? 'out for delivery' : 'delivered'}.` }
       : { ok: false, message: 'The update could not be confirmed. Refresh to check the rental.' };
   }
 

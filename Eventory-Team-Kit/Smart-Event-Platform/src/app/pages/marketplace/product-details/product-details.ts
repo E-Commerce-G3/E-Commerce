@@ -9,7 +9,9 @@ import { CartsApi } from '../../../services/carts-api';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
-import { availabilityLabel, availabilityProblem, availabilityWindow } from '../../../services/product-availability';
+import { availabilityLabel, availabilityProblem, availabilityWindow, isSwitchedOn } from '../../../services/product-availability';
+import { InventoryApi } from '../../../services/inventory-api';
+import type { InventoryBalance } from '../../../services/inventory-stock';
 import { todayIso } from '../../../services/rental-rules';
 import { WishlistsApi } from '../../../services/wishlists-api';
 import { Reveal } from '../../saif-reveal';
@@ -31,6 +33,7 @@ import { ProductReviews } from './product-reviews';
 })
 export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly wishlistsApi = inject(WishlistsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
@@ -40,6 +43,7 @@ export class ProductDetails {
 
   protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
   protected readonly product = signal<Product | null>(null);
+  protected readonly balance = signal<InventoryBalance | null>(null);
   protected readonly similar = signal<Product[]>([]);
   protected readonly selectedImage = signal(0);
   protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
@@ -61,16 +65,20 @@ export class ProductDetails {
   });
   protected readonly available = computed(() => {
     const p = this.product();
-    const flag = (p?.availability as { available?: boolean } | null | undefined)?.available;
-    // Integration 2026-12-09: also outside the company's availability dates.
     const inWindow = !availabilityProblem(availabilityWindow(p), todayIso());
-    return !!p && flag !== false && Number(p.quantity) > 0 && inWindow;
+    return !!p && p.offerType !== 'rent' && isSwitchedOn(p) && (this.balance()?.saleAvailable ?? 0) > 0 && inWindow;
+  });
+  protected readonly rentAvailable = computed(() => {
+    const product = this.product();
+    const { until } = availabilityWindow(product);
+    return !!product && product.offerType !== 'sale' && isSwitchedOn(product) &&
+      (!until || until >= todayIso()) && (this.balance()?.available ?? 0) > 0;
   });
   protected readonly availabilityText = computed(() => availabilityLabel(availabilityWindow(this.product())));
 
   protected readonly quantityError = computed(() => {
     const n = this.quantity();
-    const stock = Number(this.product()?.quantity);
+    const stock = this.balance()?.saleAvailable ?? 0;
     if (n !== null && Number.isInteger(n) && n > 0 && n <= stock) return '';
     return `Enter a whole number from 1 to ${stock}.`;
   });
@@ -101,14 +109,29 @@ export class ProductDetails {
   protected async buy(): Promise<void> {
     const product = this.product();
     const quantity = this.quantity();
-    if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
+    if (!product || !this.available() || this.cartBusy() || this.quantityError() || quantity === null) return;
     const uid = await this.signedInUid('cart');
     if (!uid) return;
     this.cartBusy.set(true);
     this.cartError.set('');
     try {
-      const carts = await firstValueFrom(this.cartsApi.listByCustomer(uid));
+      const current = await firstValueFrom(this.productsApi.getForCustomer(product.id));
+      const [carts, inventory] = await Promise.all([
+        firstValueFrom(this.cartsApi.listByCustomer(uid)),
+        firstValueFrom(this.inventory.readForProducts([current])),
+      ]);
+      const balance = inventory.get(product.id) ?? null;
+      if (this.id !== product.id) return;
+      this.balance.set(balance);
       const cart = carts.find((c): c is Cart & { type: 'sale' } => c.type === 'sale');
+      const alreadyInCart = cart?.items.find((item) => item.productId === product.id)?.quantity ?? 0;
+      if (current.offerType === 'rent' || !isSwitchedOn(current) ||
+        availabilityProblem(availabilityWindow(current), todayIso()) ||
+        alreadyInCart + quantity > (balance?.saleAvailable ?? 0)) {
+        this.product.set(current);
+        this.cartError.set('This quantity is no longer available. Check the current stock.');
+        return;
+      }
       if (cart) {
         const line = cart.items.find((item) => item.productId === product.id);
         const items = line
@@ -185,6 +208,7 @@ export class ProductDetails {
     this.id = id;
     this.state.set('loading');
     this.product.set(null);
+    this.balance.set(null);
     this.similar.set([]);
     this.saved.set(null);
     this.selectedImage.set(0);
@@ -198,6 +222,10 @@ export class ProductDetails {
       switchMap((product) =>
         forkJoin({
           product: of(product),
+          balance: this.inventory.readForProducts([product]).pipe(
+            map((balances) => balances.get(product.id) ?? null),
+            catchError(() => of(null)),
+          ),
           // Extras: the page still works when they fail.
           similar: this.productsApi
             .listForCustomers({ categoryId: product.categoryId })
@@ -220,13 +248,14 @@ export class ProductDetails {
 
   private show(
     result:
-      'missing' | 'error' | { product: Product; similar: Product[]; saved: WishlistItem | null },
+      'missing' | 'error' | { product: Product; balance: InventoryBalance | null; similar: Product[]; saved: WishlistItem | null },
   ): void {
     if (typeof result === 'string') {
       this.state.set(result);
       return;
     }
     this.product.set(result.product);
+    this.balance.set(result.balance);
     this.similar.set(result.similar.filter((p) => p.id !== result.product.id).slice(0, 3));
     this.saved.set(result.saved);
     this.state.set('ready');
