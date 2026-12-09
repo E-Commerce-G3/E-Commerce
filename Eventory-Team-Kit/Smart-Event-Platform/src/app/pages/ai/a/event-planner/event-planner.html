@@ -1,4 +1,5 @@
 <div class="ai-page stack-6">
+  @if (!embeddedTool()) {
   <header class="stack-2">
     <p class="eyebrow">AI event planner · Brief feature {{ current.brief }}</p>
     <h1>{{ current.title }}</h1>
@@ -11,9 +12,10 @@
         [class.btn-primary]="t.tool === current.tool">{{ t.title }}</a>
     }
   </nav>
+  }
 
   <form class="card ai-result ai-form" (submit)="run($event)" novalidate>
-    @if (myEvents().length) {
+    @if (!sourceEvent() && myEvents().length) {
       <div class="field wide">
         <label for="mine">Start from one of my events (optional)</label>
         <select id="mine" name="mine" [ngModel]="selectedEventId" (ngModelChange)="useEvent($event)">
@@ -22,6 +24,7 @@
         </select>
       </div>
     }
+    @if (!draft()) {
     <div class="field" [class.invalid]="errors()['type']">
       <label for="type">Event type</label>
       <input id="type" name="type" [(ngModel)]="event.type" maxlength="80" placeholder="Conference, wedding, exhibition…" />
@@ -46,6 +49,9 @@
       <label for="location">Location (optional)</label>
       <input id="location" name="location" [(ngModel)]="event.location" maxlength="120" placeholder="Amman, indoor hall" />
     </div>
+    } @else if (errors()['type'] || errors()['guests'] || errors()['date'] || errors()['budget']) {
+      <p class="field-error" role="alert">Check the event type, guest count, date and budget in the event form above.</p>
+    }
     @if (current.tool === 'designer') {
       <div class="field" [class.invalid]="errors()['venueArea']">
         <label for="area">Venue area, m² (optional)</label>

@@ -3,12 +3,13 @@ import { requireKey } from './env.ts';
 
 const BASE_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
-/** Models tested on 2026-12-09 (see docs/ai-features-status.md). */
+const FAST_TEXT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+
 export const MODELS = {
-  agent: 'nvidia/nemotron-3-ultra-550b-a55b',
-  agentBackup: 'stepfun-ai/step-5-preview',
+  agent: FAST_TEXT_MODEL,
+  agentBackup: 'nvidia/nemotron-3.5-bolt-e4b',
   vision: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-  fast: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  fast: FAST_TEXT_MODEL,
 } as const;
 
 export type ContentPart =
@@ -58,13 +59,13 @@ interface ChatChoice {
   finish_reason?: string;
 }
 
-async function postOnce(body: object, timeoutMs: number): Promise<{ status: number; data: any }> {
+async function postOnce(body: object, key: string, timeoutMs: number): Promise<{ status: number; data: any }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(BASE_URL, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${requireKey()}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -83,17 +84,21 @@ async function postOnce(body: object, timeoutMs: number): Promise<{ status: numb
   }
 }
 
-/** One chat completion. Retries once on overload, then tries the backup model. */
+/** One attempt per model, with a short fallback for text requests. */
 export async function complete(messages: ChatMessage[], options: ChatOptions = {}): Promise<ChatChoice> {
   const model = options.model ?? MODELS.agent;
   const backup = options.backupModel === undefined ? (model === MODELS.agent ? MODELS.agentBackup : null) : options.backupModel;
-  const attempts = [model, model, ...(backup ? [backup] : [])];
+  const attempts = [...new Set([model, ...(backup ? [backup] : [])])];
+  const key = requireKey();
+  let useJsonFormat = options.json;
   let lastError = 'unknown error';
   for (const candidate of attempts) {
     const body: Record<string, unknown> = {
       model: candidate,
       messages,
-      max_tokens: Math.max(options.maxTokens ?? 3000, 2000),
+      max_tokens: options.maxTokens ?? 2400,
+      stream: false,
+      chat_template_kwargs: { enable_thinking: false },
       temperature: options.temperature ?? 0.3,
     };
     if (options.tools?.length) {
@@ -102,19 +107,13 @@ export async function complete(messages: ChatMessage[], options: ChatOptions = {
         function: { name: t.name, description: t.description, parameters: t.parameters },
       }));
     }
-    if (options.json) body['response_format'] = { type: 'json_object' };
-    const { status, data } = await postOnce(body, 90_000);
+    if (useJsonFormat) body['response_format'] = { type: 'json_object' };
+    const { status, data } = await postOnce(body, key, candidate === MODELS.vision ? 45_000 : 25_000);
     if (status === 200 && data?.choices?.[0]) return data.choices[0] as ChatChoice;
     lastError = `${candidate}: HTTP ${status} ${String(data?.message ?? data?.error?.message ?? '').slice(0, 160)}`;
     console.warn('[ai] model call failed:', lastError);
-    // A bad request won't get better on retry with the same model.
-    if (status === 400 || status === 422) {
-      if (options.json && body['response_format']) {
-        options = { ...options, json: false };
-        continue;
-      }
-      break;
-    }
+    if (status === 401 || status === 403) break;
+    if ((status === 400 || status === 422) && useJsonFormat) useJsonFormat = false;
   }
   throw new AiServiceError(`The AI service is busy or unavailable. Try again in a moment. (${lastError})`, 503);
 }
@@ -127,14 +126,15 @@ export async function ask(messages: ChatMessage[], options: ChatOptions = {}): P
 
 /** Asks for JSON and parses it, tolerating code fences and text around the object. */
 export async function askJson<T>(messages: ChatMessage[], options: ChatOptions = {}): Promise<T> {
-  // One retry: thinking models sometimes spend the whole answer on reasoning or add stray text.
+  // Retry malformed output once, with room for a longer response if it was truncated.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const choice = await complete(messages, { ...options, json: true, maxTokens: Math.max(options.maxTokens ?? 0, attempt ? 8000 : 4000) });
+    const budget = options.maxTokens ?? 3000;
+    const choice = await complete(messages, { ...options, json: true, maxTokens: attempt ? Math.min(budget + 1500, 10_000) : budget });
     const text = (choice.message.content ?? '').trim();
     try {
       return parseJson<T>(text);
     } catch (error) {
-      console.warn(`[ai] unreadable JSON (attempt ${attempt + 1}, finish ${choice.finish_reason}): ${text.slice(0, 200).replace(/\s+/g, ' ')}`);
+      console.warn(`[ai] unreadable JSON (attempt ${attempt + 1}, finish ${choice.finish_reason})`);
       if (attempt === 1) throw error;
     }
   }

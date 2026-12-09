@@ -1,6 +1,6 @@
 // Brief 25: Event Management Dashboard. Agent A.
 // One event at a glance: readiness checklist, linked rentals, bookings and orders, budget, and AI next steps.
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -29,12 +29,14 @@ interface DashboardResult {
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
+      @if (!embedded()) {
       <header class="stack-2">
         <p class="eyebrow">My events · Brief feature 25</p>
         <h1>Event dashboard</h1>
         <p class="lead">One event at a glance: readiness, bookings, rentals, budget and what to do next.</p>
       </header>
       <app-events-nav current="ai/events" />
+      }
 
       @if (signedIn() === false) {
         <div class="card ai-result stack-3">
@@ -52,12 +54,14 @@ interface DashboardResult {
             <p><a class="btn btn-primary" routerLink="/events/create">Create an event</a></p>
           </div>
         } @else {
+          @if (!requestedEventId()) {
           <div class="field">
             <label for="event">Event</label>
             <select id="event" name="event" [ngModel]="eventId()" (ngModelChange)="pick($event)" [disabled]="busy()">
               @for (e of r.events; track e.id) {<option [value]="e.id">{{ e.name }}{{ e.date ? ' · ' + e.date : '' }}</option>}
             </select>
           </div>
+          }
           @if (busy()) {<p class="ai-working" role="status">Updating…</p>}
           @if (r.selected; as s) {
             <div class="card ai-result stack-4">
@@ -120,7 +124,10 @@ interface DashboardResult {
     </div>
   `,
 })
-export class EventDashboardPage {
+export class EventDashboardPage implements OnInit {
+  readonly embedded = input(false);
+  readonly requestedEventId = input('');
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AiApiA);
   private readonly actions = inject(AiActions);
   protected readonly jod = jod;
@@ -131,9 +138,8 @@ export class EventDashboardPage {
   protected readonly eventId = signal('');
   private uid: string | null = null;
 
-  constructor() {
-    // /ai/events?id=… opens that event (links from "All my events").
-    this.eventId.set(inject(ActivatedRoute).snapshot.queryParamMap.get('id') ?? '');
+  ngOnInit(): void {
+    this.eventId.set(this.requestedEventId() || this.route.snapshot.queryParamMap.get('id') || '');
     void this.start();
   }
 
