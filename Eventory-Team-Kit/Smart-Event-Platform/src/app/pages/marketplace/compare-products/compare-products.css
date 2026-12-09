@@ -1,59 +1,33 @@
-.picker {
-  display: grid;
-  gap: var(--space-2);
-  max-inline-size: 360px;
-  margin-block-start: var(--space-4);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
+/* Page 08 — Compare Products. Table in a hairline frame with sticky row labels. Tokens only. */
+.page-head { margin-block-end: var(--space-6); }
+.page-head h1 { margin-block-end: var(--space-1); }
 
-.scroll {
-  overflow-x: auto;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-}
+.picker-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-block-end: var(--space-6); }
+.picker { inline-size: min(100%, 380px); }
+.picker-row .badge { margin-block-end: var(--space-3); }
 
-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  min-inline-size: 180px;
-  padding: var(--space-4);
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th, td {
+  min-inline-size: 200px; padding: var(--space-4) var(--space-5);
   border-block-end: 1px solid var(--border-soft);
-  text-align: start;
-  vertical-align: top;
-  overflow-wrap: anywhere;
+  text-align: start; vertical-align: top; overflow-wrap: anywhere;
 }
-
-tbody tr:last-child > * {
-  border-block-end: 0;
-}
-
-thead th a {
-  display: block;
-  margin-block-end: var(--space-3);
-  font-size: var(--text-lg);
-}
-
+tbody tr:last-child > * { border-block-end: 0; }
+tbody tr:hover td { background: var(--surface-warm); }
+thead th { font-weight: 600; }
+thead th a { display: block; margin-block-end: var(--space-2); font-size: var(--text-base); color: var(--fg); text-decoration: none; }
+thead th a:hover { text-decoration: underline; }
 tbody th {
-  position: sticky;
-  inset-inline-start: 0;
-  min-inline-size: 128px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  position: sticky; inset-inline-start: 0; z-index: 1;
+  min-inline-size: 140px; background: var(--bg);
+  color: var(--muted); font-weight: 600;
+  box-shadow: inset -1px 0 0 var(--border-soft);
 }
-
+tbody td { font-weight: 500; }
 thead img {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: 240px;
-  aspect-ratio: 4 / 3;
-  margin-block-end: var(--space-3);
-  border-radius: var(--radius-sm);
-  object-fit: cover;
+  display: block; inline-size: 100%; max-inline-size: 240px; aspect-ratio: 4 / 3;
+  margin-block-end: var(--space-3); border-radius: var(--radius-md); object-fit: cover;
 }
+.ai-panel h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }
+.sk-table { min-block-size: 320px; }

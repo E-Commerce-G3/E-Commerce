@@ -1,56 +1,11 @@
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  margin-block-start: var(--space-6);
-  padding: 0;
-  list-style: none;
-}
-
-.photo {
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
-
-.no-photo {
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.body {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  padding: var(--space-5);
-}
-
-.body h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-.body p {
-  margin: 0;
-}
-
-.body .btn {
-  margin-block-start: var(--space-3);
-}
-
-@media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
+/* Page 09 — Wishlist (Airbnb saved listings). Shared: .grid-listings, .listing-card, .heart,
+   .empty-state, .skeleton. Tokens only. */
+.page-head { margin-block-end: var(--space-6); }
+.page-head h1 { margin-block-end: var(--space-1); }
+.kind { text-transform: capitalize; }
+.listing-title .listing-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.no-photo { display: grid; place-items: center; block-size: 100%; color: var(--meta); font-size: var(--text-sm); }
+.heart:disabled { opacity: 0.6; cursor: progress; }
+.empty-icon { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.sk-photo { aspect-ratio: 4 / 3; min-block-size: 0; }
+.sk-line { block-size: 14px; min-block-size: 0; inline-size: 60%; }

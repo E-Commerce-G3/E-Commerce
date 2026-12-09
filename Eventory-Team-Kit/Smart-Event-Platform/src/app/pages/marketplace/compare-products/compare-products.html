@@ -1,32 +1,38 @@
 <!-- Page 08 — Compare Products · Owner: P4 — Saif · Task: SAI-06 (tasks/saif.md) -->
-<h1>Compare products</h1>
+<header class="page-head">
+  <h1>Compare products</h1>
+  <p class="lead">Put up to {{ max }} products side by side, then let the AI pick the best offer for your event.</p>
+</header>
 
 @switch (state()) {
   @case ('loading') {
-    <div class="skeleton" role="status" aria-label="Loading products"></div>
+    <div class="skeleton sk-table" role="status" aria-label="Loading products"></div>
   }
   @case ('error') {
-    <div class="empty" role="alert">
-      <p>Products could not be loaded.</p>
-      <button type="button" class="btn" (click)="load()">Try again</button>
+    <div class="empty-state" role="alert">
+      <h2>Products could not be loaded</h2>
+      <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
     </div>
   }
   @default {
-    <label class="picker">
-      Add a product
-      <select #picker [disabled]="selected().length >= max" (change)="add(picker)">
+    <div class="picker-row">
+    <div class="field picker">
+      <label for="compare-picker">Add a product</label>
+      <select id="compare-picker" #picker [disabled]="selected().length >= max" (change)="add(picker)">
         <option value="">Choose a product</option>
         @for (p of options(); track p.id) {
           <option [value]="p.id">{{ p.name }}</option>
         }
       </select>
-    </label>
-    <p class="muted" role="status">{{ selected().length }} of {{ max }} selected</p>
+    </div>
+    <p class="badge" role="status">{{ selected().length }} of {{ max }} selected</p>
+    </div>
 
     @if (!selected().length) {
-      <div class="empty">
+      <div class="empty-state">
+        <h2>Nothing to compare yet</h2>
         <p>Choose products above to compare them side by side.</p>
-        <a class="btn" routerLink="/products">Browse products</a>
+        <a class="btn btn-outline" routerLink="/products">Browse products</a>
       </div>
     } @else {
       <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
@@ -42,7 +48,7 @@
                   <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
                   <button
                     type="button"
-                    class="btn"
+                    class="link-btn"
                     [attr.aria-label]="'Remove ' + p.name"
                     (click)="remove(p.id)"
                   >
@@ -66,8 +72,7 @@
       </div>
 
       <section class="ai-panel" aria-labelledby="ai-title" [attr.aria-busy]="aiBusy()">
-        <p class="ai-eyebrow">AI</p>
-        <h2 id="ai-title">Which offer suits you best?</h2>
+        <h2 id="ai-title">Which offer suits you best? <span class="ai-eyebrow">AI</span></h2>
         @if (selected().length < 2) {
           <p class="muted">Add at least one more product to get an AI recommendation.</p>
         } @else {
