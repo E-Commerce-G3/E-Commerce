@@ -22,13 +22,14 @@ Work on task <TASK ID> only.
    create or modify, dependencies, and blockers. If documentation is missing
    or conflicting, or an open team decision blocks the task, stop and tell me
    instead of inventing a contract.
-4. Implement only <TASK ID>. Respect ownership: do not change other
-   members' pages, services, resources, field names or status values; reuse
+4. Implement <TASK ID> completely. Full Integration Mode applies (AGENTS.md):
+   change any member's files the task needs, record them in
+   docs/integration-report.md, keep uncommitted teammate work; reuse
    shared services, models and components; use environment.api keys, never
    hard-coded MockAPI URLs; follow the design system; add no new dependencies,
-   Firebase changes, AI features or deferred features without approval;
-   never store credentials or real payment data; never run destructive
-   operations on shared data; do not commit, push or deploy unless I ask.
+   AI features or deferred features without approval; never store
+   credentials or real payment data; back up shared data before changing
+   it; do not commit or push unless I ask.
 5. Verify against every acceptance criterion of <TASK ID> and run
    `npm run build` (and tests if they exist). Report only results you
    actually observed.

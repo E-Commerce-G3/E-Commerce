@@ -116,7 +116,9 @@ export function paymentCheckout(stripe: Stripe, directory: string, origin: strin
       const paymentMinor = stripeMinor(cumulativeFils + originalFils, attempt.paymentCurrency)
         - stripeMinor(cumulativeFils, attempt.paymentCurrency);
       cumulativeFils += originalFils;
-      const draft: OrderDraft & { status: 'pending' } = {
+      const draft: OrderDraft & { status: 'pending'; createdAt: string } = {
+        // MockAPI would generate a random createdAt; send the real time (integration 2026-12-09).
+        createdAt: new Date().toISOString(),
         customerId: attempt.customerId, checkoutRef: attempt.reference, status: 'pending',
         address: attempt.address!, items: seller.items, totalPrice: seller.total, eventId: null,
         payment: { method: 'stripeSandbox', provider: 'stripe', testMode: true, status: 'paid',

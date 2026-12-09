@@ -126,7 +126,7 @@ async function gatherFacts(e: EventInput): Promise<Facts> {
   const cateringTotal = cateringPriced ? cateringCost(cateringPriced) : 0;
 
   // Equipment: the rentable product with the most units free on the date.
-  const allProducts = await data.products();
+  const allProducts = await data.customerProducts();
   const byId = new Map(allProducts.map((p: any) => [String(p.id), p]));
   const equipment: EquipmentFact[] = [];
   for (const need of equipmentNeeds(e)) {

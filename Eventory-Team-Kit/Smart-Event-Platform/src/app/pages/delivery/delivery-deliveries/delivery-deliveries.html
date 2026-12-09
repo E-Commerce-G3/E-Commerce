@@ -2,10 +2,14 @@
   <header class="page-heading">
     <div>
       <h1 id="deliveries-title">Deliveries</h1>
-      <p>Confirmed orders and approved rentals from your partner companies. The company updates each status.</p>
+      <p>Confirmed orders and approved rentals from your partner companies. Mark them shipped and delivered as you go.</p>
     </div>
     <button class="btn btn-secondary" type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
   </header>
+
+  @if (notice(); as n) {
+    <p class="alert" [class.alert-success]="n.ok" [class.alert-danger]="!n.ok" role="status">{{ n.message }}</p>
+  }
 
   @switch (state()) {
     @case ('loading') {
@@ -52,6 +56,7 @@
                 <th scope="col">Date</th>
                 <th scope="col">Delivery address</th>
                 <th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Action</span></th>
               </tr>
             </thead>
             <tbody>
@@ -63,6 +68,13 @@
                   <td>{{ row.when }}</td>
                   <td>{{ row.address || 'Ask the company' }}</td>
                   <td><app-status-badge [status]="row.status" [kind]="row.kind" /></td>
+                  <td>
+                    @if (row.action; as action) {
+                      <button class="btn btn-primary btn-sm" type="button" [disabled]="!!busyKey()" (click)="run(row)">
+                        {{ busyKey() === row.key ? 'Saving…' : action.label }}
+                      </button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>

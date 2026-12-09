@@ -7,6 +7,8 @@ type Stage = 'todo' | 'out' | 'done';
 
 interface DeliveryRow {
   key: string;
+  /** The next step the delivery partner can take, if any. */
+  action: { label: string; run: () => Promise<{ ok: boolean; message: string }> } | null;
   kind: StatusKind;
   reference: string;
   company: string;
@@ -25,11 +27,17 @@ const RENTAL_STAGES: Record<string, Stage> = {
   returnedEarly: 'done',
 };
 
-function rowsOf(work: PartnerWork): DeliveryRow[] {
+function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] {
   const orders = work.orders
     .filter((o) => ORDER_STAGES[o.status])
     .map((o): DeliveryRow => ({
       key: 'order-' + o.id,
+      action:
+        o.status === 'confirmed'
+          ? { label: 'Mark shipped', run: () => workspace.advanceOrder(o, 'shipped') }
+          : o.status === 'shipped'
+            ? { label: 'Mark delivered', run: () => workspace.advanceOrder(o, 'delivered') }
+            : null,
       kind: 'order',
       reference: 'Order #' + o.id,
       company: work.company.name,
@@ -43,6 +51,7 @@ function rowsOf(work: PartnerWork): DeliveryRow[] {
     .filter((r) => RENTAL_STAGES[r.status])
     .map((r): DeliveryRow => ({
       key: 'rental-' + r.id,
+      action: r.status === 'approved' ? { label: 'Mark delivered', run: () => workspace.deliverRental(r) } : null,
       kind: 'rental',
       reference: 'Rental #' + r.id,
       company: work.company.name,
@@ -56,7 +65,8 @@ function rowsOf(work: PartnerWork): DeliveryRow[] {
 }
 
 // Delivery provider · Deliveries: partner orders and rentals to prepare, deliver and collect.
-// Read-only: the selling company changes order and rental statuses (pages 43 and 48).
+// The partner ships and delivers orders and delivers rentals; confirming, cancelling and returns stay
+// with the selling company (pages 43 and 48).
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-deliveries',
@@ -80,11 +90,27 @@ export class DeliveryDeliveries {
   protected readonly rows = computed(() => {
     const stage = this.stage();
     return this.work()
-      .flatMap(rowsOf)
+      .flatMap((w) => rowsOf(w, this.workspace))
       .filter((row) => !stage || row.stage === stage)
       .sort((a, b) => a.when.localeCompare(b.when));
   });
   protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));
+  protected readonly busyKey = signal('');
+  protected readonly notice = signal<{ ok: boolean; message: string } | null>(null);
+
+  protected async run(row: DeliveryRow): Promise<void> {
+    if (!row.action || this.busyKey()) return;
+    this.busyKey.set(row.key);
+    this.notice.set(null);
+    try {
+      this.notice.set(await row.action.run());
+    } catch {
+      this.notice.set({ ok: false, message: 'The status was not changed. Check the connection and try again.' });
+    } finally {
+      this.busyKey.set('');
+      await this.load();
+    }
+  }
 
   constructor() {
     void this.load();

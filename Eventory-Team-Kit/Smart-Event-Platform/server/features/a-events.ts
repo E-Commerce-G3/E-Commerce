@@ -40,7 +40,7 @@ async function recordsOf(id: string): Promise<CustomerRecords> {
 }
 
 async function productNames(): Promise<Map<string, string>> {
-  const products = await data.products().catch(() => []);
+  const products = await data.customerProducts().catch(() => []);
   return new Map(products.map((p: any) => [String(p.id), String(p.name)]));
 }
 

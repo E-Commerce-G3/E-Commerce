@@ -76,10 +76,34 @@
               >Photo URLs, one per line
               <textarea name="images" [(ngModel)]="draft.images"></textarea>
             </label>
-            <label
-              >Available dates, one per line
-              <textarea name="dates" placeholder="YYYY-MM-DD" [(ngModel)]="draft.dates"></textarea>
-            </label>
+            <div class="availability">
+              <label for="listing-available-date">Available dates</label>
+              <div class="actions date-picker">
+                <input
+                  #dateInput
+                  id="listing-available-date"
+                  type="date"
+                  [attr.aria-invalid]="dateError() ? 'true' : null"
+                  [attr.aria-describedby]="dateError() ? 'listing-date-error' : null"
+                  (input)="dateError.set('')"
+                />
+                <button type="button" (click)="addDate()">Add date</button>
+              </div>
+              @if (dateError()) {
+                <p class="field-error" id="listing-date-error" role="alert">{{ dateError() }}</p>
+              }
+              @if (draft.dates.length) {
+                <ul class="date-list" aria-label="Selected dates">
+                  @for (date of draft.dates; track date) {
+                    @let displayDate = validDate(date) ? (date | date: 'd MMM y') : date;
+                    <li>
+                      <span>{{ displayDate }}</span>
+                      <button type="button" [attr.aria-label]="'Remove ' + displayDate" (click)="removeDate(date)">Remove</button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           }
           @if (kind() === 'venues' || kind() === 'catering') {
             <label

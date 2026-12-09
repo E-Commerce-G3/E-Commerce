@@ -1,8 +1,17 @@
 import type { Cart, CartItem } from '../../models/cart';
 
 import type { CatalogProduct } from '../../services/product-catalog';
-import { availabilityProblem, availabilityWindow, isSwitchedOn, windowAllows } from '../../services/product-availability';
-import { todayIso } from '../../services/rental-rules';
+
+// This file is also loaded by the Stripe server (server/stripe/commerce.mts) through Node's type
+// stripping, so it keeps type-only imports. The availability window below follows
+// services/product-availability.ts (integration 2026-12-09).
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Today's date on this device or server, as `YYYY-MM-DD`. */
+function today(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
 
 /** The last rented day: cart rental ranges end on the (exclusive) return date. */
 function dayBefore(iso: string): string {
@@ -11,16 +20,25 @@ function dayBefore(iso: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Why the product can't be bought or rented for this cart's dates, or null (integration 2026-12-09). */
+/** Why the product can't be bought or rented for this cart's dates, or null. */
 function windowIssue(cart: Cart, product: CatalogProduct): string | null {
-  if (!isSwitchedOn(product)) return 'This product is unavailable right now.';
-  const window = availabilityWindow(product);
-  if (cart.type === 'sale') return availabilityProblem(window, todayIso()) || null;
-  const dates = cart.rentalDates;
-  if (!dates) return null;
-  return windowAllows(window, dates.startDate, dayBefore(dates.endDate))
-    ? null
-    : `These dates are outside the product's availability (${[window.from, window.until].filter(Boolean).join(' – ')}).`;
+  const availability = (product.availability && typeof product.availability === 'object'
+    ? product.availability : {}) as Record<string, unknown>;
+  if (availability['available'] === false || availability['isAvailable'] === false) {
+    return 'This product is unavailable right now.';
+  }
+  const date = (value: unknown) => (typeof value === 'string' && ISO_DATE.test(value) ? value : null);
+  const from = date(availability['availableFrom']);
+  const until = date(availability['availableUntil']);
+  const first = cart.type === 'sale' ? today() : cart.rentalDates?.startDate;
+  const last = cart.type === 'sale' ? first : cart.rentalDates && dayBefore(cart.rentalDates.endDate);
+  if (!first || !last) return null;
+  if (cart.type === 'sale' && from && first < from) return `Available from ${from}.`;
+  if (cart.type === 'sale' && until && first > until) return `No longer available (until ${until}).`;
+  if ((from && first < from) || (until && last > until)) {
+    return `These dates are outside the product's availability (${[from, until].filter(Boolean).join(' – ')}).`;
+  }
+  return null;
 }
 
 export interface CartLine {

@@ -35,9 +35,27 @@
             <input name="name" [(ngModel)]="draft.name" required maxlength="120" />
             @if (companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid) { <p class="error">اسم الشركة مطلوب.</p> }
           </label>
-          <label class="field">نوع النشاط
-            <input name="type" [(ngModel)]="draft.type" maxlength="80" placeholder="مثال: تنظيم فعاليات" />
-          </label>
+          @if (isProvider()) {
+            <label class="field">الخدمة التي تقدمها <b aria-hidden="true">*</b>
+              <select name="categoryId" [(ngModel)]="draft.categoryId" required>
+                <option value="" disabled>اختر فئة واحدة</option>
+                @for (category of serviceCategories() ?? []; track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+              </select>
+              @if (serviceCategories() === null) {
+                <p class="error">تعذر تحميل الفئات. أعد تحميل الصفحة.</p>
+              } @else if (companyForm.controls['categoryId']?.touched && !draft.categoryId) {
+                <p class="error">اختر الخدمة التي تقدمها.</p>
+              } @else {
+                <p class="hint">اختيار «Delivery» ينقل حسابك إلى لوحة التوصيل.</p>
+              }
+            </label>
+          } @else {
+            <label class="field">نوع النشاط
+              <input name="type" [(ngModel)]="draft.type" maxlength="80" placeholder="مثال: تنظيم فعاليات" />
+            </label>
+          }
           <label class="field">الموقع
             <input name="location" [(ngModel)]="draft.location" maxlength="120" placeholder="مثال: Amman" />
           </label>

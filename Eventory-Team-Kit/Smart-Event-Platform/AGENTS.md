@@ -16,7 +16,7 @@ Source documents in this folder:
 
 There are no separate designer and developer roles. Every member designs and codes the pages they own, so every rule here applies to everyone, human or AI agent.
 
-- Each member owns the pages and MockAPI resources in the table below. Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
+- Each member is **responsible** for the pages and MockAPI resources in the table below. Ownership defines responsibility, not exclusive editing rights (see Full Integration Mode). Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
 - Build shared components (buttons, cards, booking card, status badges) once and reuse them. Don't restyle them inside a page.
 - **Shared UI owner (agreed by the team, reported by Ghaith, 2026-12-08): Ghaith (P2).** He builds and maintains the layouts (public navbar and footer, company and admin sidebars), the logo, the global UI classes in `src/app/shared/styles/ui.css` (`.btn`, `.field`, `.card`, `.side-card`, `.badge`, `.alert`) and `<app-status-badge>`. Use them in your pages; ask Ghaith for a new variant instead of restyling one inside a page.
 - To change a rule, a field name or a status value, edit this file and tell the team. Don't change it in your code only.
@@ -26,23 +26,25 @@ There are no separate designer and developer roles. Every member designs and cod
 These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). This file is the only agent instruction file; `CLAUDE.md` just loads it.
 
 - **Tasks:** each member has one task file in `tasks/` (`ahmad.md`, `ghaith.md`, `abdallah.md`, `saif.md`, `lujain.md`, `amani.md`, `ruaa.md`); the index is `tasks/README.md`. Task IDs are permanent (`AHM-01`, `GHA-01`, `ABD-01`, `SAI-01`, `LUJ-01`, `AMA-01`, `RUA-01`, ...). Task status lives only in the member's task file.
-- **Identify the session:** the member states their name, task file and one task ID (prompt: `docs/ai-task-prompt.md`). If any is missing or the prefix doesn't match the member, ask first.
+- **Identify the session:** the member states their name, task file and one task ID (prompt: `docs/ai-task-prompt.md`). If any is missing or the prefix doesn't match the member, ask first. A session started by the coordinator (Ahmad, P1) for integration work needs no task ID.
 - **Read before coding:** this file → `tasks/README.md` → the member's task file and selected task → `docs/shared-contracts.md` → `docs/mockapi-resources.md` (data/API work) → `docs/page-registry.md` (pages/routing) → related teammates' tasks → the brief requirement → the design system (read order below) → the existing code.
-- **Ownership:** implement only the selected task. Consume teammates' resources, services and components, but don't change their implementation or contracts; report needed changes instead. Missing or conflicting documentation, and open team decisions, are reported, not invented.
+- **Scope:** implement the selected task, and make every change it needs to work end to end, in any member's files (Full Integration Mode below). Record changes to another member's files in `docs/integration-report.md` so the responsible member can review them. Missing documentation and open product decisions are asked about, not invented.
 - **Workflow:** understand → inspect (including uncommitted work) → plan → implement → verify (`npm run build`; report only results actually observed) → report → update only the selected task's status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`; agents never set `DONE`). Details: `docs/ai-workflow.md`.
 - **No commits, pushes, merges or deployments** unless the member explicitly asks.
 
-### Integration Mode (stabilization phase, coordinator: Ahmad, P1)
+### Full Integration Mode (permanent, authorized by coordinator Ahmad, P1, 2026-12-09)
 
-Normal development stays isolated by member and task (rules above). Integration Mode applies only to the integration coordinator, within the authorization the team gave for the stabilization phase. Current scope: [integration report](docs/integration-report.md).
+This policy is permanent and applies to every session and every agent. It replaces the earlier stabilization-phase Integration Mode. The goal is one complete, consistent and working Eventory system, not isolated implementations per member. Log of changes: [integration report](docs/integration-report.md).
 
-- The coordinator may fix shared configuration, cross-module wiring, data-contract compatibility and verified integration defects, including in another member's files.
-- Reuse the owner's existing services and components. Don't add duplicate services, readers or authentication paths. Prefer additive methods over changing a public interface.
-- Don't redesign completed pages. Keep the owner's language, layout and classes.
-- Record every changed file with its owner, the reason and compatibility notes in `docs/integration-report.md`. Owners review those changes.
-- Integration Mode never weakens security, deletes or rewrites shared records, changes live Firebase rules, or approves accounts automatically. Data fixes are dry runs (`scripts/audit-data.mjs`, `scripts/seed-categories.mjs`) until the owner approves them, and only after a backup.
-- A dependency outside the approved scope is documented with its owner and doesn't block other work.
-- The Firebase Emulator is for isolated tests only (`firebase/rules.test.mjs`, `docs/integration-test-report.md`). The application always uses the live `eventory-jo` project from `firebase/web-config.json`.
+- **Ownership is responsibility, not an editing lock.** Any project file may be changed when a requested change needs it: pages, shared services and components, layouts, routes, models, guards, APIs, data contracts, AI integrations, Firebase configuration and database rules. No separate approval from the responsible member is needed for changes the coordinator requested. Don't skip a required change because a file belongs to someone else.
+- **Refactor when needed** to integrate the system. Prefer reusing existing services and components over adding duplicates (one service per resource, one authentication path). Keep the responsible member's language, layout and classes unless the change requires otherwise.
+- **Uncommitted teammate work:** inspect it (`git status`, `git diff`), reconcile it with your change and keep it. Never discard, overwrite or silently skip it.
+- **Shared MockAPI data** (including categories) may be changed when a requested feature needs it: check what references the records first, save a recoverable backup (e.g. `scripts/seed-categories.mjs --backup <file>`), then apply. Never delete important data without a backup.
+- **Firebase:** `firebase/database.rules.json` may be changed and deployed (`firebase deploy --only database`) when a feature needs it, keeping the file identical to the live rules. Never weaken security unnecessarily, expose credentials, or approve accounts automatically. The Firebase Emulator is for isolated tests (`firebase/rules.test.mjs`); the app always uses the live `eventory-jo` project.
+- **Verify for real:** a build, unit tests or a push is not proof that a feature works. Run the app and test the affected workflows in the browser, then fix what fails.
+- **Record** each changed file with its responsible member, the reason and compatibility notes in `docs/integration-report.md`.
+- **Ask the coordinator only for genuine external blockers:** sign-ins (Firebase CLI, browser accounts), missing credentials, or irreversible destructive operations.
+- Commits and pushes still happen only when the coordinator or member asks for them.
 
 ### Ownership (from the PDF)
 
@@ -109,7 +111,7 @@ How the pieces connect:
 
 ### Commerce contract (AHM-01, authorized by Ahmad on 2026-12-08)
 
-- Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid.
+- Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid. MockAPI fills a missing `createdAt` with a random recent date, so orders send the real creation time (`OrdersApi.create`, the Stripe server); older records keep their generated value.
 - A cart record has one `type` (`sale` or `rent`), non-empty `items` with `productId` and positive integer `quantity`, and a top-level `quantity` equal to the sum. One line per product. `rentalDates` is null for sales and `{ startDate, endDate }` for rentals, with valid `YYYY-MM-DD` dates and the end after the start. A rental record uses one date range for its items and hands off to Ghaith's rental flow. Purchase orders contain sale items only.
 - An order contains items from one seller. For multi-seller checkout, create one order per seller. Each line snapshots `productId`, `companyId`, `productName`, `quantity` and `unitPrice` (JOD). Filter by the nested company ID through `OrdersApi.listByCompany`; no top-level company field is needed.
 - Order `address` snapshots `{ line1, city, line2? }`. Mock Card and Cash on Delivery store only their `method`. Ahmad authorized a third test-only method, `stripeSandbox`, with verified payment metadata defined in [Stripe Sandbox](docs/stripe-sandbox.md). Create the order after verified or simulated success. `totalPrice` stays in JOD and `eventId` is a MockAPI ID or null when absent.

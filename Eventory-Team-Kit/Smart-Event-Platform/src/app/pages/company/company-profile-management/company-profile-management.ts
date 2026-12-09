@@ -1,4 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of } from 'rxjs';
+import { CategoryService } from '../../../services/categories-api';
 import { FormsModule, NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import type { Company } from '../../../models/company';
@@ -34,9 +37,24 @@ export class CompanyProfileManagement {
   protected readonly saving = signal(false);
   protected readonly successMessage = signal('');
   protected readonly errorMessage = signal('');
+  /**
+   * Integration 2026-12-09: a service provider offers one service category, stored as
+   * `categoryId` (and its name as `type`). Choosing "Delivery" moves the account to /delivery.
+   */
+  protected readonly isProvider = computed(() => this.auth.role() === 'serviceProvider');
+  protected readonly serviceCategories = toSignal(
+    inject(CategoryService)
+      .getCategories()
+      .pipe(
+        map((categories) => categories.filter((c) => c.type === 'service' && c.id && c.name)),
+        catchError(() => of(null)),
+      ),
+    { initialValue: [] },
+  );
   protected draft = {
     name: '',
     type: '',
+    categoryId: '',
     description: '',
     location: '',
     email: '',
@@ -103,7 +121,8 @@ export class CompanyProfileManagement {
       !d.name.trim() ||
       this.urlInvalid(d.logo) ||
       this.urlInvalid(d.coverImage) ||
-      this.galleryInvalid()
+      this.galleryInvalid() ||
+      (this.isProvider() && !d.categoryId)
     ) {
       form.form.markAllAsTouched();
       this.errorMessage.set('تحقق من الحقول المطلوبة وروابط الصور قبل الحفظ.');
@@ -115,7 +134,12 @@ export class CompanyProfileManagement {
       const saved = await firstValueFrom(
         this.companiesApi.updateCompany(company.id, {
           name: d.name.trim(),
-          type: d.type.trim(),
+          ...(this.isProvider()
+            ? {
+                categoryId: d.categoryId,
+                type: this.serviceCategories()?.find((c) => c.id === d.categoryId)?.name ?? d.type.trim(),
+              }
+            : { type: d.type.trim() }),
           description: d.description.trim(),
           location: d.location.trim(),
           contactInfo: { email: d.email.trim(), phone: d.phone.trim() },
@@ -138,6 +162,7 @@ export class CompanyProfileManagement {
     this.draft = {
       name: company.name,
       type: company.type,
+      categoryId: company.categoryId ?? '',
       description: company.description,
       location: company.location,
       email: company.contactInfo.email,
