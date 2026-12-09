@@ -1,3 +1,159 @@
-<!-- Page 57 — Manage Orders & Rentals · Owner: P7 — Ruaa · Task(s): RUA-08 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="transactions-page" aria-labelledby="page-title">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Orders &amp; rentals</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Transaction monitoring</p>
+      <h1 id="page-title">Manage Orders &amp; Rentals</h1>
+      <p class="page-description">Monitor purchase and rental transactions without changing customer records.</p>
+    </div>
+    <span class="page-status">Read-only</span>
+  </header>
+
+  <section class="statistics" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Transaction overview</h2>
+        <p>Orders from Ahmad’s Commerce API, rentals from Ghaith’s Rentals API.</p>
+      </div>
+    </div>
+    <div class="stats-grid">
+      @for (type of transactionTypes; track type.key) {
+        <article class="stat-card">
+          <h3>Total {{ type.label }}</h3>
+          @switch (state()[type.key]) {
+            @case ('ready') {
+              <p class="stat-value">{{ counts()[type.key] }}</p>
+            }
+            @case ('error') {
+              <p class="stat-value" aria-label="Not available">—</p>
+              <p class="stat-caption">{{ type.resource }} could not be loaded.</p>
+            }
+            @default {
+              <p class="stat-value" aria-label="Loading">…</p>
+            }
+          }
+        </article>
+      }
+    </div>
+    <p class="status-note">
+      Status-based totals are omitted because the documented order and rental status values are proposed and still need team confirmation.
+    </p>
+  </section>
+
+  <section class="transactions-panel" aria-labelledby="transactions-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Marketplace transactions</p>
+        <h2 id="transactions-title">Transactions</h2>
+      </div>
+      <span class="status-badge">{{ shown().length }} shown</span>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Transaction type">
+      @for (type of transactionTypes; track type.key) {
+        <button
+          class="tab"
+          type="button"
+          [attr.aria-pressed]="activeType() === type.key"
+          (click)="selectType(type.key)"
+        >
+          {{ type.label }}
+        </button>
+      }
+    </div>
+
+    <div class="transaction-content" aria-live="polite">
+      <p class="listing-description">{{ activeTransaction().description }}</p>
+
+      <fieldset class="filters" [disabled]="state()[activeType()] !== 'ready'">
+        <label class="search-field">
+          <span>Search {{ activeTransaction().label.toLowerCase() }}</span>
+          <input type="search" placeholder="Transaction or customer ID" [value]="search()" (input)="search.set(value($event))" />
+        </label>
+        <label>
+          <span>Status</span>
+          <select [value]="status()" (change)="status.set(value($event))">
+            <option value="">All statuses</option>
+            @for (s of statuses(); track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Company</span>
+          <select [value]="company()" (change)="company.set(value($event))">
+            <option value="">All companies</option>
+            @for (c of companies(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </label>
+        @if (activeType() === 'rentals') {
+          <label>
+            <span>From</span>
+            <input type="date" [value]="from()" (change)="from.set(value($event))" />
+          </label>
+          <label>
+            <span>To</span>
+            <input type="date" [value]="to()" (change)="to.set(value($event))" />
+          </label>
+        }
+        <button class="button button-secondary" type="button" (click)="reset()">Reset filters</button>
+      </fieldset>
+
+      <div class="table-scroll">
+        <table>
+          <caption>{{ activeTransaction().label }} records and documented transaction fields</caption>
+          <thead>
+            <tr>
+              @for (column of activeTransaction().columns; track column) {
+                <th scope="col">{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @switch (state()[activeType()]) {
+              @case ('ready') {
+                @for (row of shown(); track row.id) {
+                  <tr>
+                    @for (cell of row.cells; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="activeTransaction().columns.length">
+                      <div class="table-unavailable" role="status">No {{ activeTransaction().label.toLowerCase() }} match these filters.</div>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ('error') {
+                <tr>
+                  <td [attr.colspan]="activeTransaction().columns.length">
+                    <div class="table-unavailable" role="alert">
+                      <strong>{{ activeTransaction().label }} could not be loaded</strong>
+                      <button class="button button-secondary" type="button" (click)="load()">Try again</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+              @default {
+                <tr>
+                  <td [attr.colspan]="activeTransaction().columns.length">
+                    <div class="table-unavailable" role="status">Loading {{ activeTransaction().label.toLowerCase() }}…</div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="panel-footnote">
+        This page is read-only; it does not cancel, refund, edit, or delete transactions. Status changes stay with the owning company (orders: Ahmad’s page 48, rentals: Ghaith’s page 43).
+      </p>
+    </div>
+  </section>
+</section>

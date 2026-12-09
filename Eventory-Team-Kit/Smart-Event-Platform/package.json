@@ -5,7 +5,9 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "ai-server": "node server/main.ts",
+    "dev": "node server/dev.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.0",

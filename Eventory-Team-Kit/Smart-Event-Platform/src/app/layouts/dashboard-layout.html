@@ -1,0 +1,110 @@
+<div class="dashboard" [class.is-open]="expanded()">
+  <aside
+    class="sidebar"
+    [class.is-collapsed]="!expanded()"
+    [attr.aria-label]="title + ' navigation'"
+    (pointerenter)="onPointerEnter()"
+    (pointerleave)="onPointerLeave()"
+    (focusin)="onFocusIn($event)"
+    (focusout)="onFocusOut($event)"
+  >
+    <div class="sidebar-header">
+      <a class="brand" routerLink="/" aria-label="Eventory home">
+        <app-logo class="brand-word" />
+        <app-logo class="brand-mark" variant="mark" />
+      </a>
+      <button
+        type="button"
+        class="toggle"
+        aria-controls="sidebar-nav sidebar-tools"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-pressed]="isMobile() ? null : pinned()"
+        [attr.aria-label]="toggleLabel()"
+        [title]="toggleLabel()"
+        (click)="toggle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of toggleIcon(); track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+      </button>
+    </div>
+
+    <p class="role">
+      <span>{{ session.name() || 'Workspace' }}</span><strong>{{ title }}</strong>
+    </p>
+
+    <nav id="sidebar-nav" class="sidebar-nav" [attr.aria-label]="title + ' pages'" (click)="afterNavigate()">
+      @for (group of groups; track $index) {
+        <div class="group">
+          @if (group.title) {
+            <p class="group-title">{{ group.title }}</p>
+          }
+          @for (item of group.links; track item.link) {
+            <a class="item" [routerLink]="item.link" routerLinkActive="is-active" ariaCurrentWhenActive="page" [title]="item.label">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @for (d of icons[item.icon]; track $index) {
+                  <path [attr.d]="d" />
+                }
+              </svg>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div id="sidebar-tools" class="sidebar-tools" (click)="afterNavigate()">
+      <a class="item" routerLink="/contact" title="Help & contact">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of icons.help; track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+        <span>Help & contact</span>
+      </a>
+      <a class="item" routerLink="/" title="Eventory site">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of icons.home; track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+        <span>Eventory site</span>
+      </a>
+      @if (session.role() !== 'guest' && session.role() !== 'loading') {
+        <button type="button" class="item sign-out" title="Log out" (click)="signOut()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @for (d of icons.logout; track $index) {
+              <path [attr.d]="d" />
+            }
+          </svg>
+          <span>Log out</span>
+        </button>
+      }
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <p class="location">
+        <span>{{ title }}</span>
+        @if (currentLabel()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          <strong>{{ currentLabel() }}</strong>
+        }
+      </p>
+      <a class="topbar-btn" routerLink="/" title="Eventory site" aria-label="Eventory site">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @for (d of icons.home; track $index) {
+            <path [attr.d]="d" />
+          }
+        </svg>
+      </a>
+    </header>
+
+    <main class="dashboard-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>

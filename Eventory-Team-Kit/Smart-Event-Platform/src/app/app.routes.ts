@@ -2,7 +2,10 @@ import { Routes } from '@angular/router';
 import { adminGuard, companyGuard, customerGuard, signedInGuard } from './guards/account-access';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { CompanyLayout } from './layouts/company-layout/company-layout';
+import { checkoutRequired } from './pages/commerce/checkout-required';
 import { PublicLayout } from './layouts/public-layout/public-layout';
+import { aiAAdminRoutes, aiACompanyRoutes, aiAPublicRoutes } from './pages/ai/ai-a.routes';
+import { aiBAdminRoutes, aiBCompanyRoutes, aiBPublicRoutes } from './pages/ai/ai-b.routes';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
 // Keep static paths (e.g. products/compare) above parameterised ones (products/:id).
@@ -83,6 +86,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
       },
+      // AI and advanced features (brief section 8).
+      ...aiACompanyRoutes,
+      ...aiBCompanyRoutes,
     ],
   },
   {
@@ -154,27 +160,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/admin-reports-analytics/admin-reports-analytics').then((m) => m.AdminReportsAnalytics),
       },
-    ],
-  },
-  {
-    path: '',
-    data: { hideDevelopmentDirectory: true },
-    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
-    children: [
-      // 36 · Login · P3 Abdallah
-      {
-        path: 'login',
-        title: 'Login · Eventory',
-        loadComponent: () =>
-          import('./pages/auth/login/login').then((m) => m.Login),
-      },
-      // 37 · Register · P3 Abdallah
-      {
-        path: 'register',
-        title: 'Register · Eventory',
-        loadComponent: () =>
-          import('./pages/auth/register/register').then((m) => m.Register),
-      },
+      // AI and advanced features (brief section 8).
+      ...aiAAdminRoutes,
+      ...aiBAdminRoutes,
     ],
   },
   {
@@ -416,7 +404,7 @@ export const routes: Routes = [
       // 32 · Payment · P1 Ahmad
       {
         path: 'payment',
-        canActivate: [customerGuard],
+        canActivate: [customerGuard, checkoutRequired],
         title: 'Payment · Eventory',
         loadComponent: () =>
           import('./pages/commerce/payment/payment').then((m) => m.Payment),
@@ -425,6 +413,13 @@ export const routes: Routes = [
       {
         path: 'orders/confirmation/:id',
         canActivate: [customerGuard],
+        title: 'Order Confirmation · Eventory',
+        loadComponent: () =>
+          import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
+      },
+      {
+        path: 'orders/confirmation',
+        pathMatch: 'full',
         title: 'Order Confirmation · Eventory',
         loadComponent: () =>
           import('./pages/commerce/order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
@@ -468,6 +463,32 @@ export const routes: Routes = [
         title: 'My Reviews · Eventory',
         loadComponent: () =>
           import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
+      },
+      // AI and advanced features (brief section 8): Agent A and Agent B route files.
+      ...aiAPublicRoutes,
+      ...aiBPublicRoutes,
+    ],
+  },
+  // Login and Register (Abdallah) come after PublicLayout: an empty-path parent placed first
+  // would also match '/' and show an empty AuthLayout instead of the Home page.
+  {
+    path: '',
+    data: { hideDevelopmentDirectory: true },
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      // 36 · Login · P3 Abdallah
+      {
+        path: 'login',
+        title: 'Login · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/login/login').then((m) => m.Login),
+      },
+      // 37 · Register · P3 Abdallah
+      {
+        path: 'register',
+        title: 'Register · Eventory',
+        loadComponent: () =>
+          import('./pages/auth/register/register').then((m) => m.Register),
       },
     ],
   },

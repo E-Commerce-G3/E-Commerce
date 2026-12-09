@@ -1,32 +1,161 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { DecimalPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap, timeout } from 'rxjs';
+import { orderStatuses, type Order, type OrderStatus } from '../../../models/order';
+import { OrdersApi } from '../../../services/orders-api';
+import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { CommerceSellers } from '../commerce-sellers';
 
-// Page 34 — My Orders. Owner: P1 — Ahmad. Task(s): AHM-06 in tasks/ahmad.md.
-// TODO(P1 Ahmad): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+const pageSize = 8;
+
+interface HistoryOrder {
+  id: string;
+  date: number | null;
+  products: { name: string; quantity: number | null }[];
+  seller: string | null;
+  status: OrderStatus | null;
+  total: number | null;
+  payment: string | null;
+}
+
+type History =
+  | { kind: 'ready'; orders: HistoryOrder[]; skipped: number }
+  | { kind: 'signed-out' | 'loading' | 'error' };
+
 @Component({
   selector: 'app-my-orders',
-  imports: [PagePlaceholder],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyOrders {
-  protected readonly assignment: PageAssignment = {
-    number: '34',
-    title: 'My Orders',
-    owner: 'P1 — Ahmad',
-    area: 'Purchase, Cart & Inventory',
-    briefSection: 'E-Commerce (brief pages 30–35)',
-    intendedUser: 'Customer (signed in)',
-    route: '/account/orders',
-    responsibilities: [
-      'List the signed-in customer\'s purchase orders (customerId = Firebase uid).',
-      'Show each order\'s status using the agreed order status values.',
-      'Link each order to Order Details (page 35).',
-    ],
-    ownResources: 'orders (Commerce API — Ahmad)',
-    sharedResources: 'users (Abdallah)',
-    relatedPages: 'Order Details (Ahmad), My Profile (Amani)',
-    tasks: 'AHM-06',
-    taskFile: 'tasks/ahmad.md',
-  };
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(OrdersApi);
+  private readonly sellers = inject(CommerceSellers);
+  private readonly retries = new Subject<void>();
+  private readonly customer = this.route.queryParamMap.pipe(
+    map(query => getCartTestUid(query.get('cartTestUid'))),
+    distinctUntilChanged(),
+  );
+  private readonly customerId = toSignal(this.customer, { initialValue: '' });
+  protected readonly testParams = computed(() => cartTestParams(this.customerId()));
+  protected readonly history = toSignal(
+    combineLatest([this.customer, this.retries.pipe(startWith(undefined))]).pipe(
+      switchMap(([customerId]): Observable<History> => {
+        if (!customerId) return of({ kind: 'signed-out' });
+        return this.api.listByCustomer(customerId).pipe(
+          timeout(12_000),
+          map(orders => toHistory(orders, customerId)),
+          catchError(() => of({ kind: 'error' as const })),
+          startWith({ kind: 'loading' as const }),
+        );
+      }),
+    ),
+    { initialValue: { kind: 'loading' } as History },
+  );
+
+  protected readonly search = signal('');
+  protected readonly status = signal<OrderStatus | 'all'>('all');
+  protected readonly sort = signal<'newest' | 'oldest'>('newest');
+  protected readonly statusOptions = Object.entries(orderStatuses);
+  protected readonly filtersActive = computed(() =>
+    !!this.search().trim() || this.status() !== 'all' || this.sort() !== 'newest',
+  );
+  protected readonly results = computed(() => {
+    const history = this.history();
+    if (history.kind !== 'ready') return [];
+
+    const query = this.search().trim().toLocaleLowerCase();
+    const orderNumber = query.replace(/^#/, '');
+    const status = this.status();
+    const direction = this.sort() === 'oldest' ? 1 : -1;
+    return history.orders.filter(order => {
+      if (status !== 'all' && order.status !== status) return false;
+      return !query || (!!orderNumber && order.id.toLocaleLowerCase().includes(orderNumber))
+        || order.products.some(product => product.name.toLocaleLowerCase().includes(query));
+    }).sort((left, right) => {
+      if (left.date === null && right.date !== null) return 1;
+      if (right.date === null && left.date !== null) return -1;
+      return direction * ((left.date ?? 0) - (right.date ?? 0)
+        || left.id.localeCompare(right.id, undefined, { numeric: true }));
+    });
+  });
+  protected readonly page = linkedSignal({ source: this.results, computation: () => 1 });
+  protected readonly pageCount = computed(() => Math.ceil(this.results().length / pageSize));
+  protected readonly firstIndex = computed(() => (this.page() - 1) * pageSize);
+  protected readonly visibleOrders = computed(() => this.results().slice(this.firstIndex(), this.firstIndex() + pageSize));
+  protected readonly sellerNames = toSignal(
+    toObservable(this.visibleOrders).pipe(switchMap(orders =>
+      this.sellers.readNames(orders.flatMap(order => order.seller === null ? [] : [order.seller])),
+    )),
+    { initialValue: new Map<string, string>() },
+  );
+
+  protected previewProducts(order: HistoryOrder): HistoryOrder['products'] {
+    const preview = order.products.slice(0, 3);
+    const query = this.search().trim().toLocaleLowerCase();
+    if (!query || preview.length < 3 || preview.some(product => product.name.toLocaleLowerCase().includes(query))) {
+      return preview;
+    }
+
+    const matchingProduct = order.products.find(product => product.name.toLocaleLowerCase().includes(query));
+    return matchingProduct ? [...preview.slice(0, 2), matchingProduct] : preview;
+  }
+
+  protected retry(): void {
+    this.retries.next();
+  }
+
+  protected changeStatus(value: string): void {
+    this.status.set(Object.hasOwn(orderStatuses, value) ? value as OrderStatus : 'all');
+  }
+
+  protected changeSort(value: string): void {
+    this.sort.set(value === 'oldest' ? 'oldest' : 'newest');
+  }
+
+  protected reset(): void {
+    this.search.set('');
+    this.status.set('all');
+    this.sort.set('newest');
+  }
+
+  protected changePage(direction: number): void {
+    this.page.update(page => Math.max(1, Math.min(page + direction, this.pageCount())));
+  }
+}
+
+function toHistory(records: Order[], customerId: string): History {
+  const orders = new Map<string, HistoryOrder>();
+  let skipped = 0;
+  for (const record of records) {
+    if (record?.customerId !== customerId) continue;
+    if (typeof record.id !== 'string' || !/^[\w-]+$/.test(record.id)) {
+      skipped++;
+      continue;
+    }
+    if (orders.has(record.id)) continue;
+
+    const date = typeof record.createdAt === 'string' ? Date.parse(record.createdAt) : NaN;
+    const items = Array.isArray(record.items) ? record.items : [];
+    const companyIds = new Set(items.flatMap(item => typeof item?.companyId === 'string' && item.companyId.trim()
+      ? [item.companyId] : []));
+    orders.set(record.id, {
+      id: record.id,
+      date: Number.isFinite(date) ? date : null,
+      products: items.flatMap(item => typeof item?.productName === 'string' && item.productName.trim()
+        ? [{ name: item.productName, quantity: Number.isSafeInteger(item.quantity) && item.quantity > 0 ? item.quantity : null }]
+        : []),
+      seller: companyIds.size === 1 ? [...companyIds][0] : null,
+      status: Object.hasOwn(orderStatuses, record.status) ? record.status : null,
+      total: Number.isFinite(record.totalPrice) && record.totalPrice >= 0 ? record.totalPrice : null,
+      payment: record.payment?.method === 'mockCard' ? 'Mock card'
+        : record.payment?.method === 'cashOnDelivery' ? 'Cash on delivery' : null,
+    });
+  }
+  return { kind: 'ready', orders: [...orders.values()], skipped };
 }

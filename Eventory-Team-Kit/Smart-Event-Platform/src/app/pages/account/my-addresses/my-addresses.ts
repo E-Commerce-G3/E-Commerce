@@ -1,33 +1,51 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, signal } from '@angular/core';
 
-// Page 39 — My Addresses. Owner: P6 — Amani. Task(s): AMA-06 in tasks/amani.md.
-// TODO(P6 Amani): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+interface AddressCardView {
+  id: string;
+  title: string;
+  details: string[];
+}
+
 @Component({
   selector: 'app-my-addresses',
-  imports: [PagePlaceholder],
   templateUrl: './my-addresses.html',
   styleUrl: './my-addresses.css',
 })
 export class MyAddresses {
-  protected readonly assignment: PageAssignment = {
-    number: '39',
-    title: 'My Addresses',
-    owner: 'P6 — Amani',
-    area: 'Profiles & Companies',
-    briefSection: 'Customer Account (brief pages 36–40)',
-    intendedUser: 'Customer (signed in)',
-    route: '/account/addresses',
-    responsibilities: [
-      'Add, edit and delete delivery addresses and event locations.',
-      'Store them in the users profile addresses field (Abdallah\'s resource; nested shape is a team decision).',
-      'Validate required address fields.',
-      'These addresses are used by Checkout (Ahmad) and Rental Checkout (Ghaith).',
-    ],
-    ownResources: 'None of your own — uses users.addresses (Auth API — Abdallah)',
-    sharedResources: 'users (Abdallah)',
-    relatedPages: 'My Profile (Amani), Checkout (Ahmad), Rental Checkout (Ghaith)',
-    tasks: 'AMA-06',
-    taskFile: 'tasks/amani.md',
-  };
+  protected readonly addresses = signal<AddressCardView[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal(false);
+  protected readonly formOpen = signal(false);
+  protected readonly editingAddressId = signal<string | undefined>(undefined);
+  protected readonly deleteCandidate = signal<AddressCardView | undefined>(undefined);
+  protected readonly actionMessage = signal('');
+
+  protected openAddForm(): void {
+    this.editingAddressId.set(undefined);
+    this.formOpen.set(true);
+  }
+
+  protected openEditForm(address: AddressCardView): void {
+    this.editingAddressId.set(address.id);
+    this.formOpen.set(true);
+  }
+
+  protected closeForm(): void {
+    this.formOpen.set(false);
+    this.editingAddressId.set(undefined);
+  }
+
+  protected requestDelete(address: AddressCardView): void {
+    this.deleteCandidate.set(address);
+  }
+
+  protected cancelDelete(): void {
+    this.deleteCandidate.set(undefined);
+  }
+
+  protected confirmDelete(): void {
+    // P3 users service + the approved users.addresses contract are required here.
+    this.deleteCandidate.set(undefined);
+    this.actionMessage.set('لم يُحذف أي عنوان؛ يلزم UID من P3 واعتماد شكل users.addresses قبل الكتابة.');
+  }
 }

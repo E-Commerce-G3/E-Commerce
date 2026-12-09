@@ -4,7 +4,8 @@
     <p class="sidebar-title">Company dashboard <span class="dev-label">Dev nav</span></p>
     <nav aria-label="Company dashboard development navigation">
       @for (page of pages; track page.number) {
-        <a [routerLink]="page.link" routerLinkActive="active">
+        <a [routerLink]="page.link" routerLinkActive="active"
+          [queryParams]="page.number === '44' || page.number === '48' ? companyParams() : undefined">
           <span class="num">{{ page.number }}</span> {{ page.title }}
         </a>
       }

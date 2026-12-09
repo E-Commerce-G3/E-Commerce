@@ -1,32 +1,32 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { Component, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { isValidDateRange } from '../../../utils/date-range';
 
-// Page 49 — Financial Reports. Owner: P6 — Amani. Task(s): AMA-09 in tasks/amani.md.
-// TODO(P6 Amani): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
 @Component({
   selector: 'app-company-financial-reports',
-  imports: [PagePlaceholder],
+  imports: [FormsModule, RouterLink],
   templateUrl: './company-financial-reports.html',
   styleUrl: './company-financial-reports.css',
 })
 export class CompanyFinancialReports {
-  protected readonly assignment: PageAssignment = {
-    number: '49',
-    title: 'Financial Reports',
-    owner: 'P6 — Amani',
-    area: 'Profiles & Companies',
-    briefSection: 'Company / Seller Dashboard (brief pages 41–50)',
-    intendedUser: 'Company / Service provider',
-    route: '/company/reports',
-    responsibilities: [
-      'Reports on sales, rental revenue, booking revenue and overall financial performance.',
-      'Filter by period; each company or provider sees only its own data.',
-      'Read the shared orders, rentals and bookings — no local copies.',
-    ],
-    ownResources: 'companies (Companies API — Amani)',
-    sharedResources: 'orders (Ahmad), rentals (Ghaith), bookings (Abdallah), products (Saif), services, venues, catering (Lujain)',
-    relatedPages: 'Dashboard Home (Amani)',
-    tasks: 'AMA-09',
-    taskFile: 'tasks/amani.md',
-  };
+  protected readonly startDate = signal('');
+  protected readonly endDate = signal('');
+  protected readonly selectedPeriod = signal('');
+  protected readonly periodError = signal('');
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal(false);
+
+  protected applyPeriod(): void {
+    const start = this.startDate();
+    const end = this.endDate();
+    if (!isValidDateRange(start, end)) {
+      this.periodError.set('أدخل تاريخي بداية ونهاية صالحين، واجعل البداية قبل النهاية أو في اليوم نفسه.');
+      this.selectedPeriod.set('');
+      return;
+    }
+
+    this.periodError.set('');
+    this.selectedPeriod.set(`${start} — ${end}`);
+  }
 }

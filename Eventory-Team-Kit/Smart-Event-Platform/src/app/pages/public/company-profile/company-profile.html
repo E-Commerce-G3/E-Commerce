@@ -1,3 +1,67 @@
-<!-- Page 05 — Company Profile · Owner: P6 — Amani · Task(s): AMA-04 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+@if (loading()) {
+  <main class="profile-page" dir="rtl"><section class="empty-state" role="status" aria-busy="true">جار تحميل ملف الشركة…</section></main>
+} @else if (loadError()) {
+  <main class="profile-page" dir="rtl"><section class="empty-state" role="alert"><h1>تعذر تحميل ملف الشركة</h1><p>حاول مرة أخرى لاحقًا.</p></section></main>
+} @else if (company(); as profile) {
+  <main class="profile-page" dir="rtl">
+    <div class="profile-cover"><img [src]="profile.coverImage" [alt]="'أعمال ' + profile.name" /></div>
+    <section class="profile-heading">
+      <div class="company-mark" aria-hidden="true">
+        @if (profile.logo) { <img [src]="profile.logo" alt="" /> } @else { {{ profile.name.charAt(0) }} }
+      </div>
+      <div><p class="eyebrow">{{ profile.type }}</p><h1>{{ profile.name }}</h1><p class="location">{{ profile.location }}</p></div>
+    </section>
+    <p class="demo-note" role="note">بيانات الشركة من Companies API. تعرض القوائم أدناه سجلات الفريق المطابقة حرفيًا لمعرّف الشركة؛ لا تظهر السجلات ذات المالك المختلف.</p>
+    <section class="profile-content">
+      <article class="about card"><h2>عن الشركة</h2><p>{{ profile.description }}</p><h3>تواصل معنا</h3><a [href]="'mailto:' + profile.contactInfo.email">{{ profile.contactInfo.email }}</a><a [href]="'tel:' + profile.contactInfo.phone">{{ profile.contactInfo.phone }}</a></article>
+      <aside class="card integrations"><h2>مصادر البيانات</h2><p>سجلات المنتجات والخدمات والباقات الحالية لم تتطابق مع معرّف هذه الشركة.</p><p>واجهتا القاعات والضيافة غير متاحتين في عناوين APIs التي زُودنا بها.</p><a routerLink="/companies">العودة إلى الشركات</a></aside>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="products-title">
+      <div class="section-heading"><div><p class="eyebrow">الكتالوج</p><h2 id="products-title">المنتجات والمعدات</h2></div><span>{{ companyProducts().length }}</span></div>
+      @if (products() === null) { <p class="empty-state" role="status">تعذر تحميل Products API.</p> }
+      @else if (companyProducts().length) {
+        <div class="catalog-grid">@for (product of companyProducts(); track product.id) {
+          <article class="catalog-card">
+            @if (product.images[0]) { <img [src]="product.images[0]" [alt]="product.name" loading="lazy" /> }
+            <h3>{{ product.name }}</h3><p>{{ product.description }}</p>
+            <p>للبيع: {{ product.salePrice }} JOD · يومي: {{ product.dailyRentalPrice }} JOD · أسبوعي: {{ product.weeklyRentalPrice }} JOD</p>
+            <a [routerLink]="['/products', product.id]">عرض المنتج</a>
+          </article>
+        }</div>
+      } @else { <p class="empty-state">لا توجد منتجات مرتبطة بهذه الشركة.</p> }
+    </section>
+
+    <section class="catalog-section" aria-labelledby="services-title">
+      <div class="section-heading"><div><p class="eyebrow">الخدمات</p><h2 id="services-title">الخدمات والباقات</h2></div><span>{{ companyServices().length + companyPackages().length }}</span></div>
+      @if (services() === null || packages() === null) { <p class="empty-state" role="status">تعذر تحميل أحد مصدري الخدمات والباقات.</p> }
+      @else if (companyServices().length || companyPackages().length) {
+        <div class="catalog-grid">
+          @for (service of companyServices(); track service.id) {
+            <article class="catalog-card">
+              @if (service.images[0]) { <img [src]="service.images[0]" [alt]="service.name" loading="lazy" /> }
+              <h3>{{ service.name }}</h3><p>{{ service.description }}</p><p>{{ service.price }} JOD</p>
+              <a [routerLink]="['/services', service.id]">عرض الخدمة</a>
+            </article>
+          }
+          @for (item of companyPackages(); track item.id) {
+            <article class="catalog-card"><h3>{{ item.name }}</h3><p>{{ item.description }}</p><p>{{ item.price }} JOD</p></article>
+          }
+        </div>
+      } @else { <p class="empty-state">لا توجد خدمات أو باقات مرتبطة بهذه الشركة.</p> }
+      <p class="source-note">القاعات والضيافة لم تُعرض؛ واجهتا Venues &amp; Catering غير متاحتين.</p>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="reviews-title">
+      <div class="section-heading"><div><p class="eyebrow">آراء العملاء</p><h2 id="reviews-title">التقييمات</h2></div></div>
+      <p class="empty-state" role="status">{{ reviewsSummary() }}</p>
+    </section>
+
+    <section class="gallery-section"><div class="section-heading"><div><p class="eyebrow">من أعمالنا</p><h2>معرض الشركة</h2></div><span>{{ gallery().length }} صور</span></div>
+      @if (gallery().length) { <div class="gallery-grid">@for (image of gallery(); track image) { <img [src]="image" [alt]="'من معرض ' + profile.name" loading="lazy" /> }</div> }
+      @else { <p class="empty-state">لا توجد صور في المعرض بعد.</p> }
+    </section>
+  </main>
+} @else {
+  <main class="profile-page" dir="rtl"><section class="empty-state" role="status"><h1>لم يتم العثور على الشركة</h1><p>قد يكون الرابط غير صحيح أو أن الشركة غير متاحة.</p><a routerLink="/companies">استعراض الشركات</a></section></main>
+}

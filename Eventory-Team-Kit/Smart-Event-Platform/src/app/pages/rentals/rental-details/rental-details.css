@@ -1,0 +1,185 @@
+/* Page 11 — Rental Details (GHA-03). Page layout only: buttons, fields, cards, alerts and the
+   sticky .side-card come from the shared src/app/shared/styles/ui.css. Logical properties for RTL. */
+
+:host {
+  display: block;
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+/* ─── Layout: details + sticky rental card ─────────────────────────── */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow: hidden;
+}
+
+.photo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.facts dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.terms,
+.booked {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--fg-2);
+}
+
+.terms li + li,
+.booked li + li {
+  margin-block-start: var(--space-2);
+}
+
+.booked li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+
+
+/* ─── Rental side card (shared .side-card) ─────────────────────────── */
+.price-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.price-line h2 {
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border-soft);
+  font-size: var(--text-sm);
+}
+
+.summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.summary dt {
+  color: var(--fg-2);
+}
+
+.summary dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.summary .total {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--border-soft);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.summary .total dt {
+  color: var(--fg);
+}
+
+/* ─── States ───────────────────────────────────────────────────────── */
+.state {
+  max-inline-size: 560px;
+  margin-inline: auto;
+}
+
+.state.card {
+  align-items: flex-start;
+}
+
+/* ─── Responsive: 1 column below 1024px ────────────────────────────── */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 639px) {
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  .dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

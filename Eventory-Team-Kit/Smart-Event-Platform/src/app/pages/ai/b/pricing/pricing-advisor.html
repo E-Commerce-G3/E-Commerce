@@ -1,0 +1,76 @@
+<div class="adv-page stack-6">
+  <header class="stack-2">
+    <p class="eyebrow">AI · Brief feature 19</p>
+    <h1>Pricing advisor</h1>
+    <p class="lead">The AI looks at rental requests and sales, how much of your stock is booked, what other suppliers charge for similar items, and the season. It suggests prices for each product with its reasons. You decide; change prices in Manage Products.</p>
+  </header>
+
+  <div class="card stack-4">
+    @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+    <div class="row">
+      <button type="button" class="btn btn-primary" (click)="run()" [disabled]="busy()">{{ busy() ? 'Analysing… (up to a minute)' : advice() ? 'Analyse again' : 'Analyse my prices' }}</button>
+      <a routerLink="/company/products" class="btn btn-ghost">Manage products</a>
+    </div>
+  </div>
+
+  @if (advice(); as a) {
+    <section class="stack-4" aria-live="polite">
+      <div class="card stack-2">
+        <h2>Summary</h2>
+        <p>{{ a.summary }}</p>
+        <p class="body-meta">{{ a.season }}</p>
+      </div>
+
+      @for (p of a.products; track p.id) {
+        <article class="card stack-3">
+          <div class="row">
+            <h3>{{ p.name }}</h3>
+            <span class="badge badge-muted">{{ p.offerType === 'both' ? 'Rent and sale' : p.offerType === 'rent' ? 'Rent' : 'Sale' }}</span>
+            <span class="badge" [class.badge-warn]="p.confidence === 'low'">Confidence: {{ p.confidence }}</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Price</th><th class="num">Now</th><th class="num">Suggested</th><th class="num">Change</th></tr></thead>
+              <tbody>
+                @if (p.offerType !== 'sale') {
+                  <tr><td>Daily rental</td><td class="num">{{ jod(p.dailyRentalPrice) }}</td><td class="num">{{ p.suggestedDaily === null ? '—' : jod(p.suggestedDaily) }}</td><td class="num">{{ change(p.dailyRentalPrice, p.suggestedDaily) }}</td></tr>
+                  @if (p.weeklyRentalPrice) {
+                    <tr><td>Weekly rental</td><td class="num">{{ jod(p.weeklyRentalPrice) }}</td><td class="num">{{ p.suggestedWeekly === null ? '—' : jod(p.suggestedWeekly) }}</td><td class="num">{{ change(p.weeklyRentalPrice, p.suggestedWeekly) }}</td></tr>
+                  }
+                }
+                @if (p.offerType !== 'rent') {
+                  <tr><td>Sale</td><td class="num">{{ jod(p.salePrice) }}</td><td class="num">{{ p.suggestedSale === null ? '—' : jod(p.suggestedSale) }}</td><td class="num">{{ change(p.salePrice, p.suggestedSale) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (p.offerType !== 'sale' && p.longRentalDiscountPct) {
+            <p>Offer {{ p.longRentalDiscountPct }}% off rentals of 7 days or more.</p>
+          }
+
+          @if (p.reasons.length) {
+            <ul class="stack-1">@for (r of p.reasons; track $index) { <li>{{ r }}</li> }</ul>
+          }
+
+          <dl class="meta-list">
+            <dt>Rental requests (last 90 and next 90 days)</dt><dd>{{ p.rentalRequests180d }} ({{ p.pending }} pending, {{ p.rejectedOrCancelled }} rejected or cancelled, {{ p.upcomingConfirmed }} upcoming)</dd>
+            <dt>Stock booked</dt><dd>{{ p.utilisationPct }}% of {{ p.stock }} units over 180 days</dd>
+            <dt>Units sold (90 days)</dt><dd>{{ p.unitsSold90d }}</dd>
+            <dt>Similar items from other suppliers</dt>
+            <dd>
+              {{ p.competitors }}
+              @if (p.competitorAvgDaily !== null) { · average {{ jod(p.competitorAvgDaily) }} a day }
+              @if (p.competitorAvgSale !== null) { · average sale {{ jod(p.competitorAvgSale) }} }
+            </dd>
+          </dl>
+        </article>
+      } @empty {
+        <p class="alert alert-info">No products to price yet.</p>
+      }
+
+      <p class="body-meta">Suggestions stay within 30% of today's price. To apply one, open Manage products and edit the product.</p>
+      <div><a routerLink="/company/products" class="btn btn-primary">Open Manage products</a></div>
+    </section>
+  }
+</div>

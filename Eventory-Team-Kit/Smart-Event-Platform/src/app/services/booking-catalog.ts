@@ -1,4 +1,8 @@
-import { Injectable } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { catchError, firstValueFrom, of, throwError } from 'rxjs';
+import type { Company } from '../models/company';
+import { CompaniesApi } from './companies-api';
 import { environment } from '../../environments/environment';
 import type { Booking, BookingType } from '../models/booking';
 
@@ -45,6 +49,9 @@ export interface LinkedTransaction {
 
 @Injectable({ providedIn: 'root' })
 export class BookingCatalog {
+  // Companies are read through Amani's CompaniesApi (the only source of companies).
+  private readonly companiesApi = inject(CompaniesApi);
+
   configured(resource: CatalogResource): boolean {
     return Boolean(this.catalogBase(resource));
   }
@@ -59,15 +66,22 @@ export class BookingCatalog {
   }
 
   async company(id: string): Promise<CompanyReference | null> {
-    return this.read<CompanyReference>(environment.api.companies, 'companies', id);
+    if (!environment.api.companies) return null;
+    return (await firstValueFrom(this.companiesApi.getCompanyById(id))) ?? null;
   }
 
   async provider(userId: string): Promise<CompanyReference | null> {
-    const records = await this.list<CompanyReference>(environment.api.companies, 'companies', { userId });
-    if (records && records.length > 1) {
+    if (!environment.api.companies) return null;
+    const all = await firstValueFrom(this.companiesApi.getCompaniesByUserId(userId).pipe(
+      // MockAPI answers 404 when the filter matches nothing.
+      catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 404
+        ? of([] as Company[]) : throwError(() => error)),
+    ));
+    const records = all.filter((record) => record.userId === userId);
+    if (records.length > 1) {
       throw new Error('This account has multiple company profiles. Ask the team to resolve them.');
     }
-    return records?.[0] ?? null;
+    return records[0] ?? null;
   }
 
   async labels(bookings: readonly Booking[]): Promise<Record<string, string>> {

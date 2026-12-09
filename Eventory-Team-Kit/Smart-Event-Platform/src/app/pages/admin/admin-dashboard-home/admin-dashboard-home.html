@@ -1,3 +1,100 @@
-<!-- Page 51 — Admin Dashboard Home · Owner: P7 — Ruaa · Task(s): RUA-03 (tasks/ruaa.md) -->
-<!-- TODO(P7 Ruaa): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="dashboard-page">
+  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard</p>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Platform overview</p>
+      <h1 id="dashboard-title">Admin Dashboard</h1>
+      <p class="page-description">A live snapshot of the data currently connected to Eventory.</p>
+    </div>
+    <span class="connection-badge">Partial data</span>
+  </header>
+
+  <section class="section" aria-labelledby="statistics-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="statistics-title">Platform statistics</h2>
+        <p>Counts are read from the teams’ APIs. Unavailable data is shown separately from zero.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <article class="stat-card category-card" aria-label="Category API record count">
+        <div class="stat-card-top">
+          <span class="metric-icon" aria-hidden="true">CA</span>
+          @if (categoriesLoading()) {
+            <span class="status-pill status-unavailable">Checking API</span>
+          } @else if (categoryError()) {
+            <span class="status-pill status-unavailable">Unavailable</span>
+          } @else {
+            <span class="status-pill status-connected">API connected</span>
+          }
+        </div>
+        <h3>Category API records</h3>
+        @if (categoriesLoading()) {
+          <p class="metric-value metric-loading" role="status">Loading…</p>
+          <p class="metric-caption">Reading the Administration API</p>
+        } @else if (categoryError()) {
+          <p class="metric-value metric-error">Unavailable</p>
+          <p class="metric-caption" role="alert">{{ categoryError() }}</p>
+          <button class="text-button" type="button" (click)="loadCategories()">Retry</button>
+        } @else if (categoryCount() === 0) {
+          <p class="metric-value">0</p>
+          <p class="metric-caption">No records currently returned by the API.</p>
+        } @else {
+          <p class="metric-value">{{ categoryCount() }}</p>
+          <p class="metric-caption">Raw records returned by the API.</p>
+        }
+        <p class="data-note">These records are not verified business categories; the current API data may be random.</p>
+      </article>
+
+      @for (stat of unavailableStats; track stat.label) {
+        <article class="stat-card unavailable-card">
+          <div class="stat-card-top">
+            <span class="metric-icon metric-icon-muted" aria-hidden="true">{{ stat.initials }}</span>
+            <span class="status-pill status-unavailable">Not available</span>
+          </div>
+          <h3>{{ stat.label }}</h3>
+          <p class="metric-value metric-unavailable" aria-label="Not available">—</p>
+          <p class="metric-caption">{{ stat.source }}</p>
+          <p class="data-note">{{ stat.reason }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="lower-grid">
+    <article class="panel activity-panel" aria-labelledby="activity-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Latest updates</p>
+          <h2 id="activity-title">Recent activity</h2>
+        </div>
+        <span class="status-pill status-unavailable">Not available</span>
+      </div>
+      <div class="empty-state" role="status">
+        <span class="empty-icon" aria-hidden="true">…</span>
+        <h3>Activity feed is not connected yet</h3>
+        <p>Owner APIs are configured, but their data services are not integrated here. Company approvals also require the Firebase RTDB service.</p>
+      </div>
+    </article>
+
+    <nav class="panel quick-panel" aria-labelledby="quick-links-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Administration</p>
+          <h2 id="quick-links-title">Quick links</h2>
+        </div>
+      </div>
+      <div class="quick-links">
+        @for (link of quickLinks; track link.route) {
+          <a class="quick-link" [routerLink]="link.route">
+            <span class="quick-icon" aria-hidden="true">{{ link.initials }}</span>
+            <span>{{ link.label }}</span>
+            <span class="link-arrow" aria-hidden="true">→</span>
+          </a>
+        }
+      </div>
+    </nav>
+  </section>
+</main>

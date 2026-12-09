@@ -1,33 +1,202 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { HttpErrorResponse } from '@angular/common/http';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom, switchMap } from 'rxjs';
+import type { Cart, CartItem, CartSelection } from '../../../models/cart';
+import { CartsApi } from '../../../services/carts-api';
+import type { CatalogProduct } from '../../../services/product-catalog';
 
-// Page 30 — Shopping Cart. Owner: P1 — Ahmad. Task(s): AHM-02 in tasks/ahmad.md.
-// TODO(P1 Ahmad): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+import { buildLine, rentalDays, totalJod, type CartLine } from '../cart-pricing';
+import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { CommerceCatalog } from '../commerce-catalog';
+import { CommerceSellers } from '../commerce-sellers';
+
 @Component({
   selector: 'app-shopping-cart',
-  imports: [PagePlaceholder],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink],
   templateUrl: './shopping-cart.html',
   styleUrl: './shopping-cart.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShoppingCart {
-  protected readonly assignment: PageAssignment = {
-    number: '30',
-    title: 'Shopping Cart',
-    owner: 'P1 — Ahmad',
-    area: 'Purchase, Cart & Inventory',
-    briefSection: 'E-Commerce (brief pages 30–35)',
-    intendedUser: 'Customer (signed in)',
-    route: '/cart',
-    responsibilities: [
-      'Show cart items with product, quantity, price and line totals.',
-      'Edit quantities (validate against available stock) and remove items.',
-      'Show rental dates and duration for rental items (carts.type and rentalDates).',
-      'Calculate the total and continue to Checkout (page 31).',
-    ],
-    ownResources: 'carts (Commerce API — Ahmad)',
-    sharedResources: 'products (Saif), rentals (Ghaith), users (Abdallah)',
-    relatedPages: 'Product Details (Saif), Checkout (Ahmad), Rental Checkout (Ghaith)',
-    tasks: 'AHM-02',
-    taskFile: 'tasks/ahmad.md',
-  };
+  private readonly cartsApi = inject(CartsApi);
+  private readonly catalog = inject(CommerceCatalog);
+  private readonly sellers = inject(CommerceSellers);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  // Replace this development entry point with Abdallah's authenticated Firebase uid.
+  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+  private readonly carts = signal<Cart[]>([]);
+  private readonly products = signal(new Map<string, CatalogProduct | null>());
+  private readonly stock = signal(new Map<string, Map<string, number | null>>());
+  protected readonly sellerNames = toSignal(toObservable(this.products).pipe(
+    switchMap(products => this.sellers.readNames([...products.values()].flatMap(product =>
+      product?.companyId ? [product.companyId] : [],
+    ))),
+  ), { initialValue: new Map<string, string>() });
+
+  protected readonly needsSignIn = !this.customerId;
+  protected readonly loading = signal(!!this.customerId);
+  protected readonly loadError = signal(false);
+  protected readonly actionError = signal('');
+  protected readonly notice = signal('');
+  protected readonly pending = signal<string | null>(null);
+  protected readonly quantityErrors = signal<Record<string, string>>({});
+  protected readonly failedImages = signal(new Set<string>());
+
+  protected readonly lines = computed(() =>
+    this.carts().flatMap(cart =>
+      cart.items.map(item => buildLine(cart, item, this.carts(), this.products().get(item.productId),
+        this.stock().get(cart.id)?.get(item.productId) ?? null)),
+    ),
+  );
+  protected readonly purchaseLines = computed(() => this.lines().filter(line => line.cart.type === 'sale'));
+  protected readonly rentalGroups = computed(() =>
+    this.carts().filter(cart => cart.type === 'rent').map(cart => {
+      const lines = this.lines().filter(line => line.cart.id === cart.id);
+      return {
+        cart,
+        lines,
+        days: rentalDays(cart.rentalDates),
+        total: totalJod(lines),
+        available: lines.every(line => !line.issue),
+      };
+    }),
+  );
+  protected readonly purchaseTotal = computed(() => totalJod(this.purchaseLines()));
+  protected readonly purchaseAvailable = computed(() =>
+    this.purchaseLines().length > 0 && this.purchaseLines().every(line => !line.issue),
+  );
+
+  ngOnInit(): void {
+    if (this.customerId) void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.actionError.set('');
+    try {
+      await this.refresh();
+    } catch {
+      this.loadError.set(true);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected async updateQuantity(line: CartLine, input: HTMLInputElement): Promise<void> {
+    if (this.pending()) return;
+
+    const quantity = input.valueAsNumber;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.setQuantityError(line.key, 'Enter a whole number of at least 1.');
+      return;
+    }
+
+    this.setQuantityError(line.key, '');
+    await this.perform(line.key, async () => {
+      await this.refresh();
+      const latest = this.lines().find(candidate => candidate.key === line.key);
+      if (!latest) {
+        this.actionError.set('This item was already removed from your cart.');
+        return;
+      }
+      if (latest.unitPrice === null || latest.days === null || latest.stock < quantity) {
+        this.setQuantityError(line.key, latest.stock < quantity && latest.stock > 0
+          ? `Only ${latest.stock} available for this item.`
+          : latest.issue ?? 'This product is currently unavailable.');
+        return;
+      }
+
+      const items = latest.cart.items.map(item => item.productId === line.item.productId
+        ? { ...item, quantity }
+        : item);
+      await this.saveSelection(latest.cart, items);
+      this.notice.set('Quantity updated.');
+    });
+  }
+
+  protected async remove(line: CartLine): Promise<void> {
+    await this.perform(line.key, async () => {
+      let cart: Cart;
+      try {
+        cart = await firstValueFrom(this.cartsApi.getById(line.cart.id));
+      } catch (error) {
+        if (!(error instanceof HttpErrorResponse) || error.status !== 404) throw error;
+        this.carts.update(carts => carts.filter(record => record.id !== line.cart.id));
+        return;
+      }
+
+      if (cart.customerId !== this.customerId) {
+        throw new Error('Cannot edit a different customer’s cart.');
+      }
+      const items = cart.items.filter(item => item.productId !== line.item.productId);
+      if (items.length) {
+        await this.saveSelection(cart, items);
+      } else {
+        await firstValueFrom(this.cartsApi.delete(cart.id));
+        this.carts.update(carts => carts.filter(record => record.id !== cart.id));
+      }
+      this.notice.set('Item removed from your cart.');
+    });
+  }
+
+  protected async checkout(rentalCartId?: string): Promise<void> {
+    await this.perform('checkout', async () => {
+      await this.refresh();
+      const available = rentalCartId
+        ? this.rentalGroups().some(group => group.cart.id === rentalCartId && group.available)
+        : this.purchaseAvailable();
+      if (!available) {
+        this.actionError.set('Availability changed. Review your cart before checking out.');
+        return;
+      }
+
+      await this.router.navigate(rentalCartId ? ['/rentals/checkout'] : ['/checkout'], {
+        queryParams: rentalCartId ? { cartId: rentalCartId } : cartTestParams(this.customerId),
+      });
+    });
+  }
+
+  protected markImageUnavailable(url: string): void {
+    this.failedImages.update(images => new Set(images).add(url));
+  }
+
+  private async refresh(): Promise<void> {
+    const carts = await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
+    const { products, stock } = await this.catalog.readCart(carts);
+    this.products.set(products);
+    this.stock.set(stock);
+    this.carts.set(carts);
+  }
+
+  private async saveSelection(cart: Cart, items: CartItem[]): Promise<void> {
+    const selection: CartSelection = cart.type === 'sale'
+      ? { type: 'sale', rentalDates: null, items }
+      : { type: 'rent', rentalDates: cart.rentalDates, items };
+    const saved = await firstValueFrom(this.cartsApi.update(cart.id, selection));
+    this.carts.update(carts => carts.map(record => record.id === saved.id ? saved : record));
+  }
+
+  private async perform(key: string, action: () => Promise<void>): Promise<void> {
+    if (this.pending()) return;
+    this.pending.set(key);
+    this.notice.set('');
+    this.actionError.set('');
+    try {
+      await action();
+    } catch {
+      this.actionError.set('We couldn’t finish that action. Refresh your cart and try again.');
+    } finally {
+      this.pending.set(null);
+    }
+  }
+
+  private setQuantityError(key: string, message: string): void {
+    this.quantityErrors.update(errors => ({ ...errors, [key]: message }));
+  }
 }

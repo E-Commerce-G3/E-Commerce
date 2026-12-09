@@ -1,97 +1,167 @@
-/* Shared by company-layout and admin-layout: same tokens, denser dashboard spacing (AGENTS.md). */
+/* Company and admin layouts (owner: Ghaith, P2). Same as the tender project's workspace sidebar
+   (workspace-shell.css): a floating brand-colour card, 252px open, 72px icon rail; it opens on
+   hover or focus and can be pinned, and the page moves over whenever it is open. Phones
+   (≤650px): a card at the top that opens and closes. Eventory tokens for colour. */
+:host { display: block; }
+
 .dashboard {
+  --rail: 72px;
+  --panel: 252px;
+  --gap: 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-block-size: 100%;
-}
-
-.sidebar {
-  padding: var(--space-4) var(--container-gutter-phone);
-  border-block-end: 1px solid var(--border-soft);
+  grid-template-columns: calc(var(--rail) + 2 * var(--gap)) minmax(0, 1fr);
+  min-block-size: 100vh;
   background: var(--surface);
-  font-size: var(--text-sm);
+  transition: grid-template-columns 180ms ease;
 }
 
-.brand {
-  color: var(--fg);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  text-decoration: none;
+.dashboard.is-open { grid-template-columns: calc(var(--panel) + 2 * var(--gap)) minmax(0, 1fr); }
+
+svg {
+  flex: 0 0 20px; inline-size: 20px; block-size: 20px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
-.sidebar-title {
-  margin: var(--space-4) 0 var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.dev-label {
-  margin-inline-start: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--bg);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-nav {
+/* ─── Sidebar card ─────────────────────────────────────────────── */
+.sidebar {
+  --sb-active: color-mix(in oklab, var(--accent), black 22%);
+  --sb-line: color-mix(in oklab, var(--accent-on), transparent 68%);
+  --logo-color: var(--accent-on);
+  --logo-ring: var(--accent-on);
+  --logo-tile: var(--accent-on);
+  --logo-mark-ring: var(--accent);
+  position: sticky;
+  inset-block-start: var(--gap);
+  z-index: 20;
   display: flex;
   flex-direction: column;
+  inline-size: var(--panel);
+  block-size: calc(100vh - 2 * var(--gap));
+  margin: var(--gap);
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--accent-on);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--fg), transparent 90%);
+  transition: inline-size 180ms ease;
 }
 
-nav a {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: 44px;
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--fg-2);
-  text-decoration: none;
+.sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+
+.brand {
+  --logo-size: 26px;
+  display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 0;
+  color: inherit;
+}
+.brand-mark { --logo-size: 36px; display: none; }
+
+.toggle {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  inline-size: 32px; block-size: 32px; padding: 7px;
+  border: none; border-radius: 18px;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.toggle svg { flex-basis: 18px; inline-size: 18px; block-size: 18px; }
+.toggle:hover, .toggle[aria-pressed='true'] { background: var(--sb-active); }
+
+.role {
+  display: flex; flex-direction: column;
+  margin: 18px 0 0;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
 }
 
-nav a:hover {
-  background: var(--bg);
+.sidebar-nav {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1; min-block-size: 0; margin-block-start: 24px;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin; scrollbar-color: var(--sb-line) transparent;
 }
 
-nav a.active {
-  background: var(--bg);
-  color: var(--accent);
-  font-weight: 500;
+/* One flat list, like the tender project: groups keep their order but show no headings. */
+.group { display: contents; }
+.group-title { display: none; }
+
+.item {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  inline-size: 100%; min-block-size: 48px; padding: 10px 12px;
+  border-radius: 18px;
+  color: inherit; font-size: 16px; font-weight: 600; line-height: 1.4;
+  text-decoration: none; white-space: nowrap;
+}
+.item:hover { background: var(--sb-active); color: var(--accent-on); text-decoration: none; }
+.sign-out { border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }
+.role span { overflow: hidden; text-overflow: ellipsis; }
+.item.is-active { background: var(--sb-active); color: var(--accent-on); box-shadow: inset 3px 0 var(--accent-on); }
+.item.is-active:dir(rtl) { box-shadow: inset -3px 0 var(--accent-on); }
+
+.item:focus-visible, .toggle:focus-visible, .brand:focus-visible {
+  outline: 3px solid var(--accent-on); outline-offset: 2px; box-shadow: none;
 }
 
-.num {
-  font-family: var(--font-mono);
-  color: var(--muted);
+.sidebar-tools {
+  display: flex; flex-direction: column; gap: 4px;
+  margin-block-start: 24px; padding-block-start: 12px;
+  border-block-start: 1px solid var(--sb-line);
 }
 
-.sidebar-links {
-  margin: var(--space-4) 0 0;
-  color: var(--muted);
-}
-
-.sidebar-links a {
-  color: var(--accent);
-}
-
-.dashboard-main {
-  padding: var(--space-8) var(--container-gutter-phone);
-}
-
-@media (min-width: 900px) {
-  .dashboard {
-    grid-template-columns: 260px minmax(0, 1fr);
+/* ─── Folded rail (wide screens) ───────────────────────────────── */
+@media (min-width: 651px) {
+  .sidebar.is-collapsed { inline-size: var(--rail); padding-inline: 12px; }
+  .sidebar.is-collapsed .sidebar-header { flex-direction: column; justify-content: center; gap: 12px; }
+  .sidebar.is-collapsed .brand-word,
+  .sidebar.is-collapsed .role,
+  .sidebar.is-collapsed .item span { display: none; }
+  .sidebar.is-collapsed .brand-mark { display: block; }
+  .sidebar.is-collapsed .sidebar-nav { scrollbar-width: none; }
+  .sidebar.is-collapsed .item {
+    justify-content: center; inline-size: 48px; min-block-size: 48px;
+    margin-inline: auto; padding: 0; border-radius: 14px;
   }
+}
+
+/* ─── Workspace: top bar + page ────────────────────────────────── */
+.workspace { min-inline-size: 0; padding-inline: 32px; }
+
+.topbar {
+  display: flex; align-items: center; gap: 12px;
+  min-block-size: 64px; margin-block-start: var(--gap);
+}
+
+.location {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0; margin-inline-end: auto; min-inline-size: 0;
+  color: var(--muted); font-size: 14px;
+}
+.location svg { flex-basis: 16px; inline-size: 16px; block-size: 16px; }
+.location svg:dir(rtl) { transform: scaleX(-1); }
+.location strong { color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.topbar-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  inline-size: 42px; block-size: 42px; border-radius: 18px; color: var(--fg);
+}
+.topbar-btn:hover { background: var(--bg); color: var(--accent); }
+
+.dashboard-main { padding-block: var(--space-4) var(--space-12); }
+
+/* ─── Phones: card on top ──────────────────────────────────────── */
+@media (max-width: 650px) {
+  .dashboard, .dashboard.is-open { grid-template-columns: minmax(0, 1fr); }
 
   .sidebar {
-    border-block-end: 0;
-    border-inline-end: 1px solid var(--border-soft);
+    position: sticky; inset-block-start: 12px;
+    inline-size: auto; block-size: auto; max-block-size: calc(100dvh - 24px);
+    margin: 12px;
   }
 
-  .dashboard-main {
-    padding: var(--space-8) var(--container-gutter-tablet);
-  }
+  .sidebar.is-collapsed :is(.role, .sidebar-nav, .sidebar-tools) { display: none; }
+
+  .workspace { padding-inline: 12px; }
+  .topbar { min-block-size: 48px; margin-block-start: 0; }
+  .location { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard, .sidebar { transition: none; }
 }

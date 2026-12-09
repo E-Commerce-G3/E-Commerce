@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -70 450 94" role="img" aria-label="Eventory">
+  <!-- Wordmark: "event" + confetti-ring "o" + "ry". Montserrat 500 (loaded by the app). -->
+  <g font-family="Montserrat, Helvetica, Arial, sans-serif" font-weight="500" font-size="100" fill="#1c2b33">
+    <text x="0" y="0">event</text>
+    <text x="348.8" y="0">ry</text>
+  </g>
+  <circle cx="316.8" cy="-26.5" r="22.5" fill="none" stroke="#0064e0" stroke-width="11"
+          stroke-linecap="round" stroke-dasharray="0 17.67"/>
+</svg>

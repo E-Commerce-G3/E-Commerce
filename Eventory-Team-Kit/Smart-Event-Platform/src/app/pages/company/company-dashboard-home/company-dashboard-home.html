@@ -1,3 +1,56 @@
-<!-- Page 41 — Dashboard Home (Company) · Owner: P6 — Amani · Task(s): AMA-08 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="dashboard-page" dir="rtl">
+  <header class="dashboard-heading">
+    <div><p class="eyebrow">مساحة الشركة</p><h1>نظرة عامة</h1><p>مؤشرات النشاط والعمليات المرتبطة بشركتك.</p></div>
+    <a routerLink="/company/profile">إدارة الملف</a>
+  </header>
+
+  <section class="integration-note" role="status">
+    <h2>واجهات البيانات متاحة جزئيًا؛ سجل الشركة الحالي غير قابل للتحديد</h2>
+    <p>تتوفر Products وServices وPackages وRentals وOrders APIs للقراءة، لكن لا يوجد P3 identity service لإيجاد companyId المصرح به. سجلات الكتالوج الحالية لا تطابق IDs شركات P6، وBookings API غير متاح على رابط مزود.</p>
+    <p>لن نعرض بيانات عامة أو تخص شركة أخرى كإحصاءات لهذا الحساب.</p>
+  </section>
+
+  <form class="period-form" (ngSubmit)="applyPeriod()">
+    <div><h2>الفترة</h2><p>اختر النطاق المراد عرضه بعد توفر مصادر البيانات.</p></div>
+    <label for="dashboard-start">من <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
+    <label for="dashboard-end">إلى <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
+    <button class="primary-button" type="submit">تطبيق الفترة</button>
+    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+    @if (selectedPeriod()) { <p class="period-confirmation" role="status">الفترة المحددة: {{ selectedPeriod() }}. لم يبدأ تحميل بيانات مالية.</p> }
+  </form>
+
+  @if (loading()) {
+    <section class="state-panel" role="status" aria-busy="true">جار تحميل مؤشرات الشركة…</section>
+  } @else if (loadError()) {
+    <section class="state-panel" role="alert"><h2>تعذر تحميل المؤشرات</h2><p>تعذر الوصول إلى إحدى خدمات الفريق.</p></section>
+  } @else {
+    <section class="metric-grid" aria-label="مؤشرات الشركة">
+      @for (metric of metrics; track metric.label) {
+        <article class="metric-card"><span>{{ metric.label }}</span><strong aria-label="غير متاح">—</strong><p>بانتظار {{ metric.source }}</p></article>
+      }
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-heading"><div><h2>الإيرادات حسب الفترة</h2><p>ستُحسب من السجلات المعتمدة بعد اتفاق قواعد التقارير.</p></div><a routerLink="/company/reports">فتح التقارير</a></div>
+        <div class="empty-panel" role="status"><h3>لا توجد بيانات مالية آمنة للعرض</h3><p>Orders وRentals APIs متاحان، لكن order لا يحمل companyId، وسجلات التأجير الحالية لا تطابق شركات P6. كما لم يتوفر رابط Bookings API أو اعتماد قواعد التجميع.</p></div>
+      </article>
+      <article class="panel">
+        <h2>المنتجات الأكثر طلبًا</h2>
+        <div class="empty-panel" role="status"><p>Products API متاح، لكن لا يمكن احتساب الأكثر طلبًا دون ربط companyId وبيانات items في Orders API.</p></div>
+      </article>
+      <article class="panel service-panel">
+        <h2>الخدمات والكتالوج</h2>
+        <div class="empty-panel" role="status"><p>Services وPackages APIs متاحتان، لكن سجلاتهما الحالية تشير إلى companyId غير موجود ضمن شركات P6.</p></div>
+      </article>
+    </section>
+
+    <nav class="quick-links" aria-label="إدارة أعمال الشركة">
+      <a routerLink="/company/orders">الطلبات <span>P1</span></a>
+      <a routerLink="/company/rentals">التأجيرات <span>P2</span></a>
+      <a routerLink="/company/bookings">الحجوزات <span>P3</span></a>
+      <a routerLink="/company/products">المنتجات <span>P4</span></a>
+      <a routerLink="/company/services">الخدمات <span>P5</span></a>
+    </nav>
+  }
+</main>

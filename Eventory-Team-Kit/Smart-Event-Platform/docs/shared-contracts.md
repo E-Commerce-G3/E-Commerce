@@ -2,7 +2,7 @@
 
 The contracts every member and AI agent must follow, summarised from `AGENTS.md` (decided 2026-12-08). `AGENTS.md` is the source of truth: to change a rule, a field name, a type or a status value, edit `AGENTS.md` first and tell the team. Don't change it only in your code.
 
-Each contract below is marked **Agreed** (decided in `AGENTS.md` or the approved PDF) or **Proposed** (suggested, waiting for team confirmation). A proposed contract is the default to build against, but it is **not** final; never present it as a team decision.
+Contracts are marked **Agreed**, **Authorized by Ahmad** for AHM-01, or **Proposed** and awaiting team confirmation. Proposals are defaults for provisional work.
 
 ## Summary
 
@@ -13,8 +13,9 @@ Each contract below is marked **Agreed** (decided in `AGENTS.md` or the approved
 | Account types and account statuses (RTDB) | Agreed | `AGENTS.md`, `firebase/database.rules.json` |
 | ID references (Firebase uid vs MockAPI id) | Agreed | `AGENTS.md` → Shared contracts → IDs |
 | Resource field **names** | Agreed | PDF pages 2–4 + `AGENTS.md` overrides |
-| Resource field **types** | Proposed | `docs/mockapi-resources.md` |
-| Order, rental and booking status values | Proposed | `AGENTS.md` ("proposed; confirm as a team") |
+| Resource field **types** | Commerce authorized by Ahmad. Other types proposed | `AGENTS.md`, `docs/mockapi-resources.md` |
+| Order status values | Authorized by Ahmad for AHM-01 | `AGENTS.md` → Commerce contract |
+| Rental and booking status values | Proposed | `AGENTS.md` |
 | Company listing visibility (`visible` / `hidden`) | Agreed | `AGENTS.md` → Changes from the PDF, item 4 |
 | Date and time formats | Proposed | this file |
 | Currency JOD | Agreed | `AGENTS.md` → Project adaptations |
@@ -29,7 +30,7 @@ Each contract below is marked **Agreed** (decided in `AGENTS.md` or the approved
 | Passwords and sign-in | Firebase Authentication (Email/Password), project `eventory-jo` | Abdallah (P3) |
 | Account type and approval status | Firebase Realtime Database `users/{uid}` | Abdallah (P3) writes on registration; Ruaa (P7) changes `status` through Abdallah's auth service |
 | Admin role | RTDB `admins/{uid}: true`, added in the Firebase console only | Team, in the console |
-| Everything else (profiles, products, orders, rentals, bookings, events, ...) | MockAPI, 10 projects / 17 resources (`docs/mockapi-resources.md`) | Each resource's owner |
+| Everything else (profiles, products, orders, rentals, bookings, events, ...) | MockAPI, nine configured projects / sixteen resources (`docs/mockapi-resources.md`) | Each resource's owner |
 
 Firebase is used **only** for login, registration and account type/approval status.
 
@@ -82,14 +83,16 @@ Find a user's profile with `GET /users?firebaseUid=<uid>` (check that the filter
 ## Resource field names and types
 
 - **Names (Agreed):** exactly as listed per resource in `docs/mockapi-resources.md`. `users` has no `password`, `role` or `status`.
-- **Types (Proposed):** listed per field in `docs/mockapi-resources.md`. Conventions used there:
+- **Types:** Commerce is authorized by Ahmad for AHM-01. Other types are proposed as listed in `docs/mockapi-resources.md`. Conventions used there:
   - IDs are strings.
   - Money is a number in JOD.
   - Counts (quantity, guests, attendees, capacity) are integers.
   - Images are URL strings.
   - Fields marked "TBD (team decision)" have no agreed shape yet.
 
-## Status values (Proposed — confirm as a team, then don't invent new ones)
+## Status values
+
+Ahmad authorized the order values and transitions for AHM-01. Rental and booking values remain proposed.
 
 | Entity | Values |
 |---|---|
@@ -137,19 +140,19 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 
 ## Open team decisions
 
-Not decided by the source documents. Agree on each, record the result in `AGENTS.md`, then build. AI agents must not decide these on their own.
+For unresolved items, agree and record the result in `AGENTS.md` before building. Ahmad authorized the Commerce decisions for AHM-01 on 2026-12-08. Those decisions are recorded in the [Commerce contract](../AGENTS.md#commerce-contract-ahm-01-authorized-by-ahmad-on-2026-12-08).
 
-1. **Nested field shapes:** `carts.items`, `orders.items`, `orders.address`, `orders.payment` (mock summary only), `events.requirements`, `packages.items`, `catering.menu`, `users.addresses`, `companies.location` / `contactInfo` / `gallery`, `products.specifications` / `availability` / `images`, `comments.reactions`, and the format of `availableDates`.
+1. **Nested field shapes:** `events.requirements`, `packages.items`, `catering.menu`, `users.addresses`, `companies.location` / `contactInfo` / `gallery`, `products.specifications` / `availability` / `images`, `comments.reactions`, and the format of `availableDates`.
 2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `categories.type`, `companies.type`, `products.condition`, and the `reviews.rating` range.
-3. **Confirm the proposed contracts:** status lists, field types and date/time formats above.
-4. **Rental items in the cart:** `carts` has `type` and `rentalDates`, and Ghaith owns Rental Details/Checkout. Decide whether rentals go through the shared cart or only through Ghaith's rental flow, and whether rental payment uses Ahmad's Payment page (32).
-5. **Stock updates:** who changes `products.quantity` (Saif's resource) when orders and rentals are approved, and whether sold/rented counts are stored or calculated (Ahmad, Ghaith, Saif).
-6. **Multi-company orders:** if one order contains products from several companies, how Manage Orders (48) and company reports (41, 49) filter by company.
-7. **Business rules:** delivery fees, deposits, early-return handling, allowed status transitions, and deleting records that others reference (products, categories, events, items with bookings).
-8. **Initial statuses** for new orders, rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
+3. **Confirm the remaining proposed contracts:** rental and booking statuses, non-Commerce field types, and general date/time formats.
+4. **Rental checkout integration:** Commerce stores rental selections and hands off to Ghaith’s rental flow. Rental payment and fulfillment are outside AHM-01.
+5. **Inventory stock (authorized by Ahmad for AHM-08):** Saif maintains baseline `products.quantity`. Derive purchased and rented allocations using the [inventory contract](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08). AHM-09 calls the purchase validator before confirming and checks that the approved quantities still match the order before writing. Ghaith’s approval page still needs to call the rental validator before writing status.
+6. **Company order filtering (resolved for AHM-01):** one order per seller, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
+7. **Business rules:** Purchase Checkout delivery is 3 JOD per seller, authorized by Ahmad for AHM-03. Rental fees, deposits, early-return handling, rental and booking status transitions, and deletion of referenced records remain open.
+8. **Initial statuses** for new rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
 9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
-10. **Shared UI ownership:** who builds the shared header, footer, buttons, cards, booking/rental side card and status badges (`AGENTS.md`: build once, reuse).
-11. **HTTP setup:** task files default to "the first member who needs HTTP adds `provideHttpClient()` to `src/app/app.config.ts` and tells the team"; confirm.
+10. ~~**Shared UI ownership**~~ — **Agreed 2026-12-08 (reported by Ghaith):** Ghaith (P2) builds the shared header, footer, sidebars, buttons, cards, booking/rental side card and status badges. See `AGENTS.md` and `src/app/shared/README.md`.
+11. **HTTP setup (resolved for AHM-01):** `provideHttpClient()` is registered in `src/app/app.config.ts` for reuse by all services (Ghaith's pages use `withFetch()`; one registration only).
 12. **Firebase SDK dependency:** approve adding it (ABD-02).
 13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`.
 14. **Real passkeys** (Blaze plan) — not decided.

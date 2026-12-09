@@ -1,3 +1,183 @@
-<!-- Page 07 — Product Details · Owner: P4 — Saif · Task(s): SAI-04, SAI-05 (tasks/saif.md) -->
-<!-- TODO(P4 Saif): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<!-- Page 07 — Product Details · Owner: P4 — Saif · Task: SAI-04 (tasks/saif.md) -->
+<p><a routerLink="/products">Back to products</a></p>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="skeleton" role="status" aria-label="Loading product"></div>
+  }
+  @case ('missing') {
+    <div class="empty">
+      <h1>Product not found</h1>
+      <p>It may have been removed by its company.</p>
+    </div>
+  }
+  @case ('error') {
+    <div class="empty" role="alert">
+      <p>The product could not be loaded.</p>
+      <button type="button" class="btn" (click)="retry()">Try again</button>
+    </div>
+  }
+  @default {
+    @if (product(); as p) {
+      <article class="layout">
+        <div>
+          @if (p.images?.[selectedImage()]; as url) {
+            @if (brokenImages().has(url)) {
+              <div class="photo no-photo">Photo unavailable</div>
+            } @else {
+              <img class="photo" [src]="url" [alt]="p.name" (error)="imageFailed(url)" />
+            }
+          } @else {
+            <div class="photo no-photo">No photo</div>
+          }
+          @if (p.images?.length > 1) {
+            <div class="thumbs">
+              @for (url of p.images; track $index) {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Show photo ' + ($index + 1)"
+                  [attr.aria-pressed]="selectedImage() === $index"
+                  (click)="selectedImage.set($index)"
+                >
+                  <img [src]="url" alt="" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="info">
+          <h1>{{ p.name }}</h1>
+          <p>
+            @if (company(); as c) {
+              <a [routerLink]="['/companies', c.id]">{{ c.name }}</a> · {{ c.location }}
+            } @else {
+              Unknown company
+            }
+          </p>
+          <p>{{ p.description }}</p>
+
+          <dl>
+            @if (p.offerType !== 'rent') {
+              <dt>Sale price</dt>
+              <dd>{{ p.salePrice }} JOD</dd>
+            }
+            @if (p.offerType !== 'sale') {
+              <dt>Daily rental</dt>
+              <dd>{{ p.dailyRentalPrice }} JOD</dd>
+              <dt>Weekly rental</dt>
+              <dd>{{ p.weeklyRentalPrice }} JOD</dd>
+            }
+            <dt>In stock</dt>
+            <dd>{{ p.quantity }}</dd>
+            <dt>Condition</dt>
+            <dd>{{ p.condition || 'Not stated' }}</dd>
+            <dt>Availability</dt>
+            <dd>
+              <span class="badge" [class.ok]="available()">{{
+                available() ? 'Available' : 'Unavailable'
+              }}</span>
+            </dd>
+          </dl>
+
+          @if (p.offerType !== 'rent' && available()) {
+            <label class="quantity" [class.invalid]="quantityError()">
+              Quantity
+              <input
+                #qty
+                type="number"
+                min="1"
+                step="1"
+                [max]="p.quantity"
+                [value]="quantity() ?? ''"
+                [attr.aria-invalid]="!!quantityError()"
+                (input)="quantity.set(qty.value === '' ? null : qty.valueAsNumber)"
+              />
+            </label>
+            @if (quantityError()) {
+              <p class="error" role="alert">{{ quantityError() }}</p>
+            }
+          }
+
+          <div class="actions">
+            @if (p.offerType !== 'rent') {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="!available() || !!quantityError() || cartBusy()"
+                (click)="buy()"
+              >
+                {{ cartBusy() ? 'Adding…' : 'Buy' }}
+              </button>
+            }
+            @if (p.offerType !== 'sale') {
+              @if (available()) {
+                <a class="btn btn-primary" [routerLink]="['/rentals/details', p.id]">Rent</a>
+              } @else {
+                <button type="button" class="btn btn-primary" disabled>Rent</button>
+              }
+            }
+            <button
+              type="button"
+              class="btn"
+              [disabled]="wishlistBusy()"
+              [attr.aria-pressed]="!!saved()"
+              (click)="toggleWishlist()"
+            >
+              {{ saved() ? 'Saved to wishlist' : 'Add to wishlist' }}
+            </button>
+          </div>
+          @if (cartError()) {
+            <p class="error" role="alert">{{ cartError() }}</p>
+          }
+          @if (wishlistError()) {
+            <p class="error" role="alert">{{ wishlistError() }}</p>
+          }
+        </div>
+      </article>
+
+      @if (specs().length) {
+        <section appReveal>
+          <h2>Specifications</h2>
+          <dl>
+            @for (s of specs(); track s[0]) {
+              <dt>{{ s[0] }}</dt>
+              <dd>{{ s[1] }}</dd>
+            }
+          </dl>
+        </section>
+      }
+      @if (p.offerType !== 'sale' && p.rentalTerms) {
+        <section appReveal>
+          <h2>Rental terms</h2>
+          <p>{{ p.rentalTerms }}</p>
+        </section>
+      }
+      <app-product-reviews [productId]="p.id" />
+      <app-product-comments [productId]="p.id" />
+
+      @if (similar().length) {
+        <section appReveal>
+          <h2>Similar products</h2>
+          <ul class="similar">
+            @for (s of similar(); track s.id) {
+              <li [appReveal]="$index">
+                @if (s.images?.[0]) {
+                  <img [src]="s.images[0]" alt="" loading="lazy" />
+                }
+                <a [routerLink]="['/products', s.id]">{{ s.name }}</a>
+                <span class="muted">
+                  {{
+                    s.offerType === 'rent'
+                      ? s.dailyRentalPrice + ' JOD / day'
+                      : s.salePrice + ' JOD'
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+.addresses-page { max-inline-size: 900px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-desktop) var(--space-12); }
+.addresses-page header h1 { margin: 0; font-size: var(--text-2xl); }
+.addresses-page header > p:last-child, .contract-state p { color: var(--fg-2); }
+.eyebrow { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
+.page-heading, .section-heading, .address-card, .card-actions, .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.page-heading h1 { margin-block: 0; font-size: var(--text-2xl); }
+.contract-note, .empty-state, .address-card, .address-form-panel, .state-panel { margin-block: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }
+.contract-note, .address-form-panel { background: var(--surface); }
+.contract-note h2, .address-form-panel h2, .address-card h2, .empty-state h2 { margin-block: 0; font-size: var(--text-lg); }
+.contract-note p, .empty-state p, .address-form-panel > p, .address-card p { color: var(--fg-2); }
+.primary-button, .secondary-button, .text-button, .danger-button { min-block-size: 44px; padding-inline: var(--space-4); border-radius: var(--radius-pill); font: inherit; cursor: pointer; }
+.primary-button { border: 0; background: var(--accent); color: var(--accent-on); }
+.secondary-button, .text-button { border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+.text-button { min-inline-size: 72px; }
+.primary-button:disabled, .secondary-button:disabled { opacity: .55; cursor: not-allowed; }
+.empty-state, .state-panel { display: grid; justify-items: center; text-align: center; }
+.address-form-panel { display: grid; gap: var(--space-4); }
+.form-placeholder { display: grid; gap: var(--space-3); }
+.form-placeholder span { min-block-size: 48px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.error-message, .danger-action { color: var(--danger); }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-4); background: rgb(0 0 0 / 42%); }
+.confirm-dialog { inline-size: min(100%, 480px); padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg); }
+.confirm-dialog h2 { margin-block-start: 0; font-size: var(--text-lg); }
+.dialog-actions { justify-content: end; margin-block-start: var(--space-5); }
+.danger-button { border: 0; background: var(--danger); color: var(--bg); }
+.state-panel { color: var(--fg-2); }
+@media (max-width: 767px) { .addresses-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .contract-state { padding: var(--space-5); } }
+@media (max-width: 767px) { .page-heading, .address-card { align-items: stretch; flex-direction: column; } .page-heading .primary-button, .card-actions button { inline-size: 100%; } .card-actions { inline-size: 100%; } .dialog-actions { justify-content: stretch; } .dialog-actions button { flex: 1; } }

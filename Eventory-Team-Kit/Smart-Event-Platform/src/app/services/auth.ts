@@ -37,6 +37,10 @@ export interface AccountRecord {
   createdAt: number;
 }
 
+export interface ListedAccount extends AccountRecord {
+  uid: string;
+}
+
 export interface Registration {
   accountType: AccountType;
   fullName: string;
@@ -136,6 +140,21 @@ export class AuthService {
 
   signOut(): Promise<void> {
     return signOut(this.auth);
+  }
+
+  async listAccounts(): Promise<ListedAccount[]> {
+    const access = await this.sessionAccess();
+    if (!access?.isAdmin) {
+      throw new AccountAccessError('Only an administrator can list accounts.');
+    }
+
+    const snapshot = await get(ref(this.database, 'users'));
+    if (this.auth.currentUser?.uid !== access.user.uid) {
+      throw new AccountAccessError('Your session ended. Please log in again.');
+    }
+
+    const accounts = (snapshot.val() ?? {}) as Record<string, AccountRecord>;
+    return Object.entries(accounts).map(([uid, account]) => ({ ...account, uid }));
   }
 
   async updateAccountStatus(uid: string, status: AccountStatus): Promise<void> {

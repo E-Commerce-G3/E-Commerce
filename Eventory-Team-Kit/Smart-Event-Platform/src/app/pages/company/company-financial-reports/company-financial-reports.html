@@ -1,3 +1,47 @@
-<!-- Page 49 — Financial Reports · Owner: P6 — Amani · Task(s): AMA-09 (tasks/amani.md) -->
-<!-- TODO(P6 Amani): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<main class="reports-page" dir="rtl">
+  <header class="reports-heading">
+    <div><p class="eyebrow">مساحة الشركة</p><h1>التقارير المالية</h1><p>عرض المبيعات وإيرادات التأجير والحجوزات للفترة المختارة.</p></div>
+    <a routerLink="/company/dashboard">العودة إلى لوحة التحكم</a>
+  </header>
+
+  <section class="integration-note" role="status">
+    <h2>واجهات معاملات متاحة، لكن لا توجد صلة موثوقة بالشركة الحالية</h2>
+    <p>Orders وRentals APIs متاحان للقراءة. سجل Order لا يملك companyId، وسجلات Rentals الحالية تشير إلى IDs خارج شركات P6. Bookings API غير متاح على رابط مزود.</p>
+    <p>لن تُعرض أرقام افتراضية أو بيانات شركة أخرى؛ يلزم companyId موثوق من P3 وعقد items من P1.</p>
+    <p>قواعد تضمين وإقصاء الحالات المالية تحتاج اعتماد الفريق قبل حساب الإجماليات.</p>
+  </section>
+
+  <form class="period-form" (ngSubmit)="applyPeriod()">
+    <div><h2>تحديد الفترة</h2><p>التاريخ بصيغة التقويم المحلية؛ بداية الفترة لا تتجاوز نهايتها.</p></div>
+    <label for="report-start">من <input id="report-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required /></label>
+    <label for="report-end">إلى <input id="report-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required /></label>
+    <button class="primary-button" type="submit">تطبيق الفترة</button>
+    @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
+    @if (selectedPeriod()) { <p class="period-confirmation" role="status">الفترة المحددة: {{ selectedPeriod() }} — لم تُحمّل بيانات مالية.</p> }
+  </form>
+
+  @if (loading()) {
+    <section class="state-panel" role="status" aria-busy="true">جار تحميل التقرير المالي…</section>
+  } @else if (loadError()) {
+    <section class="state-panel" role="alert"><h2>تعذر تحميل التقرير</h2><p>تحقق من توفر خدمات الفريق ثم أعد المحاولة.</p></section>
+  } @else {
+    <section class="totals-grid" aria-label="ملخص التقرير">
+      <article><span>المبيعات</span><strong>— <small>JOD</small></strong><p>بانتظار Orders API — P1</p></article>
+      <article><span>إيرادات التأجير</span><strong>— <small>JOD</small></strong><p>بانتظار Rentals API — P2</p></article>
+      <article><span>إيرادات الحجوزات</span><strong>— <small>JOD</small></strong><p>بانتظار Bookings API — P3</p></article>
+      <article class="overall"><span>الإجمالي</span><strong>— <small>JOD</small></strong><p>لا يُحسب قبل اعتماد قواعد التجميع.</p></article>
+    </section>
+
+    <section class="table-panel">
+      <div class="table-heading"><div><h2>التقرير حسب الفترة</h2><p>ستظهر القيم بعد توفر سجلات الشركة وقواعد الحساب المعتمدة.</p></div>
+        <span>{{ selectedPeriod() || 'لم تُحدد فترة' }}</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">الفترة</th><th scope="col">المبيعات (JOD)</th><th scope="col">التأجير (JOD)</th><th scope="col">الحجوزات (JOD)</th><th scope="col">الإجمالي (JOD)</th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty-cell">لا توجد سجلات متاحة. يلزم ربط P1 وP2 وP3 قبل إعداد التقرير.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

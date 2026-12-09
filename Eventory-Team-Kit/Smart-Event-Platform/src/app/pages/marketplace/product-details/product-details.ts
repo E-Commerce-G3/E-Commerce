@@ -1,34 +1,229 @@
-import { Component } from '@angular/core';
-import { PagePlaceholder, type PageAssignment } from '../../../shared/page-placeholder/page-placeholder';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, catchError, firstValueFrom, forkJoin, from, map, of, switchMap, tap } from 'rxjs';
+import type { Cart } from '../../../models/cart';
+import { AuthService } from '../../../services/auth';
+import { CartsApi } from '../../../services/carts-api';
+import { Product } from '../../../models/product';
+import { WishlistItem } from '../../../models/wishlist';
+import { ProductsApi } from '../../../services/products-api';
+import { WishlistsApi } from '../../../services/wishlists-api';
+import { Reveal } from '../../saif-reveal';
+import {
+  PRODUCT_ITEM_TYPE,
+} from '../../company/company-manage-products/product-options';
+import { MarketplaceDirectory } from '../marketplace-directory';
+import { ProductComments } from './product-comments';
+import { ProductReviews } from './product-reviews';
 
-// Page 07 — Product Details. Owner: P4 — Saif. Task(s): SAI-04, SAI-05 in tasks/saif.md.
-// TODO(P4 Saif): replace the placeholder with the real page. Delete `assignment` when it is no longer shown.
+// Page 07 — Product Details. Owner: P4 — Saif. Task: SAI-04 in tasks/saif.md.
+// Buy adds the product to Ahmad's sale cart (CartsApi, AHM-01); Rent opens Ghaith's rental details.
+// The signed-in uid comes from Abdallah's AuthService. Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [PagePlaceholder],
+  imports: [RouterLink, ProductReviews, ProductComments, Reveal],
   templateUrl: './product-details.html',
-  styleUrl: './product-details.css',
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './product-details.css'],
 })
 export class ProductDetails {
-  protected readonly assignment: PageAssignment = {
-    number: '07',
-    title: 'Product Details',
-    owner: 'P4 — Saif',
-    area: 'Products & Public Pages',
-    briefSection: 'Equipment Marketplace (brief pages 6–10)',
-    intendedUser: 'Visitor / Customer',
-    route: '/products/:id',
-    responsibilities: [
-      'Multiple photos, name, description, company, condition and specifications.',
-      'Sale price, daily / weekly rental prices, quantity, rental terms and availability.',
-      'Buy path: add to Ahmad\'s cart. Rent path: open Ghaith\'s Rental Details (page 11) to pick dates and quantity.',
-      'Ratings and written reviews; comments, replies (parentCommentId) and reactions.',
-      'Similar products.',
-    ],
-    ownResources: 'products, reviews (Products API — Saif); comments (Engagement API — Saif)',
-    sharedResources: 'carts (Ahmad), rentals (Ghaith), companies (Amani), users (Abdallah), categories (Ruaa)',
-    relatedPages: 'Rental Details (Ghaith), Shopping Cart (Ahmad), Compare Products (Saif)',
-    tasks: 'SAI-04, SAI-05',
-    taskFile: 'tasks/saif.md',
-  };
+  private readonly productsApi = inject(ProductsApi);
+  private readonly wishlistsApi = inject(WishlistsApi);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly cartsApi = inject(CartsApi);
+  private readonly router = inject(Router);
+  private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
+
+  protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
+  protected readonly product = signal<Product | null>(null);
+  protected readonly similar = signal<Product[]>([]);
+  protected readonly selectedImage = signal(0);
+  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
+  protected readonly saved = signal<WishlistItem | null>(null);
+  protected readonly wishlistBusy = signal(false);
+  protected readonly wishlistError = signal('');
+  protected readonly quantity = signal<number | null>(1);
+  protected readonly cartBusy = signal(false);
+  protected readonly cartError = signal('');
+  private id = '';
+
+  protected readonly company = computed(() =>
+    this.companies().find((c) => c.id === this.product()?.companyId),
+  );
+  // TBD (team decision): `specifications` is read as { name: value }, `availability` as { available }.
+  protected readonly specs = computed(() => {
+    const value = this.product()?.specifications;
+    return value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+  });
+  protected readonly available = computed(() => {
+    const p = this.product();
+    const flag = (p?.availability as { available?: boolean } | null | undefined)?.available;
+    return !!p && flag !== false && Number(p.quantity) > 0;
+  });
+
+  protected readonly quantityError = computed(() => {
+    const n = this.quantity();
+    const stock = Number(this.product()?.quantity);
+    if (n !== null && Number.isInteger(n) && n > 0 && n <= stock) return '';
+    return `Enter a whole number from 1 to ${stock}.`;
+  });
+
+  constructor() {
+    inject(ActivatedRoute)
+      .paramMap.pipe(
+        map((params) => params.get('id') ?? ''),
+        tap((id) => this.reset(id)),
+        switchMap((id) => this.fetch(id)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => this.show(result));
+  }
+
+  protected retry(): void {
+    this.reset(this.id);
+    this.fetch(this.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => this.show(result));
+  }
+
+  protected imageFailed(url: string): void {
+    this.brokenImages.update((urls) => new Set(urls).add(url));
+  }
+
+  /** Adds the chosen quantity to the customer's sale cart (one sale cart, one line per product). */
+  protected async buy(): Promise<void> {
+    const product = this.product();
+    const quantity = this.quantity();
+    if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
+    const uid = await this.signedInUid('cart');
+    if (!uid) return;
+    this.cartBusy.set(true);
+    this.cartError.set('');
+    try {
+      const carts = await firstValueFrom(this.cartsApi.listByCustomer(uid));
+      const cart = carts.find((c): c is Cart & { type: 'sale' } => c.type === 'sale');
+      if (cart) {
+        const line = cart.items.find((item) => item.productId === product.id);
+        const items = line
+          ? cart.items.map((item) =>
+              item.productId === product.id ? { ...item, quantity: item.quantity + quantity } : item,
+            )
+          : [...cart.items, { productId: product.id, quantity }];
+        await firstValueFrom(this.cartsApi.update(cart.id, { type: 'sale', rentalDates: null, items }));
+      } else {
+        await firstValueFrom(
+          this.cartsApi.create({
+            customerId: uid,
+            type: 'sale',
+            rentalDates: null,
+            items: [{ productId: product.id, quantity }],
+          }),
+        );
+      }
+      await this.router.navigateByUrl('/cart');
+    } catch {
+      this.cartError.set('The product was not added to your cart. Try again.');
+    } finally {
+      this.cartBusy.set(false);
+    }
+  }
+
+  /**
+   * The signed-in customer's uid. A guest is sent to Login (and back here afterwards); a company,
+   * provider or admin account gets a message instead, so no cart or wishlist record is written.
+   */
+  private async signedInUid(action: 'cart' | 'wishlist'): Promise<string | null> {
+    const access = await this.auth.sessionAccess().catch(() => undefined);
+    if (access === null) {
+      await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return null;
+    }
+    if (!access || access.isAdmin || access.account?.accountType !== 'customer') {
+      const message = 'Buying and wishlists are for customer accounts.';
+      (action === 'cart' ? this.cartError : this.wishlistError).set(message);
+      return null;
+    }
+    return access.user.uid;
+  }
+
+  protected async toggleWishlist(): Promise<void> {
+    const product = this.product();
+    if (!product || this.wishlistBusy()) return;
+    const customerId = await this.signedInUid('wishlist');
+    if (!customerId) return;
+    const saved = this.saved();
+    const request: Observable<WishlistItem | null> = saved
+      ? this.wishlistsApi.remove(saved.id).pipe(map(() => null))
+      : this.wishlistsApi.add({
+          customerId,
+          itemId: product.id,
+          itemType: PRODUCT_ITEM_TYPE,
+        });
+    this.wishlistBusy.set(true);
+    this.wishlistError.set('');
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (item) => {
+        // The visitor may have moved to another product while the request was running.
+        if (product.id === this.id) this.saved.set(item);
+        this.wishlistBusy.set(false);
+      },
+      error: () => {
+        this.wishlistError.set('Your wishlist was not updated. Try again.');
+        this.wishlistBusy.set(false);
+      },
+    });
+  }
+
+  private reset(id: string): void {
+    this.id = id;
+    this.state.set('loading');
+    this.product.set(null);
+    this.similar.set([]);
+    this.saved.set(null);
+    this.selectedImage.set(0);
+    this.quantity.set(1);
+    this.wishlistError.set('');
+    this.cartError.set('');
+  }
+
+  private fetch(id: string) {
+    return this.productsApi.get(id).pipe(
+      switchMap((product) =>
+        forkJoin({
+          product: of(product),
+          // Extras: the page still works when they fail.
+          similar: this.productsApi
+            .list({ categoryId: product.categoryId })
+            .pipe(catchError(() => of<Product[]>([]))),
+          saved: from(this.auth.ready()).pipe(
+            switchMap((user) =>
+              user ? this.wishlistsApi.find(user.uid, product.id, PRODUCT_ITEM_TYPE) : of(null),
+            ),
+            catchError(() => of(null)),
+          ),
+        }),
+      ),
+      catchError((error: unknown) =>
+        of<'missing' | 'error'>(
+          error instanceof HttpErrorResponse && error.status === 404 ? 'missing' : 'error',
+        ),
+      ),
+    );
+  }
+
+  private show(
+    result:
+      'missing' | 'error' | { product: Product; similar: Product[]; saved: WishlistItem | null },
+  ): void {
+    if (typeof result === 'string') {
+      this.state.set(result);
+      return;
+    }
+    this.product.set(result.product);
+    this.similar.set(result.similar.filter((p) => p.id !== result.product.id).slice(0, 3));
+    this.saved.set(result.saved);
+    this.state.set('ready');
+  }
 }
