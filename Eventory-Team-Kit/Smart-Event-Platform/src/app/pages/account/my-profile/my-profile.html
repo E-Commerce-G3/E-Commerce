@@ -63,8 +63,43 @@
   <section class="password-section">
     <div>
       <h2>كلمة المرور</h2>
-      <p>تُدار كلمة المرور عبر Firebase Authentication ولا تُحفظ في بيانات Eventory.</p>
+      <p>أدخل كلمة المرور الحالية ثم الجديدة. لا تُحفظ كلمة المرور في بيانات Eventory.</p>
     </div>
+    <form #passwordForm="ngForm" class="password-form" (ngSubmit)="changePassword(passwordForm)" novalidate>
+      <label class="field" for="current-password">
+        <span>كلمة المرور الحالية <b aria-hidden="true">*</b></span>
+        <input id="current-password" name="current" type="password" autocomplete="current-password"
+          [(ngModel)]="password.current" required [disabled]="changingPassword()" />
+        @if (passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid) {
+          <span class="field-error">أدخل كلمة المرور الحالية.</span>
+        }
+      </label>
+      <label class="field" for="new-password">
+        <span>كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+        <input id="new-password" name="next" type="password" autocomplete="new-password"
+          [(ngModel)]="password.next" required minlength="8" [disabled]="changingPassword()" />
+        @if (passwordForm.controls['next']?.touched && passwordForm.controls['next']?.invalid) {
+          <span class="field-error">استخدم 8 أحرف على الأقل.</span>
+        }
+      </label>
+      <label class="field" for="confirm-new-password">
+        <span>تأكيد كلمة المرور الجديدة <b aria-hidden="true">*</b></span>
+        <input id="confirm-new-password" name="confirm" type="password" autocomplete="new-password"
+          [(ngModel)]="password.confirm" required [disabled]="changingPassword()" />
+        @if (passwordForm.controls['confirm']?.touched && password.confirm !== password.next) {
+          <span class="field-error">كلمتا المرور غير متطابقتين.</span>
+        }
+      </label>
+      <div class="form-feedback" aria-live="polite">
+        @if (passwordError()) { <p class="error-message" role="alert">{{ passwordError() }}</p> }
+        @if (passwordSuccess()) { <p class="success-message" role="status">{{ passwordSuccess() }}</p> }
+      </div>
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="changingPassword()">
+          {{ changingPassword() ? 'جار التغيير…' : 'تغيير كلمة المرور' }}
+        </button>
+      </div>
+    </form>
   </section>
 
   <section class="activity-section">

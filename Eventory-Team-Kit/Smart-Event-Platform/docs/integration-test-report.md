@@ -64,6 +64,13 @@ Branch `ahmad`, 2026-12-09. Only results that were actually observed are listed.
 
 Test defects fixed along the way: a race with categories loading, and a `waitForFunction` with an async predicate that never really waited. One real defect was found and fixed: `PATCH` blocked by CORS.
 
+## Follow-up checks (same day)
+
+| Check | Result |
+|---|---|
+| Wishlist: a customer adds 2 products on Product Details (`POST /wishlists` 201), and `/wishlist` shows both cards | Pass. No code change needed. The 404s on the "is it saved?" lookup are MockAPI's empty-filter response and are handled. |
+| My Profile password change: a mismatched confirmation is rejected, a wrong current password is rejected, the correct one changes it, the old password then fails, the new password logs in, and there's no overflow at 390 px | 6/6 pass (Firebase Emulator account) |
+
 ## Not executed in this pass
 
 | Area | Why | Owner |

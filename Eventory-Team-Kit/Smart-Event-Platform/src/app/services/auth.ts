@@ -3,7 +3,10 @@ import { FirebaseError, type FirebaseApp, initializeApp } from 'firebase/app';
 import {
   type Auth,
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getAuth,
+  reauthenticateWithCredential,
+  updatePassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
@@ -140,6 +143,19 @@ export class AuthService {
 
   signOut(): Promise<void> {
     return signOut(this.auth);
+  }
+
+  /**
+   * Changes the signed-in user's Firebase password. Firebase requires a recent sign-in, so the
+   * current password is checked first. Nothing is stored outside Firebase Authentication.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.ready();
+    if (!user?.email) {
+      throw new AccountAccessError('Your session ended. Please log in again.');
+    }
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+    await updatePassword(user, newPassword);
   }
 
   async listAccounts(): Promise<ListedAccount[]> {

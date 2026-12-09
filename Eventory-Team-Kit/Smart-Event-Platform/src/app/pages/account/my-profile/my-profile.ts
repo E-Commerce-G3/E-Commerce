@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { FirebaseError } from 'firebase/app';
 import type { UserProfile } from '../../../models/user-profile';
 import { AuthService, type AccountRecord } from '../../../services/auth';
 import { UsersApi } from '../../../services/users-api';
@@ -27,6 +28,10 @@ export class MyProfile {
   protected readonly saving = signal(false);
   protected readonly successMessage = signal('');
   protected readonly errorMessage = signal('');
+  protected password = { current: '', next: '', confirm: '' };
+  protected readonly changingPassword = signal(false);
+  protected readonly passwordError = signal('');
+  protected readonly passwordSuccess = signal('');
   private record: UserProfile | null = null;
   private account: AccountRecord | null = null;
   private uid = '';
@@ -102,6 +107,46 @@ export class MyProfile {
       this.errorMessage.set('لم تُحفظ التغييرات. تحقق من الاتصال وحاول مرة أخرى.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  protected async changePassword(form: NgForm): Promise<void> {
+    this.passwordError.set('');
+    this.passwordSuccess.set('');
+    const { current, next, confirm } = this.password;
+    if (form.invalid || !current || next.length < 8) {
+      form.form.markAllAsTouched();
+      this.passwordError.set('أدخل كلمة المرور الحالية وكلمة مرور جديدة من 8 أحرف على الأقل.');
+      return;
+    }
+    if (next !== confirm) {
+      this.passwordError.set('كلمتا المرور الجديدتان غير متطابقتين.');
+      return;
+    }
+    if (next === current) {
+      this.passwordError.set('اختر كلمة مرور مختلفة عن الحالية.');
+      return;
+    }
+
+    this.changingPassword.set(true);
+    try {
+      await this.auth.changePassword(current, next);
+      form.resetForm();
+      this.password = { current: '', next: '', confirm: '' };
+      this.passwordSuccess.set('تم تغيير كلمة المرور.');
+    } catch (error) {
+      const code = error instanceof FirebaseError ? error.code : '';
+      this.passwordError.set(
+        code === 'auth/wrong-password' || code === 'auth/invalid-credential'
+          ? 'كلمة المرور الحالية غير صحيحة.'
+          : code === 'auth/weak-password'
+            ? 'كلمة المرور الجديدة ضعيفة. اختر كلمة أقوى.'
+            : code === 'auth/too-many-requests'
+              ? 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'
+              : 'لم تتغير كلمة المرور. تحقق من الاتصال وحاول مرة أخرى.',
+      );
+    } finally {
+      this.changingPassword.set(false);
     }
   }
 
