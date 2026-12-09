@@ -9,6 +9,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { CategoryService } from '../../../services/categories-api';
 import {
   type AccountType,
   AuthService,
@@ -46,7 +48,7 @@ interface AccountChoice {
 const ACCOUNT_CHOICES: readonly AccountChoice[] = [
   { value: 'customer', title: 'Customer', description: 'Buy, rent and book for your events.', icon: 'person' },
   { value: 'company', title: 'Company', description: 'Sell or rent out your event equipment.', icon: 'building' },
-  { value: 'serviceProvider', title: 'Service provider', description: 'Offer services, venues or catering.', icon: 'sparkle' },
+  { value: 'serviceProvider', title: 'Service provider', description: 'Offer one service, such as photography or delivery.', icon: 'sparkle' },
 ];
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -169,7 +171,20 @@ export class Register implements OnInit {
       validators: [Validators.required, Validators.minLength(DESCRIPTION_MIN), Validators.maxLength(DESCRIPTION_MAX)],
     }),
     logo: new FormControl('', { nonNullable: true, validators: [Validators.pattern(HTTPS_URL_PATTERN)] }),
+    // Service providers only (integration 2026-12-09): the one service they offer.
+    categoryId: new FormControl('', { nonNullable: true }),
   });
+
+  /** Service categories from Ruaa's Administration API; null when they could not be loaded. */
+  protected readonly serviceCategories = toSignal(
+    inject(CategoryService)
+      .getCategories()
+      .pipe(
+        map((categories) => categories.filter((c) => c.type === 'service' && c.id && c.name)),
+        catchError(() => of(null)),
+      ),
+    { initialValue: [] },
+  );
 
   private readonly accountType = toSignal(this.accountForm.controls.accountType.valueChanges, {
     initialValue: this.accountForm.controls.accountType.value,
@@ -177,6 +192,7 @@ export class Register implements OnInit {
   private readonly password = toSignal(this.detailsForm.controls.password.valueChanges, { initialValue: '' });
 
   protected readonly isBusiness = computed(() => this.accountType() !== 'customer');
+  protected readonly isProvider = computed(() => this.accountType() === 'serviceProvider');
   protected readonly totalSteps = computed(() => (this.isBusiness() ? BUSINESS_STEPS : CUSTOMER_STEPS));
   protected readonly isLastStep = computed(() => this.step() === this.totalSteps());
   protected readonly progress = computed(() =>
@@ -205,6 +221,9 @@ export class Register implements OnInit {
       type === 'customer' ? [Validators.pattern(PHONE_PATTERN)] : [Validators.required, Validators.pattern(PHONE_PATTERN)],
     );
     phone.updateValueAndValidity();
+    const category = this.companyForm.controls.categoryId;
+    category.setValidators(type === 'serviceProvider' ? [Validators.required] : []);
+    category.updateValueAndValidity();
   }
 
   /** Field errors appear once the field was touched or the user tried to continue. */
@@ -270,8 +289,18 @@ export class Register implements OnInit {
     const details = this.detailsForm.getRawValue();
     const company = this.companyForm.getRawValue();
     const business = accountType !== 'customer';
+    const category =
+      accountType === 'serviceProvider'
+        ? this.serviceCategories()?.find((c) => c.id === company.categoryId)
+        : undefined;
     const companyDetails: CompanyDetails | undefined = business
-      ? { city: company.city.trim(), description: company.description.trim(), logo: company.logo.trim() || undefined }
+      ? {
+          city: company.city.trim(),
+          description: company.description.trim(),
+          logo: company.logo.trim() || undefined,
+          categoryId: category?.id,
+          categoryName: category?.name,
+        }
       : undefined;
     const shared = {
       accountType,

@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, forkJoin, from, map, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, exhaustMap, filter, forkJoin, from, map, of, switchMap, timer } from 'rxjs';
 import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { rentalDays, todayIso } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
-import { NEXT_STEP, isOverdue, longDateLabel, money } from '../rental-format';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
+import { ACTIVE_STATUSES, NEXT_STEP, isOverdue, longDateLabel, money } from '../rental-format';
 import { RentalProduct, RentalProducts } from '../rental-products';
 import { RentalCustomers } from '../rental-customer';
 import { RentalCompanies, RentalCompany } from '../rental-companies';
@@ -20,7 +21,7 @@ type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
 @Component({
   selector: 'app-rental-order-details',
-  imports: [RouterLink, StatusBadge],
+  imports: [RouterLink, StatusBadge, FulfillmentTimeline],
   templateUrl: './rental-order-details.html',
   styleUrl: './rental-order-details.css',
 })
@@ -61,7 +62,12 @@ export class RentalOrderDetails {
     return !!r && isOverdue(r, this.today);
   });
 
-  protected readonly nextStep = computed(() => NEXT_STEP[this.rental()?.status ?? ''] ?? '');
+  protected readonly nextStep = computed(() => {
+    const rental = this.rental();
+    return rental?.status === 'approved' && rental.dispatchedAt
+      ? 'Your equipment is out for delivery.'
+      : NEXT_STEP[rental?.status ?? ''] ?? '';
+  });
 
   /** Mock payment wording: nothing is charged before approval; the deposit comes back after return. */
   protected readonly paymentNote = computed(() => {
@@ -89,6 +95,23 @@ export class RentalOrderDetails {
         this.id.set(params.get('id') ?? '');
         this.load();
       });
+
+    timer(15_000, 15_000).pipe(
+      exhaustMap(() => {
+        const current = this.rental();
+        if (document.visibilityState !== 'visible' || this.state() !== 'ready' ||
+          !current || !ACTIVE_STATUSES.includes(current.status)) return EMPTY;
+        return forkJoin({
+          rental: this.rentalsApi.getById(current.id),
+          uid: from(this.customers.currentUid()),
+        }).pipe(
+          map(({ rental, uid }) => rental && uid === rental.customerId ? rental : null),
+          filter((rental) => rental !== null && this.id() === rental.id && this.rental() === current),
+          catchError(() => EMPTY),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe((rental) => this.rental.set(rental));
   }
 
   protected load(): void {

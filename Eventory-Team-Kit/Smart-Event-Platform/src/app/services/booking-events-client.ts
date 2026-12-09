@@ -21,7 +21,7 @@ export class BookingEventsClient<T extends object> {
       url.searchParams.set(field, value);
     }
 
-    const response = await this.request(url);
+    const response = await this.request(url, { cache: 'no-store' });
     if (response.status === 404) {
       return [];
     }

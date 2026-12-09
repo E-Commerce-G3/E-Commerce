@@ -17,21 +17,10 @@
     <div class="order-layout">
       <div class="details-column">
         <section class="panel progress-panel" aria-labelledby="progress-heading">
-          @if (order.status === 'cancelled') {
-            <h2 id="progress-heading">Order cancelled</h2>
-            <p>The details below show the original purchase.</p>
-          } @else {
-            <h2 id="progress-heading">Order progress</h2>
-            <ol class="steps">
-              @for (step of steps; track step; let index = $index) {
-                <li [class.reached]="index <= stepIndex()" [attr.aria-current]="index === stepIndex() ? 'step' : null">
-                  <span class="marker" aria-hidden="true">
-                    @if (index < stepIndex()) { ✓ }
-                  </span>
-                  <span>{{ statuses[step] }}</span>
-                </li>
-              }
-            </ol>
+          <h2 id="progress-heading">Track your delivery</h2>
+          <app-fulfillment-timeline kind="order" [status]="order.status" />
+          @if (order.status !== 'cancelled' && order.status !== 'delivered') {
+            <button class="btn btn-secondary btn-sm" type="button" (click)="retry()">Refresh tracking</button>
           }
         </section>
 

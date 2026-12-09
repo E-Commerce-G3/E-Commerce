@@ -7,6 +7,7 @@ import { paymentLabel, belongsToCompany, orderStatuses, orderTransitions, type O
 import { CustomerProfilesApi, type StoredCustomerProfile } from '../../../services/customer-profiles-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { CommerceOrderReader } from '../../commerce/commerce-order-reader';
 import { CommerceSellers } from '../../commerce/commerce-sellers';
 import { OrderPurchaseItems } from '../../commerce/order-purchase-items';
@@ -40,7 +41,7 @@ interface OrderRow {
 
 @Component({
   selector: 'app-company-manage-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, FulfillmentTimeline],
   templateUrl: './company-manage-orders.html',
   styleUrl: './company-manage-orders.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

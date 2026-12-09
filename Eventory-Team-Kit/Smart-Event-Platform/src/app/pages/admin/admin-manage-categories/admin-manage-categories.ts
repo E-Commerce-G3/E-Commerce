@@ -2,6 +2,8 @@ import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { CategoryService } from '../../../services/categories-api';
+import { CompaniesApi } from '../../../services/companies-api';
+import { isDeliveryCategory } from '../../../services/delivery-partners';
 import { MarketplaceDirectory } from '../../marketplace/marketplace-directory';
 import { ProductsApi } from '../../../services/products-api';
 import { ServicesApi } from '../../../services/services-api';
@@ -9,7 +11,9 @@ import type { Category } from '../../../models/category';
 
 type CategoryDraft = Omit<Category, 'id'>;
 type Notice = { kind: 'success' | 'error' | 'info'; message: string };
-type CategoryUsage = { products: string[]; services: string[] };
+/** Products, services and (since 2026-12-09) service providers whose `companies.categoryId` is the category. */
+type CategoryUsage = { products: string[]; services: string[]; providers: string[] };
+const inUse = (usage: CategoryUsage) => usage.products.length + usage.services.length + usage.providers.length > 0;
 
 @Component({
   selector: 'app-admin-manage-categories',
@@ -56,6 +60,7 @@ export class AdminManageCategories {
     private readonly productsApi: ProductsApi,
     private readonly servicesApi: ServicesApi,
     private readonly directory: MarketplaceDirectory,
+    private readonly companiesApi: CompaniesApi,
   ) {
     this.loadCategories();
   }
@@ -168,11 +173,17 @@ export class AdminManageCategories {
   private async submitCategory(payload: CategoryDraft): Promise<void> {
     const editingId = this.modalMode === 'edit' ? this.editingCategoryId : null;
     const original = editingId ? this.categories().find((category) => category.id === editingId) : undefined;
+    // Delivery providers are recognised by the "Delivery" service category (delivery-partners.ts).
+    if (original && isDeliveryCategory(original) && !isDeliveryCategory(payload)) {
+      this.isSubmitting.set(false);
+      this.formError = 'The Delivery category marks delivery providers. Keep its name and the service type.';
+      return;
+    }
     // Changing the type would move every product or service that uses it to the wrong taxonomy.
     if (editingId && original && original.type !== payload.type) {
       try {
         const usage = await this.findUsage(editingId);
-        if (usage.products.length || usage.services.length) {
+        if (inUse(usage)) {
           this.isSubmitting.set(false);
           this.formError = `The type cannot change while ${this.describeUsage(usage)} use this category.`;
           return;
@@ -222,7 +233,7 @@ export class AdminManageCategories {
     this.isDeleting.set(true);
     try {
       const usage = await this.findUsage(target.id);
-      if (usage.products.length || usage.services.length) {
+      if (inUse(usage)) {
         this.notice.set({
           kind: 'info',
           message: `"${target.name}" cannot be deleted. It is used by ${this.describeUsage(usage)}. Move those listings to another category first.`,
@@ -242,15 +253,17 @@ export class AdminManageCategories {
     }
   }
 
-  /** Reads fresh products and services; a failed read throws so nothing is deleted. */
+  /** Reads fresh products, services and provider listings; a failed read throws so nothing is deleted. */
   private async findUsage(categoryId: string): Promise<CategoryUsage> {
-    const [products, services] = await Promise.all([
+    const [products, services, companies] = await Promise.all([
       firstValueFrom(this.productsApi.list()),
       firstValueFrom(this.servicesApi.list()),
+      firstValueFrom(this.companiesApi.getCompanies()),
     ]);
     return {
       products: products.filter((product) => product.categoryId === categoryId).map((product) => product.name),
       services: services.filter((service) => service.categoryId === categoryId).map((service) => service.name),
+      providers: companies.filter((company) => company.categoryId === categoryId).map((company) => company.name),
     };
   }
 
@@ -260,7 +273,9 @@ export class AdminManageCategories {
       const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? `, +${names.length - 3} more` : '');
       return `${names.length} ${noun}${names.length === 1 ? '' : 's'} (${shown})`;
     };
-    return [part(usage.products, 'product'), part(usage.services, 'service')].filter(Boolean).join(' and ');
+    return [part(usage.products, 'product'), part(usage.services, 'service'), part(usage.providers, 'service provider')]
+      .filter(Boolean)
+      .join(' and ');
   }
 
   protected isImageUsable(category: Category): boolean {

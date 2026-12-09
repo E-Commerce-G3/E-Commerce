@@ -148,8 +148,8 @@
           <dd>{{ money(q.rentalCost) }}</dd>
         </div>
         <div>
-          <dt>Delivery fee</dt>
-          <dd>{{ money(q.deliveryFee) }}</dd>
+          <dt>Delivery</dt>
+          <dd>Included</dd>
         </div>
         <div>
           <dt>Deposit <span class="body-meta">(refundable)</span></dt>
@@ -164,13 +164,7 @@
       @switch (submitError()) {
         @case ('conflict') {
           <div class="alert alert-danger" role="alert">
-            <p>
-              @if (freeNow() === 0) {
-                Someone just rented the last ones for these dates.
-              } @else {
-                Only {{ freeNow() }} are still free for these dates.
-              }
-            </p>
+              <p>{{ availabilityError() }}</p>
             <a class="btn btn-secondary btn-sm" [routerLink]="backToDetails()">Change dates or quantity</a>
           </div>
         }

@@ -22,9 +22,10 @@ interface CompanyProfileLoad {
   companyError: boolean;
 }
 
+import { ProductReviews } from '../../marketplace/product-details/product-reviews';
 @Component({
   selector: 'app-company-profile',
-  imports: [RouterLink],
+  imports: [RouterLink, ProductReviews],
   templateUrl: './company-profile.html',
   styleUrl: './company-profile.css',
 })

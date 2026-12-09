@@ -36,9 +36,9 @@
           <p role="status">Checking linked costs…</p>
         } @else {
           <dl class="flow-data">
-            <div><dt>Planned budget</dt><dd>{{ entry.budget | currency:'JOD' }}</dd></div>
-            <div><dt>Committed total</dt><dd>{{ committed() | currency:'JOD' }}</dd></div>
-            <div><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
+            <div><dt>Planned budget</dt><dd>{{ entry.budget | number:'1.0-2' }} JOD</dd></div>
+            <div><dt>Committed total</dt><dd>{{ committed() | number:'1.0-2' }} JOD</dd></div>
+            <div><dt>Remaining</dt><dd>{{ entry.budget - committed() | number:'1.0-2' }} JOD</dd></div>
           </dl>
           @if (committed() > entry.budget) { <p class="flow-message flow-warning">The known commitments exceed your budget.</p> }
           @if (!linkedDataComplete()) { <p class="muted">This total includes the sources that are available.</p> }
@@ -62,7 +62,7 @@
           @if (linkedOrders(); as orders) {
             <ul class="flow-list">
               @for (order of orders; track order.id) {
-                <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> · {{ order.status }} · {{ order.totalPrice | currency:'JOD' }}</li>
+                <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> · {{ order.status }} · {{ order.totalPrice | number:'1.0-2' }} JOD</li>
               } @empty { <li>No orders linked to this event.</li> }
             </ul>
           } @else { <p class="muted">The orders API is unavailable.</p> }
@@ -72,7 +72,7 @@
           @if (linkedRentals(); as rentals) {
             <ul class="flow-list">
               @for (rental of rentals; track rental.id) {
-                <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> · {{ rental.status }} · {{ rental.totalPrice | currency:'JOD' }}</li>
+                <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> · {{ rental.status }} · {{ rental.totalPrice | number:'1.0-2' }} JOD</li>
               } @empty { <li>No rentals linked to this event.</li> }
             </ul>
           } @else { <p class="muted">The rentals API is unavailable.</p> }

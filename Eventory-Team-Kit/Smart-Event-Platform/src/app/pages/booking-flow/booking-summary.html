@@ -8,7 +8,7 @@
   </header>
   <dl class="flow-data">
     <div><dt>Guests</dt><dd>{{ booking().guests }}</dd></div>
-    <div><dt>Total</dt><dd>{{ booking().price | currency:'JOD' }}</dd></div>
+    <div><dt>Total</dt><dd>{{ booking().price | number:'1.0-2' }} JOD</dd></div>
     @if (booking().details?.location; as location) {
       <div><dt>Location</dt><dd>{{ location }}</dd></div>
     }
@@ -19,6 +19,7 @@
       <div><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
     }
   </dl>
+  <app-fulfillment-timeline kind="booking" [status]="booking().status" />
   @if (booking().details?.notes; as notes) { <p class="muted">{{ notes }}</p> }
   @if (showEventLink() && booking().eventId) {
     <a [routerLink]="['/events', booking().eventId]">View linked event</a>

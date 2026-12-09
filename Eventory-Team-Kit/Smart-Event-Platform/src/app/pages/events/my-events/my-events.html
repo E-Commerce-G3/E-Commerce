@@ -26,7 +26,7 @@
                 <h2><a [routerLink]="['/events', event.id]">{{ event.name }}</a></h2>
                 <p class="muted">{{ event.type }} · {{ event.date }} · {{ locationLabel(event.location) }}</p>
               </div>
-              <span>{{ event.attendees }} attendees · {{ event.budget | currency:'JOD' }}</span>
+              <span>{{ event.attendees }} attendees · {{ event.budget | number:'1.0-2' }} JOD</span>
             </header>
             <div class="flow-actions">
               <a class="flow-button secondary" [routerLink]="['/events', event.id]">View details</a>

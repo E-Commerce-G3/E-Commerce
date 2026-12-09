@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventRecord } from '../../../models/event';
@@ -8,7 +8,7 @@ import { locationLabel } from '../../booking-flow/booking-rules';
 
 @Component({
   selector: 'app-my-events',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, DecimalPipe],
   templateUrl: './my-events.html',
   styleUrl: '../../booking-flow/eventory-flow.css',
 })

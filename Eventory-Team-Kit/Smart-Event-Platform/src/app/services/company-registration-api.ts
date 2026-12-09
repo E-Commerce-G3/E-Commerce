@@ -10,13 +10,16 @@ export interface CompanyRegistration {
   location?: string;
   description?: string;
   logo?: string;
+  /** Service providers: service category id and its name (stored as the listing `type`). */
+  categoryId?: string;
+  type?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class CompanyRegistrationApi {
   private readonly baseUrl = environment.api.companies.trim().replace(/\/+$/, '');
 
-  async ensureProfile({ userId, name, email, phone, location, description, logo }: CompanyRegistration): Promise<boolean> {
+  async ensureProfile({ userId, name, email, phone, location, description, logo, categoryId, type }: CompanyRegistration): Promise<boolean> {
     if (!this.baseUrl) {
       return false;
     }
@@ -45,7 +48,8 @@ export class CompanyRegistrationApi {
       body: JSON.stringify({
         userId,
         name,
-        type: '',
+        type: type ?? '',
+        categoryId: categoryId ?? '',
         logo: logo ?? '',
         coverImage: '',
         description: description ?? '',

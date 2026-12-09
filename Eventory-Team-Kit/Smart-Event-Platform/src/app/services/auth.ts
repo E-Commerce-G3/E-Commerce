@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, Injector, signal } from '@angular/core';
 import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import {
   type Auth,
@@ -16,6 +16,8 @@ import {
   type User,
 } from 'firebase/auth';
 import { type Database, get, ref, serverTimestamp, set } from 'firebase/database';
+import { firstValueFrom } from 'rxjs';
+import { CompaniesApi } from './companies-api';
 import { CompanyRegistrationApi } from './company-registration-api';
 import { DeviceUnlock } from './device-unlock';
 import { accountUrl, eventoryApp, eventoryAuth, eventoryDatabase } from './firebase-runtime';
@@ -32,7 +34,7 @@ const FIREBASE_DATABASE = new InjectionToken<Database>('Firebase Realtime Databa
 });
 
 export type AccountType = 'customer' | 'company' | 'serviceProvider';
-export type AccountStatus = 'active' | 'pending' | 'suspended';
+export type AccountStatus = 'active' | 'pending' | 'suspended' | 'rejected';
 
 export interface AccountRecord {
   accountType: AccountType;
@@ -53,6 +55,9 @@ export interface CompanyDetails {
   city: string;
   description: string;
   logo?: string;
+  /** Service providers: the chosen service category (id and name), e.g. Delivery. */
+  categoryId?: string;
+  categoryName?: string;
 }
 
 export interface Registration {
@@ -99,11 +104,21 @@ export function homeForAccount(access: SessionAccess): string {
     return '/admin/dashboard';
   }
 
-  return access.account?.accountType === 'customer' ? '/' : '/company/dashboard';
+  // Integration 2026-12-09: companies (sell and rent) and service providers have separate
+  // dashboards. The provider guard sends delivery providers on to /delivery.
+  switch (access.account?.accountType) {
+    case 'company':
+      return '/company/dashboard';
+    case 'serviceProvider':
+      return '/provider/dashboard';
+    default:
+      return '/';
+  }
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly injector = inject(Injector);
   private readonly auth = inject(FIREBASE_AUTH);
   private readonly database = inject(FIREBASE_DATABASE);
   private readonly usersApi = inject(UsersApi);
@@ -189,6 +204,9 @@ export class AuthService {
     }
     if (account?.status === 'suspended') {
       throw new AccountAccessError('Your account is suspended. Contact the Eventory team.');
+    }
+    if (account?.status === 'rejected') {
+      throw new AccountAccessError('Your application was not approved. Contact the Eventory team.');
     }
     if (account?.status !== 'active' && !(isAdmin && !account)) {
       throw new AccountAccessError('Your account setup is incomplete. Return to registration to finish.');
@@ -398,12 +416,32 @@ export class AuthService {
     return Object.entries(accounts).map(([uid, account]) => ({ ...account, uid }));
   }
 
-  async updateAccountStatus(uid: string, status: AccountStatus): Promise<void> {
+  async updateAccountStatus(uid: string, status: AccountStatus): Promise<{ listingIssue?: string }> {
     const access = await this.sessionAccess();
     if (!access?.isAdmin) {
       throw new AccountAccessError('Only an administrator can change account status.');
     }
+    const account = await this.readAccount(uid);
+    if (!account) throw new AccountAccessError('The account is no longer available.');
     await set(ref(this.database, `users/${uid}/status`), status);
+    if (account.accountType === 'customer' || account.status === status) return {};
+
+    try {
+      const companies = this.injector.get(CompaniesApi);
+      const profiles = await firstValueFrom(companies.getCompaniesByUserId(uid));
+      if (profiles.length !== 1) {
+        return { listingIssue: 'The account was updated, but it needs exactly one linked business listing to publish.' };
+      }
+      const profile = profiles[0];
+      const visibility = status === 'active' ? 'visible' : 'hidden';
+      if (profile.status !== visibility) {
+        const saved = await firstValueFrom(companies.setVisibility(profile.id, visibility));
+        if (saved.status !== visibility) throw new Error('The listing update was not saved.');
+      }
+      return {};
+    } catch {
+      return { listingIssue: 'The account was updated. Check its listing visibility in Manage Companies and retry there.' };
+    }
   }
 
   async register(input: Registration): Promise<RegistrationResult> {
@@ -457,6 +495,9 @@ export class AuthService {
       if (account.status === 'suspended') {
         throw new AccountAccessError('Your account is suspended. Contact the Eventory team.');
       }
+      if (account.status === 'rejected') {
+        throw new AccountAccessError('Your application was not approved. Contact the Eventory team.');
+      }
 
       let profileSynced = false;
       try {
@@ -488,6 +529,8 @@ export class AuthService {
               location: input.companyDetails?.city,
               description: input.companyDetails?.description,
               logo: input.companyDetails?.logo,
+              categoryId: account.accountType === 'serviceProvider' ? input.companyDetails?.categoryId : undefined,
+              type: account.accountType === 'serviceProvider' ? input.companyDetails?.categoryName : undefined,
             });
             if (synced) {
               companyProfile = 'synced';

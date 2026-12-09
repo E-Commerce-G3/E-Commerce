@@ -69,14 +69,17 @@
               <dd>{{ p.weeklyRentalPrice }} JOD</dd>
             }
             <dt>In stock</dt>
-            <dd>{{ p.quantity }}</dd>
+            <dd>{{ balance()?.available ?? 'Unverified' }}</dd>
             <dt>Condition</dt>
             <dd>{{ p.condition || 'Not stated' }}</dd>
             <dt>Availability</dt>
             <dd>
-              <span class="badge" [class.ok]="available()">{{
-                available() ? 'Available' : 'Unavailable'
+              <span class="badge" [class.ok]="available() || rentAvailable()">{{
+                available() || rentAvailable() ? 'Available' : 'Unavailable'
               }}</span>
+              @if (availabilityText()) {
+                <small> {{ availabilityText() }}</small>
+              }
             </dd>
           </dl>
 
@@ -88,7 +91,7 @@
                 type="number"
                 min="1"
                 step="1"
-                [max]="p.quantity"
+                [max]="balance()?.saleAvailable"
                 [value]="quantity() ?? ''"
                 [attr.aria-invalid]="!!quantityError()"
                 (input)="quantity.set(qty.value === '' ? null : qty.valueAsNumber)"
@@ -111,7 +114,7 @@
               </button>
             }
             @if (p.offerType !== 'sale') {
-              @if (available()) {
+              @if (rentAvailable()) {
                 <a class="btn btn-primary" [routerLink]="['/rentals/details', p.id]">Rent</a>
               } @else {
                 <button type="button" class="btn btn-primary" disabled>Rent</button>
@@ -151,6 +154,25 @@
         <section appReveal>
           <h2>Rental terms</h2>
           <p>{{ p.rentalTerms }}</p>
+        </section>
+      }
+      @if (p.deliveryTerms || (p.offerType !== 'sale' && p.returnTerms) || p.additionalFees) {
+        <section appReveal>
+          <h2>Delivery, returns and fees</h2>
+          <dl>
+            @if (p.deliveryTerms) {
+              <dt>Delivery</dt>
+              <dd>{{ p.deliveryTerms }}</dd>
+            }
+            @if (p.offerType !== 'sale' && p.returnTerms) {
+              <dt>Returns</dt>
+              <dd>{{ p.returnTerms }}</dd>
+            }
+            @if (p.additionalFees) {
+              <dt>Additional fees</dt>
+              <dd>{{ p.additionalFees }}</dd>
+            }
+          </dl>
         </section>
       }
       <app-product-reviews [productId]="p.id" />

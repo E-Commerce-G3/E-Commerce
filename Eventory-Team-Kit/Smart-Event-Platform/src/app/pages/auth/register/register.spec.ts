@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import type { User } from 'firebase/auth';
 import { of } from 'rxjs';
 import { AuthService, type RegistrationResult } from '../../../services/auth';
+import { CategoryService } from '../../../services/categories-api';
 import { Register } from './register';
 
 const CUSTOMER_RESULT: RegistrationResult = {
@@ -32,6 +33,7 @@ async function setup() {
     providers: [
       provideRouter([]),
       { provide: AuthService, useClass: FakeAuthService },
+      { provide: CategoryService, useValue: { getCategories: () => of([]) } },
       { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
     ],
   });

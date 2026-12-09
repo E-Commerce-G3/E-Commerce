@@ -54,14 +54,23 @@
         </div>
       </dl>
 
-      @if (p.rentalTerms.length) {
+      @if (p.rentalTerms.length || p.returnTerms || p.deliveryTerms || p.additionalFees) {
         <section class="stack-2" aria-labelledby="terms-title">
           <h2 id="terms-title">Rental terms</h2>
           <ul class="terms">
             @for (term of p.rentalTerms; track term) {
               <li>{{ term }}</li>
             }
-            <li>Delivery fee and a refundable deposit are added at checkout.</li>
+            @if (p.deliveryTerms) {
+              <li><strong>Delivery:</strong> {{ p.deliveryTerms }}</li>
+            }
+            @if (p.returnTerms) {
+              <li><strong>Returns:</strong> {{ p.returnTerms }}</li>
+            }
+            @if (p.additionalFees) {
+              <li><strong>Additional fees:</strong> {{ p.additionalFees }}</li>
+            }
+            <li>Delivery is included in the price. A refundable deposit is added at checkout.</li>
           </ul>
         </section>
       }
@@ -91,6 +100,9 @@
           <h2 id="rent-title">{{ money(p.dailyRentalPrice!) }}</h2>
           <span class="body-meta">per item / day</span>
         </div>
+        @if (availabilityText()) {
+          <p class="body-meta">{{ availabilityText() }}</p>
+        }
 
         <form class="form" novalidate (submit)="$event.preventDefault(); continueToCheckout()">
           <div class="dates">
@@ -166,8 +178,8 @@
                 <dd>{{ money(q.rentalCost) }}</dd>
               </div>
               <div>
-                <dt>Delivery fee</dt>
-                <dd>{{ money(q.deliveryFee) }}</dd>
+                <dt>Delivery</dt>
+                <dd>Included</dd>
               </div>
               <div>
                 <dt>Deposit <span class="body-meta">(refundable)</span></dt>

@@ -1,4 +1,5 @@
 import { IsoDate, Rental, RentalStatus } from '../models/rental';
+import { type AvailabilityWindow, windowAllows } from './product-availability';
 
 /**
  * Rental pricing and availability rules (GHA-02, owner: Ghaith, P2).
@@ -10,11 +11,13 @@ import { IsoDate, Rental, RentalStatus } from '../models/rental';
  * 2. Weekly price: full weeks × weeklyRentalPrice + leftover days × dailyRentalPrice
  *    (daily only when there is no weekly price).
  * 3. Flat delivery fee and a refundable deposit (% of the rental cost), constants below.
+ *    Integration 2026-12-09: delivery is paid through the 15% included in rental prices
+ *    (delivery-pricing.ts), so the flat fee is 0.
  * 4. Early return: the customer pays only the days used (start → return date, inclusive).
  */
 
 /** Flat delivery fee per rental, JOD. */
-export const RENTAL_DELIVERY_FEE = 5;
+export const RENTAL_DELIVERY_FEE = 0;
 /** Refundable deposit as a share of the rental cost. */
 export const RENTAL_DEPOSIT_RATE = 0.2;
 /** Statuses that hold stock for their whole period (approve re-checks pending requests). */
@@ -37,7 +40,9 @@ export type RentalRequestError =
   | 'invalidEndDate'
   | 'startInPast'
   | 'endBeforeStart'
-  | 'invalidQuantity';
+  | 'invalidQuantity'
+  | 'beforeAvailable'
+  | 'afterAvailable';
 
 export interface RentalQuote {
   days: number;
@@ -85,10 +90,15 @@ export function rentalDays(startDate: IsoDate, endDate: IsoDate): number {
   return Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
 }
 
-/** Returns every problem with the request (empty array when valid). */
+/**
+ * Returns every problem with the request (empty array when valid). With the product's
+ * availability window (integration 2026-12-09), the rental must start on or after its first day
+ * and end on or before its last day.
+ */
 export function validateRentalRequest(
   request: RentalRequest,
   today: IsoDate = todayIso(),
+  window?: AvailabilityWindow,
 ): RentalRequestError[] {
   const errors: RentalRequestError[] = [];
   const start = parseIsoDate(request.startDate);
@@ -98,6 +108,10 @@ export function validateRentalRequest(
   if (start && start < (parseIsoDate(today) as Date)) errors.push('startInPast');
   if (start && end && end < start) errors.push('endBeforeStart');
   if (!Number.isInteger(request.quantity) || request.quantity < 1) errors.push('invalidQuantity');
+  if (window && start && !windowAllows(window, request.startDate)) errors.push('beforeAvailable');
+  if (window && end && !windowAllows({ from: null, until: window.until }, request.endDate)) {
+    errors.push('afterAvailable');
+  }
   return errors;
 }
 

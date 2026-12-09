@@ -63,6 +63,7 @@ export class AdminManageUsers {
     { value: 'active', label: 'Active' },
     { value: 'pending', label: 'Pending' },
     { value: 'suspended', label: 'Suspended' },
+    { value: 'rejected', label: 'Rejected' },
   ] as const;
 
   protected readonly accounts = signal<ListedAccount[]>([]);
@@ -167,17 +168,25 @@ export class AdminManageUsers {
         return { label: 'Suspend', status: 'suspended' };
       case 'suspended':
         return { label: 'Reactivate', status: 'active' };
+      case 'rejected':
+        return { label: 'Approve', status: 'active' };
       default:
         return null;
     }
   }
 
-  protected requestStatusChange(account: ListedAccount): void {
-    const next = this.nextAction(account);
+  /** A pending company or service-provider application can be turned down. */
+  protected canReject(account: ListedAccount): boolean {
+    return account.status === 'pending' && account.accountType !== 'customer';
+  }
+
+  protected requestStatusChange(account: ListedAccount, status?: AccountStatus): void {
+    const next = status ?? this.nextAction(account)?.status;
     if (!next || this.isSelf(account)) return;
+    if (next === 'rejected' && !this.canReject(account)) return;
     this.actionError.set('');
     this.notice.set('');
-    this.confirmation.set({ account, nextStatus: next.status });
+    this.confirmation.set({ account, nextStatus: next });
   }
 
   protected cancelStatusChange(): void {
@@ -200,7 +209,7 @@ export class AdminManageUsers {
         this.confirmation.set(null);
         return;
       }
-      await this.authService.updateAccountStatus(uid, request.nextStatus);
+      const result = await this.authService.updateAccountStatus(uid, request.nextStatus);
       const saved = await this.authService.readAccount(uid);
       this.replaceAccount(uid, saved);
       this.confirmation.set(null);
@@ -209,6 +218,7 @@ export class AdminManageUsers {
           ? `${request.account.fullName || request.account.email} is now ${request.nextStatus}.`
           : 'The status change could not be confirmed. Reload the list to check the saved status.',
       );
+      if (result.listingIssue) this.actionError.set(result.listingIssue);
     } catch {
       this.confirmation.set(null);
       this.actionError.set('The account status was not changed. Check admin access and retry.');

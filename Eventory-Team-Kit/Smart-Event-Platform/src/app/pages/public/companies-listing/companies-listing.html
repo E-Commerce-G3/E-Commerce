@@ -3,7 +3,6 @@
     <p class="eyebrow">اكتشف مجتمع Eventory</p>
     <h1>شركات تصنع مناسبات لا تُنسى</h1>
     <p class="lead">تعرّف على منظمي المناسبات ومقدمي الخدمات المحليين.</p>
-    <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق. موارد القاعات والضيافة غير متاحة على العناوين المعطاة، والتقييم لا يُحسب قبل اعتماد targetType.</p>
   </section>
 
   <section class="toolbar" aria-label="تصفية الشركات">
@@ -50,7 +49,7 @@
             <div class="company-metrics" aria-label="إحصاءات الشركة من APIs الفريق">
               <span>المنتجات <b>{{ productCount(company.id) }}</b></span>
               <span>الخدمات <b>{{ serviceCount(company.id) }}</b></span>
-              <span>التقييم <b>{{ ratingSummary() }}</b></span>
+              <span>التقييم <b>{{ ratingSummary(company.id) }}</b></span>
             </div>
             <a class="profile-link" [routerLink]="['/companies', company.id]">اكتشف الشركة <span aria-hidden="true">←</span></a>
           </div>

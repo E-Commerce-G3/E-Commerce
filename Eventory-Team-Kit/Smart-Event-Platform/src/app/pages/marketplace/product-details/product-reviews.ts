@@ -10,6 +10,7 @@ import {
 } from '../../company/company-manage-products/product-options';
 
 // SAI-05 — rating summary, written reviews and the review form.
+// Also used for services, venues, catering and companies through `targetType` (2026-12-09, brief 3.3).
 @Component({
   selector: 'app-product-reviews',
   templateUrl: './product-reviews.html',
@@ -17,6 +18,8 @@ import {
 })
 export class ProductReviews implements OnInit {
   readonly productId = input.required<string>();
+  /** Review target type: product (default), service, venue, catering or company. */
+  readonly targetType = input<string>(PRODUCT_TARGET_TYPE);
 
   private readonly api = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -46,7 +49,7 @@ export class ProductReviews implements OnInit {
   protected load(): void {
     this.state.set('loading');
     this.api
-      .list({ targetId: this.productId(), targetType: PRODUCT_TARGET_TYPE })
+      .list({ targetId: this.productId(), targetType: this.targetType() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reviews) => {
@@ -69,7 +72,7 @@ export class ProductReviews implements OnInit {
       .create({
         customerId: this.customerId,
         targetId: this.productId(),
-        targetType: PRODUCT_TARGET_TYPE,
+        targetType: this.targetType(),
         rating,
         review,
       })

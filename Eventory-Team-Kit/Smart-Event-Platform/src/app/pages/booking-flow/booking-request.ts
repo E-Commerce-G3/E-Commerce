@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, input, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,11 +9,11 @@ import { AuthService } from '../../services/auth';
 import { BOOKING_CATALOG, BookingCatalog, type CatalogItem } from '../../services/booking-catalog';
 import { BookingsApi } from '../../services/bookings-api';
 import { EventsApi } from '../../services/events-api';
-import { availableOn, isBookableDate, locationLabel, menuLabels, sameBookingSlot, upcomingDates } from './booking-rules';
+import { availableOn, isBookableDate, locationLabel, menuLabels, upcomingDates } from './booking-rules';
 
 @Component({
   selector: 'app-booking-request',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
   templateUrl: './booking-request.html',
   styleUrl: './eventory-flow.css',
 })
@@ -143,12 +143,6 @@ export class BookingRequest implements OnInit {
           menuItems: menuItems.length ? menuItems : undefined,
         },
       };
-      const overlaps = await this.bookings.list({ providerId: fresh.companyId, itemId: fresh.id });
-      if (overlaps.some((existing) => ['pending', 'approved', 'completed'].includes(existing.status) &&
-        sameBookingSlot(booking, existing))) {
-        throw new Error('That slot already has a booking. Choose another date or time.');
-      }
-
       if (this.version !== requestVersion || (await this.auth.ready())?.uid !== user.uid) {
         return;
       }
@@ -194,7 +188,6 @@ export class BookingRequest implements OnInit {
       if (version !== this.version) {
         return;
       }
-
       this.item.set(item);
       this.form.patchValue({ guests: kind === 'catering' ? item.minimumOrder ?? 1 : 1 });
       const user = await this.auth.ready();

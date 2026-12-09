@@ -39,21 +39,23 @@ Do not start implementing until the selected task and its dependencies are under
 
 ## 3. Implementation boundaries
 
-- Implement **only** the task the member requested. Do not implement other members' tasks.
-- Do not modify unrelated pages, components or services. Preserve changes made by other team members.
+Full Integration Mode applies (see `AGENTS.md`): ownership defines responsibility, not exclusive editing rights. Make every change the requested work needs, in any member's files, and record it in `docs/integration-report.md`.
+
+- Implement the requested task completely, including the changes it needs in other members' files.
+- Do not modify unrelated pages, components or services. Inspect, reconcile and preserve uncommitted work by other team members.
 - Do not replace the project structure or redesign the supplied design system.
 - Do not add dependencies or technologies without team approval (the Firebase SDK in ABD-02 also needs approval).
 - Do not create duplicate API resources or local copies of another member's data.
-- Do not change shared field names, types or status values on your own; propose the change in `AGENTS.md` and tell the team.
+- When a shared field name, type or status value changes, update `AGENTS.md` in the same change so the team sees it.
 - Never hard-code MockAPI URLs in components; use `environment.api.<key>` through the owner's service.
 - Reuse existing shared components, services and models.
-- Do not modify `firebase/`, `firebase.json`, `.firebaserc`, database rules or deployment settings without approval. Never deploy.
+- Firebase rules and configuration may be changed and the database rules deployed when a requested feature needs it. Keep `firebase/database.rules.json` identical to the live rules and never weaken security unnecessarily.
 - Never store credentials or real payment details in MockAPI.
-- Never run destructive operations against shared data, and never use real shared data for destructive tests.
+- Change shared data only when a requested feature needs it, after checking dependencies and saving a recoverable backup. Never use real shared data for destructive tests.
 - No Git commits, pushes, merges or deployments unless the member explicitly asks.
 - Do not build AI-powered product features (brief items 1–21) or deferred items 22–31.
 
-Consuming another member's API, service or shared component is allowed when the task needs it. That does **not** permit rewriting it or changing its contract. If it needs a change, report it and ask the member to coordinate with the owner.
+Changing another member's API, service, shared component or contract is allowed when the task needs it. Keep existing consumers working, update `AGENTS.md` for contract changes, and record the change in `docs/integration-report.md`.
 
 ## 4. Task execution workflow
 
@@ -71,11 +73,11 @@ Give a short plan: selected task, objective, relevant files, required dependenci
 
 ### Step 4 — Implement
 
-Implement only the selected task within its listed files and scope.
+Implement the selected task and every change it needs to work end to end, in any file (Full Integration Mode).
 
 ### Step 5 — Verify
 
-Check every acceptance criterion. Run `npm run build` (and tests, if the team has added them). Never claim a build or test passed unless it was actually run and passed; report failures with their output.
+Check every acceptance criterion. Run `npm run build` and the tests, then run the app and test the affected workflows in the browser; a build or test run alone doesn't prove a feature works. Never claim a build or test passed unless it was actually run and passed; report failures with their output.
 
 ### Step 6 — Report
 

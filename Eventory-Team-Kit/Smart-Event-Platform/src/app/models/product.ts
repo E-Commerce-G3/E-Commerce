@@ -17,6 +17,10 @@ export interface Product {
   specifications: unknown; // TBD (team decision) — object or array
   condition: string; // TBD (team decision)
   rentalTerms: string;
+  // Optional (2026-12-09, brief 3.1): delivery and return terms and any additional fees, as text.
+  deliveryTerms?: string;
+  returnTerms?: string;
+  additionalFees?: string;
   availability: unknown; // TBD (team decision)
 }
 

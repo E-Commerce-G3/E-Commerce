@@ -13,6 +13,8 @@ export interface CatalogProduct {
   dailyRentalPrice: number;
   weeklyRentalPrice?: number;
   quantity: number;
+  /** { available, availableFrom, availableUntil } (services/product-availability.ts). */
+  availability?: unknown;
 }
 
 // Temporary read-only Products integration until Saif's service is on this branch.

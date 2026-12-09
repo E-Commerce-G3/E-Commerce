@@ -124,16 +124,18 @@ function addRental(entry: Allocations, rental: InventoryRental, today: number): 
 
   const start = stockDay(rental.startDate);
   const end = stockDay(rental.endDate);
-  const validDates = end > start;
+  const validDates = end >= start;
 
+  // Rental days are inclusive (rental-rules.ts): a rental holds its quantity from the start day
+  // through the end day, so the period's exclusive end is the day after endDate.
   if (rental.status === 'delivered') {
     entry.rented += rental.quantity;
-    if (validDates && end <= today) entry.overdue += rental.quantity;
+    if (validDates && end < today) entry.overdue += rental.quantity;
     entry.holds.push({ start: today, end: Infinity, quantity: rental.quantity });
     if (!validDates) entry.issues.add('A delivered rental has invalid dates.');
   } else if (rental.status === 'approved') {
     if (!validDates) entry.issues.add('An approved rental has invalid dates.');
-    else if (end > today) entry.holds.push({ start, end, quantity: rental.quantity });
+    else if (end >= today) entry.holds.push({ start, end: end + 1, quantity: rental.quantity });
   } else {
     entry.issues.add('A rental has an unknown status.');
   }
@@ -170,8 +172,8 @@ export function rentalAvailability(balance: InventoryBalance, dates: RentalDates
   if (balance.available === null || balance.baseline === null || !dates) return null;
   const start = stockDay(dates.startDate);
   const end = stockDay(dates.endDate);
-  if (!(start >= balance.today && end > start)) return null;
-  return Math.max(0, balance.baseline - balance.committed - peak(balance.holds, start, end));
+  if (!(start >= balance.today && end >= start)) return null;
+  return Math.max(0, balance.baseline - balance.committed - peak(balance.holds, start, end + 1));
 }
 
 // Sweep concurrent reservations; end dates are exclusive and share a boundary with later starts.

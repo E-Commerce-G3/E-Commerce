@@ -1,7 +1,7 @@
 <main class="reports-page" dir="rtl">
   <header class="reports-heading">
     <div><p class="eyebrow">مساحة الشركة</p><h1>التقارير المالية</h1><p>المبيعات وإيرادات التأجير والحجوزات لشركتك.</p></div>
-    <a routerLink="/company/dashboard">العودة إلى لوحة التحكم</a>
+    <a [routerLink]="base + '/dashboard'">العودة إلى لوحة التحكم</a>
   </header>
 
   <form class="period-form" (ngSubmit)="applyPeriod()">
@@ -23,13 +23,16 @@
   } @else if (noCompany()) {
     <section class="state-panel" role="status">
       <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
-      <a routerLink="/company/profile">فتح ملف الشركة</a>
+      <a [routerLink]="base + '/profile'">فتح ملف الشركة</a>
     </section>
   } @else if (totals(); as t) {
     <section class="totals-grid" aria-label="ملخص التقرير">
-      <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>طلبات مؤكدة أو مشحونة أو مسلّمة، مع رسوم التوصيل</p></article>
-      <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>تأجيرات معتمدة أو مسلّمة أو مرتجعة، حسب تاريخ البداية</p></article>
-      <article><span>إيرادات الحجوزات</span><strong>{{ money(t.bookings) }} <small>JOD</small></strong><p>حجوزات معتمدة أو مكتملة</p></article>
+      @if (!isProvider) {
+        <article><span>المبيعات</span><strong>{{ money(t.sales) }} <small>JOD</small></strong><p>طلبات مؤكدة أو مشحونة أو مسلّمة، بعد حصة شريك التوصيل (15%)</p></article>
+        <article><span>إيرادات التأجير</span><strong>{{ money(t.rentals) }} <small>JOD</small></strong><p>تأجيرات معتمدة أو مسلّمة أو مرتجعة، بعد حصة شريك التوصيل (15%)</p></article>
+      } @else {
+        <article><span>إيرادات الحجوزات</span><strong>{{ money(t.bookings) }} <small>JOD</small></strong><p>حجوزات معتمدة أو مكتملة</p></article>
+      }
       <article class="overall"><span>الإجمالي</span><strong>{{ money(t.total) }} <small>JOD</small></strong><p>{{ t.total === null ? 'تعذر تحميل أحد المصادر' : 'المعلّق والملغى والمرفوض لا يُحتسب' }}</p></article>
     </section>
 
@@ -39,12 +42,12 @@
       </div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th scope="col">الشهر</th><th scope="col">المبيعات (JOD)</th><th scope="col">التأجير (JOD)</th><th scope="col">الحجوزات (JOD)</th><th scope="col">الإجمالي (JOD)</th></tr></thead>
+          <thead><tr><th scope="col">الشهر</th>@if (!isProvider) {<th scope="col">المبيعات (JOD)</th><th scope="col">التأجير (JOD)</th>} @else {<th scope="col">الحجوزات (JOD)</th>}<th scope="col">الإجمالي (JOD)</th></tr></thead>
           <tbody>
             @for (row of months(); track row.month) {
-              <tr><th scope="row">{{ row.month }}</th><td>{{ money(row.sales) }}</td><td>{{ money(row.rentals) }}</td><td>{{ money(row.bookings) }}</td><td>{{ money(row.total) }}</td></tr>
+              <tr><th scope="row">{{ row.month }}</th>@if (!isProvider) {<td>{{ money(row.sales) }}</td><td>{{ money(row.rentals) }}</td>} @else {<td>{{ money(row.bookings) }}</td>}<td>{{ money(row.total) }}</td></tr>
             } @empty {
-              <tr><td colspan="5" class="empty-cell">لا توجد إيرادات محتسبة في هذه الفترة.</td></tr>
+              <tr><td [attr.colspan]="isProvider ? 3 : 4" class="empty-cell">لا توجد إيرادات محتسبة في هذه الفترة.</td></tr>
             }
           </tbody>
         </table>

@@ -114,6 +114,9 @@ function orderPayload(draft: OrderDraft) {
     address: { line1: address.line1, city: address.city, line2: address.line2 },
     payment: { method },
     status: 'pending' as const,
+    // MockAPI fills a missing createdAt with a random recent date, so the real time is sent.
+    // Reports and delivery earnings compare it with dates (integration 2026-12-09).
+    createdAt: new Date().toISOString(),
     eventId: eventId ?? null,
     ...(checkoutRef === undefined ? {} : { checkoutRef }),
   };

@@ -2,18 +2,21 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { auditTime, combineLatest, concat, map, type Observable, of, startWith, Subject, switchMap } from 'rxjs';
-import { paymentLabel, orderStatuses } from '../../../models/order';
+import { auditTime, combineLatest, concat, distinctUntilChanged, exhaustMap, filter, map, type Observable, of, startWith, Subject, switchMap, takeWhile, timer } from 'rxjs';
+import { paymentLabel } from '../../../models/order';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
+import { AuthService } from '../../../services/auth';
 import { CommerceOrderReader, type ReceiptDisplay, type ReceiptUnavailable } from '../commerce-order-reader';
 import { OrderPurchaseItems } from '../order-purchase-items';
 import type { ReceiptOrder } from '../order-receipt';
 
 type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder } & ReceiptDisplay);
+const deliveryFinished = (receipt: ReceiptOrder) => ['delivered', 'cancelled'].includes(receipt.order.status);
 
 @Component({
   selector: 'app-order-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, FulfillmentTimeline],
   templateUrl: './order-details.html',
   styleUrl: './order-details.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,15 +24,25 @@ type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder
 export class OrderDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly reader = inject(CommerceOrderReader);
+  private readonly auth = inject(AuthService);
   private readonly retryRequested = new Subject<void>();
 
   protected readonly paymentLabel = paymentLabel;
-  protected readonly steps = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
-  protected readonly statuses = orderStatuses;
   protected readonly state = toSignal(
     combineLatest([this.route.paramMap, this.route.data, this.retryRequested.pipe(startWith(undefined))]).pipe(
       auditTime(0),
-      switchMap(([params, data]) => this.reader.read(params.get('id'), data['customerId'] as string)),
+      switchMap(([params, data]) => {
+        const customerId = data['customerId'] as string;
+        const read = this.reader.read(params.get('id'), customerId);
+        return read.pipe(switchMap((selection) => {
+          if (selection.kind !== 'ready' || deliveryFinished(selection.receipt)) return of(selection);
+          return concat(of(selection), timer(15_000, 15_000).pipe(
+            filter(() => document.visibilityState === 'visible' && this.auth.currentUid() === customerId),
+            exhaustMap(() => read.pipe(filter((latest) => latest.kind === 'ready'))),
+            takeWhile((latest) => !deliveryFinished(latest.receipt), true),
+          )).pipe(distinctUntilChanged((a, b) => a.receipt.order.status === b.receipt.order.status));
+        }));
+      }),
       switchMap((selection): Observable<DetailsState> => {
         if (selection.kind !== 'ready') return of(selection);
         const view: DetailsState = { ...selection, images: new Map(), sellers: new Map() };
@@ -38,11 +51,6 @@ export class OrderDetails {
     ),
     { initialValue: { kind: 'loading' } as DetailsState },
   );
-
-  protected readonly stepIndex = computed(() => {
-    const state = this.state();
-    return state.kind === 'ready' ? this.steps.findIndex(step => step === state.receipt.order.status) : -1;
-  });
 
   protected readonly eventReference = computed(() => {
     const state = this.state();

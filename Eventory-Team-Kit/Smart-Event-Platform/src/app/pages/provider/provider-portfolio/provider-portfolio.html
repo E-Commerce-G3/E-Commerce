@@ -1,0 +1,112 @@
+<header class="page-heading">
+  <h1>Portfolio &amp; reviews</h1>
+  @if (portfolioState() === 'ready') {
+    <a class="btn btn-secondary" [routerLink]="profileLink">Edit portfolio</a>
+  }
+</header>
+
+@switch (portfolioState()) {
+  @case ('loading') {
+    <p class="body-muted" role="status">Loading your portfolio…</p>
+  }
+  @case ('error') {
+    <div class="alert alert-danger">
+      <p role="alert">Your portfolio could not be loaded.</p>
+      <button class="btn btn-secondary" type="button" (click)="load()">Retry</button>
+    </div>
+  }
+  @case ('missing') {
+    <div class="card stack-4">
+      <p role="status">We couldn’t find a business profile for your account.</p>
+      <div class="actions">
+        <a class="btn btn-primary" [routerLink]="profileLink">Open business profile</a>
+        <button class="btn btn-secondary" type="button" (click)="load()">Retry</button>
+      </div>
+    </div>
+  }
+  @case ('ready') {
+    @if (company(); as provider) {
+      <section class="stack-4" aria-labelledby="portfolio-title">
+        <h2 id="portfolio-title">Previous work</h2>
+        @if (gallery().length) {
+          <div class="gallery">
+            @for (image of gallery(); track image) {
+              <a class="gallery-image" [href]="image" target="_blank" rel="noopener noreferrer">
+                @if (brokenImages().has(image)) {
+                  <span>Open image {{ $index + 1 }} (preview unavailable)</span>
+                } @else {
+                  <img
+                    [src]="image"
+                    [alt]="'Portfolio image ' + ($index + 1) + ' from ' + provider.name"
+                    loading="lazy"
+                    (error)="markImageUnavailable(image)"
+                  />
+                }
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="card body-muted">Add image links in your business profile to show your previous work here.</p>
+        }
+        <h3>{{ equipment ? 'Completed orders and rentals' : 'Completed bookings' }}</h3>
+        @switch (workState()) {
+          @case ('loading') { <p class="body-muted" role="status">Loading completed work…</p> }
+          @case ('error') {
+            <div class="alert alert-danger">
+              <p role="alert">Completed work could not be loaded.</p>
+              <button class="btn btn-secondary" type="button" (click)="loadWork(provider)">Retry</button>
+            </div>
+          }
+          @case ('ready') {
+            @if (completedWork().length) {
+              <ul class="review-list">
+                @for (work of completedWork(); track work.id) {
+                  <li class="card stack-2"><strong>{{ work.label }}</strong><p>{{ work.summary }}</p></li>
+                }
+              </ul>
+            } @else {
+              <p class="body-muted">No completed work yet.</p>
+            }
+          }
+        }
+      </section>
+
+      <section class="reviews stack-4" aria-labelledby="reviews-title">
+        <h2 id="reviews-title">Customer reviews</h2>
+        @if (rating() !== null) {
+          <p>Average rating <strong>{{ rating()!.toFixed(1) }} / 5</strong></p>
+        }
+        @if (reviewState() === 'loading') {
+          <p class="body-muted" role="status">Loading customer reviews…</p>
+        } @else if (reviewState() === 'error' || reviewState() === 'partial') {
+          <div class="alert alert-danger">
+            <p role="alert">
+              {{ reviewState() === 'partial' ? 'Some reviews could not be loaded.' : 'Customer reviews could not be loaded.' }}
+            </p>
+            <button class="btn btn-secondary" type="button" (click)="loadReviews(provider)">Retry reviews</button>
+          </div>
+        }
+
+        @if (reviews().length) {
+          <ul class="review-list">
+            @for (entry of reviews(); track entry.id) {
+              <li class="card stack-2">
+                <div class="review-heading">
+                  <h3 dir="auto">{{ entry.subject }}</h3>
+                  @if (entry.rating >= 1 && entry.rating <= 5) {
+                    <span class="body-meta" [attr.aria-label]="entry.rating + ' out of 5 stars'">
+                      <span aria-hidden="true">★</span> {{ entry.rating }} / 5
+                    </span>
+                  }
+                </div>
+                <p class="review-copy" dir="auto">{{ entry.review }}</p>
+              </li>
+            }
+          </ul>
+        } @else if (reviewState() === 'ready') {
+          <p class="card body-muted" role="status">No customer reviews yet.</p>
+        }
+      </section>
+    }
+  }
+}

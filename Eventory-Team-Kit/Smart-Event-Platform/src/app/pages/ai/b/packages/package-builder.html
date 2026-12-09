@@ -57,7 +57,7 @@
       }
       <div class="row">
         <button type="submit" class="btn btn-primary" [disabled]="!!busy() || !!published()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish package' }}</button>
-        <a routerLink="/company/services" class="btn btn-ghost">Manage services</a>
+        <a routerLink="/provider/services" class="btn btn-ghost">Manage services</a>
       </div>
     </form>
   }

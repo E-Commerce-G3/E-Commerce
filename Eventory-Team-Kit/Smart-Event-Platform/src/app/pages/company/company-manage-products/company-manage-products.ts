@@ -86,7 +86,7 @@ export class CompanyManageProducts {
       next: (product) => {
         this.products.update((list) =>
           target === 'new'
-            ? [...list, product]
+            ? [product, ...list]
             : list.map((p) => (p.id === product.id ? product : p)),
         );
         this.saving.set(false);

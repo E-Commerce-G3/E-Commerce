@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, combineLatest, from, map, of, startWith, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CompaniesApi } from '../../../services/companies-api';
 import { Service } from '../../../models/service';
@@ -15,6 +15,8 @@ import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { MarketplaceDirectory, categoriesOfType } from '../../marketplace/marketplace-directory';
+import { BookingsApi, bookingListingKey } from '../../../services/bookings-api';
+import { ProductReviews } from '../../marketplace/product-details/product-reviews';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
@@ -47,7 +49,7 @@ const headings = {
 
 @Component({
   selector: 'app-provider-catalog',
-  imports: [RouterLink],
+  imports: [RouterLink, ProductReviews],
   templateUrl: './catalog.html',
   styleUrl: './catalog.css',
 })
@@ -60,6 +62,7 @@ export class ProviderCatalog {
   private readonly venues = inject(VenuesApi);
   private readonly catering = inject(CateringApi);
   private readonly packagesApi = inject(PackagesApi);
+  private readonly bookings = inject(BookingsApi);
   private readonly reload = signal(0);
   protected readonly query = signal('');
   protected readonly location = signal('');
@@ -107,6 +110,37 @@ export class ProviderCatalog {
     { initialValue: { state: 'loading', items: [] } as Result },
   );
   protected readonly item = computed(() => this.result().items[0]);
+  protected readonly reservations = toSignal(
+    toObservable(this.result).pipe(
+      switchMap((result) => result.items.length
+        ? from(this.bookings.list()).pipe(
+            map((records) => {
+              // Approved bookings per listing: their dates are shown as booked (other dates stay open).
+              const booked = new Map<string, string[]>();
+              for (const record of records.filter((r) => r.status === 'approved')) {
+                const key = bookingListingKey(record);
+                booked.set(key, [...(booked.get(key) ?? []), record.date]);
+              }
+              return booked;
+            }),
+            startWith(null),
+            catchError(() => of(null)),
+          )
+        : of(null)),
+    ),
+    { initialValue: null },
+  );
+
+  protected reviewTargetType(): string {
+    return reviewTarget[this.kind()];
+  }
+
+  protected bookedDates(item: Item): string[] {
+    const key = bookingListingKey({
+      providerId: item.companyId, bookingType: reviewTarget[this.kind()], itemId: item.id,
+    });
+    return [...new Set(this.reservations()?.get(key) ?? [])].sort();
+  }
   protected readonly packages = toSignal(
     toObservable(this.item).pipe(
       switchMap((item) =>

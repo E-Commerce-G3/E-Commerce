@@ -6,7 +6,7 @@ import { Router } from '@angular/router';
 import type { AuthService } from '../services/auth';
 
 /** 'loading' until Firebase has restored the browser session. */
-export type SessionRole = 'loading' | 'guest' | 'customer' | 'company' | 'admin';
+export type SessionRole = 'loading' | 'guest' | 'customer' | 'company' | 'serviceProvider' | 'admin';
 
 @Injectable({ providedIn: 'root' })
 export class Session {
@@ -28,6 +28,9 @@ export class Session {
         return '/admin/dashboard';
       case 'company':
         return '/company/dashboard';
+      // Delivery providers are sent on to /delivery by the provider guard.
+      case 'serviceProvider':
+        return '/provider/dashboard';
       default:
         return null;
     }
@@ -53,7 +56,7 @@ export class Session {
         const user = auth.currentUser();
         const role = auth.role();
         this.name.set(role ? auth.profile()?.fullName || user?.email || '' : '');
-        this.role.set(role === 'serviceProvider' ? 'company' : role ?? 'guest');
+        this.role.set(role ?? 'guest');
       }, { injector: this.injector });
     } catch {
       // Without Firebase the site still works for guests.

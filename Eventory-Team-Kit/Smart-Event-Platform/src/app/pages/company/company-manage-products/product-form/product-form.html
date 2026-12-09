@@ -73,7 +73,9 @@
           [attr.aria-invalid]="invalid('salePrice')"
         />
         @if (invalid('salePrice')) {
-          <span class="error">Enter a price of 0 or more.</span>
+          <span class="error">Enter a sale price above 0 JOD.</span>
+        } @else if (customerPrices().sale; as price) {
+          <span class="hint">Customers pay {{ price }} JOD (+{{ deliveryPercent }}% for your delivery partner).</span>
         }
       </div>
     }
@@ -89,11 +91,13 @@
           [attr.aria-invalid]="invalid('dailyRentalPrice')"
         />
         @if (invalid('dailyRentalPrice')) {
-          <span class="error">Enter a price of 0 or more.</span>
+          <span class="error">Enter a daily price above 0 JOD.</span>
+        } @else if (customerPrices().daily; as price) {
+          <span class="hint">Customers pay {{ price }} JOD a day (+{{ deliveryPercent }}% delivery).</span>
         }
       </div>
       <div class="field" [class.has-error]="invalid('weeklyRentalPrice')">
-        <label for="weekly">Weekly rental price (JOD)</label>
+        <label for="weekly">Weekly rental price (JOD) <span class="hint">(optional, 0 = daily rate)</span></label>
         <input
           id="weekly"
           type="number"
@@ -104,6 +108,8 @@
         />
         @if (invalid('weeklyRentalPrice')) {
           <span class="error">Enter a price of 0 or more.</span>
+        } @else if (customerPrices().weekly; as price) {
+          <span class="hint">Customers pay {{ price }} JOD a week (+{{ deliveryPercent }}% delivery).</span>
         }
       </div>
     }
@@ -120,6 +126,21 @@
       />
       @if (invalid('quantity')) {
         <span class="error">Enter a whole number, 0 or more.</span>
+      }
+    </div>
+
+    <div class="field" [class.has-error]="invalid('availableFrom')">
+      <label for="availableFrom">Available from</label>
+      <input id="availableFrom" type="date" formControlName="availableFrom" [attr.aria-invalid]="invalid('availableFrom')" />
+      @if (invalid('availableFrom')) {
+        <span class="error">Choose the first day it can be bought or rented.</span>
+      }
+    </div>
+    <div class="field" [class.has-error]="invalid('availableUntil')">
+      <label for="availableUntil">Available until <span class="hint">(optional)</span></label>
+      <input id="availableUntil" type="date" formControlName="availableUntil" [attr.aria-invalid]="invalid('availableUntil')" />
+      @if (invalid('availableUntil')) {
+        <span class="error">Choose a date on or after the start date.</span>
       }
     </div>
 
@@ -155,7 +176,20 @@
         <label for="rentalTerms">Rental terms</label>
         <textarea id="rentalTerms" rows="2" formControlName="rentalTerms"></textarea>
       </div>
+      <div class="field wide">
+        <label for="returnTerms">Return terms <span class="hint">(optional)</span></label>
+        <textarea id="returnTerms" rows="2" formControlName="returnTerms" placeholder="e.g. Return clean and complete; early returns pay only the days used."></textarea>
+      </div>
     }
+
+    <div class="field wide">
+      <label for="deliveryTerms">Delivery terms <span class="hint">(optional)</span></label>
+      <textarea id="deliveryTerms" rows="2" formControlName="deliveryTerms" placeholder="e.g. Delivered and set up by our delivery partner within 48 hours."></textarea>
+    </div>
+    <div class="field wide">
+      <label for="additionalFees">Additional fees <span class="hint">(optional)</span></label>
+      <textarea id="additionalFees" rows="2" formControlName="additionalFees" placeholder="e.g. Late return: 5 JOD per day. Damage is charged at repair cost."></textarea>
+    </div>
   </div>
 
   <div class="actions">

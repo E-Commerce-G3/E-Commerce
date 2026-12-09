@@ -139,6 +139,23 @@
                   <p class="field-error" role="alert">Enter your company name.</p>
                 }
               </div>
+              @if (isProvider()) {
+                <div class="field">
+                  <label for="register-category">Service you offer</label>
+                  <select id="register-category" formControlName="categoryId"
+                    [attr.aria-invalid]="showError(companyForm.controls.categoryId)">
+                    <option value="" disabled>Choose one category</option>
+                    @for (category of serviceCategories() ?? []; track category.id) {
+                      <option [value]="category.id">{{ category.name }}</option>
+                    }
+                  </select>
+                  @if (serviceCategories() === null) {
+                    <p class="field-error" role="alert">Categories could not be loaded. Refresh the page to try again.</p>
+                  } @else if (showError(companyForm.controls.categoryId)) {
+                    <p class="field-error" role="alert">Choose the service you offer.</p>
+                  }
+                </div>
+              }
               <div class="field">
                 <label for="register-city">City</label>
                 <input id="register-city" formControlName="city" autocomplete="address-level2" placeholder="Amman"
