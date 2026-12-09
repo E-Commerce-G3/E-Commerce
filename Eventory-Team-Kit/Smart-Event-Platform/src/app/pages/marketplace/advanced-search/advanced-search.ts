@@ -1,10 +1,13 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
+import { CateringApi } from '../../../services/catering-api';
 import { ProductsApi } from '../../../services/products-api';
+import { ServicesApi } from '../../../services/services-api';
+import { VenuesApi } from '../../../services/venues-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
 import { Reveal } from '../../saif-reveal';
 import {
@@ -14,7 +17,7 @@ import {
 } from '../../company/company-manage-products/product-options';
 import type { Category } from '../../../models/category';
 import type { Company } from '../../../models/company';
-import { MarketplaceDirectory, locationsOf, visibleCompanies } from '../marketplace-directory';
+import { MarketplaceDirectory, categoriesOfType, locationsOf, visibleCompanies } from '../marketplace-directory';
 import {
   Filters,
   ListingProduct,
@@ -26,6 +29,17 @@ import {
 type ResultType = 'products' | 'services' | 'companies';
 type Sort = '' | 'priceLow' | 'priceHigh' | 'rating' | 'popularity';
 type Result = ListingProduct & { reviewCount: number };
+/** A service, venue or catering listing from Lujain's catalog services (P5). */
+interface CatalogResult {
+  key: string;
+  kind: 'Service' | 'Venue' | 'Catering';
+  route: string[];
+  name: string;
+  text: string;
+  location: string;
+  price: number;
+  priceLabel: string;
+}
 
 const PAGE = 24;
 
@@ -47,7 +61,7 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 
 // Page 10 — Advanced Search. Owner: P4 — Saif. Task: SAI-08 in tasks/saif.md.
 // Query, result type and sort live in the URL (?q=&type=&sort=), so the Home search can link here.
-// Services, venues and catering results wait for Lujain's data (LUJ-01).
+// Services, venues and catering come from Lujain's services (integration 2026-12-09).
 @Component({
   selector: 'app-advanced-search',
   imports: [RouterLink, Reveal],
@@ -61,6 +75,9 @@ export class AdvancedSearch {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly directory = inject(MarketplaceDirectory);
+  private readonly servicesApi = inject(ServicesApi);
+  private readonly venuesApi = inject(VenuesApi);
+  private readonly cateringApi = inject(CateringApi);
 
   protected readonly offerLabel = offerLabel;
   protected readonly categories = signal<Category[]>([]);
@@ -115,8 +132,56 @@ export class AdvancedSearch {
     );
   });
 
+  protected readonly catalogState = signal<'idle' | 'loading' | 'error' | 'ready'>('idle');
+  private readonly catalog = signal<CatalogResult[]>([]);
+  protected readonly catalogResults = computed(() => {
+    // The services tab has no filter panel, so only the query and sort apply here.
+    const query = this.query();
+    const found = this.catalog().filter((item) => matches(query, item.name, item.text, item.location));
+    const sort = this.sort();
+    if (sort === 'priceLow') return [...found].sort((a, b) => a.price - b.price);
+    if (sort === 'priceHigh') return [...found].sort((a, b) => b.price - a.price);
+    return found;
+  });
+
   constructor() {
     this.load();
+    // The services tab loads its catalog the first time it is shown (also from a shared link).
+    effect(() => {
+      if (this.type() === 'services' && untracked(this.catalogState) === 'idle') this.loadCatalog();
+    });
+  }
+
+  protected loadCatalog(): void {
+    this.catalogState.set('loading');
+    const text = (value: unknown) => (Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : '');
+    forkJoin({
+      services: this.servicesApi.list(),
+      venues: this.venuesApi.list(),
+      catering: this.cateringApi.list(),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ services, venues, catering }) => {
+          this.catalog.set([
+            ...services.map((s): CatalogResult => ({
+              key: 'service-' + s.id, kind: 'Service', route: ['/services', s.id], name: s.name,
+              text: s.description ?? '', location: text(s.location), price: Number(s.price), priceLabel: s.price + ' JOD',
+            })),
+            ...venues.map((v): CatalogResult => ({
+              key: 'venue-' + v.id, kind: 'Venue', route: ['/venues', v.id], name: v.name,
+              text: [v.description, text(v.eventTypes), text(v.amenities)].join(' '), location: text(v.location),
+              price: Number(v.price), priceLabel: v.price + ' JOD',
+            })),
+            ...catering.map((c): CatalogResult => ({
+              key: 'catering-' + c.id, kind: 'Catering', route: ['/catering', c.id], name: c.name,
+              text: text(c.menu), location: '', price: Number(c.pricePerPerson), priceLabel: c.pricePerPerson + ' JOD / guest',
+            })),
+          ]);
+          this.catalogState.set('ready');
+        },
+        error: () => this.catalogState.set('error'),
+      });
   }
 
   protected load(): void {
@@ -135,7 +200,7 @@ export class AdvancedSearch {
       .subscribe({
         next: ({ products, reviews, companies, categories }) => {
           this.allCompanies.set(companies);
-          this.categories.set(categories);
+          this.categories.set(categoriesOfType(categories, 'product'));
           this.products.set(products.map((p) => this.toResult(p, reviews, companies)));
           this.state.set('ready');
         },

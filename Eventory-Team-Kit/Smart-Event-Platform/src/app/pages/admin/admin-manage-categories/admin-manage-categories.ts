@@ -2,12 +2,14 @@ import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { CategoryService } from '../../../services/categories-api';
+import { MarketplaceDirectory } from '../../marketplace/marketplace-directory';
 import { ProductsApi } from '../../../services/products-api';
 import { ServicesApi } from '../../../services/services-api';
 import type { Category } from '../../../models/category';
 
 type CategoryDraft = Omit<Category, 'id'>;
 type Notice = { kind: 'success' | 'error' | 'info'; message: string };
+type CategoryUsage = { products: string[]; services: string[] };
 
 @Component({
   selector: 'app-admin-manage-categories',
@@ -53,6 +55,7 @@ export class AdminManageCategories {
     private readonly categoryService: CategoryService,
     private readonly productsApi: ProductsApi,
     private readonly servicesApi: ServicesApi,
+    private readonly directory: MarketplaceDirectory,
   ) {
     this.loadCategories();
   }
@@ -159,10 +162,31 @@ export class AdminManageCategories {
     };
 
     this.isSubmitting.set(true);
-    const request =
-      this.modalMode === 'edit' && this.editingCategoryId
-        ? this.categoryService.updateCategory(this.editingCategoryId, payload)
-        : this.categoryService.addCategory(payload);
+    void this.submitCategory(payload);
+  }
+
+  private async submitCategory(payload: CategoryDraft): Promise<void> {
+    const editingId = this.modalMode === 'edit' ? this.editingCategoryId : null;
+    const original = editingId ? this.categories().find((category) => category.id === editingId) : undefined;
+    // Changing the type would move every product or service that uses it to the wrong taxonomy.
+    if (editingId && original && original.type !== payload.type) {
+      try {
+        const usage = await this.findUsage(editingId);
+        if (usage.products.length || usage.services.length) {
+          this.isSubmitting.set(false);
+          this.formError = `The type cannot change while ${this.describeUsage(usage)} use this category.`;
+          return;
+        }
+      } catch {
+        this.isSubmitting.set(false);
+        this.formError = 'Could not verify category usage, so the type was not changed.';
+        return;
+      }
+    }
+
+    const request = editingId
+      ? this.categoryService.updateCategory(editingId, payload)
+      : this.categoryService.addCategory(payload);
 
     request.subscribe({
       next: () => {
@@ -174,6 +198,7 @@ export class AdminManageCategories {
           message: wasEditing ? 'Category updated successfully.' : 'Category added successfully.',
         });
         this.loadCategories();
+        this.directory.refresh();
       },
       error: () => {
         this.isSubmitting.set(false);
@@ -196,14 +221,12 @@ export class AdminManageCategories {
     if (!this.canCheckCategoryUsage || !target) return;
     this.isDeleting.set(true);
     try {
-      const [products, services] = await Promise.all([
-        firstValueFrom(this.productsApi.list()),
-        firstValueFrom(this.servicesApi.list()),
-      ]);
-      const referenced = products.some((product) => product.categoryId === target.id) ||
-        services.some((service) => service.categoryId === target.id);
-      if (referenced) {
-        this.notice.set({ kind: 'info', message: 'This category is used by a product or service and cannot be deleted.' });
+      const usage = await this.findUsage(target.id);
+      if (usage.products.length || usage.services.length) {
+        this.notice.set({
+          kind: 'info',
+          message: `"${target.name}" cannot be deleted. It is used by ${this.describeUsage(usage)}. Move those listings to another category first.`,
+        });
         this.deleteTarget = null;
         return;
       }
@@ -211,11 +234,33 @@ export class AdminManageCategories {
       this.deleteTarget = null;
       this.notice.set({ kind: 'success', message: 'Category deleted successfully.' });
       this.loadCategories();
+      this.directory.refresh();
     } catch {
       this.notice.set({ kind: 'error', message: 'Could not verify category usage or delete it. No category was removed.' });
     } finally {
       this.isDeleting.set(false);
     }
+  }
+
+  /** Reads fresh products and services; a failed read throws so nothing is deleted. */
+  private async findUsage(categoryId: string): Promise<CategoryUsage> {
+    const [products, services] = await Promise.all([
+      firstValueFrom(this.productsApi.list()),
+      firstValueFrom(this.servicesApi.list()),
+    ]);
+    return {
+      products: products.filter((product) => product.categoryId === categoryId).map((product) => product.name),
+      services: services.filter((service) => service.categoryId === categoryId).map((service) => service.name),
+    };
+  }
+
+  private describeUsage(usage: CategoryUsage): string {
+    const part = (names: string[], noun: string) => {
+      if (!names.length) return '';
+      const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? `, +${names.length - 3} more` : '');
+      return `${names.length} ${noun}${names.length === 1 ? '' : 's'} (${shown})`;
+    };
+    return [part(usage.products, 'product'), part(usage.services, 'service')].filter(Boolean).join(' and ');
   }
 
   protected isImageUsable(category: Category): boolean {

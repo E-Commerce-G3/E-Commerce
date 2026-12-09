@@ -3,17 +3,91 @@
     <div>
       <p class="eyebrow">ملف الشركة</p>
       <h1>إدارة الملف التعريفي</h1>
-      <p class="lead">تعديل هذا الملف متاح لصاحب الشركة بعد التحقق من هويته.</p>
+      <p class="lead">هذه المعلومات تظهر للعملاء في صفحة شركتك.</p>
     </div>
-    <span class="demo-badge">بانتظار تكامل الدخول</span>
+    @if (company(); as current) {
+      <span class="demo-badge">{{ current.status === 'visible' ? 'ظاهر للعملاء' : 'مخفي' }}</span>
+    }
   </header>
 
-  <section class="notice" role="alert">
-    <h2>لا يمكن فتح نموذج التعديل بعد</h2>
-    <p>
-      Users API متاح للقراءة، لكن لا توجد في Angular خدمة P3 توفر Firebase UID الحالي. لذلك لن نحمّل سجلًا افتراضيًا
-      أو نسمح بتعديل شركة قبل التحقق من أن الحساب يملكها.
-    </p>
-    <p>السجلات الحالية لا تربط UIDs الموجودة بسجلات شركات P6. بعد إصلاح الربط وتوفر خدمة الهوية، سيُحمّل ملف الحساب المصرح به.</p>
-  </section>
+  @if (state() === 'loading') {
+    <section class="notice" role="status" aria-busy="true">جار تحميل ملف الشركة…</section>
+  } @else if (state() === 'error') {
+    <section class="notice" role="alert">
+      <h2>تعذر تحميل ملف الشركة</h2>
+      <button class="button-primary" type="button" (click)="load()">إعادة المحاولة</button>
+    </section>
+  } @else if (state() === 'missing') {
+    <section class="notice" role="status">
+      <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>
+      <p>لم يكتمل إنشاء ملف الشركة أثناء التسجيل. يمكنك إنشاؤه الآن، ويبقى مخفيًا حتى تُظهره الإدارة.</p>
+      @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
+      <button class="button-primary" type="button" [disabled]="saving()" (click)="createListing()">
+        {{ saving() ? 'جار الإنشاء…' : 'إنشاء ملف الشركة' }}
+      </button>
+    </section>
+  } @else {
+    <form #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
+      <section class="form-section">
+        <div class="section-title"><h2>المعلومات الأساسية</h2><p>الاسم ونوع النشاط والموقع.</p></div>
+        <div class="form-grid">
+          <label class="field">اسم الشركة <b aria-hidden="true">*</b>
+            <input name="name" [(ngModel)]="draft.name" required maxlength="120" />
+            @if (companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid) { <p class="error">اسم الشركة مطلوب.</p> }
+          </label>
+          <label class="field">نوع النشاط
+            <input name="type" [(ngModel)]="draft.type" maxlength="80" placeholder="مثال: تنظيم فعاليات" />
+          </label>
+          <label class="field">الموقع
+            <input name="location" [(ngModel)]="draft.location" maxlength="120" placeholder="مثال: Amman" />
+          </label>
+          <label class="field full">الوصف
+            <textarea name="description" [(ngModel)]="draft.description" rows="4" maxlength="1000"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-title"><h2>معلومات التواصل</h2><p>تظهر في صفحة الشركة العامة.</p></div>
+        <div class="form-grid">
+          <label class="field">البريد الإلكتروني <b aria-hidden="true">*</b>
+            <input name="email" type="email" [(ngModel)]="draft.email" required email />
+            @if (companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid) { <p class="error">أدخل بريدًا إلكترونيًا صالحًا.</p> }
+          </label>
+          <label class="field">الهاتف
+            <input name="phone" type="tel" [(ngModel)]="draft.phone" pattern="^\+?[0-9]{7,15}$" />
+            @if (companyForm.controls['phone']?.touched && companyForm.controls['phone']?.invalid) { <p class="error">استخدم 7 إلى 15 رقمًا.</p> }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-title"><h2>الصور ومعرض الأعمال</h2><p>روابط HTTP أو HTTPS كاملة.</p></div>
+        <div class="form-grid">
+          <label class="field">رابط الشعار
+            <input name="logo" type="url" [(ngModel)]="draft.logo" />
+            @if (urlInvalid(draft.logo)) { <p class="error">أدخل رابطًا صالحًا.</p> }
+          </label>
+          <label class="field">رابط صورة الغلاف
+            <input name="coverImage" type="url" [(ngModel)]="draft.coverImage" />
+            @if (urlInvalid(draft.coverImage)) { <p class="error">أدخل رابطًا صالحًا.</p> }
+          </label>
+          <label class="field full">معرض الأعمال، رابط في كل سطر
+            <textarea name="gallery" [(ngModel)]="draft.gallery" rows="4"></textarea>
+            @if (galleryInvalid()) { <p class="error">كل سطر يجب أن يكون رابطًا صالحًا.</p> }
+          </label>
+        </div>
+      </section>
+
+      <p class="visibility-note">ظهور الشركة في القوائم العامة تحدده الإدارة بعد اعتماد الحساب. الحفظ هنا لا يغيّر الظهور.</p>
+
+      <div aria-live="polite">
+        @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
+        @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+      </div>
+      <div class="form-actions">
+        <button class="button-primary" type="submit" [disabled]="saving()">{{ saving() ? 'جار الحفظ…' : 'حفظ الملف' }}</button>
+      </div>
+    </form>
+  }
 </main>

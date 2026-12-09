@@ -7,27 +7,34 @@
       <h1 id="page-title">Manage Companies</h1>
       <p class="page-description">Review company and service provider accounts and listing visibility.</p>
     </div>
-    <span class="page-status">Account status from Firebase RTDB</span>
+    <button class="button button-secondary" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
+      {{ isLoading() ? 'Loading…' : 'Refresh list' }}
+    </button>
   </header>
 
   <aside class="dependency-notice" role="note">
     <h2>Account approval and listing visibility are separate</h2>
     <p>
-      Approve, suspend, and reactivate update the account status in Firebase RTDB. The company record’s
-      <code>status</code> only reports listing visibility. Visibility changes stay disabled because the shared
-      CompaniesApi does not expose that field for updates.
+      Approve, suspend and reactivate change the Firebase account status. Show and hide change only the
+      listing's <code>status</code> in the Companies API. A listing can be shown only for an active account.
     </p>
   </aside>
 
   @if (actionError()) {
     <p class="action-error" role="alert">{{ actionError() }}</p>
   }
+  @if (notice()) {
+    <p class="action-notice" role="status">{{ notice() }}</p>
+  }
+  @if (accountListError()) {
+    <p class="action-error" role="alert">{{ accountListError() }}</p>
+  }
 
   <section class="statistics" aria-labelledby="statistics-title">
     <div class="section-heading">
       <div>
         <h2 id="statistics-title">Company statistics</h2>
-        <p>Counts use company records joined to account records by the Firebase UID.</p>
+        <p>Company listings joined to Firebase accounts by UID.</p>
       </div>
     </div>
     <div class="stats-grid">
@@ -63,24 +70,28 @@
       </div>
     } @else if (pendingRows().length === 0) {
       <div class="state-panel" role="status">
-        <strong>No pending status is linked to these company records.</strong>
-        <span>Unlinked pending RTDB accounts cannot be found until the shared user list operation is available.</span>
+        <strong>No accounts are waiting for approval.</strong>
       </div>
     } @else {
       <div class="pending-list">
-        @for (row of pendingRows(); track row.company.id) {
+        @for (row of pendingRows(); track rowKey(row)) {
           <article class="pending-item">
             <div>
-              <h3>{{ row.company.name || 'Unnamed company' }}</h3>
-              <p>{{ ownerName(row) }} · {{ row.company.type || 'Unspecified listing type' }}</p>
+              <h3>{{ rowName(row) }}</h3>
+              <p>
+                {{ ownerName(row) }} · {{ accountType(row) }}
+                @if (!row.company) {
+                  · <span class="state-warn">No company listing yet</span>
+                }
+              </p>
             </div>
             <button
               class="button button-primary"
               type="button"
-              [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.company.userId"
+              [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.uid"
               (click)="requestStatusChange(row)"
             >
-              {{ savingUid() === row.company.userId ? 'Saving…' : 'Approve account' }}
+              {{ savingUid() === row.uid ? 'Saving…' : 'Approve account' }}
             </button>
           </article>
         }
@@ -118,6 +129,7 @@
           <option value="">All visibility statuses</option>
           <option value="visible">Visible</option>
           <option value="hidden">Hidden</option>
+          <option value="none">No listing</option>
         </select>
       </label>
       <button class="button button-secondary" type="button" (click)="resetFilters()">Reset filters</button>
@@ -129,15 +141,15 @@
       <div class="state-panel" role="status">Loading company records…</div>
     } @else if (rows().length === 0) {
       <div class="state-panel" role="status">
-        <strong>No company records were returned.</strong>
-        <span>This is an empty API response, not an unavailable source.</span>
+        <strong>No company accounts or listings were returned.</strong>
+        <span>This is an empty response, not a failed request.</span>
       </div>
     } @else if (filteredRows().length === 0) {
       <div class="state-panel" role="status">No company records match these filters.</div>
     } @else {
       <div class="table-scroll">
         <table>
-          <caption class="sr-only">Company records joined to their Firebase account by user ID</caption>
+          <caption class="sr-only">Company accounts joined to their listing by Firebase UID</caption>
           <thead>
             <tr>
               <th scope="col">Company</th>
@@ -150,11 +162,18 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of filteredRows(); track row.company.id) {
+            @for (row of filteredRows(); track rowKey(row)) {
               <tr>
                 <td>
-                  <strong>{{ row.company.name || 'Unnamed company' }}</strong>
-                  <span class="cell-detail">{{ row.company.location || 'Location not provided' }}</span>
+                  <strong>{{ rowName(row) }}</strong>
+                  @if (row.company) {
+                    <span class="cell-detail">#{{ row.company.id }} · {{ row.company.location || 'Location not provided' }}</span>
+                  } @else {
+                    <span class="cell-detail">No company listing yet</span>
+                  }
+                  @if (row.duplicateListing) {
+                    <span class="cell-detail state-error">More than one listing uses this owner</span>
+                  }
                 </td>
                 <td>
                   {{ ownerName(row) }}
@@ -167,19 +186,35 @@
                 <td>{{ accountType(row) }}</td>
                 <td><span class="status-badge" [attr.data-status]="row.account?.status || 'unknown'">{{ accountStatus(row) }}</span></td>
                 <td>
-                  <span class="status-badge" [attr.data-status]="row.company.status">{{ row.company.status }}</span>
-                  <button class="button button-secondary visibility-button" type="button" disabled title="CompaniesApi does not expose status updates yet">Change visibility</button>
+                  @if (row.company) {
+                    <span class="status-badge" [attr.data-status]="row.company.status">{{ row.company.status }}</span>
+                    @if (visibilityAction(row); as visibility) {
+                      <button
+                        class="button button-secondary visibility-button"
+                        type="button"
+                        [disabled]="!visibility.allowed || savingUid() === row.uid"
+                        [attr.title]="visibility.allowed ? null : 'Approve the account before showing its listing'"
+                        (click)="requestVisibilityChange(row)"
+                      >
+                        {{ visibility.label }}
+                      </button>
+                    }
+                  } @else {
+                    <span class="cell-detail">—</span>
+                  }
                 </td>
                 <td>{{ registrationDate(row) }}</td>
                 <td>
-                  @if (nextAction(row); as action) {
+                  @if (isSelf(row)) {
+                    <span class="cell-detail">Your account</span>
+                  } @else if (nextAction(row); as action) {
                     <button
                       class="button button-secondary"
                       type="button"
-                      [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.company.userId"
+                      [disabled]="row.accountState !== 'loaded' || savingUid() === row.uid"
                       (click)="requestStatusChange(row)"
                     >
-                      {{ savingUid() === row.company.userId ? 'Saving…' : action.label }}
+                      {{ savingUid() === row.uid ? 'Saving…' : action.label }}
                     </button>
                   } @else {
                     <span class="cell-detail">Unavailable</span>
@@ -192,8 +227,7 @@
       </div>
     }
     <p class="actions-notice">
-      Listing visibility is read-only here because the owner’s update service omits <code>companies.status</code>.
-      Account status changes are sent only to Firebase RTDB.
+      Account changes go to Firebase. Visibility changes go to the Companies API. Other admins see them after a refresh.
     </p>
   </section>
 </main>
@@ -206,13 +240,32 @@
         {{ request.nextStatus === 'active' ? (request.row.account?.status === 'pending' ? 'Approve this account?' : 'Reactivate this account?') : 'Suspend this account?' }}
       </h2>
       <p>
-        {{ request.row.company.name || 'This company' }} will have the RTDB account status set to
+        {{ rowName(request.row) }} will have the RTDB account status set to
         <strong>{{ request.nextStatus }}</strong>. Listing visibility will not change.
       </p>
       <div class="dialog-actions">
         <button class="button button-secondary" type="button" [disabled]="!!savingUid()" (click)="cancelStatusChange()">Cancel</button>
         <button class="button button-primary" type="button" [disabled]="!!savingUid()" (click)="confirmStatusChange()">
           {{ savingUid() ? 'Saving…' : 'Confirm status change' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (visibilityConfirmation(); as request) {
+  <div class="modal-backdrop" role="presentation">
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="visibility-title">
+      <p class="eyebrow">Listing visibility</p>
+      <h2 id="visibility-title">{{ request.nextVisibility === 'visible' ? 'Show this listing?' : 'Hide this listing?' }}</h2>
+      <p>
+        {{ request.company.name || 'This company' }} will be <strong>{{ request.nextVisibility }}</strong> in public
+        company lists. The account status will not change.
+      </p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="!!savingUid()" (click)="cancelVisibilityChange()">Cancel</button>
+        <button class="button button-primary" type="button" [disabled]="!!savingUid()" (click)="confirmVisibilityChange()">
+          {{ savingUid() ? 'Saving…' : 'Confirm visibility change' }}
         </button>
       </div>
     </section>

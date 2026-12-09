@@ -14,7 +14,7 @@ import {
 } from '../../company/company-manage-products/product-options';
 import type { Category } from '../../../models/category';
 import type { Company } from '../../../models/company';
-import { MarketplaceDirectory, locationsOf, visibleCompanies } from '../marketplace-directory';
+import { MarketplaceDirectory, categoriesOfType, locationsOf, visibleCompanies } from '../marketplace-directory';
 import {
   Filters,
   ListingProduct,
@@ -73,7 +73,7 @@ export class ProductsListing {
       .subscribe({
         next: ({ products, reviews, companies, categories }) => {
           this.allCompanies.set(companies);
-          this.categories.set(categories);
+          this.categories.set(categoriesOfType(categories, 'product'));
           this.products.set(products.map((p) => this.toListing(p, reviews, companies)));
           this.state.set('ready');
         },

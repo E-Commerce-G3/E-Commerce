@@ -1,20 +1,42 @@
 import { Component, computed, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { CompaniesApi } from '../../../services/companies-api';
-import type { Company } from '../../../models/company';
-import { AuthService, type AccountRecord, type AccountStatus } from '../../../services/auth';
+import type { Company, CompanyVisibility } from '../../../models/company';
+import {
+  AuthService,
+  type AccountRecord,
+  type AccountStatus,
+  type ListedAccount,
+} from '../../../services/auth';
 
 type AccountReadState = 'loaded' | 'missing' | 'error';
 
+/**
+ * One row per company owner. `company` is null when a company or service-provider account exists
+ * in RTDB but registration did not finish creating its MockAPI listing.
+ */
 interface CompanyAccountRow {
-  company: Company;
+  uid: string;
+  company: Company | null;
   account: AccountRecord | null;
   accountState: AccountReadState;
+  /** More than one listing uses this owner uid; report to Amani, never pick one. */
+  duplicateListing: boolean;
 }
 
 interface StatusChangeRequest {
   row: CompanyAccountRow;
   nextStatus: AccountStatus;
 }
+
+interface VisibilityChangeRequest {
+  row: CompanyAccountRow;
+  company: Company;
+  nextVisibility: CompanyVisibility;
+}
+
+const businessAccount = (account: AccountRecord | null | undefined) =>
+  account?.accountType === 'company' || account?.accountType === 'serviceProvider';
 
 @Component({
   selector: 'app-admin-manage-companies',
@@ -29,17 +51,20 @@ export class AdminManageCompanies {
   protected readonly rows = signal<CompanyAccountRow[]>([]);
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal('');
+  protected readonly accountListError = signal('');
   protected readonly actionError = signal('');
+  protected readonly notice = signal('');
   protected readonly search = signal('');
   protected readonly accountStatusFilter = signal('');
   protected readonly visibilityFilter = signal('');
   protected readonly savingUid = signal('');
   protected readonly confirmation = signal<StatusChangeRequest | null>(null);
+  protected readonly visibilityConfirmation = signal<VisibilityChangeRequest | null>(null);
 
   protected readonly statistics = computed(() => {
     const rows = this.rows();
     return [
-      { label: 'Company profiles', value: rows.length },
+      { label: 'Company profiles', value: rows.filter(({ company }) => company).length },
       { label: 'Pending accounts', value: rows.filter(({ account }) => account?.status === 'pending').length },
       { label: 'Active accounts', value: rows.filter(({ account }) => account?.status === 'active').length },
       { label: 'Suspended accounts', value: rows.filter(({ account }) => account?.status === 'suspended').length },
@@ -58,12 +83,13 @@ export class AdminManageCompanies {
     return this.rows()
       .filter(({ company, account, accountState }) => {
         const searchable = [
-          company.name,
-          company.type,
-          company.location,
-          company.contactInfo.email,
+          company?.name,
+          company?.type,
+          company?.location,
+          company?.contactInfo.email,
           account?.fullName,
           account?.email,
+          account?.companyName,
         ]
           .filter(Boolean)
           .join(' ')
@@ -72,7 +98,7 @@ export class AdminManageCompanies {
           (!search || searchable.includes(search)) &&
           (!accountStatus ||
             (accountStatus === 'missing' ? accountState === 'missing' : account?.status === accountStatus)) &&
-          (!visibility || company.status === visibility)
+          (!visibility || (visibility === 'none' ? !company : company?.status === visibility))
         );
       })
       .sort((left, right) => Number(right.account?.status === 'pending') - Number(left.account?.status === 'pending'));
@@ -82,20 +108,31 @@ export class AdminManageCompanies {
     private readonly companiesApi: CompaniesApi,
     private readonly authService: AuthService,
   ) {
-    this.loadCompanies();
+    void this.loadCompanies();
   }
 
-  protected loadCompanies(): void {
+  protected async loadCompanies(): Promise<void> {
     this.isLoading.set(true);
     this.loadError.set('');
+    this.accountListError.set('');
     this.actionError.set('');
-    this.companiesApi.getCompanies().subscribe({
-      next: (companies) => void this.loadAccounts(companies),
-      error: () => {
-        this.loadError.set('Could not load company records. Check the API connection and retry.');
-        this.isLoading.set(false);
-      },
-    });
+    try {
+      const [companies, accounts] = await Promise.all([
+        firstValueFrom(this.companiesApi.getCompanies()),
+        this.authService.listAccounts().catch(() => null),
+      ]);
+      this.rows.set(accounts ? this.joinAccounts(companies, accounts) : await this.readEachAccount(companies));
+      if (!accounts) {
+        this.accountListError.set(
+          'The Firebase account list could not be read. Accounts without a company listing are not shown.',
+        );
+      }
+    } catch {
+      this.rows.set([]);
+      this.loadError.set('Could not load company records. Check the API connection and retry.');
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   protected setSearch(event: Event): void {
@@ -116,6 +153,14 @@ export class AdminManageCompanies {
     this.visibilityFilter.set('');
   }
 
+  protected rowKey(row: CompanyAccountRow): string {
+    return row.company ? 'company-' + row.company.id : 'account-' + row.uid;
+  }
+
+  protected rowName(row: CompanyAccountRow): string {
+    return row.company?.name || row.account?.companyName || 'Unnamed company';
+  }
+
   protected accountStatus(row: CompanyAccountRow): string {
     if (row.accountState === 'error') return 'Unavailable';
     return row.account?.status ?? 'No RTDB account';
@@ -123,11 +168,11 @@ export class AdminManageCompanies {
 
   protected accountType(row: CompanyAccountRow): string {
     if (row.accountState !== 'loaded' || !row.account) return 'Unavailable';
-    return row.account.accountType;
+    return row.account.accountType === 'serviceProvider' ? 'Service provider' : row.account.accountType;
   }
 
   protected ownerName(row: CompanyAccountRow): string {
-    return row.account?.fullName || row.account?.email || row.company.contactInfo.email || 'Unavailable';
+    return row.account?.fullName || row.account?.email || row.company?.contactInfo.email || 'Unavailable';
   }
 
   protected registrationDate(row: CompanyAccountRow): string {
@@ -138,7 +183,7 @@ export class AdminManageCompanies {
   }
 
   protected nextAction(row: CompanyAccountRow): { label: string; status: AccountStatus } | null {
-    if (row.account?.accountType !== 'company' && row.account?.accountType !== 'serviceProvider') return null;
+    if (!businessAccount(row.account)) return null;
     switch (row.account?.status) {
       case 'pending':
         return { label: 'Approve', status: 'active' };
@@ -152,13 +197,24 @@ export class AdminManageCompanies {
   }
 
   protected isSelf(row: CompanyAccountRow): boolean {
-    return Boolean(this.authService.currentUid() && this.authService.currentUid() === row.company.userId);
+    return Boolean(this.authService.currentUid() && this.authService.currentUid() === row.uid);
+  }
+
+  /** Only an approved (active) account's listing can be shown publicly; hiding is always allowed. */
+  protected visibilityAction(
+    row: CompanyAccountRow,
+  ): { label: string; status: CompanyVisibility; allowed: boolean } | null {
+    if (!row.company || row.duplicateListing) return null;
+    return row.company.status === 'visible'
+      ? { label: 'Hide listing', status: 'hidden', allowed: true }
+      : { label: 'Show listing', status: 'visible', allowed: row.account?.status === 'active' };
   }
 
   protected requestStatusChange(row: CompanyAccountRow): void {
     const next = this.nextAction(row);
     if (!next || row.accountState !== 'loaded' || this.isSelf(row)) return;
     this.actionError.set('');
+    this.notice.set('');
     this.confirmation.set({ row, nextStatus: next.status });
   }
 
@@ -170,38 +226,117 @@ export class AdminManageCompanies {
     const request = this.confirmation();
     if (!request || request.row.accountState !== 'loaded' || !request.row.account) return;
 
-    const uid = request.row.company.userId;
+    const { uid } = request.row;
     this.savingUid.set(uid);
     this.actionError.set('');
     try {
+      // Re-read first so a change by another admin is not overwritten silently.
+      const latest = await this.authService.readAccount(uid);
+      if (!latest || latest.status !== request.row.account.status) {
+        this.updateOwner(uid, { account: latest, accountState: latest ? 'loaded' : 'missing' });
+        this.actionError.set('This account changed since the list loaded. Review its current status and try again.');
+        this.confirmation.set(null);
+        return;
+      }
       await this.authService.updateAccountStatus(uid, request.nextStatus);
-      this.rows.update((rows) =>
-        rows.map((row) =>
-          row.company.userId === uid && row.account
-            ? { ...row, account: { ...row.account, status: request.nextStatus } }
-            : row,
-        ),
-      );
+      const saved = await this.authService.readAccount(uid);
+      this.updateOwner(uid, { account: saved, accountState: saved ? 'loaded' : 'missing' });
       this.confirmation.set(null);
+      this.notice.set(
+        saved?.status === request.nextStatus
+          ? `${this.rowName(request.row)} is now ${request.nextStatus}. Listing visibility did not change.`
+          : 'The status change could not be confirmed. Reload the list to check the saved status.',
+      );
     } catch {
+      this.confirmation.set(null);
       this.actionError.set('The account status was not changed. Check admin access and retry.');
     } finally {
       this.savingUid.set('');
     }
   }
 
-  private async loadAccounts(companies: Company[]): Promise<void> {
-    const rows = await Promise.all(
+  protected requestVisibilityChange(row: CompanyAccountRow): void {
+    const action = this.visibilityAction(row);
+    if (!action?.allowed || !row.company) return;
+    this.actionError.set('');
+    this.notice.set('');
+    this.visibilityConfirmation.set({ row, company: row.company, nextVisibility: action.status });
+  }
+
+  protected cancelVisibilityChange(): void {
+    if (this.savingUid()) return;
+    this.visibilityConfirmation.set(null);
+  }
+
+  protected async confirmVisibilityChange(): Promise<void> {
+    const request = this.visibilityConfirmation();
+    if (!request) return;
+    const { company } = request;
+    this.savingUid.set(request.row.uid);
+    this.actionError.set('');
+    try {
+      const latest = await firstValueFrom(this.companiesApi.getCompanyById(company.id));
+      if (!latest || latest.userId !== company.userId || latest.status !== company.status) {
+        this.actionError.set('This company listing changed or was removed. Reload the list and try again.');
+        this.visibilityConfirmation.set(null);
+        return;
+      }
+      const saved = await firstValueFrom(this.companiesApi.setVisibility(company.id, request.nextVisibility));
+      this.rows.update((rows) => rows.map((row) => (row.company?.id === saved.id ? { ...row, company: saved } : row)));
+      this.visibilityConfirmation.set(null);
+      this.notice.set(`${saved.name || 'The listing'} is now ${saved.status}. Account status did not change.`);
+    } catch {
+      this.visibilityConfirmation.set(null);
+      this.actionError.set('The listing visibility was not changed. Check the Companies API and retry.');
+    } finally {
+      this.savingUid.set('');
+    }
+  }
+
+  private joinAccounts(companies: Company[], accounts: ListedAccount[]): CompanyAccountRow[] {
+    const accountByUid = new Map(accounts.map((account) => [account.uid, account]));
+    const ownerCounts = countOwners(companies);
+    const rows: CompanyAccountRow[] = companies.map((company) => {
+      const account = accountByUid.get(company.userId) ?? null;
+      return {
+        uid: company.userId,
+        company,
+        account,
+        accountState: account ? 'loaded' : 'missing',
+        duplicateListing: (ownerCounts.get(company.userId) ?? 0) > 1,
+      };
+    });
+    // Company and provider accounts whose registration did not create a listing yet.
+    for (const account of accounts) {
+      if (businessAccount(account) && !ownerCounts.has(account.uid)) {
+        rows.push({ uid: account.uid, company: null, account, accountState: 'loaded', duplicateListing: false });
+      }
+    }
+    return rows;
+  }
+
+  private async readEachAccount(companies: Company[]): Promise<CompanyAccountRow[]> {
+    const ownerCounts = countOwners(companies);
+    return Promise.all(
       companies.map(async (company): Promise<CompanyAccountRow> => {
+        const duplicateListing = (ownerCounts.get(company.userId) ?? 0) > 1;
         try {
           const account = await this.authService.readAccount(company.userId);
-          return { company, account, accountState: account ? 'loaded' : 'missing' };
+          return { uid: company.userId, company, account, accountState: account ? 'loaded' : 'missing', duplicateListing };
         } catch {
-          return { company, account: null, accountState: 'error' };
+          return { uid: company.userId, company, account: null, accountState: 'error', duplicateListing };
         }
       }),
     );
-    this.rows.set(rows);
-    this.isLoading.set(false);
   }
+
+  private updateOwner(uid: string, change: Pick<CompanyAccountRow, 'account' | 'accountState'>): void {
+    this.rows.update((rows) => rows.map((row) => (row.uid === uid ? { ...row, ...change } : row)));
+  }
+}
+
+function countOwners(companies: readonly Company[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const company of companies) counts.set(company.userId, (counts.get(company.userId) ?? 0) + 1);
+  return counts;
 }

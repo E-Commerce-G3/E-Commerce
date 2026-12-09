@@ -1,5 +1,5 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, ElementRef, OnChanges, inject, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, OnChanges, computed, inject, input, output, viewChild } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { NewProduct, Product } from '../../../../models/product';
 import { CONDITIONS, OFFER_TYPES } from '../product-options';
-import { MarketplaceDirectory } from '../../../marketplace/marketplace-directory';
+import { MarketplaceDirectory, categoriesOfType } from '../../../marketplace/marketplace-directory';
 
 const lines = (text: string) =>
   text
@@ -47,8 +47,11 @@ export class ProductForm implements OnChanges {
 
   protected readonly offerTypes = OFFER_TYPES;
   protected readonly conditions = CONDITIONS;
-  // Ruaa's categories (RUA-02); empty while loading or when the API fails.
-  protected readonly categories = toSignal(inject(MarketplaceDirectory).categories$, { initialValue: [] });
+  // Ruaa's product categories (RUA-02); empty while loading or when the API fails.
+  private readonly directory = inject(MarketplaceDirectory);
+  private readonly allCategories = toSignal(this.directory.freshCategories$, { initialValue: null });
+  protected readonly categories = computed(() => categoriesOfType(this.allCategories() ?? [], 'product'));
+  protected readonly categoriesFailed = this.directory.categoriesFailed;
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   private readonly fb = inject(NonNullableFormBuilder);
@@ -108,6 +111,10 @@ export class ProductForm implements OnChanges {
     if (!this.rents) {
       c.dailyRentalPrice.setValue(0);
       c.weeklyRentalPrice.setValue(0);
+    }
+    // A saved product can reference a category that was removed or is not a product category.
+    if (this.allCategories() && !this.categories().some((cat) => cat.id === c.categoryId.value)) {
+      c.categoryId.setErrors({ unknownCategory: true });
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();

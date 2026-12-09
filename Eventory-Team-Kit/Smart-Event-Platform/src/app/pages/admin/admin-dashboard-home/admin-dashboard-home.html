@@ -43,8 +43,10 @@
           @if (metric.state === 'loading') {
             <p class="metric-value metric-loading" role="status">Loading…</p>
           } @else if (metric.state === 'ready') {
-            <p class="metric-value">{{ metric.value }}</p>
-            @if (metric.value === 0) {
+            <p class="metric-value">{{ metric.value }}@if (metric.unit) {<small> {{ metric.unit }}</small>}</p>
+            @if (metric.note) {
+              <p class="metric-caption">{{ metric.note }}</p>
+            } @else if (metric.value === 0) {
               <p class="metric-caption">The API returned no records.</p>
             } @else {
               <p class="metric-caption">Records returned by the owner’s API.</p>
@@ -66,13 +68,31 @@
           <p class="eyebrow">Latest updates</p>
           <h2 id="activity-title">Recent activity</h2>
         </div>
-        <span class="status-pill">Not available</span>
       </div>
-      <div class="empty-state" role="status">
-        <span class="empty-icon" aria-hidden="true">…</span>
-        <h3>Activity feed is not connected</h3>
-        <p>The team APIs do not provide a shared activity feed.</p>
-      </div>
+      @if (activity().state === 'loading') {
+        <p class="metric-caption" role="status">Loading recent orders and rentals…</p>
+      } @else if (activity().state === 'error') {
+        <div class="empty-state" role="alert">
+          <h3>Activity could not be loaded</h3>
+          <p>The Commerce and Rental APIs could not be reached. Reopen the dashboard to retry.</p>
+        </div>
+      } @else if (activity().entries.length === 0) {
+        <div class="empty-state" role="status">
+          <span class="empty-icon" aria-hidden="true">…</span>
+          <h3>No dated activity yet</h3>
+          <p>New orders and rentals with a creation time appear here.</p>
+        </div>
+      } @else {
+        <ul class="activity-list">
+          @for (entry of activity().entries; track entry.key) {
+            <li>
+              <a [routerLink]="entry.route">{{ entry.label }}</a>
+              <span>{{ entry.detail }}</span>
+              <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
+            </li>
+          }
+        </ul>
+      }
     </article>
 
     <nav class="panel quick-panel" aria-labelledby="quick-links-title">

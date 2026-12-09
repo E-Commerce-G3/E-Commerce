@@ -14,6 +14,7 @@ import { CateringApi } from '../../../services/catering-api';
 import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
+import { MarketplaceDirectory, categoriesOfType } from '../../marketplace/marketplace-directory';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
@@ -25,12 +26,6 @@ interface CatalogReview {
   targetType: string;
   rating: number;
   review: string;
-}
-
-interface ServiceCategory {
-  id: string;
-  name: string;
-  type: string;
 }
 
 const reviewTarget = { services: 'service', venues: 'venue', catering: 'catering' } as const;
@@ -163,26 +158,16 @@ export class ProviderCatalog {
     return companyId === demoCompanyId ? 'Demo provider' : this.companies().get(String(companyId));
   }
 
+  // Ruaa's categories through the shared directory, so admin changes reach this page on refresh.
   private readonly serviceCategories = toSignal(
-    toObservable(this.kind).pipe(
-      switchMap((kind) =>
-        kind === 'services' && environment.api.admin
-          ? this.http.get<ServiceCategory[]>(environment.api.admin + '/categories').pipe(
-              map(
-                (items) =>
-                  new Map(
-                    items
-                      .filter(
-                        (item) =>
-                          ['service', 'services'].includes(item.type?.toLowerCase()) &&
-                          item.name?.trim(),
-                      )
-                      .map((item) => [String(item.id), item.name]),
-                  ),
-              ),
-              catchError(() => of(new Map<string, string>())),
-            )
-          : of(new Map<string, string>()),
+    inject(MarketplaceDirectory).categories$.pipe(
+      map(
+        (items) =>
+          new Map(
+            categoriesOfType(items, 'service')
+              .filter((item) => item.name?.trim())
+              .map((item) => [String(item.id), item.name]),
+          ),
       ),
     ),
     { initialValue: new Map<string, string>() },
@@ -238,7 +223,9 @@ export class ProviderCatalog {
   }
 
   protected categoryLabel(id: string): string {
-    return this.kind() === 'services' ? (this.serviceCategories().get(String(id)) ?? id) : id;
+    if (this.kind() !== 'services') return id;
+    // A missing or legacy reference is shown as uncategorized, never as a raw ID.
+    return this.serviceCategories().get(String(id)) ?? 'Uncategorized';
   }
 
   protected readonly invalidNumbers = computed(() => {

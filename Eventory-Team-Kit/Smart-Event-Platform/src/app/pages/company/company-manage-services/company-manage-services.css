@@ -77,6 +77,7 @@ label {
   grid-column: 1 / -1;
 }
 input,
+select,
 textarea {
   min-inline-size: 0;
   min-block-size: 44px;
@@ -92,6 +93,7 @@ textarea {
   min-block-size: 76px;
 }
 input.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched,
 textarea.ng-invalid.ng-touched,
 form.ng-submitted .ng-invalid {
   border-color: var(--danger);
@@ -113,7 +115,8 @@ td {
 thead {
   background: var(--surface);
 }
-.error {
+.error,
+.field-error {
   color: var(--danger);
 }
 @media (max-width: 650px) {

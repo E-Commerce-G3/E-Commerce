@@ -53,7 +53,18 @@
             <label>Location <input name="location" [(ngModel)]="draft.location" /></label>
           }
           @if (kind() === 'services') {
-            <label>Demo category <input name="category" [(ngModel)]="draft.category" /></label>
+            <label
+              >Category
+              <select name="category" [(ngModel)]="draft.category" required>
+                <option value="" disabled>Choose a service category</option>
+                @for (category of serviceCategories(); track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+              </select>
+              @if (categoriesFailed()) {
+                <span class="field-error" role="alert">Categories could not be loaded.</span>
+              }
+            </label>
           }
           @if (kind() !== 'catering') {
             <label class="wide"

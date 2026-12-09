@@ -28,8 +28,10 @@
           <option [value]="c.id">{{ c.name }}</option>
         }
       </select>
-      @if (invalid('categoryId')) {
-        <span class="error">Choose a category.</span>
+      @if (categoriesFailed()) {
+        <span class="error" role="alert">Categories could not be loaded. Try again later.</span>
+      } @else if (invalid('categoryId')) {
+        <span class="error">Choose a product category.</span>
       }
     </div>
 

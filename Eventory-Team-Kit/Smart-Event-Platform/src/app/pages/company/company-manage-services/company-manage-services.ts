@@ -1,19 +1,24 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Catering } from '../../../models/catering';
 import { Package } from '../../../models/package';
 import { Service } from '../../../models/service';
 import { Venue } from '../../../models/venue';
+import { BookingsApi } from '../../../services/bookings-api';
 import { CatalogResource, demoCompanyId } from '../../../services/catalog-resource';
 import { CateringApi } from '../../../services/catering-api';
 import { PackagesApi } from '../../../services/packages-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { CurrentCompany } from '../../../shared/current-company';
+import { MarketplaceDirectory, categoriesOfType } from '../../marketplace/marketplace-directory';
 
 type Kind = 'services' | 'venues' | 'catering' | 'packages';
 type Entry = Service | Venue | Catering | Package;
+
+const bookingTypes = { services: 'service', venues: 'venue', catering: 'catering' } as const;
 
 const emptyDraft = () => ({
   name: '',
@@ -82,6 +87,14 @@ export class CompanyManageServices {
   protected readonly kind = signal<Kind>('services');
   protected readonly api = computed(() => this.resources[this.kind()] as CatalogResource<Entry>);
   private readonly currentCompany = inject(CurrentCompany);
+  private readonly directory = inject(MarketplaceDirectory);
+  private readonly bookingsApi = inject(BookingsApi);
+  private readonly allCategories = toSignal(this.directory.freshCategories$, { initialValue: null });
+  /** Ruaa's service categories (P7). Services store the category's MockAPI id. */
+  protected readonly serviceCategories = computed(() =>
+    categoriesOfType(this.allCategories() ?? [], 'service'),
+  );
+  protected readonly categoriesFailed = this.directory.categoriesFailed;
   /** The signed-in provider's company id (Amani's `companies.userId` = Firebase uid), live API only. */
   protected readonly providerId = signal<string | null>(null);
   /** Demo mode edits the browser catalog; the live API needs a linked company. */
@@ -154,7 +167,7 @@ export class CompanyManageServices {
             ? entry.location
             : Object.values(entry.location ?? {}).join(', ');
       }
-      if ('categoryId' in entry) this.draft.category = entry.categoryId;
+      if ('categoryId' in entry) this.draft.category = entry.categoryId ?? '';
       if ('capacity' in entry) {
         this.draft.capacity = entry.capacity;
         this.draft.amenities = displayLines(entry.amenities);
@@ -200,6 +213,17 @@ export class CompanyManageServices {
       (capacity === null || !Number.isSafeInteger(capacity) || capacity < 1)
     ) {
       this.error.set('Enter a positive whole guest count.');
+      return;
+    }
+    if (
+      kind === 'services' &&
+      !this.serviceCategories().some((category) => category.id === draft.category)
+    ) {
+      this.error.set(
+        this.categoriesFailed()
+          ? 'Service categories could not be loaded. Try again later.'
+          : 'Choose a service category.',
+      );
       return;
     }
     if (kind === 'packages' && !items.length) {
@@ -262,6 +286,23 @@ export class CompanyManageServices {
     this.error.set('');
     this.message.set('');
     try {
+      // Bookings keep only the listing id, so removing a booked listing would break their history.
+      if (!this.api().isDemo) {
+        const kind = this.kind();
+        const bookings =
+          kind === 'packages'
+            ? (await this.bookingsApi.list({ providerId: entry.companyId })).filter((b) => b.packageId === entry.id)
+            : (await this.bookingsApi.list({ itemId: entry.id })).filter(
+                (b) => b.itemId === entry.id && b.bookingType === bookingTypes[kind],
+              );
+        if (bookings.length) {
+          this.pendingDelete.set(null);
+          this.error.set(
+            `This listing has ${bookings.length} booking${bookings.length === 1 ? '' : 's'} and cannot be deleted. Edit it or remove its available dates instead.`,
+          );
+          return;
+        }
+      }
       await firstValueFrom(this.api().remove(entry.id));
       this.pendingDelete.set(null);
       this.message.set('Listing deleted.');

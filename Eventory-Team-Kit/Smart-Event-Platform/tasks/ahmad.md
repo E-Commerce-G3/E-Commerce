@@ -1054,9 +1054,9 @@ Let a company track its sales orders and update order and delivery status.
 ## AHM-10 — Purchase flow integration check
 
 **Owner:** Ahmad (P1)
-**Status:** BLOCKED
+**Status:** REVIEW
 
-Blocked by: Ruaa's Manage Companies page (RUA-05) still has disabled approval and suspension actions. The authenticated purchase passed using an admin-authenticated status update in the Firebase emulator. The required approval step through the published admin page remains unverified.
+Unblocked 2026-12-09 (Integration Mode): Manage Companies now approves through `AuthService.updateAccountStatus()`. The browser run registered a company, approved it on the admin page, published a product, and completed cart → checkout (saved address, mock card) → My Orders → Manage Orders confirm → Inventory → admin monitoring (checks B1–B6, C2–C4, D0–D6 in [the integration test report](../docs/integration-test-report.md)). Stripe Sandbox: server tests 5/5. The hosted browser payment wasn't re-run in this pass.
 
 **Project Brief Page(s):** 30 Shopping Cart, 31 Checkout, 32 Payment, 33 Order Confirmation, 34 My Orders, 35 Order Details, 44 Inventory Management, 48 Manage Orders (supporting task)
 

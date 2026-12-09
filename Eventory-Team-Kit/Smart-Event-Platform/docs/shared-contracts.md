@@ -138,6 +138,10 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 - **Rental:** Saif adds/browses equipment → Ghaith handles rental, availability and return → Ahmad handles inventory → Ruaa monitors.
 - **Booking:** Lujain adds/browses service/venue/catering → Abdallah handles booking, events and provider approval → Ruaa monitors.
 
+## Integration phase (2026-12-09)
+
+Integration Mode, the implemented contracts and the reports: [`AGENTS.md`](../AGENTS.md#integration-mode-stabilization-phase-coordinator-ahmad-p1), [data contracts](data-contracts.md), [integration report](integration-report.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
+
 ## Open team decisions
 
 For unresolved items, agree and record the result in `AGENTS.md` before building. Ahmad authorized the Commerce decisions for AHM-01 on 2026-12-08. Those decisions are recorded in the [Commerce contract](../AGENTS.md#commerce-contract-ahm-01-authorized-by-ahmad-on-2026-12-08).
@@ -154,6 +158,6 @@ For unresolved items, agree and record the result in `AGENTS.md` before building
 10. ~~**Shared UI ownership**~~ — **Agreed 2026-12-08 (reported by Ghaith):** Ghaith (P2) builds the shared header, footer, sidebars, buttons, cards, booking/rental side card and status badges. See `AGENTS.md` and `src/app/shared/README.md`.
 11. **HTTP setup (resolved for AHM-01):** `provideHttpClient()` is registered in `src/app/app.config.ts` for reuse by all services (Ghaith's pages use `withFetch()`; one registration only).
 12. **Firebase SDK dependency:** approve adding it (ABD-02).
-13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`.
+13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`. *Integration default (2026-12-09, awaiting team confirmation):* only admins show or hide a listing on page 53, and only for active accounts; page 50 never sends `status`. See [data contracts](data-contracts.md).
 14. **Real passkeys** (Blaze plan) — not decided.
 15. **Deferred items 22–31** — waiting for the instructor.

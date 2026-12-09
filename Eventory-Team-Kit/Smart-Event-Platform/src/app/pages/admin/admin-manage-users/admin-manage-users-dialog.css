@@ -1,0 +1,26 @@
+/* User states, row actions, and the status and details dialogs. */
+.stat-value-ready{color:var(--fg)}
+.state-panel{display:grid;justify-items:center;gap:var(--space-3);padding:var(--space-6);color:var(--fg-2);text-align:center}
+.state-panel strong{color:var(--fg)}
+.state-error,.action-error{color:var(--danger)}
+.state-warn{color:var(--fg-2)}
+.action-error,.action-notice{margin:0;padding:var(--space-3) var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-sm);background:var(--surface)}
+.action-error{border-color:var(--danger)}
+.cell-detail{display:block;margin-block-start:var(--space-1);color:var(--muted);font-size:var(--text-xs)}
+.row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.button-primary{border-color:var(--accent);background:var(--accent);color:var(--accent-on)}
+.button-primary:hover{background:var(--accent-hover)}
+.button-secondary{background:var(--bg);color:var(--fg)}
+.status-badge[data-status="pending"]{background:color-mix(in srgb,var(--warn),transparent 78%);color:var(--fg)}
+.status-badge[data-status="active"]{background:color-mix(in srgb,var(--success),transparent 88%);color:var(--success)}
+.status-badge[data-status="suspended"]{background:color-mix(in srgb,var(--danger),transparent 90%);color:var(--danger)}
+.modal-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:var(--space-4);background:color-mix(in srgb,var(--fg),transparent 45%)}
+.confirm-dialog{inline-size:min(100%,34rem);max-block-size:calc(100dvh - 2 * var(--space-4));overflow-y:auto;padding:var(--space-6);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--bg);box-shadow:var(--elev-raised)}
+.confirm-dialog h2{margin-block-end:var(--space-3);font-size:var(--text-xl)}
+.confirm-dialog>p:not(.eyebrow){color:var(--fg-2);line-height:var(--leading-body)}
+.details-list{display:grid;gap:var(--space-3);margin:0}
+.details-list>div{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:var(--space-3)}
+.details-list dt{color:var(--muted);font-size:var(--text-sm)}
+.details-list dd{margin:0;overflow-wrap:anywhere}
+.dialog-actions{display:flex;justify-content:flex-end;gap:var(--space-3);margin-block-start:var(--space-5)}
+@media(max-width:520px){.dialog-actions{flex-direction:column-reverse}.dialog-actions .button{inline-size:100%}.confirm-dialog{padding:var(--space-4)}.details-list>div{grid-template-columns:1fr;gap:var(--space-1)}}

@@ -3,7 +3,9 @@ import { firstValueFrom, type Observable } from 'rxjs';
 import { Booking } from '../../../models/booking';
 import { Order } from '../../../models/order';
 import { Rental } from '../../../models/rental';
+import { AuthService } from '../../../services/auth';
 import { BookingsApi } from '../../../services/bookings-api';
+import { committedOrderStatuses, paymentSummary, purchaseRevenue } from '../../../services/commerce-reporting';
 import { CateringApi } from '../../../services/catering-api';
 import { CategoryService } from '../../../services/categories-api';
 import { CompaniesApi } from '../../../services/companies-api';
@@ -33,15 +35,16 @@ export class AdminReportsAnalytics {
   private readonly rentalsApi = inject(RentalsApi);
   private readonly bookingsApi = inject(BookingsApi);
   private readonly categoryService = inject(CategoryService);
+  private readonly authService = inject(AuthService);
 
   protected readonly sources = signal<SourceRow[]>([
-    { key: 'users', title: 'Customers', endpoint: 'Auth API /users', state: 'unavailable', count: null, note: 'Shared UsersApi has no list-all operation.' },
+    { key: 'users', title: 'Customers', endpoint: 'Firebase RTDB users/', state: 'loading', count: null, note: 'Customer accounts. Company and provider accounts are counted on Manage Companies.' },
     { key: 'companies', title: 'Companies and providers', endpoint: 'Companies API /companies', state: 'loading', count: null, note: 'Company count only; company type values are not grouped.' },
-    { key: 'products', title: 'Products', endpoint: 'Products API /products', state: 'loading', count: null, note: 'Raw listing count; current product category references do not match the approved category records.' },
-    { key: 'services', title: 'Services', endpoint: 'Services API /services', state: 'loading', count: null, note: 'Raw listing count; the current service category reference does not match an approved category ID.' },
+    { key: 'products', title: 'Products', endpoint: 'Products API /products', state: 'loading', count: null, note: 'Raw listing count. Records without a valid product category appear in the data integrity report.' },
+    { key: 'services', title: 'Services', endpoint: 'Services API /services', state: 'loading', count: null, note: 'Raw listing count. Records without a valid service category appear in the data integrity report.' },
     { key: 'venues', title: 'Venues', endpoint: 'Venues & Catering API /venues', state: 'loading', count: null, note: 'Raw listing count.' },
     { key: 'catering', title: 'Catering', endpoint: 'Venues & Catering API /catering', state: 'loading', count: null, note: 'Raw listing count.' },
-    { key: 'orders', title: 'Orders', endpoint: 'Commerce API /orders', state: 'loading', count: null, note: 'Order count only; sales/revenue require payment and status rules.' },
+    { key: 'orders', title: 'Orders', endpoint: 'Commerce API /orders', state: 'loading', count: null, note: 'All orders in any status. Sales are below.' },
     { key: 'rentals', title: 'Rentals', endpoint: 'Rental API /rentals', state: 'loading', count: null, note: 'Rental count only; deposit/payment values are not summed.' },
     { key: 'bookings', title: 'Bookings', endpoint: 'Booking & Events API /booking-events?recordType=booking', state: 'loading', count: null, note: 'Booking count only; event records are excluded.' },
     { key: 'categories', title: 'Categories', endpoint: 'Administration API /categories', state: 'loading', count: null, note: 'Counts only records using the approved product/service types; legacy sample rows are excluded.' },
@@ -60,11 +63,17 @@ export class AdminReportsAnalytics {
   protected readonly activityHasError = computed(() => this.sources().some((source) =>
     ['orders', 'rentals', 'bookings'].includes(source.key) && source.state === 'error'));
   protected readonly monthRows = computed(() => this.buildMonthRows());
+  protected readonly committedStatuses = committedOrderStatuses.join(', ');
+  protected readonly revenue = computed(() => purchaseRevenue(this.periodOrders()));
+  protected readonly payments = computed(() => paymentSummary(this.periodOrders()));
+  private readonly periodOrders = computed(() =>
+    this.orders().filter((order) => this.inPeriod(order.createdAt)),
+  );
   protected readonly periodLabel = computed(() => this.periodStart() || this.periodEnd()
     ? `${this.periodStart() || 'Any date'} to ${this.periodEnd() || 'Any date'}`
     : 'All recorded dates');
 
-  constructor() { void this.load(); void this.loadCategories(); }
+  constructor() { void this.load(); void this.loadCategories(); void this.loadCustomers(); }
 
   protected async load(): Promise<void> {
     for (const row of this.sources()) {
@@ -102,7 +111,11 @@ export class AdminReportsAnalytics {
     this.startInput.set(''); this.endInput.set(''); this.periodStart.set(''); this.periodEnd.set(''); this.periodError.set('');
   }
 
-  protected retry(): void { void this.load(); }
+  protected retry(): void { void this.load(); void this.loadCategories(); void this.loadCustomers(); }
+
+  protected sourceState(key: SourceKey): SourceState {
+    return this.sources().find((source) => source.key === key)?.state ?? 'unavailable';
+  }
 
   private async loadObservable<T>(key: SourceKey, request: Observable<T[]>): Promise<void> {
     try { this.updateSource(key, 'ready', (await firstValueFrom(request)).length); }
@@ -135,6 +148,20 @@ export class AdminReportsAnalytics {
       const rows = await firstValueFrom(this.categoryService.getCategories());
       this.updateSource('categories', 'ready', rows.filter((category) => ['product', 'service'].includes(category.type)).length);
     } catch { this.updateSource('categories', 'error', null); }
+  }
+
+  private async loadCustomers(): Promise<void> {
+    try {
+      const accounts = await this.authService.listAccounts();
+      this.updateSource('users', 'ready', accounts.filter((account) => account.accountType === 'customer').length);
+    } catch { this.updateSource('users', 'error', null); }
+  }
+
+  private inPeriod(dateValue: string | undefined): boolean {
+    if (!this.periodStart() && !this.periodEnd()) return true;
+    if (!dateValue || !isDate(dateValue.slice(0, 10))) return false;
+    const date = dateValue.slice(0, 10);
+    return !((this.periodStart() && date < this.periodStart()) || (this.periodEnd() && date > this.periodEnd()));
   }
 
   private updateSource(key: SourceKey, state: SourceState, count: number | null): void {

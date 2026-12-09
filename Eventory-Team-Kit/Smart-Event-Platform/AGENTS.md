@@ -32,6 +32,18 @@ These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). Th
 - **Workflow:** understand → inspect (including uncommitted work) → plan → implement → verify (`npm run build`; report only results actually observed) → report → update only the selected task's status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`; agents never set `DONE`). Details: `docs/ai-workflow.md`.
 - **No commits, pushes, merges or deployments** unless the member explicitly asks.
 
+### Integration Mode (stabilization phase, coordinator: Ahmad, P1)
+
+Normal development stays isolated by member and task (rules above). Integration Mode applies only to the integration coordinator, within the authorization the team gave for the stabilization phase. Current scope: [integration report](docs/integration-report.md).
+
+- The coordinator may fix shared configuration, cross-module wiring, data-contract compatibility and verified integration defects, including in another member's files.
+- Reuse the owner's existing services and components. Don't add duplicate services, readers or authentication paths. Prefer additive methods over changing a public interface.
+- Don't redesign completed pages. Keep the owner's language, layout and classes.
+- Record every changed file with its owner, the reason and compatibility notes in `docs/integration-report.md`. Owners review those changes.
+- Integration Mode never weakens security, deletes or rewrites shared records, changes live Firebase rules, or approves accounts automatically. Data fixes are dry runs (`scripts/audit-data.mjs`, `scripts/seed-categories.mjs`) until the owner approves them, and only after a backup.
+- A dependency outside the approved scope is documented with its owner and doesn't block other work.
+- The Firebase Emulator is for isolated tests only (`firebase/rules.test.mjs`, `docs/integration-test-report.md`). The application always uses the live `eventory-jo` project from `firebase/web-config.json`.
+
 ### Ownership (from the PDF)
 
 | # | Member | Area | Pages | MockAPI project → resources | Depends on |
@@ -74,6 +86,16 @@ How the pieces connect:
 - Accounts: see Firebase below (`active`, `pending`, `suspended`).
 
 **Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API. Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
+
+**Integration decisions (Integration Mode, 2026-12-09).** Details: [data contracts](docs/data-contracts.md).
+
+- Products store a `product` category ID and services store a `service` category ID, chosen from `CategoryService` in their forms. Never store a category name in `categoryId`, and never assign a fallback category. Venues, catering and packages have no `categoryId`.
+- A category can be deleted only after a fresh read finds no product or service using it. Its type can't change while it is in use.
+- A listing (product, service, venue, catering, package) that bookings, open orders or rentals reference is not deleted. Products are switched to unavailable instead.
+- **Listing visibility (proposed default, team to confirm item 13):** only admins change `companies.status`, on page 53, and only an `active` account's listing can be shown. Companies edit their profile on page 50 without changing visibility.
+- **Reporting:** purchase sales count `confirmed`, `shipped` and `delivered` orders. Rental revenue counts `approved`, `delivered`, `returned` and `returnedEarly`. Booking revenue counts `approved` and `completed`. A multi-seller Stripe payment counts once per Checkout Session (`src/app/services/commerce-reporting.ts`).
+- **MockAPI writes:** MockAPI CORS allows `GET`, `POST`, `PUT` and `DELETE` but not `PATCH`. Use `PUT`, which keeps fields that aren't sent.
+- **Refresh:** shared catalog data (companies, categories) is cached for at most 30 seconds and dropped after admin changes. Forms always read fresh categories. Other pages re-fetch when opened. Nothing is pushed live between devices.
 
 ### Commerce contract (AHM-01, authorized by Ahmad on 2026-12-08)
 
@@ -152,6 +174,8 @@ Before starting, make sure each MockAPI account supports the number of projects 
 - Project `eventory-jo` ("Eventory"), Spark (free) plan. Web app "Eventory Web"; its public config is in `firebase/web-config.json` (not secret).
 - Sign-in method enabled: **Email/Password**. Keep Firebase's session persistence on.
 - **Realtime Database** `eventory-jo-default-rtdb` (Belgium, `europe-west1`). Rules: `firebase/database.rules.json`, deployed with `firebase deploy --only database`.
+  - The file is an exact copy of the live rules, including the admin-only `users` collection read that `AuthService.listAccounts()` uses (published in the console, 2026-12-09). Keep it in sync with the console.
+  - Emulator tests use a generated, git-ignored copy (`node firebase/prepare-emulator-rules.mjs`) because the emulator can't compile the email pattern's `\s`. Run `firebase/rules.test.mjs` against it. Never connect the app itself to the emulator.
   - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
   - A user can create only their own record, once. Customers start `active`; companies and service providers start `pending` until an admin approves them (brief, page 37). Only admins can change `status` later.
   - `admins/{uid}: true` marks an admin. Add it in the Firebase console only.

@@ -51,8 +51,20 @@
   </section>
 
   <section class="finance-panel" aria-labelledby="finance-title">
-    <p class="eyebrow">Financial reporting</p><h2 id="finance-title">Revenue is not calculated</h2>
-    <p>Order totals, rental totals, deposits, and booking prices are not combined. The team has not approved which payment states count as sales, or how refunds, deposits, fees, and cancellations should be treated.</p>
-    <span class="status-badge">Financial definitions pending</span>
+    <p class="eyebrow">Financial reporting · {{ periodLabel() }}</p><h2 id="finance-title">Purchase sales</h2>
+    @if (activityLoading()) {
+      <p role="status">Loading orders…</p>
+    } @else if (sourceState('orders') === 'error') {
+      <p role="alert">Orders could not be loaded, so sales are not shown.</p>
+    } @else {
+      <p class="metric-value">{{ revenue() }} JOD</p>
+      <p>Orders created in this period with status {{ committedStatuses }}. Rental totals, deposits and booking prices are not added.</p>
+      <h3>Payments</h3>
+      <p>
+        {{ payments().stripePayments }} Stripe Sandbox payments ({{ payments().stripeOrders }} seller orders),
+        {{ payments().mockCardOrders }} mock card orders, {{ payments().cashOnDeliveryOrders }} cash on delivery orders.
+        A Stripe payment for several sellers counts once. Payment and order status are separate.
+      </p>
+    }
   </section>
 </section>

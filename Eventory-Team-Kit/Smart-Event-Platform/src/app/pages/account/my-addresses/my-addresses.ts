@@ -1,51 +1,163 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import type { UserAddress, UserProfile } from '../../../models/user-profile';
+import { AuthService } from '../../../services/auth';
+import { UsersApi } from '../../../services/users-api';
 
-interface AddressCardView {
-  id: string;
-  title: string;
-  details: string[];
-}
+type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
+const emptyDraft = () => ({
+  label: '',
+  kind: 'delivery' as 'delivery' | 'event',
+  city: '',
+  addressLine1: '',
+  addressLine2: '',
+  postalCode: '',
+  country: 'Jordan',
+});
+
+/**
+ * Page 39 (P6 Amani). Addresses live in the signed-in user's MockAPI profile (`users.addresses`,
+ * proposed UserAddress shape in AGENTS.md). Checkout and Rental Checkout read the same list.
+ * Every write re-reads the profile first and replaces only the address list.
+ */
 @Component({
   selector: 'app-my-addresses',
+  imports: [FormsModule, RouterLink],
   templateUrl: './my-addresses.html',
   styleUrl: './my-addresses.css',
 })
 export class MyAddresses {
-  protected readonly addresses = signal<AddressCardView[]>([]);
-  protected readonly loading = signal(false);
-  protected readonly loadError = signal(false);
+  private readonly auth = inject(AuthService);
+  private readonly usersApi = inject(UsersApi);
+
+  protected readonly addresses = signal<readonly UserAddress[]>([]);
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly saving = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editingAddressId = signal<string | undefined>(undefined);
-  protected readonly deleteCandidate = signal<AddressCardView | undefined>(undefined);
+  protected readonly deleteCandidate = signal<UserAddress | undefined>(undefined);
   protected readonly actionMessage = signal('');
+  protected readonly actionError = signal('');
+  protected draft = emptyDraft();
+  private uid = '';
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.state.set('loading');
+    try {
+      this.uid = (await this.auth.ready())?.uid ?? '';
+      if (!this.uid) throw new Error('signed out');
+      const profile = await this.usersApi.findByFirebaseUid(this.uid);
+      this.addresses.set(profile?.addresses ?? []);
+      this.state.set(profile ? 'ready' : 'missing');
+    } catch {
+      this.state.set('error');
+    }
+  }
+
+  protected details(address: UserAddress): string[] {
+    return [
+      address.addressLine1,
+      address.addressLine2,
+      [address.city, address.postalCode].filter(Boolean).join(' '),
+      address.country,
+    ].filter((line): line is string => !!line?.trim());
+  }
 
   protected openAddForm(): void {
+    this.draft = emptyDraft();
     this.editingAddressId.set(undefined);
+    this.actionError.set('');
     this.formOpen.set(true);
   }
 
-  protected openEditForm(address: AddressCardView): void {
+  protected openEditForm(address: UserAddress): void {
+    this.draft = {
+      label: address.label,
+      kind: address.kind ?? 'delivery',
+      city: address.city,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2 ?? '',
+      postalCode: address.postalCode ?? '',
+      country: address.country ?? '',
+    };
     this.editingAddressId.set(address.id);
+    this.actionError.set('');
     this.formOpen.set(true);
   }
 
   protected closeForm(): void {
+    if (this.saving()) return;
     this.formOpen.set(false);
     this.editingAddressId.set(undefined);
   }
 
-  protected requestDelete(address: AddressCardView): void {
+  protected async saveAddress(form: NgForm): Promise<void> {
+    this.actionError.set('');
+    this.actionMessage.set('');
+    const draft = this.draft;
+    if (form.invalid || ![draft.label, draft.city, draft.addressLine1].every((v) => v.trim())) {
+      form.form.markAllAsTouched();
+      this.actionError.set('أدخل اسم العنوان والمدينة والشارع.');
+      return;
+    }
+    const editingId = this.editingAddressId();
+    const address: UserAddress = {
+      id: editingId ?? crypto.randomUUID(),
+      label: draft.label.trim(),
+      kind: draft.kind,
+      city: draft.city.trim(),
+      addressLine1: draft.addressLine1.trim(),
+      ...(draft.addressLine2.trim() ? { addressLine2: draft.addressLine2.trim() } : {}),
+      ...(draft.postalCode.trim() ? { postalCode: draft.postalCode.trim() } : {}),
+      ...(draft.country.trim() ? { country: draft.country.trim() } : {}),
+    };
+    const saved = await this.write((list) =>
+      editingId ? list.map((entry) => (entry.id === editingId ? address : entry)) : [...list, address],
+    );
+    if (saved) {
+      this.formOpen.set(false);
+      this.editingAddressId.set(undefined);
+      this.actionMessage.set('تم حفظ العنوان.');
+    }
+  }
+
+  protected requestDelete(address: UserAddress): void {
     this.deleteCandidate.set(address);
   }
 
   protected cancelDelete(): void {
-    this.deleteCandidate.set(undefined);
+    if (!this.saving()) this.deleteCandidate.set(undefined);
   }
 
-  protected confirmDelete(): void {
-    // P3 users service + the approved users.addresses contract are required here.
+  protected async confirmDelete(): Promise<void> {
+    const target = this.deleteCandidate();
+    if (!target) return;
+    const saved = await this.write((list) => list.filter((entry) => entry.id !== target.id));
     this.deleteCandidate.set(undefined);
-    this.actionMessage.set('لم يُحذف أي عنوان؛ يلزم UID من P3 واعتماد شكل users.addresses قبل الكتابة.');
+    if (saved) this.actionMessage.set('تم حذف العنوان. الطلبات السابقة تحتفظ بعناوينها.');
+  }
+
+  /** Re-reads the profile, applies the change to its current address list and saves it. */
+  private async write(change: (list: readonly UserAddress[]) => UserAddress[]): Promise<boolean> {
+    this.saving.set(true);
+    this.actionError.set('');
+    try {
+      const latest: UserProfile | null = await this.usersApi.findByFirebaseUid(this.uid);
+      if (!latest) throw new Error('missing profile');
+      const updated = await this.usersApi.update(latest.id, { addresses: change(latest.addresses ?? []) });
+      this.addresses.set(updated.addresses ?? []);
+      return true;
+    } catch {
+      this.actionError.set('لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.');
+      return false;
+    } finally {
+      this.saving.set(false);
+    }
   }
 }
