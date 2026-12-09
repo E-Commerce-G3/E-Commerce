@@ -2,8 +2,7 @@
 .products { display: grid; margin: 0; padding: 0; list-style: none; }
 .products li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding-block: var(--space-3); }
 .products li + li { border-block-start: 1px solid var(--border-soft); }
-.thumbnail { aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px solid var(--border); overflow: hidden; background: var(--surface-warm); }
-.thumbnail img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.thumbnail { display: block; }
 .product { overflow-wrap: anywhere; }
 .product h3, .product p { margin: 0; }
 .product h3 { font-size: var(--text-sm); font-weight: 600; }

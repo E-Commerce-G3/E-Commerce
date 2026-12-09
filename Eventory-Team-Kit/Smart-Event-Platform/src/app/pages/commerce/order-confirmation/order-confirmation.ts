@@ -10,9 +10,11 @@ import { OrderStatusBadge } from '../../../shared/order-status-badge/order-statu
 
 import { MoneyPipe } from '../../../shared/i18n/locale';
 
+import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-order-confirmation',
-  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe, UiEmptyState, UiIcon, UiSkeletonGrid],
   templateUrl: './order-confirmation.html',
   styleUrls: ['../order-pages.css', './order-confirmation.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

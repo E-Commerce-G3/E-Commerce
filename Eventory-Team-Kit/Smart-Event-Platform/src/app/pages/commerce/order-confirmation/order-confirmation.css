@@ -1,18 +1,15 @@
-/* Page 33 — Order Confirmation (Shopify thank-you page). Base: ../order-pages.css. */
-.confirmation { max-inline-size: var(--container-max); margin-inline: auto; }
-.receipt-header { display: flex; align-items: center; gap: var(--space-5); margin-block-end: var(--space-8); }
-.receipt-header p { margin-block-start: var(--space-1); color: var(--fg-2); }
-.receipt-mark {
-  display: grid; place-items: center; flex: none; inline-size: 56px; block-size: 56px;
-  border-radius: 50%; border: 2px solid var(--success); color: var(--success); font-size: 26px; font-weight: 700;
-}
-.receipt-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: clamp(var(--space-8), 5vw, 64px); align-items: start; }
-.order-list, .order-card { display: grid; gap: var(--space-5); }
-.order-list { gap: var(--space-6); }
+/* Page 33 — Order Confirmation, redesign v2 (Shopify thank-you). Base: ../order-pages.css. */
+.confirmation { max-inline-size: 1120px; margin-inline: auto; }
+.hero { display: grid; justify-items: center; gap: var(--space-3); margin-block: var(--space-6) var(--space-10, 40px); text-align: center; }
+.hero h1 { font-size: var(--text-3xl, 36px); }
+.hero p { margin-block-start: var(--space-1); color: var(--fg-2); }
+.mark { display: grid; place-items: center; inline-size: 72px; block-size: 72px; border-radius: 50%; background: color-mix(in oklab, var(--success), transparent 85%); color: var(--success); }
+.receipt-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-10, 40px); align-items: start; }
+.order-list { display: grid; gap: var(--space-6); }
 .order-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .order-header p { margin-block-start: 2px; color: var(--muted); font-size: var(--text-sm); }
 .seller-costs { padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-soft); }
 .actions { display: grid; gap: var(--space-3); }
-.actions .button { inline-size: 100%; }
-@media (min-width: 1024px) { .summary { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-8)); } }
+.actions .btn { inline-size: 100%; }
 @media (max-width: 1023px) { .receipt-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) { .hero h1 { font-size: var(--text-2xl); } }

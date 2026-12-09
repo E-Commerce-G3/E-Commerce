@@ -16,9 +16,11 @@ import { purchaseQuote, summarizePurchase } from './checkout-pricing';
 import { readAttempt } from '../payment/payment-attempt';
 import { CheckoutProfile, type SavedAddress } from './checkout-profile';
 
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiSteps, UiStickyBar } from '../../../shared/ui';
+
 @Component({
   selector: 'app-checkout',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, MoneyPipe, CurrencyNote],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiSteps, UiStickyBar],
   templateUrl: './checkout.html',
   styleUrl: './checkout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

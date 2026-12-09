@@ -1,13 +1,8 @@
+<!-- Purchased line items (order confirmation, order details) · Redesign v2: photo thumbnail, name, qty, line total. -->
 <ul class="products" aria-label="Purchased products">
   @for (line of lines(); track $index) {
     <li>
-      <div class="thumbnail">
-        @if (images().get(line.item.productId); as image) {
-          @if (!failedImages().has(image)) {
-            <img [src]="image" alt="" (error)="hideImage(image)">
-          }
-        }
-      </div>
+      <ui-photo class="thumbnail" [src]="images().get(line.item.productId)" [label]="line.item.productName" ratio="1/1" />
       <div class="product">
         <h3>{{ line.item.productName }}</h3>
         <p>Qty {{ line.item.quantity }} · {{ line.item.unitPrice | money }} each</p>

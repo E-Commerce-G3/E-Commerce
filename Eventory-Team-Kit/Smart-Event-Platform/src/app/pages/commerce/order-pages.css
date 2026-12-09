@@ -1,46 +1,32 @@
-/* Shared look for the order pages (33 confirmation, 34 my orders, 35 order details), Shopify
-   order-status style on Airbnb tokens. Each page adds only its own layout. Tokens only. */
+/* Shared base for the order pages (33 confirmation, 34 my orders, 35 order details), redesign v2.
+   Buttons are the global .btn classes; each page adds its own layout. Tokens only. */
 :host { display: block; }
 h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
-h1 { font-size: var(--text-2xl); font-weight: 700; }
+h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
 h2 { font-size: var(--text-lg); font-weight: 600; }
 h3 { font-size: var(--text-base); font-weight: 600; }
 
-.panel { min-inline-size: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); overflow-wrap: anywhere; }
-.state { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-16, 64px) var(--space-6); text-align: center; border-style: dashed; }
-.state p { color: var(--muted); max-inline-size: 36ch; }
-.notice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); margin-block-end: var(--space-6); border-inline-start: 4px solid var(--warn); background: color-mix(in oklab, var(--warn), transparent 94%); font-size: var(--text-sm); }
+.panel { display: grid; gap: var(--space-4); min-inline-size: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); overflow-wrap: anywhere; }
+.notice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); margin-block-end: var(--space-6); border: 0; border-inline-start: 4px solid var(--warn); background: color-mix(in oklab, var(--warn), transparent 94%); font-size: var(--text-sm); }
 .notice h2 { font-size: var(--text-base); }
 .hint, .meta { color: var(--muted); font-size: var(--text-sm); }
 
-.summary { display: grid; gap: var(--space-5); box-shadow: var(--elev-raised); }
+.pane { display: grid; gap: var(--space-5); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface-warm); }
+@media (min-width: 1024px) { .pane { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6)); } }
 .costs { display: grid; gap: var(--space-3); font-size: var(--text-sm); }
 .costs > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .costs dt { color: var(--fg-2); }
 .costs dd { font-weight: 500; white-space: nowrap; }
-.total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-base); }
+.total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-lg); }
 .costs .total dt, .costs .total dd { color: var(--fg); font-weight: 700; }
 
 .delivery { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); font-size: var(--text-sm); }
-.delivery dt { color: var(--muted); margin-block-end: 2px; }
+.delivery dt { margin-block-end: 2px; color: var(--muted); }
 .delivery dd { font-weight: 500; line-height: 1.5; }
-
-.button {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-block-size: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: var(--radius-sm);
-  background: var(--fg); color: var(--bg);
-  font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: none; cursor: pointer;
-  transition: background-color var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
-}
-.button:hover { background: var(--fg-2); color: var(--bg); }
-.button:active { transform: scale(0.97); }
-.button.primary { background: var(--fg); color: var(--bg); }
-.button.secondary { background: var(--bg); color: var(--fg); border-color: var(--border); }
-.button.secondary:hover { border-color: var(--fg); }
-.button:disabled { background: var(--border-soft); border-color: transparent; color: var(--meta); cursor: not-allowed; transform: none; }
-.icon { inline-size: 18px; block-size: 18px; }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+[dir='rtl'] .back ui-icon { transform: scaleX(-1); }
 
 @media (max-width: 540px) {
   h1 { font-size: var(--text-xl); }
-  .panel { padding: var(--space-5); }
+  .panel, .pane { padding: var(--space-5); }
 }

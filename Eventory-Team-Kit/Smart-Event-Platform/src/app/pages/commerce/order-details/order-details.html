@@ -1,7 +1,7 @@
+<!-- Page 35 — Order Details · Owner: P1 — Ahmad · Redesign v2 (Shopify order status): back link, title with status,
+     progress steps, items with photos, delivery and payment; soft sticky summary pane. -->
 <section class="order-details" aria-labelledby="details-heading">
-  <a class="back" routerLink="/account/orders">
-    <span class="back-arrow" aria-hidden="true">←</span> Back to My Orders
-  </a>
+  <a class="back" routerLink="/account/orders"><ui-icon name="chevron-left" [size]="16" /> Back to My Orders</a>
   @let current = state();
   @if (current.kind === 'ready') {
     @let receipt = current.receipt;
@@ -22,16 +22,7 @@
             <p>The details below show the original purchase.</p>
           } @else {
             <h2 id="progress-heading">Order progress</h2>
-            <ol class="steps">
-              @for (step of steps; track step; let index = $index) {
-                <li [class.reached]="index <= stepIndex()" [attr.aria-current]="index === stepIndex() ? 'step' : null">
-                  <span class="marker" aria-hidden="true">
-                    @if (index < stepIndex()) { ✓ }
-                  </span>
-                  <span>{{ statuses[step] }}</span>
-                </li>
-              }
-            </ol>
+            <ui-steps class="progress" [steps]="stepLabels" [current]="stepIndex()" />
           }
         </section>
 
@@ -67,7 +58,7 @@
         </section>
       </div>
 
-      <aside class="panel summary" aria-labelledby="summary-heading">
+      <aside class="pane" aria-labelledby="summary-heading">
         <h2 id="summary-heading">Order summary</h2>
         <dl class="seller">
           <div>
@@ -92,34 +83,31 @@
       </aside>
     </div>
   } @else {
-    <div class="panel state">
-      @switch (current.kind) {
-        @case ('loading') {
-          <h1 id="details-heading">Order details</h1>
-          <p role="status">Loading your order…</p>
-        }
-        @case ('signed-out') {
-          <h1 id="details-heading">Sign in to view your order</h1>
-          <a class="button" routerLink="/login">Sign in</a>
-        }
-        @case ('not-found') {
-          <h1 id="details-heading">Order not found</h1>
-          <p>Check the order link or choose an order from your history.</p>
-        }
-        @case ('inaccessible') {
-          <h1 id="details-heading">Order unavailable</h1>
-          <p>This order can’t be opened with the current account.</p>
-        }
-        @case ('invalid') {
-          <h1 id="details-heading">Order details unavailable</h1>
-          <p>The saved order is incomplete.</p>
-        }
-        @case ('error') {
-          <h1 id="details-heading">We couldn’t load your order</h1>
-          <p role="alert">Check your connection and try again.</p>
-          <button type="button" class="button" (click)="retry()">Try again</button>
-        }
+    @switch (current.kind) {
+      @case ('loading') {
+        <h1 id="details-heading" class="sr-only">Order details</h1>
+        <ui-skeleton-grid variant="row" [count]="3" />
       }
-    </div>
+      @case ('signed-out') {
+        <h1 id="details-heading" class="sr-only">Sign in to view your order</h1>
+        <ui-empty-state icon="user" title="Sign in to view your order"><a class="btn btn-dark" routerLink="/login">Sign in</a></ui-empty-state>
+      }
+      @case ('not-found') {
+        <h1 id="details-heading" class="sr-only">Order not found</h1>
+        <ui-empty-state icon="search" title="Order not found" text="Check the order link or choose an order from your history." />
+      }
+      @case ('inaccessible') {
+        <h1 id="details-heading" class="sr-only">Order unavailable</h1>
+        <ui-empty-state icon="shield" title="Order unavailable" text="This order can’t be opened with the current account." />
+      }
+      @case ('invalid') {
+        <h1 id="details-heading" class="sr-only">Order details unavailable</h1>
+        <ui-empty-state icon="alert" title="Order details unavailable" text="The saved order is incomplete." />
+      }
+      @case ('error') {
+        <h1 id="details-heading" class="sr-only">We couldn’t load your order</h1>
+        <ui-empty-state icon="alert" title="We couldn’t load your order" text="Check your connection and try again."><button type="button" class="btn btn-dark" (click)="retry()">Try again</button></ui-empty-state>
+      }
+    }
   }
 </section>

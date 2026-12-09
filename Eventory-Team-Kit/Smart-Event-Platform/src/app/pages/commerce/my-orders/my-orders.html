@@ -1,3 +1,5 @@
+<!-- Page 34 — My Orders · Owner: P1 — Ahmad · Redesign v2 (Shopify account orders): title, a search pill with
+     status and sort selects, order cards with an item tile, products preview and total, pagination. -->
 <section class="history" aria-labelledby="history-heading">
   <header class="history-header">
     <div>
@@ -5,50 +7,34 @@
       <p>Review your purchases and track each order’s status.</p>
     </div>
     @if (history().kind !== 'signed-out') {
-      <a class="button secondary" routerLink="/products">Continue shopping</a>
+      <a class="btn btn-outline" routerLink="/products">Continue shopping</a>
     }
   </header>
 
   @let state = history();
   @switch (state.kind) {
     @case ('loading') {
-      <p class="panel state" role="status">Loading your orders…</p>
+      <ui-skeleton-grid variant="row" [count]="3" />
     }
     @case ('signed-out') {
-      <div class="panel state">
-        <h2>Sign in to view your orders</h2>
-        <a class="button primary" routerLink="/login">Sign in</a>
-      </div>
+      <ui-empty-state icon="user" title="Sign in to view your orders"><a class="btn btn-dark" routerLink="/login">Sign in</a></ui-empty-state>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn’t load your orders</h2>
-        <p role="alert">Check your connection and try again.</p>
-        <button type="button" class="button primary" (click)="retry()">Try again</button>
-      </div>
+      <ui-empty-state icon="alert" title="We couldn’t load your orders" text="Check your connection and try again."><button type="button" class="btn btn-dark" (click)="retry()">Try again</button></ui-empty-state>
     }
     @case ('ready') {
       @if (state.skipped) {
         <p class="panel notice" role="status">Some order records are unavailable.</p>
       }
       @if (!state.orders.length) {
-        <div class="panel state">
-          <h2>{{ state.skipped ? 'Order details unavailable' : 'No orders yet' }}</h2>
-          @if (!state.skipped) {
-            <p>Once you place an order, it will appear here.</p>
-          }
-          <a class="button primary" routerLink="/products">
-            Browse products
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6"></path>
-            </svg>
-          </a>
-        </div>
+        <ui-empty-state icon="box" [title]="state.skipped ? 'Order details unavailable' : 'No orders yet'" [text]="state.skipped ? '' : 'Once you place an order, it will appear here.'">
+          <a class="btn btn-primary" routerLink="/products">Browse products</a>
+        </ui-empty-state>
       } @else {
-        <div class="panel filters" role="search" aria-label="Filter purchase history">
-          <div class="field">
-            <label for="orders-search">Search orders</label>
+        <div class="filters" role="search" aria-label="Filter purchase history">
+          <div class="field search">
+            <label for="orders-search" class="sr-only">Search orders</label>
+            <ui-icon name="search" [size]="16" />
             <input #searchBox id="orders-search" type="search" autocomplete="off" placeholder="Order number or product name"
               [value]="search()" (input)="search.set(searchBox.value)">
           </div>
@@ -68,14 +54,11 @@
               <option value="oldest">Oldest first</option>
             </select>
           </div>
-          <button type="button" class="button secondary" [disabled]="!filtersActive()" (click)="reset()">Reset filters</button>
+          <button type="button" class="btn btn-outline" [disabled]="!filtersActive()" (click)="reset()">Reset filters</button>
         </div>
 
         @if (!results().length) {
-          <div class="panel state">
-            <h2>No matching orders</h2>
-            <p role="status">Try a different search or status.</p>
-          </div>
+          <ui-empty-state icon="search" title="No matching orders" text="Try a different search or status." />
         } @else {
           <p class="result-count" role="status">
             Showing {{ firstIndex() + 1 }}–{{ firstIndex() + visibleOrders().length }} of {{ results().length }}
@@ -83,9 +66,10 @@
           </p>
           <div class="order-list">
             @for (order of visibleOrders(); track order.id) {
-              <article class="panel order-card" [attr.aria-labelledby]="'history-order-' + order.id">
+              <article class="order-card" [attr.aria-labelledby]="'history-order-' + order.id">
                 <header class="order-heading">
-                  <div>
+                  <span class="tile" aria-hidden="true"><ui-icon name="box" [size]="24" /></span>
+                  <div class="who">
                     <h2 [id]="'history-order-' + order.id">Order #{{ order.id }}</h2>
                     <p class="meta">
                       {{ order.date === null ? 'Order date unavailable' : (order.date | date:'mediumDate') }}
@@ -128,7 +112,7 @@
                       <span class="meta">Total</span>
                       <strong>{{ order.total === null ? 'Unavailable' : (order.total | money) }}</strong>
                     </div>
-                    <a class="button secondary" [routerLink]="['/account/orders', order.id]"
+                    <a class="btn btn-outline" [routerLink]="['/account/orders', order.id]"
                       [attr.aria-label]="'View details for order #' + order.id">View details</a>
                   </div>
                 </div>
@@ -138,11 +122,11 @@
 
           @if (pageCount() > 1) {
             <nav class="pagination" aria-label="Order pages">
-              <button type="button" class="button secondary" (click)="changePage(-1)" [disabled]="page() === 1">
+              <button type="button" class="btn btn-outline" (click)="changePage(-1)" [disabled]="page() === 1">
                 Previous
               </button>
               <span>Page {{ page() }} of {{ pageCount() }}</span>
-              <button type="button" class="button secondary" (click)="changePage(1)" [disabled]="page() === pageCount()">
+              <button type="button" class="btn btn-outline" (click)="changePage(1)" [disabled]="page() === pageCount()">
                 Next
               </button>
             </nav>

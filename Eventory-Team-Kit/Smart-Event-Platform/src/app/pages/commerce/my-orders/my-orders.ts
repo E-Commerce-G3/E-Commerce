@@ -26,9 +26,11 @@ type History =
 
 import { MoneyPipe } from '../../../shared/i18n/locale';
 
+import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-my-orders',
-  imports: [DatePipe, RouterLink, OrderStatusBadge, MoneyPipe],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, MoneyPipe, UiEmptyState, UiIcon, UiSkeletonGrid],
   templateUrl: './my-orders.html',
   styleUrls: ['../order-pages.css', './my-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -13,9 +13,11 @@ import { PaymentFlow } from './payment-flow';
 import { StripeSandboxApi } from './stripe-api';
 import { demoUsdPerJod, isStripeCheckoutUrl, stripeAttemptKey, stripeDisplayAmount, stripeQuote, stripeReferencePattern } from './stripe-contract';
 
+import { UiEmptyState, UiIcon, UiSteps, UiStickyBar } from '../../../shared/ui';
+
 @Component({
   selector: 'app-payment',
-  imports: [DecimalPipe, RouterLink, MoneyPipe, CurrencyNote],
+  imports: [DecimalPipe, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiSteps, UiStickyBar],
   templateUrl: './payment.html',
   styleUrl: './payment.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -13,9 +13,11 @@ type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder
 
 import { MoneyPipe } from '../../../shared/i18n/locale';
 
+import { UiEmptyState, UiIcon, UiSkeletonGrid, UiSteps } from '../../../shared/ui';
+
 @Component({
   selector: 'app-order-details',
-  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe, UiEmptyState, UiIcon, UiSkeletonGrid, UiSteps],
   templateUrl: './order-details.html',
   styleUrls: ['../order-pages.css', './order-details.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,8 @@ export class OrderDetails {
   protected readonly paymentLabel = paymentLabel;
   protected readonly steps = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
   protected readonly statuses = orderStatuses;
+  /** Redesign v2 (view only): step labels for the shared progress steps. */
+  protected readonly stepLabels = this.steps.map((step) => this.statuses[step]);
   protected readonly state = toSignal(
     combineLatest([this.route.paramMap, this.route.data, this.retryRequested.pipe(startWith(undefined))]).pipe(
       auditTime(0),

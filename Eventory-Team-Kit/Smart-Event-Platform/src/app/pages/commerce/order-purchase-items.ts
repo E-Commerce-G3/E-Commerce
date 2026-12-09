@@ -4,9 +4,11 @@ import type { ReceiptOrder } from './order-receipt';
 
 import { MoneyPipe } from '../../shared/i18n/locale';
 
+import { UiPhoto } from '../../shared/ui';
+
 @Component({
   selector: 'app-order-purchase-items',
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, UiPhoto],
   templateUrl: './order-purchase-items.html',
   styleUrl: './order-purchase-items.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

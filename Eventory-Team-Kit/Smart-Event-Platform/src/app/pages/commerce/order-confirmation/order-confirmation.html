@@ -1,9 +1,11 @@
+<!-- Page 33 — Order Confirmation · Owner: P1 — Ahmad · Redesign v2 (Shopify thank-you): centred check and title,
+     seller order cards with photo line items, soft sticky summary pane with the next actions. -->
 <section class="confirmation" aria-labelledby="confirmation-heading">
   @let current = state();
   @if (current.kind === 'ready') {
-    <header class="receipt-header">
+    <header class="hero">
       @if (cancelledCount() === 0) {
-        <span class="receipt-mark" aria-hidden="true">✓</span>
+        <span class="mark" aria-hidden="true"><ui-icon name="check" [size]="32" /></span>
       }
       <div>
         <h1 id="confirmation-heading">
@@ -29,13 +31,13 @@
           <h2>Review your cart</h2>
           <p>Some items were kept because your cart changed while the order was being placed.</p>
         </div>
-        <a class="button secondary" routerLink="/cart">Review cart</a>
+        <a class="btn btn-outline" routerLink="/cart">Review cart</a>
       </div>
     }
     @if (current.relatedLoadFailed) {
       <div class="panel notice" role="status">
         <p>We couldn’t load all seller orders. The order shown below is available.</p>
-        <button class="button secondary" type="button" (click)="retry()">Retry seller orders</button>
+        <button class="btn btn-outline" type="button" (click)="retry()">Retry seller orders</button>
       </div>
     } @else if (current.missingLinks || current.partial) {
       <p class="panel notice" role="status">Some linked order details are unavailable.</p>
@@ -92,7 +94,7 @@
         }
       </div>
 
-      <aside class="panel summary" aria-labelledby="summary-heading">
+      <aside class="pane" aria-labelledby="summary-heading">
         <h2 id="summary-heading">{{ current.partial || current.orders.length === 1 ? 'Order summary' : 'Checkout summary' }}</h2>
         <dl class="costs">
           <div><dt>Subtotal</dt><dd>{{ current.totals.subtotalFils / 1000 | money }}</dd></div>
@@ -116,43 +118,37 @@
           <p class="hint">The recorded total includes cancelled orders.</p>
         }
         <div class="actions">
-          <a class="button primary" routerLink="/account/orders">View My Orders</a>
-          <a class="button secondary" routerLink="/products">Continue shopping</a>
+          <a class="btn btn-dark" routerLink="/account/orders">View My Orders</a>
+          <a class="btn btn-outline" routerLink="/products">Continue shopping</a>
         </div>
       </aside>
     </div>
   } @else {
-    <div class="panel state">
-      @switch (current.kind) {
-        @case ('loading') {
-          <h1 id="confirmation-heading">Order confirmation</h1>
-          <p role="status">Loading your order…</p>
-        }
-        @case ('signed-out') {
-          <h1 id="confirmation-heading">Sign in to view your order</h1>
-          <a class="button primary" routerLink="/login">Sign in</a>
-        }
-        @case ('not-found') {
-          <h1 id="confirmation-heading">Order not found</h1>
-          <p>Check the order link or open My Orders.</p>
-        }
-        @case ('inaccessible') {
-          <h1 id="confirmation-heading">Order unavailable</h1>
-          <p>This order can’t be opened with the current account.</p>
-        }
-        @case ('invalid') {
-          <h1 id="confirmation-heading">Order details unavailable</h1>
-          <p>The saved order is incomplete.</p>
-        }
-        @case ('error') {
-          <h1 id="confirmation-heading">We couldn’t load your order</h1>
-          <p role="alert">Check your connection and try again.</p>
-          <button type="button" class="button primary" (click)="retry()">Try again</button>
-        }
+    @switch (current.kind) {
+      @case ('loading') {
+        <h1 id="confirmation-heading" class="sr-only">Order confirmation</h1>
+        <ui-skeleton-grid variant="row" [count]="3" />
       }
-      @if (current.kind === 'not-found' || current.kind === 'inaccessible' || current.kind === 'invalid') {
-        <a class="button primary" routerLink="/account/orders">View My Orders</a>
+      @case ('signed-out') {
+        <h1 id="confirmation-heading" class="sr-only">Sign in to view your order</h1>
+        <ui-empty-state icon="user" title="Sign in to view your order"><a class="btn btn-dark" routerLink="/login">Sign in</a></ui-empty-state>
       }
-    </div>
+      @case ('not-found') {
+        <h1 id="confirmation-heading" class="sr-only">Order not found</h1>
+        <ui-empty-state icon="search" title="Order not found" text="Check the order link or open My Orders."><a class="btn btn-dark" routerLink="/account/orders">View My Orders</a></ui-empty-state>
+      }
+      @case ('inaccessible') {
+        <h1 id="confirmation-heading" class="sr-only">Order unavailable</h1>
+        <ui-empty-state icon="shield" title="Order unavailable" text="This order can’t be opened with the current account."><a class="btn btn-dark" routerLink="/account/orders">View My Orders</a></ui-empty-state>
+      }
+      @case ('invalid') {
+        <h1 id="confirmation-heading" class="sr-only">Order details unavailable</h1>
+        <ui-empty-state icon="alert" title="Order details unavailable" text="The saved order is incomplete."><a class="btn btn-dark" routerLink="/account/orders">View My Orders</a></ui-empty-state>
+      }
+      @case ('error') {
+        <h1 id="confirmation-heading" class="sr-only">We couldn’t load your order</h1>
+        <ui-empty-state icon="alert" title="We couldn’t load your order" text="Check your connection and try again."><button type="button" class="btn btn-dark" (click)="retry()">Try again</button></ui-empty-state>
+      }
+    }
   }
 </section>
