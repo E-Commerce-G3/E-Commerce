@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { CompaniesApi } from '../../../services/companies-api';
@@ -24,7 +25,7 @@ interface CompanyProfileLoad {
 
 @Component({
   selector: 'app-company-profile',
-  imports: [RouterLink],
+  imports: [RouterLink, MoneyPipe],
   templateUrl: './company-profile.html',
   styleUrl: './company-profile.css',
 })
@@ -90,8 +91,8 @@ export class CompanyProfile {
 
   protected reviewsSummary(): string {
     const records = this.reviews();
-    if (records === null) return 'تعذر تحميل المراجعات';
-    if (!records.length) return 'لا توجد مراجعات مسجلة حاليًا.';
-    return 'تعذر إسناد المراجعات للشركة قبل اعتماد قيم targetType.';
+    if (records === null) return 'Reviews could not be loaded.';
+    if (!records.length) return 'No reviews yet.';
+    return 'Company reviews will appear once the team agrees on review target types.';
   }
 }

@@ -61,23 +61,23 @@ export class CompaniesListing {
 
   protected productCount(companyId: string): string | number {
     const records = this.products();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
     return filterRecordsByCompanyId(records, companyId).length;
   }
 
   protected serviceCount(companyId: string): string | number {
     const records = this.services();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
     return filterRecordsByCompanyId(records, companyId).length;
   }
 
   protected ratingSummary(): string {
     const records = this.reviews();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
-    if (!records.length) return 'لا توجد مراجعات';
-    return 'بانتظار اعتماد targetType';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
+    if (!records.length) return 'No reviews yet';
+    return 'Not rated yet';
   }
 }
