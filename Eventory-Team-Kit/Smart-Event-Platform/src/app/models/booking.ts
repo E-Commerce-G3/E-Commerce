@@ -6,7 +6,12 @@ export type BookingType = (typeof BOOKING_TYPES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 export interface BookingDetails {
+  /** Event type (services, venues: e.g. "Wedding"). */
   eventType?: string;
+  /** Catering service type (e.g. "Buffet"), added 2026-12-09. */
+  serviceType?: string;
+  /** The customer's approximate catering budget in JOD (optional), added 2026-12-09. */
+  budget?: number;
   location?: string;
   notes?: string;
   menuItems?: readonly string[];

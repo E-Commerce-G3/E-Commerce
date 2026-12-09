@@ -48,7 +48,8 @@ const feature: Feature = {
         .filter((i: any) => String(i.productId) === id)
         .reduce((s: number, i: any) => s + (Number(i.quantity) || 0), 0);
       const similar = products.filter(
-        (q: any) => String(q.companyId) !== companyId && (String(q.categoryId) === String(p.categoryId) || words(q.name).some((w) => words(p.name).includes(w))),
+        // Same kind of item: a shared name word. Category alone matched a projector to a speaker.
+        (q: any) => String(q.companyId) !== companyId && words(q.name).some((w) => words(p.name).includes(w)),
       );
       const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 : null);
       return {

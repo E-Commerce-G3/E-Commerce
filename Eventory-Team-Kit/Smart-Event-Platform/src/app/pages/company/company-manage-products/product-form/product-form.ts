@@ -1,5 +1,5 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, ElementRef, OnChanges, computed, inject, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, OnChanges, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -14,6 +14,8 @@ import { availabilityWindow } from '../../../../services/product-availability';
 import { todayIso } from '../../../../services/rental-rules';
 import { CONDITIONS, OFFER_TYPES } from '../product-options';
 import { MarketplaceDirectory, categoriesOfType } from '../../../marketplace/marketplace-directory';
+import type { SellerDraft } from '../../../../services/ai-api.b';
+import { ProductAi } from '../product-ai/product-ai';
 
 const lines = (text: string) =>
   text
@@ -40,7 +42,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ProductAi],
   templateUrl: './product-form.html',
   styleUrls: ['../../../saif-ui.css', '../../../saif-motion.css', './product-form.css'],
 })
@@ -93,6 +95,7 @@ export class ProductForm implements OnChanges {
     if (!changes.product) return;
     const p = this.product();
     this.form.reset();
+    this.draftCategory.set('');
     if (p) {
       this.form.patchValue({
         ...p,
@@ -113,6 +116,34 @@ export class ProductForm implements OnChanges {
       this.form.patchValue({ availableFrom: todayIso() });
     }
     setTimeout(() => this.nameInput()?.nativeElement.focus());
+  }
+
+  /** The AI's category name when its id is not one of the product categories. */
+  protected readonly draftCategory = signal('');
+
+  /**
+   * AI Seller Assistant (brief 9): puts the draft into the form for review; nothing is saved here.
+   * Only a real product category id is used: never a name or a fallback (AGENTS.md).
+   */
+  protected applyDraft(d: SellerDraft): void {
+    const known = this.categories().some((c) => c.id === d.categoryId);
+    this.draftCategory.set(known ? '' : d.category || 'unknown');
+    const specs = Object.entries(d.specifications ?? {})
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\n');
+    const keywords = d.keywords?.length ? `\nTags: ${d.keywords.join(', ')}` : '';
+    this.form.patchValue({
+      name: d.name,
+      description: d.description + keywords,
+      categoryId: known ? d.categoryId : '',
+      offerType: d.offerType,
+      condition: d.condition,
+      salePrice: d.offerType === 'rent' ? 0 : d.pricing.salePrice,
+      dailyRentalPrice: d.offerType === 'sale' ? 0 : d.pricing.dailyRentalPrice,
+      weeklyRentalPrice: d.offerType === 'sale' ? 0 : d.pricing.weeklyRentalPrice,
+      specifications: specs,
+    });
+    this.form.markAllAsTouched();
   }
 
   protected get sells(): boolean {

@@ -109,3 +109,64 @@
   .flow-card, .flow-message { padding: var(--space-4); }
 }
 .flow-field small { color: var(--muted); font-size: var(--text-sm); }
+
+/* Booking steps: browse → details → form → send → provider review → confirmed (2026-12-09). */
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.flow-steps li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--fg-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.flow-step-number {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-weight: 700;
+}
+.flow-steps li.done { color: var(--fg); }
+.flow-steps li.done .flow-step-number { background: var(--fg); color: var(--bg); }
+.flow-steps li.current { border-color: var(--accent); color: var(--fg); font-weight: 700; }
+.flow-steps li.current .flow-step-number { background: var(--accent); color: var(--accent-on); }
+
+.flow-label { font-weight: 700; }
+.flow-readonly {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.flow-button .flow-icon {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-end: var(--space-2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The arrow points forward in RTL too. */
+:host-context([dir=rtl]) .flow-button .flow-icon { transform: scaleX(-1); }
+
+@media (max-width: 42rem) {
+  .flow-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

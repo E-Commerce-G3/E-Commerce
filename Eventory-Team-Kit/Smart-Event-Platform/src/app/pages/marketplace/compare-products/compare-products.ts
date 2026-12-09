@@ -1,8 +1,20 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { FormsModule } from '@angular/forms';
+import { catchError, firstValueFrom, forkJoin, map, of } from 'rxjs';
 import { Product } from '../../../models/product';
+import { AiError } from '../../../services/ai-api';
+import { AiApiA, type OfferComparisonResult } from '../../../services/ai-api.a';
+import { AiCards } from '../../../shared/ai/ai-cards';
+import { dateErrors, todayIso } from '../../ai/a/form-checks';
+
+/** `YYYY-MM-DD` plus a number of days. */
+function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
@@ -27,9 +39,9 @@ const isSize = (key: string) => key.trim().toLowerCase() === 'size';
 // The selection lives in the URL (?ids=1,2), so a comparison can be reloaded and shared.
 @Component({
   selector: 'app-compare-products',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule, AiCards],
   templateUrl: './compare-products.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './compare-products.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', './compare-products.css'],
 })
 export class CompareProducts {
   private readonly productsApi = inject(ProductsApi);
@@ -137,7 +149,64 @@ export class CompareProducts {
     );
   }
 
+  // AI Smart Offer Comparison (brief feature 4): ranks the products in the table for the
+  // customer's quantity, dates and priorities. The AI server checks every value again.
+  private readonly ai = inject(AiApiA);
+  protected aiMode: 'rent' | 'buy' = 'rent';
+  protected aiQuantity: number | null = 1;
+  // Ready-to-use dates (tomorrow, for one day) so the customer only changes what differs.
+  protected readonly today = todayIso();
+  protected aiStart = addDays(this.today, 1);
+  protected aiEnd = addDays(this.today, 2);
+  protected aiCriteria = '';
+  protected readonly aiBusy = signal(false);
+  protected readonly aiError = signal('');
+  protected readonly aiErrors = signal<Record<string, string>>({});
+  protected readonly aiResult = signal<OfferComparisonResult | null>(null);
+
+  protected async askAi(event: Event): Promise<void> {
+    event.preventDefault();
+    const errors: Record<string, string> = {};
+    if (!Number.isInteger(this.aiQuantity) || (this.aiQuantity ?? 0) < 1) {
+      errors['quantity'] = 'Enter a whole number of at least 1.';
+    }
+    if (this.aiMode === 'rent') Object.assign(errors, dateErrors(this.aiStart, this.aiEnd));
+    this.aiErrors.set(errors);
+    if (Object.keys(errors).length || this.selected().length < 2) return;
+    this.aiBusy.set(true);
+    this.aiError.set('');
+    this.aiResult.set(null);
+    try {
+      const rent = this.aiMode === 'rent';
+      this.aiResult.set(
+        await firstValueFrom(
+          this.ai.compareOffers({
+            productIds: this.selected().map((p) => p.id),
+            mode: this.aiMode,
+            quantity: this.aiQuantity!,
+            startDate: rent ? this.aiStart : undefined,
+            endDate: rent ? this.aiEnd : undefined,
+            criteria: this.aiCriteria.trim(),
+          }),
+        ),
+      );
+    } catch (e) {
+      this.aiError.set(e instanceof AiError ? e.message : 'The comparison failed. Try again.');
+    } finally {
+      this.aiBusy.set(false);
+    }
+  }
+
+  /** Rent when every compared product can be rented, otherwise Buy. */
+  protected readonly aiCanRent = computed(() => this.selected().every((p) => p.offerType !== 'sale'));
+  protected readonly aiCanBuy = computed(() => this.selected().every((p) => p.offerType !== 'rent'));
+  private readonly aiDefaultMode = effect(() => {
+    if (!this.aiCanRent() && this.aiCanBuy()) this.aiMode = 'buy';
+    else if (this.aiCanRent() && !this.aiCanBuy()) this.aiMode = 'rent';
+  });
+
   private navigate(ids: string[]): void {
+    this.aiResult.set(null);
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { ids: ids.join(',') || null },

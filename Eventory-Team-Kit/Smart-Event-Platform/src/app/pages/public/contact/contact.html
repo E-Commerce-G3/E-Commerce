@@ -1,6 +1,26 @@
 <!-- Page 03 — Contact Us · Owner: P4 — Saif · Task: SAI-11 (tasks/saif.md) -->
 <h1>Contact us</h1>
 
+<section class="ai-panel support" aria-labelledby="support-title">
+  <p class="ai-eyebrow">AI</p>
+  <h2 id="support-title">Get an instant answer</h2>
+  <p class="muted">
+    Ask about buying, renting, bookings, cancellation or delivery.
+    @if (!signedIn()) {
+      Log in to ask about your own orders, rentals and bookings.
+    }
+    For anything else, send us a message below.
+  </p>
+  <app-ai-chat
+    class="support-chat"
+    label="Customer support"
+    intro="Hi! How can I help?"
+    placeholder="e.g. When will my chairs be delivered?"
+    [starters]="starters"
+    [send]="askSupport"
+  />
+</section>
+
 <div class="layout">
   <form appReveal [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label [class.has-error]="invalid('name')">

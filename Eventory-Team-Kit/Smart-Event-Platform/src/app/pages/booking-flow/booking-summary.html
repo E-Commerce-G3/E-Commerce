@@ -15,6 +15,12 @@
     @if (booking().details?.eventType; as type) {
       <div><dt>Event type</dt><dd>{{ type }}</dd></div>
     }
+    @if (booking().details?.serviceType; as serviceType) {
+      <div><dt>Service type</dt><dd>{{ serviceType }}</dd></div>
+    }
+    @if (booking().details?.budget; as budget) {
+      <div><dt>Customer budget</dt><dd>{{ budget | number:'1.0-2' }} JOD</dd></div>
+    }
     @if (booking().details?.menuItems?.length) {
       <div><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
     }

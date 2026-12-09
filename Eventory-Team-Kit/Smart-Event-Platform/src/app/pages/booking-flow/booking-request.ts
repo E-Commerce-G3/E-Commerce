@@ -11,6 +11,12 @@ import { BookingsApi } from '../../services/bookings-api';
 import { EventsApi } from '../../services/events-api';
 import { availableOn, isBookableDate, locationLabel, menuLabels, upcomingDates } from './booking-rules';
 
+/** Choices shown first on the venue and catering forms (booking flow image, 2026-12-09). */
+export const VENUE_EVENT_TYPES = ['Wedding', 'Engagement', 'Conference', 'Birthday', 'Graduation', 'Corporate event', 'Other'];
+export const CATERING_SERVICE_TYPES = ['Buffet', 'Plated meals', 'Sweets and desserts', 'Coffee and hospitality', 'Drinks', 'Other'];
+/** The six steps of a booking; the form is step 3, a sent request waits at step 5. */
+export const BOOKING_STEPS = ['Browse', 'Details', 'Fill in the form', 'Send the request', 'Provider review', 'Booking confirmed'];
+
 @Component({
   selector: 'app-booking-request',
   imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
@@ -37,6 +43,11 @@ export class BookingRequest implements OnInit {
   protected readonly success = signal('');
   protected readonly selectedMenu = signal<string[]>([]);
   protected readonly locationLabel = locationLabel;
+  protected readonly venueEventTypes = VENUE_EVENT_TYPES;
+  protected readonly cateringServiceTypes = CATERING_SERVICE_TYPES;
+  protected readonly steps = BOOKING_STEPS;
+  /** 1-based current step: filling in the form (3), or waiting for the provider (5). */
+  protected readonly step = computed(() => (this.success() ? 5 : 3));
   /** Only the provider's listed dates can be booked, so the form offers exactly those. */
   protected readonly dates = computed(() => upcomingDates(this.item()?.availableDates));
   protected readonly dateLabel = (date: string) =>
@@ -44,6 +55,8 @@ export class BookingRequest implements OnInit {
       .format(new Date(date + 'T00:00:00Z'));
   protected readonly form = inject(FormBuilder).nonNullable.group({
     eventType: ['', Validators.maxLength(100)],
+    serviceType: ['', Validators.maxLength(60)],
+    budget: [null as number | null, Validators.min(0)],
     date: ['', Validators.required],
     time: ['', Validators.required],
     guests: [1, [Validators.required, Validators.min(1)]],
@@ -57,6 +70,11 @@ export class BookingRequest implements OnInit {
   protected readonly total = computed(() => {
     const item = this.item();
     return item ? this.price(item, this.packages(), this.values().packageId ?? '', this.values().guests ?? 0) : 0;
+  });
+  /** The estimate is above the customer's catering budget. */
+  protected readonly overBudget = computed(() => {
+    const budget = this.values().budget;
+    return this.kind() === 'catering' && typeof budget === 'number' && budget > 0 && this.total() > budget;
   });
   protected readonly title = computed(() => ({
     service: 'Book a service',
@@ -138,6 +156,8 @@ export class BookingRequest implements OnInit {
         status: 'pending',
         details: {
           eventType: values.eventType.trim() || undefined,
+          serviceType: values.serviceType.trim() || undefined,
+          budget: typeof values.budget === 'number' && values.budget > 0 ? values.budget : undefined,
           location: values.location.trim() || undefined,
           notes: values.notes.trim() || undefined,
           menuItems: menuItems.length ? menuItems : undefined,
@@ -212,7 +232,20 @@ export class BookingRequest implements OnInit {
     }
   }
 
-  private checkRequest(item: CatalogItem, values: { date: string; guests: number; eventType: string; location: string }, menuItems: string[]): void {
+  private checkRequest(
+    item: CatalogItem,
+    values: { date: string; guests: number; eventType: string; serviceType: string; budget: number | null; location: string },
+    menuItems: string[],
+  ): void {
+    if (this.kind() === 'venue' && !VENUE_EVENT_TYPES.includes(values.eventType)) {
+      throw new Error('Choose the event type.');
+    }
+    if (this.kind() === 'catering' && !CATERING_SERVICE_TYPES.includes(values.serviceType)) {
+      throw new Error('Choose the catering service type.');
+    }
+    if (values.budget !== null && (!Number.isFinite(values.budget) || values.budget < 0)) {
+      throw new Error('Enter a budget of 0 JOD or more, or leave it empty.');
+    }
     if (!isBookableDate(values.date) || !availableOn(item.availableDates, values.date)) {
       throw new Error('That date is no longer available. Choose one of the listed dates.');
     }
