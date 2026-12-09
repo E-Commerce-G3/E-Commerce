@@ -1,8 +1,6 @@
-<!-- Page 40 · My Reviews · Owner: P6 Amani · Redesign v2 (Airbnb "Reviews by you") -->
+<!-- Page 40 · My Reviews · Owner: P6 Amani · Rework 2026-12-09 -->
 <section class="page-narrow acc" aria-label="Reviews">
-  <ui-page-header title="Reviews" description="Manage the reviews you've written.">
-    <a headerMeta class="acc-crumb" routerLink="/account/profile"><ui-icon name="chevron-left" [size]="14" /> Profile</a>
-  </ui-page-header>
+  <ui-page-header title="Reviews" description="Edit or delete the reviews you've written." />
 
   @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
   @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
@@ -13,13 +11,13 @@
     </div>
   } @else if (loadError()) {
     <div class="alert alert-danger acc-notice" role="alert">
-      <p><strong>Your reviews couldn't be loaded.</strong> The reviews service didn't respond.</p>
+      <p><strong>Your reviews couldn't be loaded.</strong> Check your connection and try again.</p>
       <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button>
     </div>
   } @else if (reviews().length) {
     <ul class="review-grid" aria-label="My reviews">
       @for (review of reviews(); track review.id) {
-        <li class="review">
+        <li class="card review">
           <div class="review-meta">
             <span class="stars" [attr.aria-label]="review.rating + ' out of 5'">{{ stars(review.rating) }}</span>
             <span class="badge">{{ targetLabel(review) }}</span>

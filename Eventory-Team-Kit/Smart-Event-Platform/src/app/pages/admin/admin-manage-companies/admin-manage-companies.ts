@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, signal } from '@angular/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import type { Category } from '../../../models/category';
@@ -47,7 +47,7 @@ type BusinessRole = 'company' | 'serviceProvider' | 'delivery' | 'unknown';
 
 @Component({
   selector: 'app-admin-manage-companies',
-  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-companies.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-companies.css'],
 })
@@ -67,20 +67,11 @@ export class AdminManageCompanies {
   protected readonly confirmation = signal<StatusChangeRequest | null>(null);
   protected readonly visibilityConfirmation = signal<VisibilityChangeRequest | null>(null);
 
-  protected readonly statistics = computed(() => {
-    const rows = this.rows();
-    return [
-      { label: 'Company profiles', value: rows.filter(({ company }) => company).length },
-      { label: 'Pending accounts', value: rows.filter(({ account }) => account?.status === 'pending').length },
-      { label: 'Active accounts', value: rows.filter(({ account }) => account?.status === 'active').length },
-      { label: 'Suspended accounts', value: rows.filter(({ account }) => account?.status === 'suspended').length },
-      { label: 'Rejected applications', value: rows.filter(({ account }) => account?.status === 'rejected').length },
-    ];
-  });
-
   protected readonly pendingRows = computed(() =>
     this.rows().filter(({ account }) => account?.status === 'pending'),
   );
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedPending = pagedList(this.pendingRows, 10);
 
   protected readonly filteredRows = computed(() => {
     const search = this.search().trim().toLocaleLowerCase();
@@ -112,6 +103,8 @@ export class AdminManageCompanies {
       })
       .sort((left, right) => Number(right.account?.status === 'pending') - Number(left.account?.status === 'pending'));
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRows = pagedList(this.filteredRows, 10);
 
   constructor(
     private readonly companiesApi: CompaniesApi,
@@ -137,12 +130,12 @@ export class AdminManageCompanies {
       this.rows.set(accounts ? this.joinAccounts(companies, accounts) : await this.readEachAccount(companies));
       if (!accounts) {
         this.accountListError.set(
-          'The Firebase account list could not be read. Accounts without a company listing are not shown.',
+          'Account details couldn’t be loaded, so businesses without a listing are missing from this list.',
         );
       }
     } catch {
       this.rows.set([]);
-      this.loadError.set('Could not load company records. Check the API connection and retry.');
+      this.loadError.set('Businesses couldn’t be loaded. Try again.');
     } finally {
       this.isLoading.set(false);
     }
@@ -181,7 +174,7 @@ export class AdminManageCompanies {
 
   protected accountStatus(row: CompanyAccountRow): string {
     if (row.accountState === 'error') return 'Unavailable';
-    return row.account?.status ?? 'No RTDB account';
+    return row.account?.status ?? 'No account record';
   }
 
   protected role(row: CompanyAccountRow): BusinessRole {
@@ -192,7 +185,7 @@ export class AdminManageCompanies {
   }
 
   protected accountType(row: CompanyAccountRow): string {
-    if (row.accountState !== 'loaded' || !row.account) return 'Unavailable';
+    if (row.accountState !== 'loaded' || !row.account) return '—';
     switch (this.role(row)) {
       case 'company':
         return 'Company (sell & rent)';
@@ -329,7 +322,7 @@ export class AdminManageCompanies {
       this.notice.set(`${saved.name || 'The listing'} is now ${saved.status}. Account status did not change.`);
     } catch {
       this.visibilityConfirmation.set(null);
-      this.actionError.set('The listing visibility was not changed. Check the Companies API and retry.');
+      this.actionError.set('The listing visibility wasn’t changed. Try again.');
     } finally {
       this.savingUid.set('');
     }

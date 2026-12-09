@@ -65,6 +65,7 @@ export class CompanyFinancialReports {
     if (data.bookings.ok) data.bookings.records.forEach((b) => add(b.date));
     return [...keys]
       .sort()
+      .reverse()
       .map((month) => {
         const range = monthRange(month, period);
         if (!range) return null;

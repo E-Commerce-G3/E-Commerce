@@ -1,20 +1,19 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, firstValueFrom, from, map, mergeMap, of, scan, startWith, Subject, switchMap, timeout } from 'rxjs';
 import { paymentLabel, belongsToCompany, orderStatuses, orderTransitions, type Order, type OrderStatus } from '../../../models/order';
 import { CustomerProfilesApi, type StoredCustomerProfile } from '../../../services/customer-profiles-api';
 import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 import { CommerceOrderReader } from '../../commerce/commerce-order-reader';
-import { CommerceSellers } from '../../commerce/commerce-sellers';
 import { OrderPurchaseItems } from '../../commerce/order-purchase-items';
 import { receiptFor, type ReceiptOrder } from '../../commerce/order-receipt';
 import { CompanyOrderUpdates } from './company-order-updates';
+import { CompanyRfqsPage } from '../../ai/b/rfq/company-rfqs';
 
-const pageSize = 8;
 const ammanDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -41,7 +40,7 @@ interface OrderRow {
 
 @Component({
   selector: 'app-company-manage-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, CompanyRfqsPage, UiPager],
   templateUrl: './company-manage-orders.html',
   styleUrls: ['../dashboard.css', './company-manage-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +49,6 @@ export class CompanyManageOrders {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrdersApi);
   private readonly profiles = inject(CustomerProfilesApi);
-  private readonly companies = inject(CommerceSellers);
   private readonly reader = inject(CommerceOrderReader);
   private readonly updates = inject(CompanyOrderUpdates);
   private readonly reload = new Subject<void>();
@@ -60,11 +58,16 @@ export class CompanyManageOrders {
   );
 
   protected readonly paymentLabel = paymentLabel;
+  /** Brief 22 (with 18 inside it): customers' quote requests sit in a second tab, `?tab=quotes`. */
+  private readonly router = inject(Router);
+  protected readonly tab = toSignal(this.route.queryParamMap.pipe(
+    map(params => params.get('tab') === 'quotes' ? 'quotes' as const : 'orders' as const),
+  ), { initialValue: 'orders' as const });
+
+  protected showTab(tab: 'orders' | 'quotes'): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'quotes' ? 'quotes' : null }, queryParamsHandling: 'merge' });
+  }
   protected readonly companyId = toSignal(this.company, { initialValue: '' });
-  private readonly companyNames = toSignal(this.company.pipe(
-    switchMap(id => this.companies.readNames(id ? [id] : [])),
-  ), { initialValue: new Map<string, string>() });
-  protected readonly name = computed(() => this.companyNames().get(this.companyId()) || 'Company #' + this.companyId());
   protected readonly state = toSignal(combineLatest([this.company, this.reload.pipe(startWith(undefined))]).pipe(
     switchMap(([companyId]) => {
       if (!companyId) return of<Listing>({ kind: 'no-company' });
@@ -113,9 +116,10 @@ export class CompanyManageOrders {
   private readonly notification = signal<{ companyId: string; messages: string[]; tone: 'success' | 'error' } | null>(null);
   protected readonly feedback = computed(() => this.notification()?.companyId === this.companyId() ? this.notification() : null);
 
-  protected readonly metrics = computed(() => [
-    { label: 'Total orders', value: this.orders().length },
-    ...this.statusOptions.map(([status, label]) => ({ label, value: this.orders().filter(order => order.status === status).length })),
+  /** Status tabs with counts (replaces the separate count tiles, rework 2026-12-09). */
+  protected readonly statusTabs = computed(() => [
+    { value: 'all', label: 'All', count: this.orders().length },
+    ...this.statusOptions.map(([value, label]) => ({ value, label, count: this.orders().filter(order => order.status === value).length })),
   ]);
   private readonly rows = computed<OrderRow[]>(() => this.orders().map(order => {
     const timestamp = Date.parse(order.createdAt);
@@ -151,19 +155,12 @@ export class CompanyManageOrders {
     });
   });
 
-  protected readonly page = linkedSignal({
-    source: () => [this.search(), this.status(), this.from(), this.to(), this.sort(), this.companyId()],
-    computation: () => 1,
-  });
-  protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.results().length / pageSize)));
-  protected readonly currentPage = computed(() => Math.min(this.page(), this.pageCount()));
-  protected readonly firstIndex = computed(() => (this.currentPage() - 1) * pageSize);
-  protected readonly shown = computed(() => this.results().slice(this.firstIndex(), this.firstIndex() + pageSize));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRows = pagedList(this.results, 10);
 
   protected refresh(): void {
     this.notification.set(null);
     this.cancelId.set('');
-    this.page.set(1);
     this.reload.next();
   }
 
@@ -173,10 +170,6 @@ export class CompanyManageOrders {
     this.from.set('');
     this.to.set('');
     this.sort.set('newest');
-  }
-
-  protected changePage(amount: number): void {
-    this.page.set(Math.max(1, Math.min(this.currentPage() + amount, this.pageCount())));
   }
 
   protected async openDetails(open: boolean, row: OrderRow): Promise<void> {

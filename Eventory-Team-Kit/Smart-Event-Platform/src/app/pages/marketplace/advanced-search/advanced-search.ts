@@ -12,7 +12,15 @@ import { ProductsApi } from '../../../services/products-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
-import { UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import {
+  UiEmptyState,
+  UiIcon,
+  UiListingCard,
+  UiSheet,
+  UiSkeletonGrid,
+  UiLoadMore,
+  growingList,
+} from '../../../shared/ui';
 import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   MAX_RATING,
@@ -68,7 +76,7 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 // Services, venues and catering come from Lujain's services (integration 2026-12-09).
 @Component({
   selector: 'app-advanced-search',
-  imports: [RouterLink, AiCards, MoneyPipe, UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid],
+  imports: [RouterLink, AiCards, MoneyPipe, UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid, UiLoadMore],
   templateUrl: './advanced-search.html',
   styleUrls: ['./advanced-search.css'],
 })
@@ -154,7 +162,6 @@ export class AdvancedSearch {
     const f = this.filters();
     return [f.location, f.categoryId, f.companyId, f.offer, f.minPrice !== null || f.maxPrice !== null, f.minRating].filter(Boolean).length;
   });
-  protected readonly limit = signal(PAGE);
   private readonly products = signal<Result[]>([]);
 
   protected readonly productResults = computed(() => {
@@ -175,6 +182,8 @@ export class AdvancedSearch {
     const compare = by[this.sort()];
     return compare ? [...found].sort(compare) : found;
   });
+  /** First batch of results, then one more batch per "Show more" (resets on a new search or filter). */
+  protected readonly shownResults = growingList(this.productResults, PAGE);
 
   protected readonly companyResults = computed(() => {
     const { location } = this.filters();
@@ -265,7 +274,6 @@ export class AdvancedSearch {
   }
 
   protected go(params: Params): void {
-    this.limit.set(PAGE);
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: params,
@@ -274,7 +282,6 @@ export class AdvancedSearch {
   }
 
   protected set<K extends keyof Filters>(key: K, value: Filters[K]): void {
-    this.limit.set(PAGE);
     this.filters.update((f) => ({ ...f, [key]: value }));
   }
 
@@ -291,13 +298,8 @@ export class AdvancedSearch {
     return this.value(event) as Filters['offer'];
   }
 
-  protected more(): void {
-    this.limit.update((n) => n + PAGE);
-  }
-
   protected reset(): void {
     this.filters.set(NO_FILTERS);
-    this.limit.set(PAGE);
   }
 
   private toResult(p: Product, reviews: Review[], companies: readonly Company[]): Result {

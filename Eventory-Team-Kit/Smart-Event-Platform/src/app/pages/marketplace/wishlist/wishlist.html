@@ -1,11 +1,6 @@
-<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) · Redesign v2 (Airbnb wishlists):
-     title with count, saved items grouped by type, heart on the photo removes an item. -->
-<header class="head">
-  <h1>Wishlist</h1>
-  @if (state() === 'ready' && cards().length) {
-    <p class="lead">{{ cards().length }} saved {{ cards().length === 1 ? 'item' : 'items' }}</p>
-  }
-</header>
+<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) · Rework 2026-12-09: page header with count,
+     saved items grouped by type, heart on the photo removes an item. -->
+<ui-page-header title="Wishlist" [description]="state() === 'ready' && cards().length ? cards().length + ' saved ' + (cards().length === 1 ? 'item' : 'items') : 'Things you saved for later.'" />
 
 @switch (state()) {
   @case ('loading') {

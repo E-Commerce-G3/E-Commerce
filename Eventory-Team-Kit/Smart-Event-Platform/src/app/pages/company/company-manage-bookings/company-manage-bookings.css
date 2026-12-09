@@ -1,7 +1,6 @@
-/* Page 46 · Manage Bookings (provider) · redesign v2. Layout from ../dashboard.css. */
-.requests { display: grid; gap: var(--space-4); }
-.requests h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
-.request-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
+/* Page 46 · Manage Bookings (provider). Layout from ../dashboard.css. */
+.muted { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.request-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
 .request-grid > li { min-inline-size: 0; }
 .sk-card { block-size: 180px; border-radius: var(--radius-lg); }
 .decide { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-block-start: var(--space-3); }

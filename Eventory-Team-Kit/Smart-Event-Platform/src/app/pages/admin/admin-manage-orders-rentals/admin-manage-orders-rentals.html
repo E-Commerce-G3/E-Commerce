@@ -1,26 +1,16 @@
-<!-- Page 54 · Admin Manage Orders & Rentals (monitoring) · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash transactions-page" aria-label="Manage Orders &amp; Rentals">
-  <ui-page-header title="Manage Orders & Rentals" description="Monitor purchase and rental records. This page is read-only.">
-    <span headerMeta class="eyebrow">Transaction monitoring</span>
-  </ui-page-header>
-
-  <section class="stats" aria-label="Transaction overview">
-    <ui-stat label="Total orders" icon="cart" [value]="orderState() === 'ready' ? '' + orders().length : '—'" [hint]="orderState() === 'ready' ? 'Counts are loaded independently from the owners’ APIs.' : orderState()" />
-    <ui-stat label="Total rentals" icon="calendar" [value]="rentalState() === 'ready' ? '' + rentals().length : '—'" [hint]="rentalState() === 'ready' ? 'Counts are loaded independently from the owners’ APIs.' : rentalState()" />
-  </section>
+<!-- Page 54 · Admin Manage Orders & Rentals · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash transactions-page" aria-label="Orders and rentals">
+  <ui-page-header title="Orders & rentals" description="Every purchase and rental on the marketplace. Sellers manage their own; this view is for monitoring." />
 
   <section class="panel flush" aria-labelledby="transactions-title">
     <div class="panel-head">
-      <div>
-        <h2 id="transactions-title">Transactions</h2>
-        <p>{{ activeTransaction().description }}</p>
-      </div>
+      <h2 id="transactions-title">{{ activeTransaction().label }}</h2>
       <span class="badge badge-muted">{{ visibleCount() }} shown</span>
     </div>
 
     <nav class="tabs type-tabs" aria-label="Transaction type">
       @for (type of transactionTypes; track type.key) {
-        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }}</button>
+        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }} <span class="count">{{ type.key === 'orders' ? orders().length : rentals().length }}</span></button>
       }
     </nav>
 
@@ -28,18 +18,18 @@
       <label class="search">
         <span class="sr-only">Search {{ activeTransaction().label.toLowerCase() }}</span>
         <ui-icon name="search" [size]="16" />
-        <input type="search" placeholder="Transaction, customer, product, or company ID" [value]="search()" (input)="updateSearch($any($event.target).value)" />
+        <input type="search" placeholder="Search by number or product" [value]="search()" (input)="updateSearch($any($event.target).value)" />
       </label>
-      <label class="pill"><span>Recorded status</span>
+      <label class="pill"><span>Status</span>
         <select [value]="statusFilter()" (change)="updateStatus($any($event.target).value)">
-          <option value="">All recorded statuses</option>
+          <option value="">All statuses</option>
           @for (status of currentStatusOptions(); track status) { <option [value]="status">{{ status }}</option> }
         </select>
       </label>
-      <label class="pill"><span>Company ID</span>
+      <label class="pill"><span>Company</span>
         <select [value]="companyFilter()" (change)="updateCompany($any($event.target).value)">
           <option value="">All companies</option>
-          @for (companyId of companyOptions(); track companyId) { <option [value]="companyId">{{ companyId }}</option> }
+          @for (companyId of companyOptions(); track companyId) { <option [value]="companyId">{{ companyName(companyId) }}</option> }
         </select>
       </label>
       <label class="pill" [class.invalid]="dateFilterError()"><span>{{ activeType() === 'orders' ? 'Created from' : 'Rental starts from' }}</span>
@@ -76,15 +66,15 @@
         @if (activeType() === 'orders') {
           <div class="table-wrap">
             <table class="table">
-              <caption>Orders from the Commerce API, filtered by creation date</caption>
+              <caption class="sr-only">Orders with items, seller, total, payment and status</caption>
               <thead>
-                <tr><th scope="col">Order ID</th><th scope="col">Customer ID</th><th scope="col">Items</th><th scope="col">Company IDs</th><th scope="col">Created</th><th scope="col" class="num">Total</th><th scope="col">Payment method</th><th scope="col">Recorded status</th><th scope="col"><span class="sr-only">Details</span></th></tr>
+                <tr><th scope="col">Order</th><th scope="col">Items</th><th scope="col">Seller</th><th scope="col" class="num">Total</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th></tr>
               </thead>
               <tbody>
-                @for (order of pagedOrders(); track order.id) {
+                @for (order of pagedOrders.items(); track order.id) {
                   <tr>
-                    <td class="cell-title">{{ order.id }}</td><td>{{ order.customerId }}</td><td>{{ orderItems(order) }}</td><td>{{ orderCompanies(order) }}</td>
-                    <td>{{ order.createdAt }}</td><td class="num">{{ order.totalPrice }} JOD</td><td>{{ order.payment.method }}</td>
+                    <td><strong>#{{ order.id }}</strong><span class="cell-sub">{{ order.createdAt | date: 'mediumDate' }}</span></td><td>{{ orderItems(order) }}</td><td>{{ orderCompanies(order) }}</td>
+                    <td class="num">{{ order.totalPrice }} JOD</td><td>{{ paymentLabel(order.payment.method) }}</td>
                     <td><span class="badge badge-muted">{{ order.status }}</span></td>
                     <td><button class="btn btn-outline btn-sm" type="button" (click)="showOrder(order)">Details</button></td>
                   </tr>
@@ -92,18 +82,19 @@
               </tbody>
             </table>
           </div>
+          <ui-pager [list]="pagedOrders" label="Order pages" />
         } @else {
           <div class="table-wrap">
             <table class="table">
-              <caption>Rentals from the Rental API, filtered by start date</caption>
+              <caption class="sr-only">Rentals with product, company, dates, total and status</caption>
               <thead>
-                <tr><th scope="col">Rental ID</th><th scope="col">Customer ID</th><th scope="col">Company ID</th><th scope="col">Product ID</th><th scope="col" class="num">Quantity</th><th scope="col">Dates</th><th scope="col" class="num">Total / deposit</th><th scope="col">Recorded status</th><th scope="col"><span class="sr-only">Details</span></th></tr>
+                <tr><th scope="col">Rental</th><th scope="col">Product</th><th scope="col">Company</th><th scope="col">Dates</th><th scope="col" class="num">Total</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th></tr>
               </thead>
               <tbody>
-                @for (rental of pagedRentals(); track rental.id) {
+                @for (rental of pagedRentals.items(); track rental.id) {
                   <tr>
-                    <td class="cell-title">{{ rental.id }}</td><td>{{ rental.customerId }}</td><td>{{ rental.companyId }}</td><td>{{ rental.productId }}</td>
-                    <td class="num">{{ rental.quantity }}</td><td>{{ rental.startDate }} – {{ rental.endDate }}</td><td class="num">{{ rental.totalPrice }} / {{ rental.deposit }} JOD</td>
+                    <td><strong>#{{ rental.id }}</strong></td><td>{{ productName(rental.productId) }} × {{ rental.quantity }}</td><td>{{ companyName(rental.companyId) }}</td>
+                    <td>{{ rental.startDate }} – {{ rental.endDate }}</td><td class="num">{{ rental.totalPrice }} JOD</td>
                     <td><span class="badge badge-muted">{{ rental.status }}</span></td>
                     <td><button class="btn btn-outline btn-sm" type="button" (click)="showRental(rental)">Details</button></td>
                   </tr>
@@ -111,20 +102,13 @@
               </tbody>
             </table>
           </div>
+          <ui-pager [list]="pagedRentals" label="Rental pages" />
         }
-        <nav class="pagination" aria-label="Transaction pages">
-          <span>Page {{ page() }} of {{ pageCount() }} · {{ visibleCount() }} records</span>
-          <div>
-            <button class="btn btn-outline btn-sm" type="button" [disabled]="page() <= 1" (click)="previousPage()">Previous</button>
-            <button class="btn btn-outline btn-sm" type="button" [disabled]="page() >= pageCount()" (click)="nextPage()">Next</button>
-          </div>
-        </nav>
       }
     </div>
-    <p class="footnote">Status labels are shown exactly as stored. Orders are filtered by creation date; rentals by start date. No transactions are edited, cancelled, refunded, or deleted.</p>
   </section>
 
-  <ui-sheet [open]="!!selectedOrder()" [title]="'Order details' + (selectedOrder() ? ' · ' + selectedOrder()!.id : '')" (closed)="closeOrder()">
+  <ui-sheet [open]="!!selectedOrder()" [title]="'Order #' + (selectedOrder()?.id ?? '')" (closed)="closeOrder()">
     @if (selectedOrder(); as order) {
       <dl class="detail-list">
         @for (line of orderDetails(order); track line) {
@@ -133,7 +117,7 @@
       </dl>
     }
   </ui-sheet>
-  <ui-sheet [open]="!!selectedRental()" [title]="'Rental details' + (selectedRental() ? ' · ' + selectedRental()!.id : '')" (closed)="closeRental()">
+  <ui-sheet [open]="!!selectedRental()" [title]="'Rental #' + (selectedRental()?.id ?? '')" (closed)="closeRental()">
     @if (selectedRental(); as rental) {
       <dl class="detail-list">
         @for (line of rentalDetails(rental); track line) {

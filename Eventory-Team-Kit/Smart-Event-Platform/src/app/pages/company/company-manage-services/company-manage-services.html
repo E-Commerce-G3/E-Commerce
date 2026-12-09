@@ -1,4 +1,4 @@
-<!-- Manage Services (provider) · Owner: P5 Lujain · Redesign v2 (Airbnb hosting "Listings") -->
+<!-- Manage Services (provider) · Owner: P5 Lujain · Rework 2026-12-09 -->
 <div class="dash">
   <ui-page-header title="Services" description="Maintain your services, venues, catering offers and packages.">
     @if (editable()) {
@@ -46,13 +46,14 @@
     }
 
     @if (kind() === 'packages') {
-      <section class="ai-band" aria-labelledby="package-builder-title">
-        <span class="ai-icon" aria-hidden="true"><ui-icon name="sparkles" [size]="20" /></span>
-        <div class="ai-text">
-          <h2 id="package-builder-title">AI Package Builder <span class="badge badge-info">AI</span></h2>
-          <p>Draft a package from your listings, then review the items and price before publishing.</p>
+      <section class="panel" aria-labelledby="package-builder-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="package-builder-title">Build a package with AI</h2>
+            <p>Draft a package from your listings, then review the items and price before publishing.</p>
+          </div>
+          <a class="btn btn-dark btn-sm" routerLink="/provider/ai/package-builder"><ui-icon name="sparkles" [size]="16" /> Build a package</a>
         </div>
-        <a class="btn btn-dark" routerLink="/provider/ai/package-builder">Build a package with AI</a>
       </section>
     }
 
@@ -79,7 +80,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (entry of rows(); track entry.id) {
+              @for (entry of pagedServices.items(); track entry.id) {
                 <tr>
                   <th scope="row" class="cell-title">{{ entry.name }}</th>
                   <td class="num">{{ price(entry) }}</td>
@@ -94,6 +95,7 @@
             </tbody>
           </table>
         </div>
+        <ui-pager [list]="pagedServices" label="Service pages" />
       </section>
     } @else {
       <div class="panel">
@@ -249,7 +251,7 @@
     <!-- Delete confirmation -->
     <ui-sheet [open]="!!pendingDelete()" title="Delete listing" (closed)="saving() || pendingDelete.set(null); saving() || error.set('')">
       @if (pendingDelete(); as entry) {
-        <p>Delete <strong>{{ entry.name }}</strong> from this demo catalog?</p>
+        <p>Delete <strong>{{ entry.name }}</strong>{{ api().isDemo ? ' from this demo catalog' : '' }}? Customers won't be able to book it anymore.</p>
         @if (error()) {
           <p class="alert alert-danger" role="alert">{{ error() }}</p>
         }

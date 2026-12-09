@@ -10,7 +10,7 @@
         <h2>{{ itemName() || (booking().bookingType | titlecase) + ' booking' }}</h2>
         <p class="when"><ui-icon name="calendar" [size]="14" /> {{ booking().date }} · {{ booking().time }} <span class="id">#{{ booking().id }}</span></p>
       </div>
-      <span class="status" [attr.data-status]="booking().status">{{ booking().status }}</span>
+      <app-status-badge [status]="booking().status" kind="booking" />
     </header>
     <dl class="facts">
       <div><dt>Guests</dt><dd>{{ booking().guests }}</dd></div>

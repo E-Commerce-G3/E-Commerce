@@ -1,14 +1,3 @@
-/* Page 49 · Financial reports · redesign v2. Layout and period bar from ../dashboard.css. */
-.eyebrow { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+/* Page 49 · Financial reports. Layout, stats and period bar from ../dashboard.css. */
 .loading { display: grid; gap: var(--space-6); }
-
-.earnings { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: var(--space-4); }
-.total { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--fg); color: var(--bg); }
-.total-label { font-size: var(--text-sm); font-weight: 600; opacity: 0.8; }
-.total-value { font-size: var(--text-4xl); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1; }
-.total-value small { font-size: var(--text-base); font-weight: 500; opacity: 0.8; letter-spacing: 0; }
-.total-note { font-size: var(--text-xs); opacity: 0.8; }
-.parts { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
-
 .empty-cell { padding-block: var(--space-8); color: var(--muted); text-align: center; }
-@media (max-width: 899px) { .earnings { grid-template-columns: minmax(0, 1fr); } }

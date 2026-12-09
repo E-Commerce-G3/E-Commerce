@@ -44,7 +44,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (company of data()!.partners; track company.id) {
+                @for (company of pagedPartners.items(); track company.id) {
                   <tr>
                     <td class="cell-title">{{ company.name }}</td>
                     <td>{{ company.location || '—' }}</td>
@@ -55,6 +55,7 @@
               </tbody>
             </table>
           </div>
+          <ui-pager [list]="pagedPartners" label="Partner company pages" />
         </section>
       }
     }

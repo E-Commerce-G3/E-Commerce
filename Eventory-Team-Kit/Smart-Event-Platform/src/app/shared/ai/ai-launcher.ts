@@ -76,9 +76,9 @@ import { AiChat } from './ai-chat';
     .ai-tabs button[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px; background: var(--fg); }
     .ai-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
     @media (max-width: 639px) {
-      .ai-panel { inset: auto 0 0 0; inline-size: 100%; block-size: 88dvh; border-end-start-radius: 0; border-end-end-radius: 0; }
-      .ai-panel { z-index: 65; }
-      .ai-fab { inset-block-end: calc(var(--space-4) + 64px); }
+      /* The public layout (styles.css) lifts the panel above the 64px bottom nav; fit the height to what is left. */
+      .ai-panel { z-index: 65; inset-inline-start: var(--space-2); inset-inline-end: var(--space-2); inline-size: auto;
+        block-size: calc(100dvh - 64px - var(--space-4) - 56px - var(--space-6)); }
       .ai-panel + .ai-fab { display: none; }
     }
   `,

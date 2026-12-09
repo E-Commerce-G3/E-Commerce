@@ -1,19 +1,6 @@
-<!-- Page 57 · Admin Manage Products · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash products-page" aria-label="Manage Products">
-  <ui-page-header title="Manage Products" description="Review product records directly from Saif’s Products API.">
-    <span headerMeta class="eyebrow">Catalog administration</span>
-    <span class="badge badge-muted" [attr.data-state]="loadError() ? 'error' : isLoading() ? null : 'ready'">{{ isLoading() ? 'Loading products' : loadError() ? 'API unavailable' : products().length + ' API records' }}</span>
-  </ui-page-header>
-
-  <p class="source-note" role="note">
-    <ui-icon name="info" [size]="16" />
-    <span>
-      <strong>Product references use their recorded IDs.</strong>
-      Company IDs and category IDs are shown as stored. Current product references do not match the
-      configured Companies and Categories API IDs, so this page does not substitute names or imply a match.
-      Product visibility is not a field in Saif’s Product model.
-    </span>
-  </p>
+<!-- Page 57 · Admin Manage Products · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash products-page" aria-label="Products">
+  <ui-page-header title="Products" description="Every equipment listing on the marketplace. Edit details or remove a listing that breaks the rules." />
 
   @if (actionMessage()) {
     <p class="alert alert-success notice" role="status">{{ actionMessage() }}</p>
@@ -25,26 +12,10 @@
     <p class="alert alert-info notice" role="status">{{ companyLoadError() }}</p>
   }
 
-  @if (isLoading()) {
-    <div class="stats" aria-busy="true">
-      <span class="sr-only">Loading product statistics…</span>
-      @for (i of [1, 2, 3, 4]; track i) { <div class="sk sk-stat"></div> }
-    </div>
-  } @else if (!loadError()) {
-    <section class="stats" aria-label="Product statistics. Counts reflect the product records returned by the API.">
-      @for (stat of statistics(); track stat.label) {
-        <ui-stat [label]="stat.label" [value]="'' + stat.value" />
-      }
-    </section>
-  }
-
   <section class="panel flush" aria-labelledby="products-title">
     <div class="panel-head">
-      <div>
-        <h2 id="products-title">Products</h2>
-        <p>Marketplace catalog</p>
-      </div>
-      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredProducts().length + ' shown' }}</span>
+      <h2 id="products-title">All products</h2>
+      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredProducts().length + ' of ' + products().length }}</span>
     </div>
 
     <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
@@ -54,7 +25,7 @@
         <ui-icon name="search" [size]="16" />
         <input type="search" placeholder="Search name or description" [value]="search()" (input)="setSearch($event)" />
       </label>
-      <label class="pill"><span>Recorded company ID</span>
+      <label class="pill"><span>Company</span>
         <select [value]="companyFilter()" (change)="setCompanyFilter($event)">
           <option value="">All companies</option>
           @for (companyId of companyIds(); track companyId) {
@@ -62,19 +33,19 @@
           }
         </select>
       </label>
-      <label class="pill"><span>Recorded category ID</span>
+      <label class="pill"><span>Category</span>
         <select [value]="categoryFilter()" (change)="setCategoryFilter($event)">
-          <option value="">All category IDs</option>
+          <option value="">All categories</option>
           @for (categoryId of categoryIds(); track categoryId) {
-            <option [value]="categoryId">{{ categoryId }}</option>
+            <option [value]="categoryId">{{ categoryLabel(categoryId) }}</option>
           }
         </select>
       </label>
-      <label class="pill"><span>Recorded offer type</span>
+      <label class="pill"><span>Offer</span>
         <select [value]="offerFilter()" (change)="setOfferFilter($event)">
-          <option value="">All recorded types</option>
+          <option value="">Sale and rent</option>
           @for (offerType of offerTypes(); track offerType) {
-            <option [value]="offerType">{{ offerType }}</option>
+            <option [value]="offerType">{{ offerLabel(offerType) }}</option>
           }
         </select>
       </label>
@@ -94,7 +65,7 @@
       </div>
     } @else if (products().length === 0) {
       <div class="table-state" role="status">
-        <ui-empty-state icon="equipment" title="No product records were returned" text="The API responded successfully with an empty list." />
+        <ui-empty-state icon="equipment" title="No products yet" text="Products appear here when companies add them." />
       </div>
     } @else if (filteredProducts().length === 0) {
       <div class="table-state" role="status">
@@ -105,25 +76,25 @@
     } @else {
       <div class="table-wrap">
         <table class="table">
-          <caption class="sr-only">Products with recorded company and category IDs, offer type, prices, and quantity</caption>
+          <caption class="sr-only">Products with company, category, offer, price and stock</caption>
           <thead>
             <tr>
               <th scope="col">Product</th>
-              <th scope="col">Company ID</th>
-              <th scope="col">Category ID</th>
-              <th scope="col">Offer type</th>
+              <th scope="col">Company</th>
+              <th scope="col">Category</th>
+              <th scope="col">Offer</th>
               <th scope="col">Price (JOD)</th>
-              <th scope="col" class="num">Quantity</th>
+              <th scope="col" class="num">Stock</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            @for (product of filteredProducts(); track product.id) {
+            @for (product of pagedProducts.items(); track product.id) {
               <tr>
-                <td><strong>{{ product.name }}</strong><span class="cell-sub">{{ product.description || 'No description' }}</span></td>
+                <td><strong>{{ product.name }}</strong></td>
                 <td>{{ companyLabel(product.companyId) }}</td>
-                <td><code>{{ product.categoryId || '—' }}</code></td>
-                <td><span class="badge badge-muted">{{ product.offerType || 'Unspecified' }}</span></td>
+                <td>{{ categoryLabel(product.categoryId) }}</td>
+                <td><span class="badge badge-muted">{{ product.offerType ? offerLabel(product.offerType) : '—' }}</span></td>
                 <td>{{ priceSummary(product) }}</td>
                 <td class="num">{{ product.quantity }}</td>
                 <td><div class="row-actions">
@@ -143,11 +114,8 @@
           </tbody>
         </table>
       </div>
+      <ui-pager [list]="pagedProducts" label="Product pages" />
     }
-    <p class="footnote">
-      Removal checks the orders and rentals APIs first and blocks when any transaction references the product.
-      A delete request is sent only after confirmation.
-    </p>
   </section>
 </section>
 
@@ -156,10 +124,9 @@
   @if (details(); as product) {
     <div class="dialog-body">
       <dl class="detail-list">
-        <div><dt>Product ID</dt><dd><code>{{ product.id }}</code></dd></div>
-        <div><dt>Company ID</dt><dd><code>{{ product.companyId }}</code></dd></div>
-        <div><dt>Category ID</dt><dd><code>{{ product.categoryId }}</code></dd></div>
-        <div><dt>Recorded offer type</dt><dd>{{ product.offerType }}</dd></div>
+        <div><dt>Company</dt><dd>{{ companyLabel(product.companyId) }}</dd></div>
+        <div><dt>Category</dt><dd>{{ categoryLabel(product.categoryId) }}</dd></div>
+        <div><dt>Offer</dt><dd>{{ product.offerType ? offerLabel(product.offerType) : '—' }}</dd></div>
         <div><dt>Sale price</dt><dd>{{ product.salePrice }} JOD</dd></div>
         <div><dt>Daily rental price</dt><dd>{{ product.dailyRentalPrice }} JOD</dd></div>
         <div><dt>Weekly rental price</dt><dd>{{ product.weeklyRentalPrice }} JOD</dd></div>
@@ -180,7 +147,7 @@
 <ui-sheet [open]="!!editingProduct()" [title]="editingProduct() ? 'Edit ' + editingProduct()!.name : ''" size="lg" (closed)="savingProductId() !== editingProduct()?.id && cancelEdit()">
   @if (editingProduct(); as product) {
     <div class="dialog-body">
-      <p class="dialog-note">Offer type, category, company, availability, and listing visibility are not changed here.</p>
+      <p class="dialog-note">The company manages the offer type, category and availability.</p>
       @if (editError()) { <p class="alert alert-danger" role="alert">{{ editError() }}</p> }
       @if (editDraft(); as draft) {
         <div class="form-grid">
@@ -224,7 +191,7 @@
 <ui-sheet [open]="!!deleteCandidate()" [title]="deleteCandidate() ? 'Remove ' + deleteCandidate()!.name + '?' : ''" (closed)="deletingId() !== deleteCandidate()?.id && cancelDelete()">
   @if (deleteCandidate(); as product) {
     <div class="dialog-body">
-      <p>This removes the product record from Saif’s Products API. This action cannot be undone.</p>
+      <p>The listing is deleted for good. Products in an order or rental can’t be removed.</p>
       @if (deleteError()) { <p class="alert alert-danger" role="alert">{{ deleteError() }}</p> }
       <div class="dialog-actions">
         <button class="btn btn-ghost" type="button" [disabled]="deletingId() === product.id" (click)="cancelDelete()">Cancel</button>

@@ -1,18 +1,22 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Booking } from '../../../models/booking';
+import type { Company } from '../../../models/company';
+import { CompaniesApi } from '../../../services/companies-api';
 import { BookingsApi } from '../../../services/bookings-api';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-admin-manage-bookings',
-  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-bookings.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-bookings.css'],
 })
 export class AdminManageBookings {
   private readonly bookingsApi = inject(BookingsApi);
+  // Provider names instead of raw IDs (shared catalog data).
+  private readonly companies = signal<Company[]>([]);
   protected readonly bookings = signal<Booking[]>([]);
   protected readonly state = signal<LoadState>('loading');
   protected readonly search = signal('');
@@ -34,8 +38,21 @@ export class AdminManageBookings {
       (!this.dateFilter() || booking.date === this.dateFilter()),
     );
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedBookings = pagedList(this.filteredBookings, 10);
 
-  constructor() { this.load(); }
+  constructor() {
+    inject(CompaniesApi).getCompanies().subscribe({ next: (list) => this.companies.set(list), error: () => undefined });
+    this.load();
+  }
+
+  protected providerName(id: string): string {
+    return this.companies().find((company) => company.id === id)?.name || 'Unknown provider';
+  }
+
+  protected statusCount(status: string): number {
+    return this.bookings().filter((booking) => String(booking.status) === status).length;
+  }
 
   protected async load(): Promise<void> {
     this.state.set('loading');
@@ -57,11 +74,9 @@ export class AdminManageBookings {
   protected scheduledAt(booking: Booking): string { return `${booking.date} ${booking.time}`; }
   protected details(booking: Booking): string[] {
     return [
-      `Booking ID: ${booking.id}`, `Type: ${booking.bookingType}`, `Status: ${booking.status}`,
-      `Customer ID: ${booking.customerId}`, `Provider ID: ${booking.providerId}`, `Listing ID: ${booking.itemId}`,
+      `Type: ${booking.bookingType}`, `Status: ${booking.status}`,
+      `Provider: ${this.providerName(booking.providerId)}`,
       `Date: ${booking.date}`, `Time: ${booking.time}`, `Guests: ${booking.guests}`, `Amount: ${booking.price} JOD`,
-      ...(booking.eventId ? [`Event ID: ${booking.eventId}`] : []),
-      ...(booking.packageId ? [`Package ID: ${booking.packageId}`] : []),
       ...(booking.details?.location ? [`Location: ${booking.details.location}`] : []),
       ...(booking.details?.notes ? [`Notes: ${booking.details.notes}`] : []),
     ];

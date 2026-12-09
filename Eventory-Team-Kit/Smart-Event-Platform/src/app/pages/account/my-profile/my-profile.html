@@ -1,21 +1,6 @@
-<!-- Page 38 · My Profile · Owner: P6 Amani · Redesign v2 (Airbnb account settings) -->
+<!-- Page 38 · My Profile · Owner: P6 Amani · Rework 2026-12-09 -->
 <section class="page-narrow acc" aria-label="Profile">
-  <ui-page-header title="Profile" description="Review the contact details linked to your account." />
-
-  <!-- Account activity tiles -->
-  <section class="acc-activity" aria-labelledby="activity-title">
-    <div class="acc-section-title">
-      <h2 id="activity-title">Account activity</h2>
-      <p>Your orders, rentals and bookings linked to this account.</p>
-    </div>
-    <nav class="acc-tiles" aria-label="Account activity links">
-      <a class="acc-tile" routerLink="/account/orders"><ui-icon name="cart" [size]="24" /><strong>Purchases</strong></a>
-      <a class="acc-tile" routerLink="/account/rentals"><ui-icon name="calendar" [size]="24" /><strong>Rentals</strong></a>
-      <a class="acc-tile" routerLink="/account/bookings"><ui-icon name="services" [size]="24" /><strong>Bookings</strong></a>
-      <a class="acc-tile" routerLink="/account/addresses"><ui-icon name="location" [size]="24" /><strong>Addresses</strong></a>
-      <a class="acc-tile" routerLink="/account/reviews"><ui-icon name="star" [size]="24" /><strong>Reviews</strong></a>
-    </nav>
-  </section>
+  <ui-page-header title="Profile" description="Your contact details and password." />
 
   @if (state() === 'loading') {
     <div class="skeleton sk-block" role="status" aria-busy="true" aria-label="Loading your profile…"></div>
@@ -32,7 +17,7 @@
       </button>
     </ui-empty-state>
   } @else {
-    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="acc-section" novalidate>
+    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="card acc-section" novalidate>
       <div class="acc-section-title">
         <h2>Contact details</h2>
         <p>Your email is your sign-in email and can't be changed here.</p>
@@ -72,10 +57,20 @@
     </form>
   }
 
-  <section class="acc-section" aria-labelledby="password-title">
+  <section class="card acc-section" aria-labelledby="addresses-title">
+    <div class="acc-section-title">
+      <h2 id="addresses-title">Addresses</h2>
+      <p>Delivery addresses and event locations you use at checkout.</p>
+    </div>
+    <div class="acc-fields">
+      <div class="form-actions"><a class="btn btn-outline" routerLink="/account/addresses">Manage addresses</a></div>
+    </div>
+  </section>
+
+  <section class="card acc-section" aria-labelledby="password-title">
     <div class="acc-section-title">
       <h2 id="password-title">Password</h2>
-      <p>Enter your current password, then the new one. Passwords are never stored in Eventory data.</p>
+      <p>Enter your current password, then the new one.</p>
     </div>
     <form #passwordForm="ngForm" class="acc-fields" (ngSubmit)="changePassword(passwordForm)" novalidate>
       <label class="field" for="current-password" [class.invalid]="passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid">

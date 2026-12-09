@@ -1,27 +1,16 @@
-<!-- Page 55 · Admin Manage Services & Venues · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash catalog-page" aria-label="Manage Services &amp; Venues">
-  <ui-page-header title="Manage Services & Venues" description="Review services, venues, and catering offers from the team APIs.">
-    <span headerMeta class="eyebrow">Catalog administration</span>
-  </ui-page-header>
-
-  <section class="stats" aria-label="Catalog overview">
-    @for (type of listingTypes; track type.key) {
-      <ui-stat [label]="'Total ' + type.label" [icon]="type.key === 'services' ? 'services' : type.key === 'venues' ? 'venues' : 'catering'" [value]="'' + count(type.key)" [hint]="state(type.key) === 'ready' ? 'Each count reflects its own API response.' : state(type.key)" />
-    }
-  </section>
+<!-- Page 55 · Admin Manage Services & Venues · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash catalog-page" aria-label="Services, venues and catering">
+  <ui-page-header title="Services & venues" description="Every service, venue and catering offer from providers on the marketplace." />
 
   <section class="panel flush" aria-labelledby="listings-title">
     <div class="panel-head">
-      <div>
-        <h2 id="listings-title">Listings</h2>
-        <p>{{ activeListing().description }}</p>
-      </div>
-      <span class="badge badge-muted" [attr.data-state]="state(activeType())">{{ activeListing().label }} · {{ state(activeType()) }}</span>
+      <h2 id="listings-title">Listings</h2>
+      <span class="badge badge-muted">{{ visibleRecords().length }} shown</span>
     </div>
 
     <nav class="tabs type-tabs" aria-label="Listing type">
       @for (type of listingTypes; track type.key) {
-        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }}</button>
+        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }} <span class="count">{{ count(type.key) }}</span></button>
       }
     </nav>
 
@@ -29,20 +18,20 @@
       <label class="search">
         <span class="sr-only">Search {{ activeListing().label.toLowerCase() }}</span>
         <ui-icon name="search" [size]="16" />
-        <input type="search" placeholder="Name or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
+        <input type="search" placeholder="Search by name" [value]="search()" (input)="search.set($any($event.target).value)" />
       </label>
       @if (activeType() === 'services') {
-        <label class="pill"><span>Category ID</span>
+        <label class="pill"><span>Category</span>
           <select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
             <option value="">All categories</option>
-            @for (category of categoryOptions(); track category) { <option [value]="category">{{ category }}</option> }
+            @for (category of categoryOptions(); track category) { <option [value]="category">{{ categoryName(category) }}</option> }
           </select>
         </label>
       }
-      <label class="pill"><span>Provider ID</span>
+      <label class="pill"><span>Provider</span>
         <select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
           <option value="">All providers</option>
-          @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ provider }}</option> }
+          @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ providerName(provider) }}</option> }
         </select>
       </label>
       <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
@@ -62,41 +51,41 @@
         </div>
       } @else if (state(activeType()) === 'unavailable') {
         <div class="table-state" role="status">
-          <ui-empty-state icon="info" title="Data source unavailable." text="This service is configured to use demo fallback data, so the admin page withholds it." />
+          <ui-empty-state icon="info" title="These listings aren’t available right now." />
         </div>
       } @else if (visibleRecords().length === 0) {
         <div class="table-state">
-          <ui-empty-state icon="filter" [title]="'No matching ' + activeListing().label.toLowerCase() + ' were returned.'">
+          <ui-empty-state icon="filter" [title]="'No ' + activeListing().label.toLowerCase() + ' match these filters'">
             <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
           </ui-empty-state>
         </div>
       } @else {
         <div class="table-wrap">
           <table class="table">
-            <caption>{{ activeListing().label }} from the configured team API</caption>
+            <caption class="sr-only">{{ activeListing().label }} with provider, price and size</caption>
             <thead>
-              <tr><th scope="col">Listing</th><th scope="col">Provider ID</th><th scope="col">Category / location</th><th scope="col">Price</th><th scope="col">Capacity / minimum</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+              <tr><th scope="col">Listing</th><th scope="col">Provider</th><th scope="col">{{ activeType() === 'services' ? 'Category' : activeType() === 'venues' ? 'Location' : 'Menu' }}</th><th scope="col">Price</th>@if (activeType() !== 'services') {<th scope="col" class="num">{{ activeType() === 'venues' ? 'Capacity' : 'Minimum order' }}</th>}<th scope="col"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
-              @for (item of visibleRecords(); track item.id) {
+              @for (item of pagedRecords.items(); track item.id) {
                 <tr>
-                  <td><strong>{{ item.name }}</strong><small>{{ item.id }}</small></td>
-                  <td>{{ item.companyId || 'Not recorded' }}</td>
+                  <td><strong>{{ item.name }}</strong></td>
+                  <td>{{ providerName(item.companyId) }}</td>
                   <td>{{ contextValue(item) }}</td>
                   <td>{{ primaryValue(item) }}</td>
-                  <td>{{ dimensionValue(item) }}</td>
+                  @if (activeType() !== 'services') { <td class="num">{{ dimensionValue(item) }}</td> }
                   <td><button class="btn btn-outline btn-sm" type="button" (click)="showDetails(item)">Details</button></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        <ui-pager [list]="pagedRecords" label="Listing pages" />
       }
     </div>
-    <p class="footnote">Listing visibility and edit/remove actions are withheld until their fields and moderation rules are approved by the resource owners. Category values are shown exactly as stored.</p>
   </section>
 
-  <ui-sheet [open]="!!selectedListing()" [title]="'Listing details' + (selectedListing() ? ' · ' + selectedListing()!.name : '')" (closed)="closeDetails()">
+  <ui-sheet [open]="!!selectedListing()" [title]="selectedListing()?.name ?? ''" (closed)="closeDetails()">
     @if (selectedListing(); as item) {
       <div class="dialog-body">
         <dl class="detail-list">
@@ -104,7 +93,6 @@
             <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div>
           }
         </dl>
-        <p class="dialog-note">This view is read-only until the team approves listing moderation fields.</p>
       </div>
     }
   </ui-sheet>

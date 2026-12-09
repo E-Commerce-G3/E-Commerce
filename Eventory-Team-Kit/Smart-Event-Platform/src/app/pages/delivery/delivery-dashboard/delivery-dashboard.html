@@ -1,6 +1,6 @@
-<!-- Delivery dashboard · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Today") -->
+<!-- Delivery dashboard · Owner: P1 Ahmad · Rework 2026-12-09: action items, key figures, next deliveries -->
 <section class="dash" aria-label="Delivery dashboard">
-  <ui-page-header title="Delivery dashboard" [description]="(data()?.provider?.name || 'Your delivery business') + ' · You prepare and deliver your partner companies\' orders and rentals.'">
+  <ui-page-header [title]="data()?.provider?.name || 'Dashboard'" description="Partner requests and the deliveries waiting for you.">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
@@ -9,45 +9,66 @@
   @switch (state()) {
     @case ('loading') {
       <div class="stats" aria-busy="true">
-        <span class="sr-only">Loading your partners…</span>
-        @for (i of [1, 2, 3, 4]; track i) { <div class="sk sk-stat"></div> }
+        <span class="sr-only">Loading your dashboard…</span>
+        @for (i of [1, 2, 3]; track i) { <div class="sk sk-stat"></div> }
       </div>
     }
     @case ('no-provider') {
       <div class="panel">
-        <ui-empty-state icon="truck" title="Provider profile unavailable" text="This page needs one provider profile linked to your account." />
+        <ui-empty-state icon="truck" title="Delivery profile unavailable" text="Create your delivery profile to start receiving partner requests.">
+          <a class="btn btn-primary" routerLink="/delivery/profile">Open profile</a>
+        </ui-empty-state>
       </div>
     }
     @case ('error') {
       <div class="panel" role="alert">
-        <ui-empty-state icon="alert" title="We couldn't load your dashboard." text="Check the connection and try again.">
+        <ui-empty-state icon="alert" title="We couldn't load your dashboard" text="Check your connection and try again.">
           <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
         </ui-empty-state>
       </div>
     }
     @case ('ready') {
       @if (incomplete()) {
-        <p class="alert alert-info notice" role="status">Some partner orders or rentals could not be read. Totals leave them out.</p>
+        <p class="alert alert-warn notice" role="status">Some partner orders or rentals couldn't be loaded and are left out. Refresh to try again.</p>
       }
-      <section class="stats" aria-label="Delivery summary">
-        <ui-stat label="Partner requests" icon="bell" [value]="'' + data()!.requests.length" />
-        <ui-stat label="Partner companies" icon="companies" [value]="'' + data()!.partners.length" />
-        <ui-stat label="To deliver" icon="truck" [value]="'' + openDeliveries()" />
-        <ui-stat label="Earnings (15%)" icon="chart" [value]="(earnings() | number: '1.2-3') + ' JOD'" />
+
+      <section class="panel" aria-labelledby="action-title">
+        <div class="panel-head"><h2 id="action-title">Needs your action</h2></div>
+        <ul class="rows">
+          @for (item of actions(); track item.label) {
+            <li>
+              <a [routerLink]="item.route">{{ item.label }}</a>
+              <span class="badge" [class.badge-warn]="item.value" [class.badge-muted]="!item.value">{{ item.value }}</span>
+            </li>
+          }
+        </ul>
       </section>
 
-      <section class="panel" aria-labelledby="next-steps-title">
+      <section class="stats" aria-label="Key figures">
+        <ui-stat label="Partner companies" icon="companies" [value]="'' + data()!.partners.length" />
+        <ui-stat label="Your earnings" icon="chart" [value]="(earnings() | number: '1.2-3') + ' JOD'" [hint]="'Your ' + percent + '% of partner orders and rentals'" />
+      </section>
+
+      <section class="panel" aria-labelledby="next-title">
         <div class="panel-head">
-          <div>
-            <h2 id="next-steps-title">Next steps</h2>
-            <p>Answer new partner requests first, then work through your deliveries.</p>
-          </div>
+          <h2 id="next-title">Next deliveries</h2>
+          <a class="btn btn-ghost btn-sm" routerLink="/delivery/deliveries">All deliveries</a>
         </div>
-        <div class="steps">
-          <a class="step primary" routerLink="/delivery/requests"><ui-icon name="bell" [size]="20" /><span>Review requests</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
-          <a class="step" routerLink="/delivery/deliveries"><ui-icon name="truck" [size]="20" /><span>See deliveries</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
-          <a class="step" routerLink="/delivery/earnings"><ui-icon name="chart" [size]="20" /><span>See earnings</span><ui-icon class="arrow" name="chevron-right" [size]="16" /></a>
-        </div>
+        @if (nextDeliveries().length) {
+          <ul class="rows">
+            @for (row of nextDeliveries(); track row.key) {
+              <li>
+                <span>
+                  <span class="cell-title">{{ row.reference }} · {{ row.company }}</span>
+                  <span class="cell-sub">{{ row.items }}</span>
+                </span>
+                <app-status-badge [status]="row.status" [kind]="row.kind" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Nothing to deliver right now.</p>
+        }
       </section>
     }
   }

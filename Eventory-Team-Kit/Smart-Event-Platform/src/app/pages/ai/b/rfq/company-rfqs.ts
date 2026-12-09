@@ -1,11 +1,12 @@
 import { UiPageHeader } from '../../../../shared/ui';
 // Brief 22 · RFQ & Vendor Bidding, supplier side: see open requests, send or revise an offer
 // (with AI pricing from the company's own catalog), answer the customer's negotiation. Agent B.
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AiApiB } from '../../../../services/ai-api.b';
+import { AiApiB, type QuoteDocument } from '../../../../services/ai-api.b';
+import { QuoteInsight } from '../quotes/quote-insight';
 import { AdvancedDataNote, AdvancedSession } from '../advanced/advanced-session';
 import { AdvancedStore } from '../advanced/advanced-store';
 import {
@@ -23,7 +24,7 @@ interface BidForm {
 
 @Component({
   selector: 'app-company-rfqs',
-  imports: [FormsModule, RouterLink, AdvancedDataNote, UiPageHeader],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, QuoteInsight, UiPageHeader],
   templateUrl: './company-rfqs.html',
   styleUrl: '../advanced/advanced.css',
 })
@@ -42,6 +43,11 @@ export class CompanyRfqsPage {
   protected readonly today = todayIso();
   protected readonly jod = jod;
   protected form: BidForm = emptyForm();
+  /** Shown inside another page (Manage Orders, page 48): no page header of its own. */
+  readonly embedded = input(false);
+  /** #18 on the draft offer: a snapshot taken when "Check my offer with AI" is pressed. */
+  protected readonly draftDoc = signal<QuoteDocument[]>([]);
+  private readonly draftInsight = viewChild<QuoteInsight>('draftInsight');
 
   protected readonly selected = computed(() => this.rfqs().find((r) => r.id === this.selectedId()) ?? null);
   protected readonly myBid = computed(() => this.selected()?.bids.find((b) => b.companyId === this.companyId()) ?? null);
@@ -80,6 +86,7 @@ export class CompanyRfqsPage {
 
   protected open(r: Rfq): void {
     this.selectedId.set(r.id);
+    this.draftDoc.set([]);
     this.error.set('');
     this.notice.set('');
     const bid = r.bids.find((b) => b.companyId === this.companyId());
@@ -93,6 +100,25 @@ export class CompanyRfqsPage {
           message: '',
         }
       : { ...emptyForm(), lines: r.items.map((i) => ({ label: i.label, quantity: i.quantity, unitPrice: 0 })), validUntil: r.deadline };
+  }
+
+  /** Brief 18 on the company side: the AI reads the offer as the customer will see it. */
+  protected checkDraft(): void {
+    const r = this.selected();
+    if (!r) return;
+    const f = this.form;
+    const lines = f.lines.map((l) => `${l.quantity} x ${l.label} @ ${Number(l.unitPrice) || 0} JOD = ${jod(l.quantity * (Number(l.unitPrice) || 0))}`);
+    const text = [
+      `Offer for "${r.title}"`,
+      ...lines,
+      `Delivery: ${Number(f.deliveryFee) || 0} JOD`,
+      `Security deposit: ${Number(f.deposit) || 0} JOD`,
+      `Total: ${jod(this.total())}`,
+      f.validUntil ? `Valid until ${f.validUntil}` : '',
+      f.terms.trim() ? `Terms: ${f.terms.trim()}` : 'No terms written yet.',
+    ].filter(Boolean).join('\n');
+    this.draftDoc.set([{ name: 'Your draft offer', text }]);
+    setTimeout(() => void this.draftInsight()?.run());
   }
 
   protected total(): number {

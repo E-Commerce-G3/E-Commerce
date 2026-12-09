@@ -1,8 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { isValidDateRange } from '../../../utils/date-range';
+import { todayIso } from '../../../services/rental-rules';
+import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
 import { UiEmptyState, UiIcon, UiPageHeader, UiStat } from '../../../shared/ui';
+import { shortDateLabel } from '../../rentals/rental-format';
 import {
   CompanyMetrics,
   bookingTotal,
@@ -18,34 +23,33 @@ interface DashboardMetric {
   label: string;
   value: string | null;
   note: string;
-  /** Integration 2026-12-09: companies sell and rent; service providers offer services. */
-  for: 'company' | 'provider';
 }
 
-/** Page 41 (P6 Amani). Live figures for the signed-in company only (see company-metrics.ts). */
+interface ActionItem {
+  label: string;
+  value: number | null;
+  route: string;
+}
+
+const jod = (amount: number) => amount.toFixed(3).replace(/\.?0+$/, '') + ' JOD';
+
+/**
+ * Page 41 (P6 Amani). Figures for the signed-in company only (see company-metrics.ts).
+ * Serves /company (sales and rentals) and /provider (bookings and services).
+ * Rework 2026-12-09: what needs action first, then four key figures, then recent activity.
+ */
 @Component({
   selector: 'app-company-dashboard-home',
-  imports: [FormsModule, RouterLink, UiPageHeader, UiStat, UiEmptyState, UiIcon],
+  imports: [DatePipe, FormsModule, RouterLink, OrderStatusBadge, StatusBadge, UiPageHeader, UiStat, UiEmptyState, UiIcon],
   templateUrl: './company-dashboard-home.html',
   styleUrls: ['../dashboard.css', './company-dashboard-home.css'],
 })
 export class CompanyDashboardHome {
   private readonly metricsSource = inject(CompanyMetrics);
-  /** Page 41 serves /company and /provider (integration 2026-12-09); links stay in the same area. */
   protected readonly base = inject(Router).url.startsWith('/provider') ? '/provider' : '/company';
   protected readonly audience: 'company' | 'provider' = this.base === '/provider' ? 'provider' : 'company';
-  protected readonly quickLinks = (this.audience === 'provider'
-    ? [
-        { label: 'Bookings', route: '/provider/bookings' },
-        { label: 'Services', route: '/provider/services' },
-      ]
-    : [
-        { label: 'Orders', route: '/company/orders' },
-        { label: 'Rentals', route: '/company/rentals' },
-        { label: 'Products', route: '/company/products' },
-        { label: 'Inventory', route: '/company/inventory' },
-        { label: 'Delivery partner', route: '/company/delivery-partner' },
-      ]);
+  protected readonly dateLabel = shortDateLabel;
+  private readonly today = todayIso();
 
   protected readonly startDate = signal('');
   protected readonly endDate = signal('');
@@ -56,22 +60,40 @@ export class CompanyDashboardHome {
   protected readonly noCompany = signal(false);
   protected readonly data = signal<CompanyData | null>(null);
 
+  /** Requests waiting for a decision, plus products with no stock left. */
+  protected readonly actions = computed<ActionItem[]>(() => {
+    const data = this.data();
+    if (!data) return [];
+    const count = <T>(source: SourceResult<T>, match: (record: T) => boolean) => (source.ok ? source.records.filter(match).length : null);
+    if (this.audience === 'provider') {
+      return [{ label: 'Bookings waiting for your answer', value: count(data.bookings, (b) => b.status === 'pending'), route: '/provider/bookings' }];
+    }
+    return [
+      { label: 'Orders waiting for confirmation', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders' },
+      { label: 'Rental requests waiting for approval', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals' },
+      { label: 'Products out of stock', value: count(data.products, (p) => Number(p.quantity) === 0), route: '/company/inventory' },
+    ];
+  });
+  protected readonly allClear = computed(() => this.actions().every((item) => item.value === 0));
+
   protected readonly metrics = computed<DashboardMetric[]>(() => {
     const data = this.data();
     if (!data) return [];
     const period = this.period();
     const value = <T>(source: SourceResult<T>, read: (records: T[]) => string) => (source.ok ? read(source.records) : null);
-    const jod = (amount: number) => amount.toFixed(3).replace(/\.?0+$/, '') + ' JOD';
+    if (this.audience === 'provider') {
+      return [
+        { label: 'Booking revenue', value: value(data.bookings, (b) => jod(bookingTotal(b, period))), note: 'Approved and completed' },
+        { label: 'Bookings', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'All statuses' },
+        { label: 'Services', value: value(data.services, (s) => String(s.length)), note: 'Published' },
+      ];
+    }
     return [
-      { label: 'Total sales', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'Your share of confirmed, shipped and delivered orders', for: 'company' as const },
-      { label: 'Rental revenue', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'Your share of approved, delivered and returned rentals', for: 'company' as const },
-      { label: 'Active products', value: value(data.products, (p) => String(p.filter((x) => (x.availability as { available?: boolean } | null)?.available !== false).length)), note: 'Available products in your catalog', for: 'company' as const },
-      { label: 'Items out on rent', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'Rentals with status Delivered', for: 'company' as const },
-      { label: 'Orders', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'All statuses', for: 'company' as const },
-      { label: 'Booking revenue', value: value(data.bookings, (b) => jod(bookingTotal(b, period))), note: 'Approved and completed bookings', for: 'provider' as const },
-      { label: 'Bookings', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'All statuses', for: 'provider' as const },
-      { label: 'Services', value: value(data.services, (s) => String(s.length)), note: 'Published services', for: 'provider' as const },
-    ].filter((metric) => metric.for === this.audience);
+      { label: 'Sales', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'Your share of confirmed orders' },
+      { label: 'Rental revenue', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'Your share of approved rentals' },
+      { label: 'Orders', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'All statuses' },
+      { label: 'Items out on rent', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'Delivered, not yet returned' },
+    ];
   });
 
   protected readonly partialFailure = computed(() => {
@@ -81,15 +103,33 @@ export class CompanyDashboardHome {
     return sources.some((s) => !s.ok);
   });
 
-  protected readonly pendingWork = computed(() => {
+  /** The five newest orders, whatever their status. */
+  protected readonly recentOrders = computed(() => {
+    const orders = this.data()?.orders;
+    if (!orders?.ok) return [];
+    return [...orders.records].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 5);
+  });
+
+  /** Pending and approved rentals that start today or later, soonest first. */
+  protected readonly upcomingRentals = computed(() => {
     const data = this.data();
-    if (!data) return [];
-    const count = <T>(source: SourceResult<T>, match: (record: T) => boolean) => (source.ok ? source.records.filter(match).length : null);
-    return [
-      { label: 'Orders awaiting confirmation', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders', for: 'company' },
-      { label: 'Rentals awaiting approval', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals', for: 'company' },
-      { label: 'Bookings awaiting approval', value: count(data.bookings, (b) => b.status === 'pending'), route: '/provider/bookings', for: 'provider' },
-    ].filter((item) => item.for === this.audience);
+    if (!data?.rentals.ok) return [];
+    const names = new Map(data.products.ok ? data.products.records.map((p) => [p.id, p.name]) : []);
+    return data.rentals.records
+      .filter((r) => (r.status === 'pending' || r.status === 'approved') && r.startDate >= this.today)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .slice(0, 5)
+      .map((rental) => ({ rental, name: names.get(rental.productId) ?? 'Product unavailable' }));
+  });
+
+  /** Pending and approved bookings from today on, soonest first. */
+  protected readonly upcomingBookings = computed(() => {
+    const bookings = this.data()?.bookings;
+    if (!bookings?.ok) return [];
+    return bookings.records
+      .filter((b) => (b.status === 'pending' || b.status === 'approved') && b.date >= this.today)
+      .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+      .slice(0, 5);
   });
 
   protected readonly topProducts = computed(() => {

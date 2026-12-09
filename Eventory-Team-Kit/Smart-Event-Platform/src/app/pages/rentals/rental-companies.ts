@@ -68,5 +68,5 @@ export class RentalCompanies {
 
 /** Display name for a company id, with a generic label for unknown ids. */
 export function nameOf(companies: Record<string, RentalCompany>, id: string): string {
-  return companies[id]?.name ?? `Company ${id}`;
+  return companies[id]?.name ?? 'Eventory seller';
 }

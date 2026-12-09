@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
+import { UiEmptyState, UiPageHeader, UiSheet } from '../../../shared/ui';
 import { computed, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -28,7 +28,7 @@ const targetLabels: Record<string, string> = {
  */
 @Component({
   selector: 'app-my-reviews',
-  imports: [FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiSheet, UiEmptyState],
   templateUrl: './my-reviews.html',
   styleUrls: ['../account.css', './my-reviews.css'],
 })

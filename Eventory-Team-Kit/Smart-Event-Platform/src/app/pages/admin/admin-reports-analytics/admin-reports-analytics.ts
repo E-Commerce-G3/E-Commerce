@@ -66,6 +66,15 @@ export class AdminReportsAnalytics {
   protected readonly activityHasError = computed(() => this.sources().some((source) =>
     ['orders', 'rentals', 'bookings'].includes(source.key) && source.state === 'error'));
   protected readonly monthRows = computed(() => this.buildMonthRows());
+  /** Period totals for the KPI row (sums of the month table). */
+  protected readonly totals = computed(() => this.monthRows().reduce(
+    (sum, row) => ({
+      orders: sum.orders + row.ordersCreated,
+      rentals: sum.rentals + row.rentalsStarting,
+      bookings: sum.bookings + row.bookingsScheduled,
+    }),
+    { orders: 0, rentals: 0, bookings: 0 },
+  ));
   protected readonly committedStatuses = committedOrderStatuses.join(', ');
   protected readonly revenue = computed(() => purchaseRevenue(this.periodOrders()));
   protected readonly payments = computed(() => paymentSummary(this.periodOrders()));

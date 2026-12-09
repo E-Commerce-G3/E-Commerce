@@ -79,6 +79,7 @@ interface Bubble extends AiChatTurn {
     .ai-bubble.thinking { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
     .ai-bubble p { margin: 0; }
     .ai-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .ai-chips .chip { max-inline-size: 100%; white-space: normal; text-align: start; }
     .ai-input { display: flex; gap: var(--space-2); align-items: flex-end; }
     .ai-input textarea { flex: 1; resize: vertical; min-block-size: 48px; padding: var(--space-3) var(--space-4);
       font: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); color: var(--fg); }

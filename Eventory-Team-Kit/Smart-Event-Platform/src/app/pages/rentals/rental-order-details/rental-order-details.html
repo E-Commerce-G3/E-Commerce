@@ -1,7 +1,8 @@
-<!-- Page 15 — Rental Order Details · Owner: P2 — Ghaith · Task: GHA-07 (tasks/ghaith.md) · Redesign v2 (Airbnb trip
-     details): back link, title with status, a timeline (start, delivery, end, return), then equipment and company
-     sections beside a sticky payment card. -->
-<a class="back" routerLink="/account/rentals"><ui-icon name="chevron-left" [size]="16" /> My rentals</a>
+<!-- Page 15 — Rental Order Details · Owner: P2 — Ghaith · Task: GHA-07 (tasks/ghaith.md) · Rework 2026-12-09:
+     page header with status, timeline card, equipment and company cards beside a sticky payment card. -->
+@if (state() !== 'ready') {
+  <a class="back" routerLink="/account/rentals"><ui-icon name="chevron-left" [size]="16" /> My rentals</a>
+}
 
 @switch (state()) {
   @case ('loading') {
@@ -21,15 +22,10 @@
   }
   @case ('ready') {
     @let r = rental()!;
-    <header class="head">
-      <div>
-        <h1>Rental #{{ r.id }}</h1>
-        @if (nextStep()) {
-          <p class="body-muted">{{ nextStep() }}</p>
-        }
-      </div>
+    <ui-page-header [title]="'Rental #' + r.id" [description]="nextStep() || ''">
+      <a headerMeta class="back" routerLink="/account/rentals"><ui-icon name="chevron-left" [size]="16" /> My rentals</a>
       <app-status-badge [status]="r.status" kind="rental" />
-    </header>
+    </ui-page-header>
 
     @if (overdue()) {
       <div class="alert alert-danger" role="alert">
@@ -37,7 +33,8 @@
       </div>
     }
 
-    <ol class="timeline" aria-label="Rental period">
+    <section class="card period" aria-label="Rental period">
+    <ol class="timeline">
       <li class="done"><span class="dot"></span><span class="lbl">From</span><strong>{{ dateLabel(r.startDate) }}</strong></li>
       <li [class.done]="!!r.deliveryDate"><span class="dot"></span><span class="lbl">Delivery</span><strong>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled yet' }}</strong></li>
       <li><span class="dot"></span><span class="lbl">To</span><strong>{{ dateLabel(r.endDate) }}</strong></li>
@@ -62,21 +59,22 @@
         <span class="body-meta">· used {{ usedDays() }} (returned early)</span>
       }
     </p>
+    </section>
 
     <div class="layout">
       <div class="content">
-        <section class="block" aria-labelledby="equipment-title">
+        <section class="card block" aria-labelledby="equipment-title">
           <h2 id="equipment-title">Equipment</h2>
           <div class="item">
             <span class="item-tile" aria-hidden="true"><ui-icon name="box" [size]="26" /></span>
             <div>
-              <p class="item-name">{{ product()?.name ?? 'Product ' + r.productId }}</p>
-              <p class="body-meta">{{ r.quantity }} × · {{ product()?.dailyRentalPrice ? money(product()!.dailyRentalPrice!) + ' / day' : '—' }}</p>
+              <p class="item-name">{{ product()?.name ?? 'Product unavailable' }}</p>
+              <p class="body-meta">Qty {{ r.quantity }} · {{ product()?.dailyRentalPrice ? money(product()!.dailyRentalPrice!) + ' / day' : '—' }}</p>
             </div>
           </div>
         </section>
 
-        <section class="block" aria-labelledby="company-title">
+        <section class="card block" aria-labelledby="company-title">
           <h2 id="company-title">Company</h2>
         @if (company(); as c) {
           <dl class="facts">
@@ -92,13 +90,13 @@
             }
           </dl>
         } @else {
-          <p class="body-muted">Company {{ r.companyId }}</p>
+          <p class="body-muted">Company details unavailable.</p>
         }
         </section>
       </div>
 
       <aside class="rail">
-        <section class="payment" aria-labelledby="payment-title">
+        <section class="side-card payment" aria-labelledby="payment-title">
           <h2 id="payment-title">Payment</h2>
         <dl class="summary">
             <div>

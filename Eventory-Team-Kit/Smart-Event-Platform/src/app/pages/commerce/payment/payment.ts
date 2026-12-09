@@ -10,6 +10,7 @@ import { CheckoutSession } from '../checkout-session';
 import { CommerceSellers } from '../commerce-sellers';
 import { readAttempt } from './payment-attempt';
 import { PaymentFlow } from './payment-flow';
+import { GuestCart } from '../guest-cart';
 import { StripeSandboxApi } from './stripe-api';
 import { demoUsdPerJod, isStripeCheckoutUrl, stripeAttemptKey, stripeDisplayAmount, stripeQuote, stripeReferencePattern } from './stripe-contract';
 
@@ -29,7 +30,10 @@ export class Payment {
   private readonly sellers = inject(CommerceSellers);
   private readonly flow = inject(PaymentFlow);
   private readonly stripe = inject(StripeSandboxApi);
+  private readonly guestCart = inject(GuestCart);
   private readonly customerId = this.route.snapshot.data['customerId'] as string;
+  /** Guest checkout: placing the order asks a signed-out shopper to sign in first. */
+  protected readonly guest = !this.customerId;
   private readonly stripeKey = stripeAttemptKey(this.customerId);
   protected readonly stripeReference = signal(this.initialStripeReference());
   protected readonly stripeEnabled = signal(false);
@@ -40,7 +44,7 @@ export class Payment {
   protected readonly stripeDisplayAmount = stripeDisplayAmount;
   protected readonly stripeCancelled = signal(false);
 
-  protected readonly attempt = signal(readAttempt(this.customerId));
+  protected readonly attempt = signal(this.customerId ? readAttempt(this.customerId) : null);
   protected readonly summary = computed(() => this.attempt() ?? this.checkout.read(this.customerId));
   protected readonly stripePreview = computed(() => stripeQuote(Math.round((this.summary()?.total ?? 0) * 1000)));
   protected readonly sellerNames = toSignal(toObservable(this.summary).pipe(
@@ -62,6 +66,7 @@ export class Payment {
     if (this.pendingVerification()) return 'Check order status';
     if (this.ordersPlaced()) return 'Retry cart update';
     if (this.recoveryOnly()) return 'Recover checkout';
+    if (this.guest) return 'Sign in to place order';
     if (this.method() === 'stripeSandbox') return 'Continue to Stripe Sandbox';
     if (this.attempt() || this.error()) return 'Try again';
     return 'Place order';
@@ -69,7 +74,15 @@ export class Payment {
 
   ngOnInit(): void {
     if (this.stripeReference()) void this.checkStripe();
-    void this.stripe.enabled().then(enabled => this.stripeEnabled.set(enabled));
+    void this.stripe.enabled().then(enabled => {
+      this.stripeEnabled.set(enabled);
+      // Back from sign-in after "Place order" as a guest: place the order with the chosen method.
+      const resume = this.guest ? null : this.guestCart.takeResume();
+      if (resume && (resume !== 'stripeSandbox' || enabled)) {
+        this.method.set(resume);
+        void this.pay();
+      }
+    });
   }
 
   protected async pay(reviewRemaining = false): Promise<void> {
@@ -77,6 +90,12 @@ export class Payment {
 
     this.error.set('');
     const method = this.method();
+    if (this.guest) {
+      if (method === 'stripeSandbox' && !this.stripeEnabled()) return;
+      this.guestCart.rememberPayment(method);
+      await this.router.navigate(['/login'], { queryParams: { returnUrl: '/payment' } });
+      return;
+    }
     if (method === 'stripeSandbox') {
       if (!this.stripeEnabled() || this.attempt()) return;
       const checkout = this.checkout.read(this.customerId);

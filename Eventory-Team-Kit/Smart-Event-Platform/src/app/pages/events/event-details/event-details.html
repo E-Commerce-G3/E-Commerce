@@ -1,7 +1,7 @@
-<!-- Page 27 · Event Details · Owner: P3 Abdallah · Redesign v2 (Airbnb listing page: photo, sections, sticky rail) -->
+<!-- Page 28 · Event Details · Owner: P3 Abdallah · Rework 2026-12-09 -->
 <section class="page ev-page" [attr.aria-label]="event()?.name || 'Event details'">
   <ui-page-header [title]="event()?.name || 'Event details'" [description]="event() ? event()!.type + ' · ' + event()!.date : ''">
-    <a class="btn btn-outline" routerLink="/events">My events</a>
+    <a headerMeta class="back" routerLink="/events"><ui-icon name="chevron-left" [size]="16" /> My events</a>
   </ui-page-header>
 
   @if (loading()) {
@@ -47,7 +47,7 @@
                   <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
                 } @empty { <p class="meta">No bookings linked to this event yet. Book a service, venue or catering and choose this event.</p> }
               </div>
-            } @else { <p class="alert alert-info">Linked bookings are unavailable right now.</p> }
+            } @else { <p class="alert alert-info">Linked bookings couldn't be loaded.</p> }
           </section>
 
           <section class="detail-section ev-two">
@@ -59,7 +59,7 @@
                     <li><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a> <app-status-badge [status]="order.status" kind="order" /> <strong>{{ order.totalPrice | currency:'JOD' }}</strong></li>
                   } @empty { <li class="meta">No orders linked to this event.</li> }
                 </ul>
-              } @else { <p class="meta">The orders API is unavailable.</p> }
+              } @else { <p class="meta">Linked orders couldn't be loaded.</p> }
             </div>
             <div aria-labelledby="event-rentals">
               <h2 id="event-rentals">Linked rentals</h2>
@@ -69,7 +69,7 @@
                     <li><a [routerLink]="['/account/rentals', rental.id]">Rental #{{ rental.id }}</a> <app-status-badge [status]="rental.status" kind="rental" /> <strong>{{ rental.totalPrice | currency:'JOD' }}</strong></li>
                   } @empty { <li class="meta">No rentals linked to this event.</li> }
                 </ul>
-              } @else { <p class="meta">The rentals API is unavailable.</p> }
+              } @else { <p class="meta">Linked rentals couldn't be loaded.</p> }
             </div>
           </section>
         }
@@ -105,10 +105,9 @@
             <dl class="summary-list">
               <div><dt>Planned budget</dt><dd>{{ entry.budget | currency:'JOD' }}</dd></div>
               <div><dt>Committed total</dt><dd>{{ committed() | currency:'JOD' }}</dd></div>
-              <div class="total"><dt>Remaining</dt><dd>{{ entry.budget - committed() | currency:'JOD' }}</dd></div>
             </dl>
             @if (committed() > entry.budget) { <p class="alert alert-warn">The known commitments exceed your budget.</p> }
-            @if (!linkedDataComplete()) { <p class="meta">This total includes the sources that are available.</p> }
+            @if (!linkedDataComplete()) { <p class="meta">Some linked costs couldn't be loaded, so this total may be low.</p> }
           }
         </div>
       </aside>

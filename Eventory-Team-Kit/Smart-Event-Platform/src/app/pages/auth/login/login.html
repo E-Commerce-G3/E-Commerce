@@ -115,7 +115,7 @@
       </button>
       </div>
 
-      <p class="auth-switch">New here? <a routerLink="/register">Create an account</a></p>
+      <p class="auth-switch">New here? <a routerLink="/register" [queryParams]="registerQuery()">Create an account</a></p>
     }
     @if (deviceBusy()) {
       <button class="button button-outline" type="button" (click)="cancelDeviceAction()">Cancel device verification</button>

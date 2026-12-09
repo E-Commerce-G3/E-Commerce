@@ -1,6 +1,6 @@
-<!-- Delivery deliveries · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting dashboard) -->
+<!-- Delivery deliveries · Owner: P1 Ahmad · Rework 2026-12-09: stage tabs with counts -->
 <section class="dash" aria-label="Deliveries">
-  <ui-page-header title="Deliveries" description="Confirmed orders and approved rentals from your partner companies. Mark them shipped and delivered as you go.">
+  <ui-page-header title="Deliveries" description="Orders and rentals from your partner companies. Mark them shipped and delivered as you go.">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
@@ -31,22 +31,19 @@
     }
     @case ('ready') {
       @if (incomplete()) {
-        <p class="alert alert-info notice" role="status">Some partner orders or rentals could not be read.</p>
+        <p class="alert alert-warn notice" role="status">Some partner orders or rentals couldn't be loaded and are left out. Refresh to try again.</p>
       }
+      <nav class="tabs" aria-label="Filter by stage">
+        @for (option of stages; track option.value) {
+          <button type="button" class="tab" [class.active]="stage() === option.value" [attr.aria-pressed]="stage() === option.value" (click)="stage.set(option.value)">
+            {{ option.label }} <span class="count">{{ counts()[option.value] }}</span>
+          </button>
+        }
+      </nav>
       <section class="panel flush" aria-label="Partner orders and rentals">
-        <div class="filters panel-top">
-          <label class="pill" for="delivery-stage">
-            <span>Show</span>
-            <select id="delivery-stage" [value]="stage()" (change)="setStage($event)">
-              @for (option of stages; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
-          </label>
-        </div>
         @if (!rows().length) {
           <div class="table-state">
-            <ui-empty-state icon="truck" title="Nothing here" text="Orders appear once a partner confirms them; rentals once a partner approves them." />
+            <ui-empty-state icon="truck" title="Nothing here" text="Orders show up once a partner confirms them, and rentals once a partner approves them." />
           </div>
         } @else {
           <div class="table-wrap">
@@ -64,7 +61,7 @@
                 </tr>
               </thead>
               <tbody>
-                  @for (row of rows(); track row.key) {
+                @for (row of pagedRows.items(); track row.key) {
                     <tr>
                       <td class="cell-title">{{ row.reference }}</td>
                       <td>{{ row.company }}</td>
@@ -84,6 +81,7 @@
               </tbody>
             </table>
           </div>
+          <ui-pager [list]="pagedRows" label="Delivery pages" />
         }
       </section>
     }

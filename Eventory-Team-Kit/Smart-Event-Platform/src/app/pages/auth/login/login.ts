@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -61,6 +61,11 @@ export class Login {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  /** Guest checkout: "Create an account" keeps the page to return to (for example /payment). */
+  protected readonly registerQuery = computed(() => {
+    const returnUrl = safeReturnUrl(this.query().get('returnUrl'));
+    return returnUrl ? { returnUrl } : {};
+  });
 
   protected readonly currentUser = this.auth.currentUser;
   protected readonly deviceLocked = this.auth.deviceLocked;

@@ -1,10 +1,6 @@
-<!-- Page 43 · Manage Rentals · Owner: P2 Ghaith · Task: GHA-08 · Redesign v2 (Airbnb hosting "Reservations") -->
+<!-- Page 43 · Manage Rentals · Owner: P2 Ghaith · Task: GHA-08 · Rework 2026-12-09 -->
 <div class="dash">
-  <ui-page-header title="Rentals" description="Approve requests, then track delivery and return.">
-    <a class="btn btn-outline" routerLink="/company/availability">
-      <ui-icon name="calendar" [size]="16" /> Availability calendar
-    </a>
-  </ui-page-header>
+  <ui-page-header title="Rentals" description="Approve requests, then track delivery and return." />
 
   @switch (state()) {
     @case ('loading') {
@@ -57,7 +53,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (r of shown(); track r.id) {
+                @for (r of pagedRentals.items(); track r.id) {
                   @let busy = busyId() === r.id;
                   <tr [class.is-open]="expandedId() === r.id">
                     <td data-label="Rental">
@@ -69,7 +65,7 @@
                         (click)="toggle(r.id)"
                       >
                         <ui-icon class="chev" name="chevron-down" [size]="14" />
-                        <span><span class="cell-title">{{ productName(r) }}</span><span class="cell-sub">#{{ r.id }}</span></span>
+                        <span><span class="cell-title">{{ productName(r) }}</span><span class="cell-sub">Rental #{{ r.id }}</span></span>
                       </button>
                     </td>
                     <td data-label="Customer">{{ customerName(r) }}</td>
@@ -125,7 +121,6 @@
                           <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not yet' }}</dd></div>
                           <div><dt>Return</dt><dd>{{ r.returnDate ? dateLabel(r.returnDate) : 'Not yet' }}</dd></div>
                           <div><dt>Deposit</dt><dd>{{ money(r.deposit) }}</dd></div>
-                          <div><dt>Customer id</dt><dd class="mono">{{ r.customerId }}</dd></div>
                         </dl>
                       </td>
                     </tr>
@@ -134,6 +129,7 @@
               </tbody>
             </table>
           </div>
+          <ui-pager [list]="pagedRentals" label="Rental pages" />
         </section>
       } @else {
         <div class="panel">

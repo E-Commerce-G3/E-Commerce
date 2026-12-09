@@ -1,9 +1,12 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import type { Category } from '../../../models/category';
 import type { Company } from '../../../models/company';
 import type { Product } from '../../../models/product';
+import { CategoryService } from '../../../services/categories-api';
 import { CompaniesApi } from '../../../services/companies-api';
+import { offerLabel } from '../../company/company-manage-products/product-options';
 import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
@@ -19,13 +22,15 @@ type ProductDraft = {
 
 @Component({
   selector: 'app-admin-manage-products',
-  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-products.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-products.css'],
 })
 export class AdminManageProducts {
   protected readonly products = signal<Product[]>([]);
   protected readonly companies = signal<Company[]>([]);
+  protected readonly categories = signal<Category[]>([]);
+  protected readonly offerLabel = offerLabel;
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal('');
   protected readonly companyLoadError = signal('');
@@ -48,14 +53,6 @@ export class AdminManageProducts {
   protected readonly companyIds = computed(() => [...new Set(this.products().map(({ companyId }) => companyId))].sort());
   protected readonly categoryIds = computed(() => [...new Set(this.products().map(({ categoryId }) => categoryId))].sort());
   protected readonly offerTypes = computed(() => [...new Set(this.products().map(({ offerType }) => offerType))].sort());
-  protected readonly statistics = computed(() => [
-    { label: 'Total products', value: this.products().length },
-    ...this.offerTypes().map((offerType) => ({
-      label: `Recorded “${offerType}” offers`,
-      value: this.products().filter((product) => product.offerType === offerType).length,
-    })),
-  ]);
-
   protected readonly filteredProducts = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     return this.products().filter((product) => {
@@ -71,10 +68,13 @@ export class AdminManageProducts {
       );
     });
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedProducts = pagedList(this.filteredProducts, 10);
 
   constructor(
     private readonly productsApi: ProductsApi,
     private readonly companiesApi: CompaniesApi,
+    private readonly categoryService: CategoryService,
     private readonly ordersApi: OrdersApi,
     private readonly rentalsApi: RentalsApi,
   ) {
@@ -91,7 +91,7 @@ export class AdminManageProducts {
         this.isLoading.set(false);
       },
       error: () => {
-        this.loadError.set('Could not load products from Saif’s API. Check the connection and retry.');
+        this.loadError.set('Products couldn’t be loaded. Try again.');
         this.isLoading.set(false);
       },
     });
@@ -120,8 +120,12 @@ export class AdminManageProducts {
     this.offerFilter.set((event.target as HTMLSelectElement).value);
   }
 
+  protected categoryLabel(categoryId: string): string {
+    return this.categories().find((category) => category.id === categoryId)?.name || 'Uncategorised';
+  }
+
   protected companyLabel(companyId: string): string {
-    return this.companies().find((company) => company.id === companyId)?.name || companyId || 'Unavailable';
+    return this.companies().find((company) => company.id === companyId)?.name || 'Unknown company';
   }
 
   protected priceSummary(product: Product): string {
@@ -227,7 +231,7 @@ export class AdminManageProducts {
       this.editDraft.set(null);
       this.actionMessage.set(`Saved changes to ${updated.name}.`);
     } catch {
-      this.editError.set('The product was not updated. Check the API connection and retry.');
+      this.editError.set('The product wasn’t updated. Try again.');
     } finally {
       this.savingProductId.set('');
     }
@@ -276,7 +280,7 @@ export class AdminManageProducts {
       this.deleteCandidate.set(null);
       this.actionMessage.set(`${product.name} was removed.`);
     } catch {
-      this.deleteError.set('The product was not removed. Check the API connection and retry.');
+      this.deleteError.set('The product wasn’t removed. Try again.');
     } finally {
       this.deletingId.set('');
     }
@@ -285,8 +289,10 @@ export class AdminManageProducts {
   private loadCompanies(): void {
     this.companiesApi.getCompanies().subscribe({
       next: (companies) => this.companies.set(companies),
-      error: () => this.companyLoadError.set('Company names are unavailable; showing company IDs.'),
+      error: () => this.companyLoadError.set('Company names couldn’t be loaded.'),
     });
+    // Category names for the table and filter (shared, cached catalog data).
+    this.categoryService.getCategories().subscribe({ next: (list) => this.categories.set(list), error: () => undefined });
   }
 
   private optionalPrice(value: string): number | null {

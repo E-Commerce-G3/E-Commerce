@@ -236,9 +236,22 @@ This project uses the **Airbnb** design system from Open Design (category: E-Com
 - **Own brand, not Airbnb's.** Use the Eventory name and logo. Never use the Airbnb wordmark, the Bélo logo, Airbnb product names or Airbnb photography.
 - **Font:** Airbnb Cereal VF is proprietary; use **Inter** (DESIGN.md's named free substitute).
 - **`--surface` means the soft tint** (Soft Cloud) in this codebase; cards and panels sit on `--bg` with a hairline border.
-- **The dashboard sidebar (company, provider, admin, delivery layouts) is kept as it is.** Only the content area is restyled.
 - **Dashboards (Company, Provider, Admin, Delivery pages):** same tokens, denser: `.stat` tiles, `.table` in `.table-wrap`, `.tabs`/`.chips` filters, 24–32px section spacing.
 - **Currency:** JOD. Layouts must work in RTL (Arabic, feature 31). Use logical CSS properties.
 - **Validation:** every date, email and quantity field shows the error state (`.field.invalid`, `.field-error`).
+
+### Eventory theme (2026-12-09, inspired by the MasterPiece project)
+
+Every page uses this theme, built after the team's earlier MasterPiece storefront: public pages, login and register, and the company, provider, admin and delivery dashboards. Where it conflicts with the Airbnb rules above (accent color, fonts, pill buttons, card shadows, the sidebar color), this section wins; spacing, tables, forms and accessibility rules above still apply.
+
+- **Colors:** navy `--brand-navy` for the navbar and footer, crimson `--brand-crimson` as the accent (buttons, prices, title bars). Text on navy uses `--brand-crimson-light` for accents (crimson on navy fails contrast). All are tokens in `tokens.css`.
+- **Type:** Poppins for headings and buttons, Open Sans for body text (Google Fonts, loaded in `index.html`).
+- **Navbar:** navy, transparent over the home hero until you scroll; centered links, search button that opens a full-screen search panel, cart, and a crimson account pill. Below 1024px the links move to the menu sheet. The currency switcher lives in the footer and the menu.
+- **Home:** full-bleed photo hero with a dark overlay, spaced uppercase eyebrow, two pill buttons; a features strip that overlaps the hero (only true claims); section titles with a short crimson bar; listing cards are white with a soft shadow and a crimson price.
+- **Page headers:** a full-width light band with a centered title.
+- **Dashboards:** navy sidebar card with a light-crimson active item on a light band background; panels, stat tiles and tables are white cards with the soft shadow; active tabs are crimson.
+- **Dashboard content:** a home page leads with what needs action (pending items, linked to where they're handled), then at most four KPIs, then recent activity. Show names, never raw IDs (company, provider, category, product). No developer-facing copy on screen: no "Owner", API or Firebase source lines, "AI feature N" badges or notes about data limits. Status filters are tabs with counts instead of separate count tiles.
+- **Files:** `src/app/shared/styles/eventory-theme.css` (scoped to the six layout hosts; rules under `.site-main` are public only, under `.dashboard-main` dashboards only), `layouts/dashboard-layout.css`, `layouts/public-layout/public-header.css`, `public-search.css`, `public-layout-footer.css`, `pages/public/home/home-hero.css`.
+- **Not copied:** MasterPiece's template code, images, Bootstrap or jQuery. Pills are allowed for buttons here; keep 44px touch targets and logical properties for RTL.
 
 Open Design project: not created (keeps credits). These files are the source of truth.

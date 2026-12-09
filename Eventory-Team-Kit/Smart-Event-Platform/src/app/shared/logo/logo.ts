@@ -26,12 +26,14 @@ import { Component, input } from '@angular/core';
                 stroke-linecap="round" stroke-dasharray="0 12.57" />
       </svg>
     } @else {
-      <svg viewBox="0 -70 450 94" aria-hidden="true">
+      <!-- Positions measured from Inter 500 at 100px: "event" is 265.3 wide, the "o" ink spans x 269–321 and
+           y -56–2, "ry" starts at 324.8 (kerned "evento"). textLength keeps the spacing if a fallback font draws. -->
+      <svg viewBox="0 -70 426 94" aria-hidden="true">
         <g font-family="Inter, -apple-system, system-ui, Helvetica Neue, sans-serif" font-weight="500" font-size="100" fill="currentColor">
-          <text x="0" y="0">event</text>
-          <text x="348.8" y="0">ry</text>
+          <text x="0" y="0" textLength="265.3" lengthAdjust="spacingAndGlyphs">event</text>
+          <text x="324.8" y="0" textLength="97.8" lengthAdjust="spacingAndGlyphs">ry</text>
         </g>
-        <circle class="ring" cx="316.8" cy="-26.5" r="22.5" fill="none" stroke-width="11"
+        <circle class="ring" cx="295.3" cy="-27" r="22.5" fill="none" stroke-width="11"
                 stroke-linecap="round" stroke-dasharray="0 17.67" />
       </svg>
     }

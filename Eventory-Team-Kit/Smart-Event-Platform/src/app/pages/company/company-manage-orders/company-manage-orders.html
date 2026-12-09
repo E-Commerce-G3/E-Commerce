@@ -1,15 +1,24 @@
-<!-- Page 48 · Manage Orders · Owner: P1 Ahmad · AHM-09 · Redesign v2 (Airbnb hosting dashboard) -->
+<!-- Page 48 · Manage Orders · Owner: P1 Ahmad · AHM-09 · Rework 2026-12-09: status tabs with counts -->
 <section class="dash" aria-label="Orders">
   @let listing = state();
-  <ui-page-header title="Orders" [description]="(companyId() ? name() + ' · ' : '') + 'Confirm, ship and deliver purchase orders for your products.'">
-    @if (companyId()) {
-      <a class="btn btn-outline" routerLink="/company/inventory">View inventory</a>
+  <ui-page-header title="Orders" [description]="(tab() === 'quotes' ? 'Answer customers who asked several suppliers for a price.' : 'Confirm, ship and deliver purchase orders for your products.')">
+    @if (companyId() && tab() === 'orders') {
       <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="listing.kind === 'loading' || !!pending()">
         <ui-icon name="clock" [size]="16" /> Refresh
       </button>
     }
   </ui-page-header>
 
+  <nav class="tabs order-tabs" aria-label="Order type">
+    <button type="button" class="tab" [class.active]="tab() === 'orders'" [attr.aria-pressed]="tab() === 'orders'" (click)="showTab('orders')">Purchase orders</button>
+    <button type="button" class="tab" [class.active]="tab() === 'quotes'" [attr.aria-pressed]="tab() === 'quotes'" (click)="showTab('quotes')">
+      Quote requests
+    </button>
+  </nav>
+
+  @if (tab() === 'quotes') {
+    <app-company-rfqs [embedded]="true" />
+  } @else {
   @if (feedback(); as update) {
     <div class="alert notice-stack" [class.alert-danger]="update.tone === 'error'" [class.alert-success]="update.tone !== 'error'"
       [attr.role]="update.tone === 'error' ? 'alert' : 'status'">
@@ -39,12 +48,6 @@
       </div>
     }
     @case ('ready') {
-      <section class="stats" aria-label="Company order totals">
-        @for (metric of metrics(); track metric.label) {
-          <ui-stat [label]="metric.label" [value]="metric.value" />
-        }
-      </section>
-
       @if (!orders().length) {
         <div class="panel">
           <ui-empty-state icon="cart" title="No orders yet" text="Purchase orders for your products will appear here. Keep your catalog up to date to get your first order.">
@@ -55,12 +58,20 @@
         <section class="panel flush" aria-labelledby="list-heading">
           <div class="panel-head">
             <div>
-              <h2 id="list-heading">Company orders</h2>
-              @if (!badRange() && shown().length) {
-                <p role="status">Showing {{ firstIndex() + 1 }}–{{ firstIndex() + shown().length }} of {{ results().length }} orders</p>
+              <h2 id="list-heading" class="sr-only">Purchase orders</h2>
+              @if (!badRange() && results().length) {
+                <p role="status">{{ results().length }} {{ results().length === 1 ? 'order' : 'orders' }}</p>
               }
             </div>
           </div>
+
+          <nav class="tabs status-tabs" aria-label="Filter by status">
+            @for (option of statusTabs(); track option.value) {
+              <button type="button" class="tab" [class.active]="status() === option.value" [attr.aria-pressed]="status() === option.value" (click)="status.set(option.value)">
+                {{ option.label }} <span class="count">{{ option.count }}</span>
+              </button>
+            }
+          </nav>
 
           <div class="filter-row" role="group" aria-label="Filter orders">
             <label class="search" for="seller-order-search">
@@ -70,15 +81,6 @@
                 placeholder="Order number, customer or product" (input)="search.set(term.value)">
             </label>
             <div class="pills">
-              <label class="pill">
-                <span>Status</span>
-                <select id="seller-order-status" #statusInput [value]="status()" (change)="status.set(statusInput.value)">
-                  <option value="all">All statuses</option>
-                  @for (option of statusOptions; track option[0]) {
-                    <option [value]="option[0]">{{ option[1] }}</option>
-                  }
-                </select>
-              </label>
               <label class="pill" [class.invalid]="badRange()">
                 <span>From</span>
                 <input type="date" id="seller-order-from" #fromInput [value]="from()" (input)="from.set(fromInput.value)"
@@ -102,7 +104,7 @@
 
           @if (badRange()) {
             <p class="field-error range-error" role="alert">The end date must be on or after the start date.</p>
-          } @else if (!shown().length) {
+          } @else if (!results().length) {
             <div role="status">
               <ui-empty-state icon="filter" title="No orders match these filters">
                 <button class="btn btn-outline" type="button" (click)="reset()">Clear filters</button>
@@ -110,7 +112,7 @@
             </div>
           } @else {
             <div class="order-rows">
-            @for (row of shown(); track row.order.id) {
+            @for (row of pagedRows.items(); track row.order.id) {
               @let order = row.order;
               @let profile = customers().get(order.customerId);
               <details class="order-row" #detail (toggle)="openDetails(detail.open, row)">
@@ -119,7 +121,7 @@
                     <span class="order-id"><span class="cell-title">Order #{{ order.id }}</span>
                       <span class="cell-sub">{{ row.date === null ? 'Date unavailable' : (row.date | date:'mediumDate':'+0300') }}</span>
                     </span>
-                    <span class="customer-name">{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Customer unavailable') }}</span>
+                    <span class="customer-name">{{ profile?.name || 'Customer' }}</span>
                     @if (row.receipt) {
                       <app-order-status-badge [status]="order.status" />
                       <strong class="amount">{{ order.totalPrice | number:'1.2-3' }} JOD</strong>
@@ -135,7 +137,7 @@
                     <dl class="kv">
                       <div>
                         <dt>Customer</dt>
-                        <dd>{{ profile?.name || (order.customerId ? 'Customer #' + order.customerId : 'Unavailable') }}</dd>
+                        <dd>{{ profile?.name || 'Customer' }}</dd>
                         @if (profile?.email; as email) { <dd class="cell-sub">{{ email }}</dd> }
                         @if (profile?.phone; as phone) { <dd class="cell-sub">{{ phone }}</dd> }
                       </div>
@@ -183,16 +185,11 @@
               </details>
             }
             </div>
-            @if (pageCount() > 1) {
-              <nav class="pagination" aria-label="Company order pages">
-                <button class="btn btn-outline btn-sm" type="button" (click)="changePage(-1)" [disabled]="currentPage() === 1">Previous</button>
-                <span class="muted">Page {{ currentPage() }} of {{ pageCount() }}</span>
-                <button class="btn btn-outline btn-sm" type="button" (click)="changePage(1)" [disabled]="currentPage() === pageCount()">Next</button>
-              </nav>
-            }
+            <ui-pager [list]="pagedRows" label="Order pages" />
           }
         </section>
       }
     }
+  }
   }
 </section>

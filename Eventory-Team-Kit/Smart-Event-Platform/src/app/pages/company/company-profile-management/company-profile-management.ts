@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
@@ -23,7 +23,7 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
  */
 @Component({
   selector: 'app-company-profile-management',
-  imports: [FormsModule, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid],
+  imports: [FormsModule, UiPageHeader, UiEmptyState, UiSkeletonGrid],
   templateUrl: './company-profile-management.html',
   styleUrls: ['../dashboard.css', './company-profile-management.css'],
 })

@@ -39,7 +39,7 @@
   } @else if (filteredCompanies().length) {
     <p class="count" role="status">{{ filteredCompanies().length }} {{ filteredCompanies().length === 1 ? 'company' : 'companies' }}</p>
     <ul class="grid">
-      @for (company of filteredCompanies(); track company.id) {
+      @for (company of shownCompanies.items(); track company.id) {
         <li>
           <a class="co-card" [routerLink]="['/companies', company.id]">
             <span class="cover">
@@ -62,6 +62,7 @@
         </li>
       }
     </ul>
+    <ui-load-more [list]="shownCompanies" noun="companies" />
   } @else {
     <ui-empty-state icon="companies" title="No results" text="Try another search word or business type.">
       <button type="button" class="btn btn-outline" (click)="searchTerm.set(''); typeFilter.set(''); locationFilter.set('')">Clear filters</button>

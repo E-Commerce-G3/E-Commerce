@@ -10,7 +10,7 @@ import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
 import { WishlistsApi } from '../../../services/wishlists-api';
-import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiIcon, UiPageHeader, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
 import {
   PRODUCT_ITEM_TYPE,
 } from '../../company/company-manage-products/product-options';
@@ -35,7 +35,7 @@ interface SavedCard {
 // Page 09 — Wishlist. Owner: P4 — Saif. Task: SAI-07 in tasks/saif.md.
 @Component({
   selector: 'app-wishlist',
-  imports: [RouterLink, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid],
+  imports: [RouterLink, UiEmptyState, UiIcon, UiPageHeader, UiPhoto, UiSkeletonGrid],
   templateUrl: './wishlist.html',
   styleUrls: ['./wishlist.css'],
 })

@@ -1,5 +1,6 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiPhoto, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiPhoto, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, from, of, switchMap } from 'rxjs';
 import { NewProduct, Product } from '../../../models/product';
@@ -13,7 +14,7 @@ import { offerLabel } from './product-options';
 // Page 42 — Manage Products. Owner: P4 — Saif. Task: SAI-02 in tasks/saif.md.
 @Component({
   selector: 'app-company-manage-products',
-  imports: [ProductForm, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPhoto],
+  imports: [RouterLink, ProductForm, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPhoto, UiPager],
   templateUrl: './company-manage-products.html',
   styleUrls: ['../dashboard.css', './company-manage-products.css'],
 })
@@ -28,6 +29,12 @@ export class CompanyManageProducts {
 
   protected readonly offerLabel = offerLabel;
   protected readonly products = signal<Product[]>([]);
+  /** The catalog in name order (rework 2026-12-09). */
+  protected readonly sorted = computed(() => [...this.products()].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedProducts = pagedList(this.sorted, 10);
+  /** Product waiting for the delete confirmation sheet. */
+  protected readonly pendingDelete = signal<Product | null>(null);
   protected readonly state = signal<'loading' | 'error' | 'no-company' | 'ready'>('loading');
   /** 'new' while creating, the product while editing, null when the form is closed. */
   protected readonly editing = signal<Product | 'new' | null>(null);
@@ -104,8 +111,7 @@ export class CompanyManageProducts {
   protected remove(product: Product): void {
     // Integration 2026-12-09: open orders and every rental read the product by id, so a referenced
     // product is not deleted. Delivered and cancelled orders keep their own name and price.
-    const question = `Delete "${product.name}"? This cannot be undone.`;
-    if (!confirm(question)) return;
+    this.pendingDelete.set(null);
     this.deletingId.set(product.id);
     this.message.set('');
     this.actionError.set('');

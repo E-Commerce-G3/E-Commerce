@@ -10,7 +10,7 @@
 .card h2, .side-card h2 { font-size: var(--text-lg); }
 
 /* Collapsible AI tools and dashboards. */
-.disclosure { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+.disclosure { border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card, 0 0 0 1px var(--border)); }
 .disclosure > summary {
   display: flex; align-items: center; gap: var(--space-3); min-block-size: 56px; padding: var(--space-3) var(--space-5);
   font-weight: 600; cursor: pointer; list-style: none; border-radius: var(--radius-md);

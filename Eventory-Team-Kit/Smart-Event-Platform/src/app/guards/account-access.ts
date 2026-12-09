@@ -65,6 +65,28 @@ function requireProvider(kind: 'service' | 'delivery'): CanActivateChildFn {
 
 export const signedInGuard = requireAccess(() => true);
 export const customerGuard = requireAccess(({ account }) => account?.accountType === 'customer');
+/**
+ * Cart, checkout and payment (guest checkout, 2026-12-09): open to signed-out shoppers and to
+ * customers. Company, provider and admin accounts are still sent to login as forbidden. A customer
+ * arriving with items from a guest cart gets them merged into their account cart.
+ */
+export const guestOrCustomerGuard: CanActivateChildFn = async (_route, state) => {
+  const injector = inject(Injector);
+  const { AuthService } = await import('../services/auth');
+  let access: SessionAccess | null | undefined;
+  try {
+    access = await injector.get(AuthService).sessionAccess();
+  } catch {
+    access = undefined;
+  }
+  if (access === null) return true;
+  const result = await checkAccess(injector, inject(Router), ({ account }) => account?.accountType === 'customer', state.url);
+  if (result === true && access) {
+    const { GuestCart } = await import('../pages/commerce/guest-cart');
+    await injector.get(GuestCart).mergeInto(access.user.uid).catch(() => undefined);
+  }
+  return result;
+};
 /** Companies sell and rent equipment (pages 41–44, 47–50). */
 export const companyGuard = requireAccess(({ account }) => account?.accountType === 'company');
 /** Service providers other than delivery (pages 41, 45, 46, 49, 50). */

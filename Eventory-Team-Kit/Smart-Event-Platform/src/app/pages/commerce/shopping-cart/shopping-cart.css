@@ -94,3 +94,7 @@ h1, h2, h3, p { margin: 0; }
   .seller-head { padding-inline: var(--space-4); }
   .rental-foot { padding-inline: var(--space-4); }
 }
+
+/* #3 and #6 panel, under the cart (or the empty state) */
+app-cart-ai-panel.cart-ai { max-inline-size: 760px; margin-block-start: var(--space-12); }
+app-cart-ai-panel.cart-ai.empty { margin: var(--space-8) auto 0; }

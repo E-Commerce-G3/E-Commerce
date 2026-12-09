@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -70,7 +70,7 @@ function validImage(value: string): boolean {
 
 @Component({
   selector: 'app-company-manage-services',
-  imports: [DatePipe, FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './company-manage-services.html',
   styleUrls: ['../dashboard.css', './company-manage-services.css'],
 })
@@ -112,6 +112,10 @@ export class CompanyManageServices {
     return this.api().isDemo ? demoCompanyId : (this.providerId() ?? '');
   }
   protected readonly rows = signal<Entry[]>([]);
+  /** Listings in name order (rework 2026-12-09). */
+  protected readonly sortedRows = computed(() => [...this.rows()].sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''))));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedServices = pagedList(this.sortedRows, 10);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly loadError = signal(false);

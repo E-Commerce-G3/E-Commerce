@@ -51,7 +51,8 @@
             ],
             "styles": [
               "design-system/tokens.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/app/shared/styles/eventory-theme.css"
             ]
           },
           "configurations": {

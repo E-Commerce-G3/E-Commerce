@@ -1,33 +1,28 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
-<!-- Public header, redesign v2 (Airbnb): logo · category tabs · account on the first row, the big
-     search pill on the second. Scrolling collapses it into one row with a mini search pill. -->
-<header class="site-header" [class.compact]="compact()" [class.expanded]="expanded()">
+<!-- Public header (public theme, 2026-12-09, inspired by MasterPiece): a navy bar with the logo,
+     centred text links and icon actions. On the home page it sits transparent over the hero
+     until the page scrolls. The search icon opens a full-screen search panel. -->
+<header class="site-header" [class.over-hero]="overHero()">
   <div class="header-row">
     <a class="brand" routerLink="/" aria-label="Eventory home"><app-logo /></a>
 
-    <nav class="tabs-nav" aria-label="Browse">
+    <nav class="main-nav" aria-label="Main">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Home</a>
       @for (item of mainLinks; track item.link) {
-        <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">
-          <ui-icon [name]="item.icon" [size]="26" />
-          <span>{{ item.label }}</span>
-        </a>
+        <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
       }
+      <a routerLink="/ai" routerLinkActive="active" ariaCurrentWhenActive="page" class="ai-link">
+        <ui-icon name="sparkles" [size]="14" /> AI planner
+      </a>
     </nav>
 
-    <button type="button" class="mini-pill" aria-label="Open search" (click)="expand(searchInput)">
-      <span class="mini-what">Search anything</span>
-      <span class="mini-sep" aria-hidden="true"></span>
-      <span class="mini-in">{{ typeLabel() }}</span>
-      <span class="mini-go" aria-hidden="true"><ui-icon name="search" [size]="14" /></span>
-    </button>
-
     <div class="actions">
-      <a class="host-link" routerLink="/ai" routerLinkActive="active">
-        <ui-icon name="sparkles" [size]="16" /> AI planner
-      </a>
-      <app-locale-switcher class="header-currency" [compact]="true" />
-      <a class="round-btn" routerLink="/cart" routerLinkActive="active" aria-label="Cart">
+      <button type="button" class="icon-btn" aria-label="Search" aria-controls="search-panel"
+        [attr.aria-expanded]="expanded()" (click)="openSearch()">
+        <ui-icon name="search" [size]="20" />
+      </button>
+      <a class="icon-btn" routerLink="/cart" routerLinkActive="active" aria-label="Cart">
         <ui-icon name="cart" [size]="20" />
       </a>
 
@@ -35,13 +30,12 @@
         <button
           type="button"
           class="account-pill"
-          aria-label="Main menu"
+          aria-label="Account menu"
           aria-haspopup="menu"
           aria-controls="account-panel"
           [attr.aria-expanded]="accountOpen()"
           (click)="toggleAccount()"
         >
-          <ui-icon name="menu" [size]="16" />
           <span class="avatar" [class.signed-in]="session.role() !== 'guest' && session.role() !== 'loading'" aria-hidden="true">
             @if (initial(); as letter) {
               {{ letter }}
@@ -49,6 +43,9 @@
               <ui-icon name="user" [size]="18" />
             }
           </span>
+          @if (session.role() === 'guest') {
+            <span class="account-label">Log in</span>
+          }
         </button>
 
         @if (accountOpen()) {
@@ -89,41 +86,28 @@
 
       <button
         type="button"
-        class="round-btn menu-btn"
+        class="icon-btn menu-btn"
         aria-controls="mobile-menu"
         [attr.aria-expanded]="menuOpen()"
         [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
         (click)="toggleMenu()"
       >
-        <ui-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
+        <ui-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="22" />
       </button>
     </div>
   </div>
 
-  <div class="search-row">
-    <form class="search-pill" role="search" (submit)="search($event, searchInput, searchType)">
-      <label class="seg seg-what">
-        <span class="seg-label">What</span>
-        <input #searchInput type="search" name="q" placeholder="Chairs, a DJ, a garden venue…" aria-label="What are you looking for" />
-      </label>
-      <span class="seg-divider" aria-hidden="true"></span>
-      <label class="seg seg-type">
-        <span class="seg-label">Look in</span>
-        <select #searchType name="type" aria-label="Search in" (change)="typeLabel.set(optionLabel(searchType))">
-          <option value="products">Products</option>
-          <option value="services">Services</option>
-          <option value="companies">Companies</option>
-        </select>
-      </label>
-      <button type="submit" class="search-go" aria-label="Search">
-        <ui-icon name="search" [size]="18" />
-        <span class="go-label">Search</span>
-      </button>
-    </form>
-  </div>
-
   @if (menuOpen()) {
     <div id="mobile-menu" class="mobile-menu">
+      <nav class="mobile-list" aria-label="Browse" (click)="closeAll()">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home <ui-icon name="chevron-right" [size]="16" /></a>
+        @for (item of mainLinks; track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }} <ui-icon name="chevron-right" [size]="16" /></a>
+        }
+        <a routerLink="/ai" routerLinkActive="active">AI planner <ui-icon name="chevron-right" [size]="16" /></a>
+        <a routerLink="/search" routerLinkActive="active">Advanced search <ui-icon name="chevron-right" [size]="16" /></a>
+      </nav>
+
       @if (session.role() === 'guest') {
         <div class="mobile-auth" (click)="closeAll()">
           <a class="btn btn-primary btn-lg" routerLink="/login">Log in</a>
@@ -145,12 +129,6 @@
         </nav>
       }
 
-      <p class="mobile-title">Explore</p>
-      <nav class="mobile-list" aria-label="Main" (click)="closeAll()">
-        <a routerLink="/ai" routerLinkActive="active">AI planner <ui-icon name="chevron-right" [size]="16" /></a>
-        <a routerLink="/search" routerLinkActive="active">Advanced search <ui-icon name="chevron-right" [size]="16" /></a>
-      </nav>
-
       <div class="mobile-currency">
         <span>Display currency</span>
         <app-locale-switcher [compact]="true" />
@@ -166,8 +144,28 @@
   }
 </header>
 
+<!-- Full-screen search panel (MasterPiece's search area): same ?q= and ?type= as before. -->
 @if (expanded()) {
-  <div class="search-scrim" (click)="collapse()"></div>
+  <div id="search-panel" class="search-panel" role="dialog" aria-modal="true" aria-labelledby="search-panel-title">
+    <button type="button" class="search-close" aria-label="Close search" (click)="collapse()">
+      <ui-icon name="close" [size]="22" />
+    </button>
+    <form class="search-box" role="search" (submit)="search($event, searchInput, searchType)">
+      <p class="search-eyebrow">Search Eventory</p>
+      <h2 id="search-panel-title" class="search-title">What are you looking for?</h2>
+      <div class="search-fields">
+        <label class="sr-only" for="site-search">What are you looking for</label>
+        <input #searchInput id="site-search" type="search" name="q" placeholder="Chairs, a DJ, a garden venue…" />
+        <label class="sr-only" for="site-search-type">Search in</label>
+        <select #searchType id="site-search-type" name="type">
+          <option value="products">Products</option>
+          <option value="services">Services</option>
+          <option value="companies">Companies</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-lg"><ui-icon name="search" [size]="18" /> Search</button>
+      </div>
+    </form>
+  </div>
 }
 
 <main id="main" class="site-main" tabindex="-1">
@@ -203,11 +201,16 @@
   }
 </nav>
 
-<!-- Footer, redesign v2 (Airbnb): soft-cloud band, link columns, then a legal bar with the
-     currency switcher on the end side. -->
+<!-- Footer, public theme (inspired by MasterPiece): navy band, an about column, link columns
+     with crimson underline bars, then a legal bar with the currency switcher. -->
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-cols">
+      <section class="footer-col footer-about" aria-labelledby="footer-about-title">
+        <h2 id="footer-about-title">About Eventory</h2>
+        <p>One place to plan an event in Jordan: buy or rent equipment, book services, venues and catering, and manage it all from your account.</p>
+        <a class="btn btn-primary btn-sm" routerLink="/register">List your business</a>
+      </section>
       @for (column of footerColumns; track column.title) {
         <nav class="footer-col" [attr.aria-label]="column.title">
           <h2>{{ column.title }}</h2>

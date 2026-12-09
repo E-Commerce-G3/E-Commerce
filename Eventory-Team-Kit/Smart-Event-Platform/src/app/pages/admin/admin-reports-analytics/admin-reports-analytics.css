@@ -1,20 +1,9 @@
-/* Page 59 · Admin reports and analytics · redesign v2. Layout and period bar from ../../company/dashboard.css; admin pieces from ../admin-page.css. */
-.period-note { margin: calc(-1 * var(--space-6)) 0 0; padding-inline: var(--space-5); color: var(--muted); font-size: var(--text-xs); }
-.overview { display: grid; gap: var(--space-4); }
-.section-head h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; }
-.section-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
-.metric { display: grid; gap: var(--space-2); align-content: start; justify-items: start; min-inline-size: 0; }
-.metric ui-stat { inline-size: 100%; }
-.data-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding-inline: var(--space-1); }
-
+/* Page 59 · Admin reports and analytics · Eventory theme rework (2026-12-09). Layout and period bar from ../../company/dashboard.css; admin pieces from ../admin-page.css. */
 .report-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--space-6); align-items: start; }
 .partial { margin: 0; border-radius: 0; }
-.sales { display: grid; gap: var(--space-2); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--fg); color: var(--bg); }
-.sales h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
-.sales h3 { margin: var(--space-3) 0 0; font-size: var(--text-base); font-weight: 600; }
-.sales-period, .sales-note { margin: 0; font-size: var(--text-sm); opacity: 0.8; }
-.revenue { margin: 0; font-size: var(--text-4xl); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.revenue small { font-size: var(--text-base); font-weight: 500; opacity: 0.8; letter-spacing: 0; }
-.sales .alert { color: var(--fg); }
+.pay-list { margin: 0; padding: 0; list-style: none; }
+.pay-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-block-end: 1px solid var(--border-soft); }
+.pay-list li:last-child { border-block-end: 0; }
+.pay-list strong { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 .loading-row { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 @media (max-width: 1000px) { .report-grid { grid-template-columns: minmax(0, 1fr); } }

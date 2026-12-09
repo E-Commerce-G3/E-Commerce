@@ -93,7 +93,7 @@
       }
       @if (filtered().length) {
         <ul class="grid-listings">
-          @for (entry of filtered(); track entry.id) {
+          @for (entry of shownEntries.items(); track entry.id) {
             <li>
               <ui-listing-card
                 [link]="['/', kind(), entry.id]"
@@ -109,6 +109,7 @@
             </li>
           }
         </ul>
+        <ui-load-more [list]="shownEntries" [noun]="nounFor[kind()]" />
       } @else if (!invalidNumbers()) {
         <ui-empty-state icon="search" title="No exact matches" text="Try changing or removing some of your filters.">
           <button type="button" class="btn btn-outline" (click)="reset()">Clear filters</button>

@@ -6,6 +6,7 @@ import { Observable, catchError, firstValueFrom, forkJoin, from, map, of, switch
 import type { Cart } from '../../../models/cart';
 import { AuthService } from '../../../services/auth';
 import { CartsApi } from '../../../services/carts-api';
+import { GuestCart } from '../../commerce/guest-cart';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
@@ -59,6 +60,7 @@ export class ProductDetails {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly cartsApi = inject(CartsApi);
+  private readonly guestCart = inject(GuestCart);
   private readonly router = inject(Router);
   private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
 
@@ -178,6 +180,12 @@ export class ProductDetails {
     const product = this.product();
     const quantity = this.quantity();
     if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
+    // Guest checkout: a signed-out shopper's cart lives in this browser until they sign in.
+    if ((await this.auth.sessionAccess().catch(() => undefined)) === null) {
+      this.guestCart.add(product.id, quantity);
+      await this.router.navigateByUrl('/cart');
+      return;
+    }
     const uid = await this.signedInUid('cart');
     if (!uid) return;
     this.cartBusy.set(true);

@@ -21,18 +21,20 @@ type Tab = 'current' | 'past';
 interface RentalRow {
   rental: Rental;
   name: string;
+  /** The renting company's name, from the product record ('' when unknown). */
+  seller: string;
   overdue: boolean;
   /** Return column: "Due Dec 22", "Returned Nov 13", "Overdue since Dec 22" or "—". */
   returnText: string;
 }
 
-import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 
 @Component({
   selector: 'app-my-rentals',
-  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiIcon, UiSkeletonGrid],
+  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiPageHeader, UiSkeletonGrid],
   templateUrl: './my-rentals.html',
-  styleUrl: './my-rentals.css',
+  styleUrls: ['../../account/account.css', './my-rentals.css'],
 })
 export class MyRentals {
   private readonly rentalsApi = inject(RentalsApi);
@@ -49,7 +51,8 @@ export class MyRentals {
   private readonly rows = computed<RentalRow[]>(() =>
     this.rentals().map((rental) => ({
       rental,
-      name: this.products()[rental.productId]?.name ?? `Product ${rental.productId}`,
+      name: this.products()[rental.productId]?.name ?? 'Product unavailable',
+      seller: sellerName(this.products()[rental.productId]?.companyName, rental.companyId),
       overdue: isOverdue(rental, this.today),
       returnText: this.returnText(rental),
     })),
@@ -78,14 +81,6 @@ export class MyRentals {
 
   constructor() {
     this.load();
-  }
-
-  /** Redesign v2 (view only): month and day for the card's date tile. */
-  protected tileMonth(iso: string): string {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' });
-  }
-  protected tileDay(iso: string): number {
-    return new Date(`${iso}T00:00:00Z`).getUTCDate();
   }
 
   protected load(): void {
@@ -121,4 +116,9 @@ export class MyRentals {
     if (rental.status === 'rejected' || rental.status === 'cancelled') return '—';
     return `Due ${shortDateLabel(rental.endDate)}`;
   }
+}
+
+/** The company name, or '' when only the id-based fallback ("Company 12") is known: no raw ids on screen. */
+function sellerName(name: string | undefined, companyId: string): string {
+  return name && name !== `Company ${companyId}` ? name : '';
 }

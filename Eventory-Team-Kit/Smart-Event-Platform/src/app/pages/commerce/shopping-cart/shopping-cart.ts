@@ -15,11 +15,13 @@ import { isRentable, rentalCost, rentalDays } from '../../../services/rental-rul
 import { requireCustomerSession } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 import { CommerceSellers } from '../commerce-sellers';
+import { GuestCart } from '../guest-cart';
 import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar } from '../../../shared/ui';
+import { CartAiPanel, type CartAiLine } from './cart-ai-panel';
 
 @Component({
   selector: 'app-shopping-cart',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar, CartAiPanel],
   templateUrl: './shopping-cart.html',
   styleUrl: './shopping-cart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,7 @@ export class ShoppingCart {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly guestCart = inject(GuestCart);
 
   private readonly customerId = this.route.snapshot.data['customerId'] as string;
   private readonly carts = signal<Cart[]>([]);
@@ -42,8 +45,9 @@ export class ShoppingCart {
     ))),
   ), { initialValue: new Map<string, string>() });
 
-  protected readonly needsSignIn = !this.customerId;
-  protected readonly loading = signal(!!this.customerId);
+  /** Guest checkout: a signed-out shopper's cart is kept in this browser. */
+  protected readonly guest = !this.customerId;
+  protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly actionError = signal('');
   protected readonly notice = signal('');
@@ -95,8 +99,29 @@ export class ShoppingCart {
     this.purchaseLines().length > 0 && this.purchaseLines().every(line => !line.issue),
   );
 
+  /** #3 and #6 inline: what the AI panel is told about the cart. */
+  protected readonly aiLines = computed((): CartAiLine[] =>
+    this.lines().flatMap(line => line.product ? [{
+      name: line.product.name,
+      quantity: line.item.quantity,
+      mode: line.cart.type === 'rent' && line.cart.rentalDates
+        ? `rent ${line.cart.rentalDates.startDate} to ${line.cart.rentalDates.endDate}`
+        : 'buy',
+    }] : []),
+  );
+
+  /** An AI card added an item: reload quietly so the new line shows without the skeleton. */
+  protected async aiAdded(): Promise<void> {
+    try {
+      await this.refresh();
+      this.notice.set('Item added to your cart.');
+    } catch {
+      this.actionError.set('The item was added, but the cart did not refresh. Refresh your cart to see it.');
+    }
+  }
+
   ngOnInit(): void {
-    if (this.customerId) void this.load();
+    void this.load();
   }
 
   protected async load(): Promise<void> {
@@ -146,6 +171,12 @@ export class ShoppingCart {
 
   protected async remove(line: CartLine): Promise<void> {
     await this.perform(line.key, async () => {
+      if (this.guest) {
+        this.guestCart.save(this.guestCart.items().filter(item => item.productId !== line.item.productId));
+        await this.refresh();
+        this.notice.set('Item removed from your cart.');
+        return;
+      }
       let cart: Cart;
       try {
         cart = await firstValueFrom(this.cartsApi.getById(line.cart.id));
@@ -188,7 +219,9 @@ export class ShoppingCart {
   }
 
   private async refresh(): Promise<void> {
-    const carts = await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
+    const carts = this.guest
+      ? this.guestCart.carts()
+      : await firstValueFrom(this.cartsApi.listByCustomer(this.customerId));
     const { products, stock } = await this.catalog.readCart(carts);
     this.products.set(products);
     this.stock.set(stock);
@@ -199,6 +232,11 @@ export class ShoppingCart {
     const selection: CartSelection = cart.type === 'sale'
       ? { type: 'sale', rentalDates: null, items }
       : { type: 'rent', rentalDates: cart.rentalDates, items };
+    if (this.guest) {
+      this.guestCart.save(items);
+      this.carts.set(this.guestCart.carts());
+      return;
+    }
     await requireCustomerSession(this.auth, this.customerId);
     const saved = await firstValueFrom(this.cartsApi.update(cart.id, selection));
     this.carts.update(carts => carts.map(record => record.id === saved.id ? saved : record));
@@ -210,7 +248,7 @@ export class ShoppingCart {
     this.notice.set('');
     this.actionError.set('');
     try {
-      await requireCustomerSession(this.auth, this.customerId);
+      if (!this.guest) await requireCustomerSession(this.auth, this.customerId);
       await action();
     } catch {
       this.actionError.set('We couldn’t finish that action. Refresh your cart and try again.');

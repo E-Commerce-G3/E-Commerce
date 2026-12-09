@@ -1,59 +1,48 @@
-<!-- Page 51 · Admin Dashboard · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
+<!-- Page 51 · Admin Dashboard · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
 <div class="dash">
-  <ui-page-header title="Admin dashboard" description="Live record counts from the connected team APIs. Counts update when this page opens.">
-    <span headerMeta class="eyebrow">Platform overview</span>
-  </ui-page-header>
+  <ui-page-header title="Dashboard" description="What needs your review today, and how the marketplace is doing." />
 
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-head">
-      <h2 id="statistics-title">Platform statistics</h2>
-      <p>Unavailable data stays separate from a real zero count.</p>
+  @if (anyFailed()) {
+    <div class="alert alert-warn" role="status">
+      <p>Some figures couldn't be loaded and show a dash. Reopen the page to try again.</p>
     </div>
-    <div class="stats">
-      @for (metric of metrics(); track metric.key) {
-        <div class="metric" [class.unavailable]="metric.state !== 'loading' && metric.state !== 'ready'">
-          @if (metric.state === 'loading') {
-            <div class="sk sk-stat" role="status" [attr.aria-label]="metric.label + ': loading…'"></div>
-          } @else if (metric.state === 'ready') {
-            <ui-stat
-              [label]="metric.label"
-              [value]="metric.value + (metric.unit ? ' ' + metric.unit : '')"
-              [hint]="metric.note ? metric.note : metric.value === 0 ? 'The API returned no records.' : 'Records returned by the owner’s API.'"
-            />
-          } @else {
-            <ui-stat [label]="metric.label" value="—" [hint]="metric.note" />
-          }
-          <p class="data-note">
-            <span
-              class="badge"
-              [class.badge-success]="metric.state === 'ready'"
-              [class.badge-danger]="metric.state === 'error'"
-              [class.badge-muted]="metric.state !== 'ready' && metric.state !== 'error'"
-            >
-              @if (metric.state === 'loading') { Checking } @else if (metric.state === 'ready') { Live } @else if (metric.state === 'error') { Unavailable } @else { Not available }
+  }
+
+  <!-- 1. Needs attention -->
+  <section aria-labelledby="attention-title">
+    <h2 id="attention-title" class="block-title">Needs attention</h2>
+    <ul class="attention">
+      @for (item of attention(); track item.label) {
+        <li>
+          <a class="attention-item" [routerLink]="item.link" [class.has-items]="isNumber(item.value) && item.value > 0">
+            <span class="attention-icon" aria-hidden="true"><ui-icon [name]="item.icon" [size]="20" /></span>
+            <span class="attention-copy">
+              <span class="attention-label">{{ item.label }}</span>
+              <span class="attention-hint">{{ item.hint }}</span>
             </span>
-            {{ metric.source }}
-          </p>
-        </div>
+            <span class="attention-value">
+              @if (item.value === null) { … } @else if (isNumber(item.value)) { {{ item.value }} } @else { — }
+            </span>
+          </a>
+        </li>
       }
-    </div>
+    </ul>
   </section>
 
-  <section class="ai-band" aria-labelledby="multi-event-title">
-    <div>
-      <h2 id="multi-event-title">Multi-event overview <span class="badge badge-info">AI feature 27</span></h2>
-      <p>Compare events linked to the signed-in account, including clashes, budgets, readiness and priorities. This organizer view is account-scoped; it doesn't combine events across platform users.</p>
-    </div>
-    <a class="btn btn-dark" routerLink="/ai/events/all">Open event overview</a>
+  <!-- 2. Activity KPIs -->
+  <section class="stats" aria-label="Marketplace activity">
+    <ui-stat label="Purchase sales" icon="chart" [value]="isNumber(sales()) ? (sales() | number: '1.0-2') + ' JOD' : sales() === null ? '…' : '—'" hint="Confirmed, shipped and delivered orders" />
+    <ui-stat label="Orders" icon="cart" [value]="isNumber(orders()) ? orders()! : orders() === null ? '…' : '—'" />
+    <ui-stat label="Rentals" icon="calendar" [value]="isNumber(rentals()) ? rentals()! : rentals() === null ? '…' : '—'" />
+    <ui-stat label="Bookings" icon="party" [value]="isNumber(bookings()) ? bookings()! : bookings() === null ? '…' : '—'" />
   </section>
 
-  <div class="panels">
+  <div class="dash-columns">
+    <!-- 3. Recent activity -->
     <section class="panel" aria-labelledby="activity-title">
       <div class="panel-head">
-        <div>
-          <h2 id="activity-title">Recent activity</h2>
-          <p>Latest orders and rentals.</p>
-        </div>
+        <h2 id="activity-title">Recent activity</h2>
+        <a class="btn btn-sm btn-outline" routerLink="/admin/orders-rentals">View all</a>
       </div>
       @if (activity().state === 'loading') {
         <div aria-busy="true">
@@ -61,19 +50,15 @@
           <ui-skeleton-grid variant="row" [count]="4" />
         </div>
       } @else if (activity().state === 'error') {
-        <div class="alert alert-danger" role="alert">
-          <p><strong>Activity couldn't be loaded.</strong> The Commerce and Rental APIs couldn't be reached. Reopen the dashboard to retry.</p>
-        </div>
+        <p class="cell-sub">Recent orders and rentals couldn't be loaded.</p>
       } @else if (activity().entries.length === 0) {
-        <div role="status">
-          <ui-empty-state icon="clock" title="No dated activity yet" text="New orders and rentals with a creation time appear here." />
-        </div>
+        <ui-empty-state icon="clock" title="No activity yet" text="New orders and rentals appear here." />
       } @else {
         <ul class="activity-list">
           @for (entry of activity().entries; track entry.key) {
             <li>
               <span class="activity-text">
-                <a [routerLink]="entry.route">{{ entry.label }}</a>
+                <strong>{{ entry.label }}</strong>
                 <span class="cell-sub">{{ entry.detail }}</span>
               </span>
               <time class="cell-sub" [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
@@ -83,22 +68,31 @@
       }
     </section>
 
-    <nav class="panel" aria-labelledby="quick-links-title">
-      <div class="panel-head">
-        <div>
-          <h2 id="quick-links-title">Quick links</h2>
-          <p>Jump to an admin area.</p>
-        </div>
-      </div>
-      <div class="quick-links">
-        @for (link of quickLinks; track link.route) {
-          <a class="quick-link" [routerLink]="link.route">
-            <span class="quick-icon" aria-hidden="true">{{ link.initials }}</span>
-            <span>{{ link.label }}</span>
-            <ui-icon class="link-arrow" name="chevron-right" [size]="16" />
-          </a>
-        }
-      </div>
-    </nav>
+    <div class="side">
+      <!-- 4. Catalog at a glance -->
+      <section class="panel" aria-labelledby="catalog-title">
+        <div class="panel-head"><h2 id="catalog-title">Marketplace at a glance</h2></div>
+        <ul class="glance">
+          @for (row of catalog(); track row.label) {
+            <li>
+              <a [routerLink]="row.link">
+                <span>{{ row.label }}</span>
+                <strong>@if (row.value === null) { … } @else if (isNumber(row.value)) { {{ row.value }} } @else { — }</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- AI feature 27 entry point (Ruaa): the organizer view of the admin's own events. -->
+      <a class="panel events-link" routerLink="/ai/events/all">
+        <span class="attention-icon" aria-hidden="true"><ui-icon name="sparkles" [size]="20" /></span>
+        <span>
+          <strong>Your events overview</strong>
+          <span class="cell-sub">Compare your own events: clashes, budgets and what needs you first.</span>
+        </span>
+        <ui-icon class="chevron" name="chevron-right" [size]="16" />
+      </a>
+    </div>
   </div>
 </div>

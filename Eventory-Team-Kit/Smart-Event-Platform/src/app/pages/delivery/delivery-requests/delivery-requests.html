@@ -36,7 +36,7 @@
       <section class="panel" aria-labelledby="waiting-title">
         <div class="panel-head">
           <h2 id="waiting-title">Waiting for your answer</h2>
-          <span class="badge badge-muted" [attr.data-count]="data()!.requests.length">{{ data()!.requests.length }}</span>
+          <span class="badge badge-muted">{{ data()!.requests.length }}</span>
         </div>
         @if (!data()!.requests.length) {
           <p class="muted" role="status"><ui-icon name="check" [size]="16" /> No requests right now. New partner requests from companies appear here.</p>

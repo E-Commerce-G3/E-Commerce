@@ -34,6 +34,8 @@ import {
   UiSheet,
   UiSkeletonGrid,
   UiStickyBar,
+  UiLoadMore,
+  growingList,
 } from '../../../shared/ui';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
@@ -73,6 +75,7 @@ const headings = {
     UiSheet,
     UiSkeletonGrid,
     UiStickyBar,
+    UiLoadMore,
   ],
   templateUrl: './catalog.html',
   styleUrls: ['./catalog.css', './catalog-detail.css'],
@@ -374,6 +377,9 @@ export class ProviderCatalog {
           );
         }),
   );
+  /** First 12 listings, then 12 more per "Show more" (resets when the search or filters change). */
+  protected readonly shownEntries = growingList(this.filtered, 12);
+  protected readonly nounFor = { services: 'services', venues: 'venues', catering: 'catering offers' } as const;
 
   // ── Redesign v2 view helpers (display only; no data is read or written here) ──
 

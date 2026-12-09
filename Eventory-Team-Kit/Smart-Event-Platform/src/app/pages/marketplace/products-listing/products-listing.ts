@@ -14,7 +14,9 @@ import {
   UiIcon,
   UiListingCard,
   UiSheet,
+  UiLoadMore,
   UiSkeletonGrid,
+  growingList,
 } from '../../../shared/ui';
 import {
   MAX_RATING,
@@ -37,7 +39,7 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [MoneyPipe, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiSheet, UiSkeletonGrid],
+  imports: [MoneyPipe, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiLoadMore, UiSheet, UiSkeletonGrid],
   templateUrl: './products-listing.html',
   styleUrls: ['./products-listing.css'],
 })
@@ -64,6 +66,8 @@ export class ProductsListing {
   protected readonly filtersOpen = signal(false);
   private readonly products = signal<ListingProduct[]>([]);
   protected readonly results = computed(() => applyFilters(this.products(), this.filters()));
+  /** First 12 results, then 12 more per "Show more" (resets when the filters change). */
+  protected readonly shownResults = growingList(this.results, 12);
   protected readonly priceError = computed(() => badPriceRange(this.filters()));
   /** Filters set inside the filter sheet (category and sale/rent have their own controls). */
   protected readonly activeCount = computed(() => {

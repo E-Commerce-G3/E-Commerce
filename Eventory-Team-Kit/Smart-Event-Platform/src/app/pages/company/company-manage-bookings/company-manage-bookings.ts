@@ -1,5 +1,5 @@
-import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager } from '../../../shared/ui';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import type { Booking } from '../../../models/booking';
 import { AuthService } from '../../../services/auth';
 import { BookingCatalog } from '../../../services/booking-catalog';
@@ -9,7 +9,7 @@ import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
   selector: 'app-company-manage-bookings',
-  imports: [BookingSummary, UiPageHeader, UiIcon, UiEmptyState],
+  imports: [BookingSummary, UiPageHeader, UiIcon, UiEmptyState, UiPager],
   templateUrl: './company-manage-bookings.html',
   styleUrls: ['../dashboard.css', './company-manage-bookings.css'],
 })
@@ -21,6 +21,13 @@ export class CompanyManageBookings implements OnInit {
 
   protected readonly rows = signal<Booking[]>([]);
   protected readonly names = signal<Record<string, string>>({});
+  /** Rework 2026-12-09: requests waiting for an answer first, the rest below. */
+  protected readonly waiting = computed(() => this.rows().filter((b) => b.status === 'pending'));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedWaiting = pagedList(this.waiting, 10);
+  protected readonly others = computed(() => this.rows().filter((b) => b.status !== 'pending'));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedOthers = pagedList(this.others, 10);
   protected readonly loading = signal(true);
   protected readonly busyId = signal<string | null>(null);
   protected readonly error = signal('');

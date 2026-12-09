@@ -1,28 +1,25 @@
-<!-- Page 56 · Admin Manage Bookings (monitoring) · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash bookings-page" aria-label="Manage Bookings">
-  <ui-page-header title="Manage Bookings" description="Monitor bookings returned by the shared Booking & Events API.">
-    <span headerMeta class="eyebrow">Booking monitoring</span>
-    <span class="badge badge-muted" [attr.data-state]="state()">{{ state() === 'ready' ? bookings().length + ' bookings' : state() }}</span>
-  </ui-page-header>
-
-  <section class="stats" aria-label="Booking overview">
-    <ui-stat label="Total bookings" icon="calendar" [value]="state() === 'ready' ? '' + bookings().length : '—'" hint="Count includes booking records only. Events are excluded by the shared API’s recordType filter." />
-  </section>
+<!-- Page 56 · Admin Manage Bookings · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash bookings-page" aria-label="Bookings">
+  <ui-page-header title="Bookings" description="Every service, venue and catering booking. Providers approve their own; this view is for monitoring." />
 
   <section class="panel flush" aria-labelledby="bookings-title">
     <div class="panel-head">
-      <div>
-        <h2 id="bookings-title">All bookings</h2>
-        <p>Marketplace bookings</p>
-      </div>
+      <h2 id="bookings-title">All bookings</h2>
       <span class="badge badge-muted">{{ filteredBookings().length }} shown</span>
+    </div>
+
+    <div class="tabs type-tabs" role="tablist" aria-label="Booking status">
+      <button class="tab" type="button" role="tab" [attr.aria-selected]="statusFilter() === ''" (click)="statusFilter.set('')">All <span class="count">{{ bookings().length }}</span></button>
+      @for (status of statuses(); track status) {
+        <button class="tab" type="button" role="tab" [attr.aria-selected]="statusFilter() === status" (click)="statusFilter.set(status)">{{ status }} <span class="count">{{ statusCount(status) }}</span></button>
+      }
     </div>
 
     <div class="filters" role="group" aria-label="Filter bookings">
       <label class="search">
         <span class="sr-only">Search bookings</span>
         <ui-icon name="search" [size]="16" />
-        <input type="search" placeholder="Booking, customer, provider, or listing ID" [value]="search()" (input)="search.set($any($event.target).value)" />
+        <input type="search" placeholder="Search by booking number" [value]="search()" (input)="search.set($any($event.target).value)" />
       </label>
       <label class="pill"><span>Booking type</span>
         <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
@@ -30,19 +27,13 @@
           @for (type of types(); track type) { <option [value]="type">{{ type }}</option> }
         </select>
       </label>
-      <label class="pill"><span>Recorded status</span>
-        <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-          <option value="">All recorded statuses</option>
-          @for (status of statuses(); track status) { <option [value]="status">{{ status }}</option> }
-        </select>
-      </label>
-      <label class="pill"><span>Provider ID</span>
+      <label class="pill"><span>Provider</span>
         <select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
           <option value="">All providers</option>
-          @for (provider of providers(); track provider) { <option [value]="provider">{{ provider }}</option> }
+          @for (provider of providers(); track provider) { <option [value]="provider">{{ providerName(provider) }}</option> }
         </select>
       </label>
-      <label class="pill"><span>Scheduled date</span>
+      <label class="pill"><span>Date</span>
         <input type="date" [value]="dateFilter()" (change)="dateFilter.set($any($event.target).value)" />
       </label>
       <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
@@ -68,22 +59,20 @@
     } @else {
       <div class="table-wrap">
         <table class="table">
-          <caption>Booking records from the shared booking-events endpoint</caption>
+          <caption class="sr-only">Bookings with type, provider, date, guests, amount and status</caption>
           <thead>
             <tr>
-              <th scope="col">Booking ID</th><th scope="col">Type</th><th scope="col">Customer ID</th><th scope="col">Listing ID</th>
-              <th scope="col">Provider ID</th><th scope="col">Scheduled</th><th scope="col" class="num">Guests</th><th scope="col" class="num">Amount</th>
-              <th scope="col">Recorded status</th><th scope="col"><span class="sr-only">Details</span></th>
+              <th scope="col">Booking</th><th scope="col">Type</th><th scope="col">Provider</th><th scope="col">Date</th>
+              <th scope="col" class="num">Guests</th><th scope="col" class="num">Amount</th>
+              <th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th>
             </tr>
           </thead>
           <tbody>
-            @for (booking of filteredBookings(); track booking.id) {
+            @for (booking of pagedBookings.items(); track booking.id) {
               <tr>
-                <td class="cell-title">{{ booking.id }}</td>
+                <td><strong>#{{ booking.id }}</strong></td>
                 <td><span class="badge badge-muted">{{ booking.bookingType }}</span></td>
-                <td>{{ booking.customerId }}</td>
-                <td>{{ booking.itemId }}</td>
-                <td>{{ booking.providerId }}</td>
+                <td>{{ providerName(booking.providerId) }}</td>
                 <td>{{ scheduledAt(booking) }}</td>
                 <td class="num">{{ booking.guests }}</td>
                 <td class="num">{{ booking.price }} JOD</td>
@@ -94,11 +83,11 @@
           </tbody>
         </table>
       </div>
+      <ui-pager [list]="pagedBookings" label="Booking pages" />
     }
-    <p class="footnote">Type and status labels show values stored by the API; they are not presented as approved workflow values. This page is monitoring-only and does not change booking records. Names for customers, providers, and listings require the corresponding owner APIs.</p>
   </section>
 
-  <ui-sheet [open]="!!selectedBooking()" [title]="'Booking details' + (selectedBooking() ? ' · ' + selectedBooking()!.id : '')" (closed)="closeDetails()">
+  <ui-sheet [open]="!!selectedBooking()" [title]="'Booking #' + (selectedBooking()?.id ?? '')" (closed)="closeDetails()">
     @if (selectedBooking(); as booking) {
       <div class="dialog-body">
         <dl class="detail-list">
@@ -106,7 +95,6 @@
             <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div>
           }
         </dl>
-        <p class="dialog-note">The related listing may have been removed; its ID is retained exactly as recorded.</p>
       </div>
     }
   </ui-sheet>

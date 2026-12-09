@@ -1,15 +1,8 @@
-<!-- Page 34 — My Orders · Owner: P1 — Ahmad · Redesign v2 (Shopify account orders): title, a search pill with
-     status and sort selects, order cards with an item tile, products preview and total, pagination. -->
-<section class="history" aria-labelledby="history-heading">
-  <header class="history-header">
-    <div>
-      <h1 id="history-heading">My Orders</h1>
-      <p>Review your purchases and track each order’s status.</p>
-    </div>
-    @if (history().kind !== 'signed-out') {
-      <a class="btn btn-outline" routerLink="/products">Continue shopping</a>
-    }
-  </header>
+<!-- Page 34 — My Orders · Owner: P1 — Ahmad · Rework 2026-12-09: page header, status tabs with counts, search and sort,
+     one card per order (seller, date, products, total, status, View details), page arrows. -->
+<section class="acc acc-wide" aria-labelledby="history-heading">
+  <ui-page-header title="My orders" description="Your purchases and where each one is." />
+  <h2 id="history-heading" class="sr-only">Purchase history</h2>
 
   @let state = history();
   @switch (state.kind) {
@@ -24,14 +17,22 @@
     }
     @case ('ready') {
       @if (state.skipped) {
-        <p class="panel notice" role="status">Some order records are unavailable.</p>
+        <p class="alert alert-warn" role="status">Some orders couldn’t be shown because their details are incomplete.</p>
       }
       @if (!state.orders.length) {
         <ui-empty-state icon="box" [title]="state.skipped ? 'Order details unavailable' : 'No orders yet'" [text]="state.skipped ? '' : 'Once you place an order, it will appear here.'">
           <a class="btn btn-primary" routerLink="/products">Browse products</a>
         </ui-empty-state>
       } @else {
-        <div class="filters" role="search" aria-label="Filter purchase history">
+        <nav class="tabs" aria-label="Filter by status">
+          @for (option of statusTabs(); track option.value) {
+            <button type="button" class="tab" [class.active]="status() === option.value" [attr.aria-pressed]="status() === option.value" (click)="changeStatus(option.value)">
+              {{ option.label }} <span class="count">{{ option.count }}</span>
+            </button>
+          }
+        </nav>
+
+        <div class="filters" role="search" aria-label="Search and sort orders">
           <div class="field search">
             <label for="orders-search" class="sr-only">Search orders</label>
             <ui-icon name="search" [size]="16" />
@@ -39,98 +40,55 @@
               [value]="search()" (input)="search.set(searchBox.value)">
           </div>
           <div class="field">
-            <label for="orders-status">Status</label>
-            <select #statusBox id="orders-status" [value]="status()" (change)="changeStatus(statusBox.value)">
-              <option value="all">All statuses</option>
-              @for (option of statusOptions; track option[0]) {
-                <option [value]="option[0]">{{ option[1] }}</option>
-              }
-            </select>
-          </div>
-          <div class="field">
-            <label for="orders-sort">Sort by date</label>
+            <label for="orders-sort" class="sr-only">Sort by date</label>
             <select #sortBox id="orders-sort" [value]="sort()" (change)="changeSort(sortBox.value)">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
             </select>
           </div>
-          <button type="button" class="btn btn-outline" [disabled]="!filtersActive()" (click)="reset()">Reset filters</button>
+          @if (filtersActive()) {
+            <button type="button" class="btn btn-ghost" (click)="reset()">Clear</button>
+          }
         </div>
 
         @if (!results().length) {
           <ui-empty-state icon="search" title="No matching orders" text="Try a different search or status." />
         } @else {
-          <p class="result-count" role="status">
-            Showing {{ firstIndex() + 1 }}–{{ firstIndex() + visibleOrders().length }} of {{ results().length }}
-            {{ results().length === 1 ? 'order' : 'orders' }}
-          </p>
-          <div class="order-list">
-            @for (order of visibleOrders(); track order.id) {
-              <article class="order-card" [attr.aria-labelledby]="'history-order-' + order.id">
-                <header class="order-heading">
-                  <span class="tile" aria-hidden="true"><ui-icon name="box" [size]="24" /></span>
-                  <div class="who">
-                    <h2 [id]="'history-order-' + order.id">Order #{{ order.id }}</h2>
-                    <p class="meta">
-                      {{ order.date === null ? 'Order date unavailable' : (order.date | date:'mediumDate') }}
-                      @if (order.seller; as seller) {
-                        · {{ sellerNames().get(seller) || 'Seller #' + seller }}
-                      }
+          <ul class="acc-list">
+            @for (order of pagedOrders.items(); track order.id) {
+              <li class="card acc-item">
+                <div class="acc-item-top">
+                  <div>
+                    <h3 class="item-title"><a [routerLink]="['/account/orders', order.id]">Order #{{ order.id }}</a></h3>
+                    <p class="acc-meta">
+                      {{ order.date === null ? 'Date unavailable' : (order.date | date:'mediumDate') }}
+                      @if (order.seller && sellerNames().get(order.seller); as sellerName) { · {{ sellerName }} }
                     </p>
                   </div>
                   @if (order.status; as status) {
                     <app-order-status-badge [status]="status" />
-                  } @else {
-                    <span class="meta">Status unavailable</span>
                   }
-                </header>
-                <div class="order-body">
-                  <div>
-                    @if (order.products.length) {
-                      <ul class="products" aria-label="Purchased products">
-                        @for (product of previewProducts(order); track $index) {
-                          <li>
-                            <span>{{ product.name }}</span>
-                            <span class="meta">
-                              {{ product.quantity === null ? 'Quantity unavailable' : 'Qty ' + product.quantity }}
-                            </span>
-                          </li>
-                        }
-                      </ul>
-                      @if (order.products.length > 3) {
-                        <p class="meta">+{{ order.products.length - 3 }} more</p>
-                      }
-                    } @else {
-                      <p class="meta">Product details unavailable</p>
-                    }
-                    @if (order.payment) {
-                      <p class="meta payment">{{ order.payment }}</p>
-                    }
-                  </div>
-                  <div class="order-actions">
-                    <div class="price">
-                      <span class="meta">Total</span>
-                      <strong>{{ order.total === null ? 'Unavailable' : (order.total | money) }}</strong>
-                    </div>
-                    <a class="btn btn-outline" [routerLink]="['/account/orders', order.id]"
-                      [attr.aria-label]="'View details for order #' + order.id">View details</a>
-                  </div>
                 </div>
-              </article>
+                @if (order.products.length) {
+                  <ul class="products" aria-label="Purchased products">
+                    @for (product of previewProducts(order); track $index) {
+                      <li><span>{{ product.name }}</span><span class="acc-meta">{{ product.quantity === null ? '' : '× ' + product.quantity }}</span></li>
+                    }
+                    @if (order.products.length > 3) {
+                      <li class="acc-meta">+{{ order.products.length - 3 }} more</li>
+                    }
+                  </ul>
+                }
+                <div class="acc-actions">
+                  <span class="total">{{ order.total === null ? 'Total unavailable' : (order.total | money) }}</span>
+                  <a class="btn btn-outline btn-sm" [routerLink]="['/account/orders', order.id]"
+                    [attr.aria-label]="'View details for order #' + order.id">View details</a>
+                </div>
+              </li>
             }
-          </div>
+          </ul>
 
-          @if (pageCount() > 1) {
-            <nav class="pagination" aria-label="Order pages">
-              <button type="button" class="btn btn-outline" (click)="changePage(-1)" [disabled]="page() === 1">
-                Previous
-              </button>
-              <span>Page {{ page() }} of {{ pageCount() }}</span>
-              <button type="button" class="btn btn-outline" (click)="changePage(1)" [disabled]="page() === pageCount()">
-                Next
-              </button>
-            </nav>
-          }
+          <ui-pager [list]="pagedOrders" label="Order pages" />
         }
       }
     }

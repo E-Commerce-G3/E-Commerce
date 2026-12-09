@@ -13,11 +13,11 @@ type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder
 
 import { MoneyPipe } from '../../../shared/i18n/locale';
 
-import { UiEmptyState, UiIcon, UiSkeletonGrid, UiSteps } from '../../../shared/ui';
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiSteps } from '../../../shared/ui';
 
 @Component({
   selector: 'app-order-details',
-  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe, UiEmptyState, UiIcon, UiSkeletonGrid, UiSteps],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe, UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiSteps],
   templateUrl: './order-details.html',
   styleUrls: ['../order-pages.css', './order-details.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

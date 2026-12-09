@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Company } from '../../../models/company';
@@ -43,7 +43,7 @@ const accountTypeLabels: Record<AccountType, string> = {
  */
 @Component({
   selector: 'app-admin-manage-users',
-  imports: [RouterLink, UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-users.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-users.css'],
 })
@@ -77,15 +77,10 @@ export class AdminManageUsers {
   protected readonly confirmation = signal<StatusChangeRequest | null>(null);
   protected readonly details = signal<AccountDetails | null>(null);
 
-  protected readonly statistics = computed(() => {
-    const accounts = this.accounts();
-    return [
-      { label: 'Total users', initials: 'US', value: accounts.length },
-      { label: 'Active users', initials: 'AC', value: accounts.filter((a) => a.status === 'active').length },
-      { label: 'Pending users', initials: 'PE', value: accounts.filter((a) => a.status === 'pending').length },
-      { label: 'Suspended users', initials: 'SU', value: accounts.filter((a) => a.status === 'suspended').length },
-    ];
-  });
+  /** Accounts per status, for the status tabs. */
+  protected statusCount(status: string): number {
+    return this.accounts().filter((a) => a.status === status).length;
+  }
 
   protected readonly filteredAccounts = computed(() => {
     const search = this.search().trim().toLocaleLowerCase();
@@ -105,6 +100,8 @@ export class AdminManageUsers {
       })
       .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0));
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedAccounts = pagedList(this.filteredAccounts, 10);
 
   constructor() {
     void this.loadAccounts();
@@ -135,8 +132,8 @@ export class AdminManageUsers {
     this.typeFilter.set((event.target as HTMLSelectElement).value);
   }
 
-  protected setStatusFilter(event: Event): void {
-    this.statusFilter.set((event.target as HTMLSelectElement).value);
+  protected showStatus(status: string): void {
+    this.statusFilter.set(status);
   }
 
   protected resetFilters(): void {

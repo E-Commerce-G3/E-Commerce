@@ -1,6 +1,6 @@
-<!-- Delivery partner (company) · Owner: P1 Ahmad · Integration 2026-12-09 · Redesign v2 (Airbnb hosting "Co-hosts") -->
+<!-- Delivery partner (company) · Owner: P1 Ahmad · Integration 2026-12-09 · Rework 2026-12-09 -->
 <section class="dash" aria-label="Delivery partner">
-  <ui-page-header title="Delivery partner" [description]="'Your delivery partner prepares and delivers your orders and rentals. Customers pay your price + ' + percent + '%, and that ' + percent + '% goes to the partner.'">
+  <ui-page-header title="Delivery partner" [description]="'Your partner prepares and delivers your orders and rentals for ' + percent + '% on top of your prices.'">
     <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
@@ -36,22 +36,25 @@
     }
     @case ('ready') {
       <!-- Current partner -->
-      <section class="current" aria-labelledby="current-title">
-        <h2 id="current-title">Current partner</h2>
-        @if (partnership(); as current) {
-          <div class="partner-card" [class.accepted]="current.status === 'accepted'">
-            <span class="avatar" aria-hidden="true">{{ (partner()?.name || 'P').charAt(0) }}</span>
-            <div class="partner-text">
-              <h3>{{ partner()?.name || 'Provider #' + current.providerId }}</h3>
-              <p class="muted">
+      <section class="panel" aria-labelledby="current-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="current-title">Current partner</h2>
+            @if (partnership(); as current) {
+              <p>
+                <strong>{{ partner()?.name || 'Your delivery partner' }}</strong> ·
                 @switch (current.status) {
                   @case ('pending') { Request sent {{ current.requestedAt | date: 'mediumDate' }}. Waiting for their answer. }
                   @case ('accepted') { Your partner since {{ current.respondedAt | date: 'mediumDate' }}. }
-                  @case ('declined') { They declined on {{ current.respondedAt | date: 'mediumDate' }}. Choose another provider. }
+                  @case ('declined') { They declined on {{ current.respondedAt | date: 'mediumDate' }}. Choose another provider below. }
                 }
               </p>
-            </div>
-            <div class="partner-actions">
+            } @else {
+              <p>You have no delivery partner yet. Choose one below.</p>
+            }
+          </div>
+          @if (partnership(); as current) {
+            <div class="row-actions">
               <span class="badge" [class.badge-success]="current.status === 'accepted'"
                 [class.badge-warn]="current.status === 'pending'" [class.badge-danger]="current.status === 'declined'">
                 {{ current.status === 'accepted' ? 'Partner' : current.status === 'pending' ? 'Pending' : 'Declined' }}
@@ -62,59 +65,63 @@
                 <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="clear()">Withdraw request</button>
               }
             </div>
-          </div>
-        } @else {
-          <div class="partner-card empty">
-            <span class="avatar ghost" aria-hidden="true"><ui-icon name="truck" [size]="20" /></span>
-            <p class="muted">You have no delivery partner yet. Choose one below.</p>
-          </div>
-        }
+          }
+        </div>
       </section>
 
       <!-- Providers -->
-      <section class="providers" aria-labelledby="providers-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="providers-title">Delivery providers</h2>
-            @if (partnership()?.status === 'accepted') {
-              <p>End your current partnership before choosing another provider.</p>
-            }
-          </div>
+      @if (!providers().length) {
+        <div class="panel">
+          <ui-empty-state icon="truck" title="No approved delivery providers yet" text="Check back soon." />
         </div>
-        @if (!providers().length) {
-          <div class="panel">
-            <ui-empty-state icon="truck" title="No approved delivery providers yet" text="Check back soon." />
+      } @else {
+        <section class="panel flush" aria-labelledby="providers-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="providers-title">Delivery providers</h2>
+              @if (partnership()?.status === 'accepted') {
+                <p>End your current partnership before choosing another provider.</p>
+              }
+            </div>
           </div>
-        } @else {
-          <ul class="provider-grid">
-            @for (provider of providers(); track provider.id) {
-              <li class="provider">
-                <span class="avatar" aria-hidden="true">{{ provider.name.charAt(0) }}</span>
-                <div class="provider-text">
-                  <h3>{{ provider.name }}</h3>
-                  <p class="muted"><ui-icon name="location" [size]="14" /> {{ provider.location || 'Location not provided' }}</p>
-                  @if (provider.description) {
-                    <p class="desc">{{ provider.description }}</p>
-                  }
-                </div>
-                <div class="provider-action">
-                  @if (partnership()?.providerId === provider.id && partnership()?.status !== 'declined') {
-                    <span class="badge badge-info">{{ partnership()?.status === 'accepted' ? 'Your partner' : 'Request sent' }}</span>
-                  } @else {
-                    <button class="btn btn-dark btn-sm" type="button" [disabled]="saving() || partnership()?.status === 'accepted'" (click)="choose(provider)">
-                      {{ saving() ? 'Saving…' : 'Send request' }}
-                    </button>
-                  }
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      </section>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Provider</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">About</th>
+                  <th scope="col"><span class="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (provider of providers(); track provider.id) {
+                  <tr>
+                    <th scope="row" class="cell-title">{{ provider.name }}</th>
+                    <td>{{ provider.location || '—' }}</td>
+                    <td class="about">{{ provider.description || '—' }}</td>
+                    <td>
+                      <div class="row-actions">
+                        @if (partnership()?.providerId === provider.id && partnership()?.status !== 'declined') {
+                          <span class="badge badge-info">{{ partnership()?.status === 'accepted' ? 'Your partner' : 'Request sent' }}</span>
+                        } @else {
+                          <button class="btn btn-dark btn-sm" type="button" [disabled]="saving() || partnership()?.status === 'accepted'" (click)="choose(provider)">
+                            {{ saving() ? 'Saving…' : 'Send request' }}
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
 
       <!-- End partnership confirmation -->
       <ui-sheet [open]="confirmEnd()" title="End partnership" (closed)="!saving() && confirmEnd.set(false)">
-        <p><strong>{{ partner()?.name || 'Provider #' + partnership()?.providerId }}</strong></p>
+        <p>End your partnership with <strong>{{ partner()?.name || 'your delivery partner' }}</strong>? They stop preparing and delivering your orders and rentals.</p>
         <div class="form-actions">
           <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="confirmEnd.set(false)">Keep partner</button>
           <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="clear()">Confirm end</button>

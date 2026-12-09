@@ -1,8 +1,0 @@
-/* Delivery dashboard · redesign v2. */
-.steps { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
-.step { display: flex; align-items: center; gap: var(--space-3); min-block-size: 64px; padding: 0 var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--fg); font-weight: 600; text-decoration: none; transition: box-shadow var(--motion-base) var(--ease-standard); }
-.step:hover { box-shadow: var(--elev-raised); }
-.step:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.step.primary { border-color: var(--fg); }
-.step .arrow { margin-inline-start: auto; color: var(--muted); }
-.step .arrow:dir(rtl) { transform: scaleX(-1); }

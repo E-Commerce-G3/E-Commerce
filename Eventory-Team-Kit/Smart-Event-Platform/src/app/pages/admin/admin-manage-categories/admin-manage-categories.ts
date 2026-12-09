@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -18,7 +18,7 @@ const inUse = (usage: CategoryUsage) => usage.products.length + usage.services.l
 
 @Component({
   selector: 'app-admin-manage-categories',
-  imports: [FormsModule, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [FormsModule, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-categories.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-categories.css'],
 })
@@ -50,6 +50,8 @@ export class AdminManageCategories {
       return matchesName && matchesType;
     });
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedCategories = pagedList(this.filteredCategories, 10);
 
   protected modalMode: 'create' | 'edit' | null = null;
   protected deleteTarget: Category | null = null;

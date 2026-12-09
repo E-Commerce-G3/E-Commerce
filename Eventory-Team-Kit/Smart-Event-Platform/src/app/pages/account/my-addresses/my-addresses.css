@@ -1,9 +1,6 @@
-/* Page 39 · My addresses · redesign v2 (Airbnb account settings). Shared classes from ui.css and ../account.css. */
-.acc-crumb { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
-.acc-crumb:hover { text-decoration: underline; }
-.acc-crumb:dir(rtl) ui-icon { transform: scaleX(-1); }
+/* Page 39 · My addresses. Shared classes from ui.css and ../account.css. */
 .address-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.address-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+.address-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
 .address-icon { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: var(--radius-pill); background: var(--surface); }
 .address-text { display: grid; gap: var(--space-1); justify-items: start; min-inline-size: 0; }
 .address-text h2 { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
@@ -13,4 +10,5 @@
 .delete-body { display: grid; gap: var(--space-4); }
 .delete-body p { margin: 0; }
 .span-all { grid-column: 1 / -1; }
+.address-actions .btn-ghost { margin-inline-start: auto; }
 @media (max-width: 639px) { .address-form { grid-template-columns: minmax(0, 1fr); } }

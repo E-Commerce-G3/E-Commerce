@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, type Observable, of, startWith, Subject, switchMap, timeout } from 'rxjs';
@@ -8,7 +8,6 @@ import { OrdersApi } from '../../../services/orders-api';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 import { CommerceSellers } from '../commerce-sellers';
 
-const pageSize = 8;
 
 interface HistoryOrder {
   id: string;
@@ -26,13 +25,13 @@ type History =
 
 import { MoneyPipe } from '../../../shared/i18n/locale';
 
-import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSkeletonGrid } from '../../../shared/ui';
 
 @Component({
   selector: 'app-my-orders',
-  imports: [DatePipe, RouterLink, OrderStatusBadge, MoneyPipe, UiEmptyState, UiIcon, UiSkeletonGrid],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, MoneyPipe, UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiPager],
   templateUrl: './my-orders.html',
-  styleUrls: ['../order-pages.css', './my-orders.css'],
+  styleUrls: ['../../account/account.css', './my-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyOrders {
@@ -63,6 +62,15 @@ export class MyOrders {
   protected readonly status = signal<OrderStatus | 'all'>('all');
   protected readonly sort = signal<'newest' | 'oldest'>('newest');
   protected readonly statusOptions = Object.entries(orderStatuses);
+  /** Status tabs with counts (rework 2026-12-09, replaces the status dropdown). */
+  protected readonly statusTabs = computed(() => {
+    const history = this.history();
+    const orders = history.kind === 'ready' ? history.orders : [];
+    return [
+      { value: 'all', label: 'All', count: orders.length },
+      ...this.statusOptions.map(([value, label]) => ({ value, label, count: orders.filter(order => order.status === value).length })),
+    ];
+  });
   protected readonly filtersActive = computed(() =>
     !!this.search().trim() || this.status() !== 'all' || this.sort() !== 'newest',
   );
@@ -85,12 +93,10 @@ export class MyOrders {
         || left.id.localeCompare(right.id, undefined, { numeric: true }));
     });
   });
-  protected readonly page = linkedSignal({ source: this.results, computation: () => 1 });
-  protected readonly pageCount = computed(() => Math.ceil(this.results().length / pageSize));
-  protected readonly firstIndex = computed(() => (this.page() - 1) * pageSize);
-  protected readonly visibleOrders = computed(() => this.results().slice(this.firstIndex(), this.firstIndex() + pageSize));
+  /** Paging (2026-12-09): shared pager, 8 orders a page, back to page 1 when the list changes. */
+  protected readonly pagedOrders = pagedList(this.results, 8);
   protected readonly sellerNames = toSignal(
-    toObservable(this.visibleOrders).pipe(switchMap(orders =>
+    toObservable(this.pagedOrders.items).pipe(switchMap(orders =>
       this.sellers.readNames(orders.flatMap(order => order.seller === null ? [] : [order.seller])),
     )),
     { initialValue: new Map<string, string>() },
@@ -123,10 +129,6 @@ export class MyOrders {
     this.search.set('');
     this.status.set('all');
     this.sort.set('newest');
-  }
-
-  protected changePage(direction: number): void {
-    this.page.update(page => Math.max(1, Math.min(page + direction, this.pageCount())));
   }
 }
 

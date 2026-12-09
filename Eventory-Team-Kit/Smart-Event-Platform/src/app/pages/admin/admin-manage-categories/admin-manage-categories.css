@@ -1,10 +1,6 @@
 /* Page 58 · Admin categories · redesign v2. Layout from ../../company/dashboard.css, ../admin-page.css and ../admin-dialog.css. */
 .notice-close { display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border: 0; border-radius: var(--radius-pill); background: none; color: inherit; cursor: pointer; }
 .notice-close:hover { background: var(--surface-warm); }
-.notes { display: grid; gap: var(--space-2); }
-.source-note { display: flex; gap: var(--space-2); margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface); color: var(--fg-2); font-size: var(--text-sm); }
-.source-note.warn { border-inline-start: 3px solid var(--warn); }
-.source-note ui-icon { flex: none; margin-block-start: 2px; }
 
 .table { min-inline-size: 48rem; }
 .category-image, .image-fallback { display: grid; place-items: center; inline-size: 64px; block-size: 48px; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-warm); color: var(--meta); object-fit: cover; }

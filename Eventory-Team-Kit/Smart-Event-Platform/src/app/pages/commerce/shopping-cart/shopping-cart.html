@@ -3,21 +3,16 @@
   <header class="cart-head">
     <div>
       <h1 id="cart-heading">Your cart</h1>
-      @if (!needsSignIn && !loadError() && !loading() && lines().length) {
+      @if (!loadError() && !loading() && lines().length) {
         <p class="muted">{{ lines().length }} {{ lines().length === 1 ? 'item' : 'items' }}</p>
       }
     </div>
-    @if (!needsSignIn && !loadError() && !loading() && lines().length) {
+    @if (!loadError() && !loading() && lines().length) {
       <a class="cart-continue" routerLink="/products">Continue shopping <ui-icon name="arrow-right" [size]="16" /></a>
     }
   </header>
 
-  @if (needsSignIn) {
-    <ui-empty-state icon="user" title="Log in to see your cart" text="Your cart is saved to your account, so it follows you on every device.">
-      <a class="btn btn-dark" routerLink="/login">Log in</a>
-      <a class="btn btn-ghost" routerLink="/products">Continue shopping</a>
-    </ui-empty-state>
-  } @else if (loading()) {
+  @if (loading()) {
     <div class="cart-layout">
       <ui-skeleton-grid variant="row" [count]="3" />
       <div class="sk-summary" aria-hidden="true"></div>
@@ -136,6 +131,10 @@
         }
       </div>
     }
+
+    <!-- #3 Equipment Recommendation and #6 Shopping Assistant, collapsed until asked. One instance
+         for the empty and the filled cart, so the conversation survives the first add. -->
+    <app-cart-ai-panel class="cart-ai" [class.empty]="!lines().length" [lines]="aiLines()" [guest]="guest" (added)="aiAdded()" />
   }
 </section>
 

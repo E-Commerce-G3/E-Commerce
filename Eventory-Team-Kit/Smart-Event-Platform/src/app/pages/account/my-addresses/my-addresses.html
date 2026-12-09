@@ -1,8 +1,7 @@
-<!-- Page 39 · My Addresses · Owner: P6 Amani · Redesign v2 (Airbnb account settings) -->
+<!-- Page 39 · My Addresses · Owner: P6 Amani · Rework 2026-12-09 -->
 <section class="page-narrow acc" aria-label="Addresses">
   <ui-page-header title="Addresses" description="Manage your delivery addresses and event locations.">
-    <a headerMeta class="acc-crumb" routerLink="/account/profile"><ui-icon name="chevron-left" [size]="14" /> Profile</a>
-    @if (state() === 'ready') {
+    @if (state() === 'ready' && addresses().length) {
       <button class="btn btn-primary" type="button" (click)="openAddForm()"><ui-icon name="plus" [size]="16" /> Add address</button>
     }
   </ui-page-header>
@@ -27,7 +26,7 @@
   } @else if (addresses().length) {
     <ul class="address-grid" aria-label="My addresses">
       @for (address of addresses(); track address.id) {
-        <li class="address-card">
+        <li class="card address-card">
           <span class="address-icon" aria-hidden="true"><ui-icon [name]="address.kind === 'event' ? 'party' : 'home'" [size]="20" /></span>
           <div class="address-text">
             <h2>{{ address.label }}</h2>

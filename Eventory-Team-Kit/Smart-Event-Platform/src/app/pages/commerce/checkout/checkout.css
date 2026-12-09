@@ -42,3 +42,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
   .fields { grid-template-columns: minmax(0, 1fr); }
   .go { inline-size: 100%; }
 }
+
+/* Guest checkout note under the title. */
+.guest-note { margin: var(--space-2) 0 0; color: var(--fg-2); font-size: var(--text-sm); }
+.guest-note a { color: var(--fg); font-weight: 600; }

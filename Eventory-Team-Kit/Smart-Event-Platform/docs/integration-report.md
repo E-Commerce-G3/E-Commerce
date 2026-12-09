@@ -233,6 +233,40 @@ View-only changes in every case: templates, stylesheets, shared UI imports and s
 | Rental details, checkout, confirmation, my rentals, rental details page | P2 Ghaith | `pages/rentals/*` except the temporary local data file | Mobile Reserve/Confirm bars call the existing actions |
 | Checkout, payment, order confirmation, my orders, order details | P1 Ahmad | `pages/commerce/checkout`, `payment`, `order-confirmation`, `my-orders`, `order-details`, `order-purchase-items.*`, `order-pages.css` | Broken-image handlers replaced by `ui-photo`'s own fallback; order pages use the global `.btn` classes |
 
+### Guest checkout (2026-12-09, requested by Ghaith)
+
+A signed-out shopper can now buy without an account until the last step. Buy on a product page adds to a cart kept in this browser (`localStorage`). Cart, checkout and payment open for guests: the checkout form starts empty, and payment shows "Sign in to place order". Pressing it remembers the chosen payment method and opens login (or register) with `returnUrl=/payment`. After sign-in, the guest items are merged into the customer's MockAPI sale cart (quantities add up), the checkout is staged under their uid and the order is placed with that method. If the account cart already had other items or a price changed, the totals no longer match and the customer reviews checkout first (the existing safety check). A guest never writes to MockAPI; cart records still need the Firebase uid.
+
+| Area | Responsible member | Files | Compatibility notes |
+|---|---|---|---|
+| Guest cart, merge and resume | P1 Ahmad | `pages/commerce/guest-cart.ts` (+ spec), `checkout-session.ts` (guest checkout survives sign-in in `sessionStorage`), `checkout-required.ts`, `commerce-catalog.ts` (`linesFor`), `shopping-cart`, `checkout`, `payment` | Signed-in behaviour is unchanged. Rental carts and rental checkout still need sign-in. |
+| Route guard | P3 Abdallah | `guards/account-access.ts` (`guestOrCustomerGuard`), `app.routes.ts` (`/cart`, `/checkout`, `/payment`) | Company, provider and admin accounts are still refused on these routes. A customer arriving with guest items gets them merged. |
+| Buy button | P4 Saif | `marketplace/product-details/product-details.ts` | Wishlist and Rent still ask guests to sign in. |
+| Login → register link | P3 Abdallah | `auth/login/login.{ts,html}` | "Create an account" keeps a safe `returnUrl`; register already honoured it. |
+
+Not verified: the part after sign-in (merge, order placed), because the agent doesn't sign in. Check it with a customer account: add an item signed out, check out, press "Sign in to place order", sign in, and confirm the order confirmation opens and the cart is empty. The AI assistant's "add to cart" action now adds guests' items to the guest cart too (see the next section).
+
+### Ahmad's AI features inline on his pages (2026-12-09)
+
+Five brief section 8 features now sit on Ahmad's pages, the same way Ghaith's were moved (commit 737f4df). Their standalone pages stay, and the `/ai` hub still links them.
+
+| Feature | Page | What the user sees |
+|---|---|---|
+| 3 Equipment Recommendation + 6 Shopping Assistant | 30 Shopping Cart | A collapsed "Missing anything for your event?" panel under the cart, or "Not sure what you need?" under the empty state. The assistant is told what is in the cart, and its starters use the cart lines. "Add to cart" on a card reloads the cart in place. One panel instance, so the conversation survives the first add. |
+| 22 RFQ & Vendor Bidding | 48 Manage Orders | A "Quote requests" tab beside "Purchase orders" (`/company/orders?tab=quotes`) with the full bidding view, without its own page header. |
+| 18 Contract & Quote Analyzer | 48 Manage Orders, inside the bid form | "Check my offer with AI" analyses the draft offer (lines, delivery, deposit, validity, terms) against the request before it is sent. |
+| 23 Smart Inventory & Equipment Tracking | 44 Inventory Management | A "Tracked units" column: the number of tagged units (or "Track units"), plus a "need attention" count. The button opens the product's units under its row (status counts, a tagged-vs-stock check, tag, condition, location), with a link to `/company/equipment?product=<id>` for QR labels and history. |
+
+| Area | Responsible member | Files | Compatibility notes |
+|---|---|---|---|
+| Cart panel | P1 Ahmad | `pages/commerce/shopping-cart/cart-ai-panel.{ts,css}` (new), `shopping-cart.{ts,html,css}` (one tag, `aiLines`, `aiAdded`) | Additive; the cart's own load, quantity and checkout code is unchanged. |
+| Orders tabs | P1 Ahmad | `pages/company/company-manage-orders/company-manage-orders.{ts,html,css}` | The orders view is unchanged under the default tab; the header buttons show on that tab only. |
+| Inventory units | P1 Ahmad | `pages/company/company-inventory-management/inventory-units-panel.{ts,css}` (new), `company-inventory-management.{ts,html,css}` | One extra column; units are read from `AdvancedStore` (this browser's localStorage until the advanced MockAPI project exists). |
+| AI card actions | Agent A (shared AI UI) | `shared/ai/ai-actions.ts` | New `cartChanged` Subject, fired after an add. Signed-out users' adds go to `GuestCart` instead of opening login. |
+| AI chat tags | Agent A (AI server) | `server/core/chat.ts` | `PICKS:`, `NEXT:` and `GO:` lines are also read and stripped when the model bolds them (`**PICKS:**`). Before, they showed in the reply and the follow-up chips were lost. |
+| RFQ page | Agent B | `pages/ai/b/rfq/company-rfqs.{ts,html}` | New `embedded` input (hides the page header); "Check my offer with AI" (brief 18) in the bid form. `/company/rfqs` is unchanged otherwise. |
+| Equipment tracking | Agent B | `pages/ai/b/equipment/equipment-tracking.ts` | `?product=<id>` alone now filters the page and preselects the product in "Add units"; before, it needed `condition` too. |
+
 ### Junk listings in MockAPI
 
 Read on 2026-12-09 with public GET requests only. Nothing was written. Earlier remediation proposals are in the [data integrity report](data-integrity-report.md).
@@ -266,3 +300,144 @@ Read on 2026-12-09 with public GET requests only. Nothing was written. Earlier r
 Clean records: companies 1–5 (Cedar & Sage Events, Olive Grove Studio, Lantern Table Co., Mosaic Moments, Juniper Sound & Light) and all 19 categories. `comments` is empty.
 
 Design consequences: no product has a real photo on a stable host, no product has a review except junk, and several listings belong to hidden companies (11, 15). Customers see them: checked as a guest on 2026-12-09, `/products` lists "www" (16, shown with "Company2 · Irbid") and "well2" (17), `/services` lists "Ahmad" and `/venues` lists "wqeq", and the detail pages `/products/16`, `/products/17`, `/services/2`, `/venues/2` and `/catering/2` all open. Listings by hidden companies (11, 15) therefore reach customers, which conflicts with the visibility rule in AGENTS.md ("only an active account's listing can be shown"). This is a data and logic question for the owners, not a redesign item. Every card and detail page has to work with no photo, a missing company ("Eventory partner"), no description and no reviews.
+
+## Public pages redesign, MasterPiece-inspired theme (2026-12-09)
+
+Public pages and login/register now use a navy and crimson theme with Poppins and Open Sans, inspired by the team's earlier MasterPiece storefront. Dashboards are unchanged (the theme is scoped to `app-public-layout` and `app-auth-layout`). Branch: `redesign/nocats-public`. Rules: AGENTS.md, "Public pages theme".
+
+| File | Responsible | Change | Compatibility |
+|---|---|---|---|
+| `design-system/tokens.css` | Ghaith | Added `--brand-*` tokens (navy, crimson, light crimson, band, scrim) | Additive only |
+| `src/index.html`, `angular.json` | Ghaith | Google Fonts link; global `public-theme.css` added to styles | No effect on dashboards |
+| `src/app/shared/styles/eventory-theme.css` (new, first named `public-theme.css`) | Ghaith | Overrides accent, fg and fonts inside the public and auth layouts; pill buttons; crimson title bars; page-header band | Scoped by host element |
+| `layouts/public-layout/public-layout.{html,ts}` | Ghaith | New navy navbar (transparent over the home hero), full-screen search panel, menu sheet with browse links and currency, navy footer with an About column | Same routes and links; the old inline search bar and its options were removed |
+| `layouts/public-layout/public-header.css`, `public-search.css` (new) | Ghaith | Header and search panel styles | Replace `public-layout.css` and `public-layout-search.css` (deleted) |
+| `layouts/public-layout/public-layout-footer.css` | Ghaith | Navy footer, menu sheet up to 1023px | Tab bar unchanged |
+| `pages/public/home/home.{html,ts}`, `home.css`, `home-sections.css`, `home-hero.css` (new) | Saif | Full-bleed hero, features strip, restyled tiles, how-it-works, companies, reviews and CTA | Same data sources; the old intro line moved into the hero |
+| `shared/ui/listing-card.ts` | Ghaith | White card with soft shadow and accent price inside public pages | Only public pages use the card (incl. the public company profile); the shadow and padding apply only inside the public layout |
+
+## Dashboards rework: Eventory theme and content (2026-12-09)
+
+The dashboards now use the same navy and crimson theme as the public pages, and their content was reorganised: what needs action first, at most four KPIs, names instead of raw IDs, and no developer-facing copy. No workflow was removed (approve, reject, suspend, visibility, edit, remove, filters) and the AI entry points that live on admin pages stay (27 on the dashboard, 26 on Users, 30 on Reports), without the "AI feature N" badges. Company, provider and delivery pages: see Agent B's section below.
+
+| File | Responsible | Change | Compatibility |
+|---|---|---|---|
+| `shared/styles/eventory-theme.css` | Ghaith | Theme now also scoped to the admin, company, provider and delivery layouts; dashboard cards, stat tiles, tabs and tables | `angular.json` points to the new file name |
+| `layouts/dashboard-layout.css` | Ghaith | Navy sidebar, light-crimson active item, light band background | Same markup |
+| `pages/admin/admin-page.css` | Ruaa | AI link row restyled as a white card | Same class names |
+| `pages/admin/admin-dashboard-home/*` | Ruaa | Rebuilt: "Needs attention" (pending applications, orders, rentals, bookings, each linked), four KPIs (sales, orders, rentals, bookings), recent activity, one "at a glance" list for the seven catalog counts, events overview link. Removed 12 tiles with source badges, the quick links (duplicate of the sidebar) and the eyebrow. `admin-dashboard-activity.css` deleted | Same data sources; pending counts come from lists it already loaded |
+| `pages/admin/admin-manage-users/*` | Ruaa | Status tabs with counts replace four tiles and the status dropdown; removed the Firebase note; plainer labels in the details sheet | `setStatusFilter` replaced by `showStatus` |
+| `pages/admin/admin-manage-companies/*` | Ruaa | Approval queue first, then "All businesses"; removed five tiles, the source note and footnote; RTDB/API wording replaced | Same actions |
+| `pages/admin/admin-manage-products/*` | Ruaa | Company and category names instead of IDs (category names from the shared `CategoryService`), offer labels, no tiles, notes or footnote | Same edit and remove flow |
+| `pages/admin/admin-manage-services-venues/*` | Ruaa | Counts moved into the type tabs; provider and category names (shared `CompaniesApi`, `CategoryService`); size column only for venues and catering | Read-only as before |
+| `pages/admin/admin-manage-orders-rentals/*` | Ruaa | Counts in the tabs; order and rental tables show date, items, seller, product and payment names instead of customer, company and product IDs (shared `CompaniesApi`, `ProductsApi`) | Read-only as before |
+| `pages/admin/admin-manage-bookings/*` | Ruaa | Status tabs with counts, provider names, fewer ID columns, no footnote | Read-only as before |
+| `pages/admin/admin-manage-categories/*` | Ruaa | Type shown as Equipment or Service; source notes removed; the deletion-off warning kept in plain words | Same create, edit and delete flow |
+| `pages/admin/admin-reports-analytics/*` | Ruaa | Ten source-count tiles replaced by four period totals (sales, orders, rentals, bookings); month table; payments as a white panel | Same period filter and data |
+
+
+### Company, provider and delivery pages (Agent B, 2026-12-09)
+
+Same rules as above: what needs action first, at most four KPIs, status filters as tabs with counts, names instead of raw IDs, no developer-facing copy, no quick links that repeat the sidebar. Nothing new was loaded: every list and tile comes from data the page already read. No workflow was removed, and every AI entry point stays where `docs/ai-features-status.md` says it lives: Quote requests tab (18, 22) in Orders, Tracked units column (23) in Inventory, condition check (11) in Rentals, Ask about availability (8) in Availability, Seller Assistant and Image Enhancer (9, 10) in the product form, Package Builder link in Services. `npm run build` passes with no new budget warnings. Not browser-checked yet (needs a company, provider and delivery login).
+
+| File | Responsible | Change | Compatibility |
+|---|---|---|---|
+| `pages/company/company-dashboard-home/*` | Amani | Rebuilt for both roles: "Needs your action" (company: pending orders, pending rentals, products out of stock; provider: pending bookings), period bar, four KPIs (company: sales, rental revenue, orders, items out on rent; provider: booking revenue, bookings, services), then latest orders, upcoming rentals and top products (company) or upcoming bookings (provider). Removed the eyebrow, "Manage profile" and "Open reports" buttons and the Shortcuts panel | Same `CompanyMetrics` data. "Out of stock" uses `quantity === 0`, like the Products page badge |
+| `pages/company/company-financial-reports/*` | Amani | Navy total block replaced by stat tiles; months newest first; removed the eyebrow, "Back to dashboard", the duplicate period badge and the validation sentence in the period bar | Same totals and period filter, both roles |
+| `pages/company/company-profile-management/*` | Amani | Form sections are white panels; role-neutral copy (the page also serves `/provider` and `/delivery`); visibility note as an info alert; eyebrow removed | Same fields, validation and save |
+| `pages/company/company-manage-orders/*` | Ahmad | Status tabs with counts replace six count tiles and the status dropdown; removed the company name in the description, "View inventory" and the "AI pricing" tab note; customer falls back to "Customer", not an ID | Same `status` filter signal; Quote requests tab untouched |
+| `pages/company/company-inventory-management/*` | Ahmad | Stock-status tabs with counts replace the status dropdown and the low/out tile (counts use the same match as the table); three tiles (available, committed, rented) instead of six; over-allocation alert above them; removed the company name/ID, "Manage products", the scroll hint and the product ID line | Same `status` filter signal; search still matches IDs; Tracked units column and panel untouched |
+| `pages/company/company-delivery-partner/*` | Ahmad | Current partner as a panel; providers as a table; one-off cards and avatars removed; end-partnership sheet says what happens | Same request, withdraw and end flows |
+| `pages/company/company-manage-rentals/*` | Ghaith | Removed the "Availability calendar" link (sidebar) and the customer ID detail; no raw IDs as name fallbacks; phone cards use the soft shadow | Same approve, reject, deliver, return and condition flows |
+| `pages/company/company-availability-calendar/*`, `calendar-sources.ts` | Ghaith | Ask panel re-indented, its one-off shadow removed; month list says Rental/Booking #; "no company" state links to the profile; unnamed items no longer show an ID | Availability Assistant unchanged |
+| `pages/company/company-manage-products/*` | Saif | Products in name order; delete asks in a sheet instead of the browser `confirm()`; "no company" state links to the profile; price note says customers pay the 15% share on top | Same delete checks (open orders and rentals) |
+| `pages/company/company-manage-services/*` | Lujain | Package Builder band is a plain panel with the same link; listings in name order; delete text mentions the demo catalog only in demo mode | Same add, edit, delete flows |
+| `pages/company/company-manage-bookings/*` | Abdallah (page 46; Agent A's task list said Lujain) | Bookings grouped into "Waiting for your answer" (with Accept/Reject) and "Other bookings" | Same accept and reject checks |
+| `pages/delivery/delivery-dashboard/*` | Ahmad | Provider name as title; "Needs your action" (partner requests, orders and rentals to ship or deliver), two KPIs, next five deliveries. Removed the "Next steps" link cards (sidebar). `delivery-dashboard.css` deleted | Reuses `rowsOf` from the Deliveries page |
+| `pages/delivery/delivery-deliveries/*` | Ahmad | Stage tabs with counts replace the "Show" dropdown; `rowsOf` and `DeliveryRow` exported; unnamed products no longer show an ID | Same ship and deliver actions |
+| `pages/delivery/delivery-earnings/*` | Ahmad | Navy total block replaced by stat tiles; the counting rule moved into the table's panel head | Same totals |
+| `pages/delivery/delivery-requests/delivery-requests.html` | Ahmad | Removed a debug `data-count` attribute | None |
+| `pages/delivery/delivery.css` | Ahmad | Unused filter and pill styles removed; tab button reset added | Used by all delivery pages |
+
+### Customer account pages (Agent B, 2026-12-09)
+
+Same rules as the dashboards: one page header in the public theme's light band (title, one sentence, at most one action), tabs with counts where a list has statuses, one white card per item with name, seller, dates, total, status and the next action, names instead of raw IDs, no developer-facing copy, no links that repeat the account menu. Nothing new was loaded. Every flow stays (edit profile, change password, add/edit/delete address, edit/delete review, remove from wishlist, create/edit/delete event, event requirements, order and rental details), and so do the AI tools on the event pages (schedule, risks and readiness dashboard). There is no add-to-cart or cancel action on these pages to keep. `npm run build` passes with no new budget warnings. Not browser-checked yet (needs a customer login).
+
+| File | Responsible | Change | Compatibility |
+|---|---|---|---|
+| `pages/account/account.css` | Amani | Shared customer styles: settings cards, list cards (`.acc-list`, `.acc-item`, `.acc-facts`, `.acc-actions`), back link, tab button reset, 880px column | Now also loaded by My Orders, My Rentals and My Bookings |
+| `pages/account/my-profile/*` | Amani | Removed the "Account activity" tiles and the password-storage sentence; contact, addresses and password sections are cards. The tiles were the only link to Addresses from the account area (the account menu has no Addresses entry), so an "Addresses" card with "Manage addresses" replaces them. `my-profile.css` deleted | Same save and password flows; the Addresses card can go once the account menu links Addresses |
+| `pages/account/my-addresses/*` | Amani | Removed the "Profile" back link (account menu); address items are themed cards | Same add, edit and delete sheets |
+| `pages/account/my-reviews/*` | Amani | Removed the "Profile" back link; review items are themed cards; the error no longer mentions the reviews service | Same edit and delete sheets |
+| `pages/commerce/my-orders/*` | Ahmad | Page header; status tabs with counts replace the status dropdown; search and sort stay; one card per order (number, date, seller name, products, total, status, View details). Removed "Continue shopping" (navbar) and the "Seller #id" fallback | Same `status` filter signal; styles now from `account/account.css` instead of `order-pages.css` |
+| `pages/commerce/order-details/*` | Ahmad | Page header with back link and status; progress, items and delivery as white cards; summary as `.side-card`; "Sold by" shows only a real name; the linked event is a "View event" link instead of "#id" | `order-pages.css` unchanged (also used by order confirmation) |
+| `pages/rentals/my-rentals/*` | Ghaith | Page header; shared tabs (Current/Past with counts); one card per rental with product × quantity, company name (from the product data it already loads), dates, total incl. deposit, status, View details. Removed the "Rent equipment" header button (navbar) and the date tile | The company name is hidden when only the "Company <id>" fallback is known |
+| `pages/rentals/rental-order-details/*` | Ghaith | Page header with back link and status; timeline, equipment and company as cards; payment as `.side-card`; no "Product <id>" or "Company <id>" fallbacks | Same data |
+| `pages/services/my-bookings/*` | Abdallah | Page header; type tabs now use the shared style and show counts; removed "Browse services" (navbar). `my-bookings.css` deleted | Same filter; booking cards come from `booking-flow/booking-summary` (unchanged) |
+| `pages/events/my-events/*` | Abdallah | Event cards are themed; upcoming events first (soonest first), then past ones (latest first) | Same create, edit, delete and readiness dashboard |
+| `pages/events/event-details/*` | Abdallah | "My events" became a back link above the title; API wording replaced with plain messages; duplicate "Remaining" row removed from the budget card | Same links to requirements and edit; AI tools unchanged |
+| `pages/events/events.css` | Abdallah | Collapsible tool boxes use the soft card shadow instead of a hairline | Also used by create-event and event-requirements (same look there) |
+| `pages/marketplace/wishlist/*` | Saif | Page header with the saved count; remove (heart) button is 44px | Same remove flow |
+
+### Customer pages polish (Agent A, 2026-12-09)
+
+| File | Responsible | Change |
+|---|---|---|
+| `src/app/shared/styles/eventory-theme.css` | Ghaith (P2) | Public page header stacks title, description and actions in one centered column (status badges and header buttons no longer float beside the text). |
+| `src/app/pages/rentals/rental-format.ts` | Ghaith (P2) | Short dates add the year when it isn't the current year (a 2027–2028 rental read as "Dec 12 – Dec 12"). Also used by company rental pages. |
+| `src/app/pages/rentals/rental-order-details/*` | Ghaith (P2) | Duration moved into the rental period card; progress in the accent color; "Qty 1" instead of "1 ×". |
+| `src/app/pages/account/my-addresses/my-addresses.html` | Amani (P6) | "Add address" header button only when the list has addresses; the empty state keeps its own button. |
+| `src/app/pages/events/my-events/my-events.html` | Abdallah (P3) | Same for "Create event". |
+| `src/app/pages/account/account.css` | Amani (P6) | Card titles in order, rental and booking lists are not underlined until hovered. |
+| `src/app/pages/booking-flow/booking-summary.*` | Abdallah (P3) | Booking status uses `<app-status-badge kind="booking">` instead of raw text. |
+| `src/app/pages/rentals/rental-companies.ts` | Ghaith (P2) | Missing company name falls back to "Eventory seller" instead of "Company <id>". |
+
+### Home page below the hero (Agent A, 2026-12-09)
+
+| File | Responsible | Change |
+|---|---|---|
+| `src/app/pages/public/home/home.{html,ts,css}`, `home-sections.css` | Saif (P4) | Hero and features strip unchanged. Below them: one "Popular equipment" grid (8 products, photos first, then most reviewed) replaces three overlapping scrolling rows; the sticky category rail is removed (every category opened the same unfiltered list; the hero chips search by category); "How Eventory works" removed (it repeated the features strip); the dark AI/contact CTA removed (AI planner is in the hero and navbar, Contact and About in the footer); the duplicate "Packages" tile (same link as Services) removed. Featured companies are compact cards. Reviews skip repeated text and show only with two or more distinct reviews. Phone: two product cards per row, photo-beside-text tiles. |
+
+### Logo spacing (Agent A, 2026-12-09)
+
+| File | Responsible | Change |
+|---|---|---|
+| `src/app/shared/logo/logo.ts`, `public/brand/eventory-logo.svg` | Ghaith (P2) | The ring "o" and "ry" were placed for Montserrat; in Inter they left a gap on both sides ("event ⚬ ry"). Positions re-measured for Inter 500 and fixed with `textLength`, so a fallback font keeps the spacing. The standalone file now uses the theme navy and crimson. |
+| `public/brand/eventory-mark.svg` | Ghaith (P2) | Favicon tile crimson instead of the old blue. |
+
+### Showing long lists: load more and page arrows (Agent A, 2026-12-09)
+
+One pattern per context, from `src/app/shared/ui/paging.ts` (Ghaith, P2): public grids show a first batch and a "Show more" button with "Showing 12 of 40" and a progress line (`<ui-load-more>` + `growingList()`); portal tables use pages with previous/next arrow buttons and "1–10 of 42" (`<ui-pager>` + `pagedList()`). Both reset to the start when the filtered list changes.
+
+| File | Responsible | Change |
+|---|---|---|
+| `src/app/shared/ui/paging.ts`, `shared/ui/index.ts` | Ghaith (P2) | New shared pieces above. |
+| `src/app/pages/marketplace/products-listing/*` | Saif (P4) | 12 products, then 12 more per "Show more". |
+| `src/app/pages/marketplace/advanced-search/*` | Saif (P4) | Its own `limit`/`more()` replaced by the shared load-more (same batch of 24). |
+| `src/app/pages/services/catalog/*` | Lujain (P5) | Services, venues and catering: 12, then 12 more. |
+| `src/app/pages/public/companies-listing/*` | Amani (P6) | 9 companies (three rows), then 9 more. |
+
+### Table paging (Agent B, 2026-12-09)
+
+Long portal tables and lists now show 10 rows a page with the shared pager (`pagedList()` + `<ui-pager>` from `src/app/shared/ui/paging.ts`, owner Ghaith; that file was not changed). The pager sits under each table, inside the same panel, shows "1–10 of 42" with previous and next arrow buttons, and hides itself when one page is enough. Tab and status counts still count the full list. The page goes back to 1 whenever the list behind it changes: a filter, tab or search, and also a status change on one of its rows (that changes the list too). The three hand-made pagers were removed with their signals, buttons and CSS. Skipped as short or fixed: monthly report tables, the availability calendar, the delivery-partner provider list, and the admin dashboard's recent activity (at most 6 entries). `npm run build` passes with no errors, no NG8113 warnings and no new budget warnings. Not browser-checked yet.
+
+| File | Responsible | Change |
+|---|---|---|
+| `pages/admin/admin-manage-users/*` | Ruaa | Accounts table paged (`pagedAccounts`) |
+| `pages/admin/admin-manage-companies/*` | Ruaa | Waiting queue (`pagedPending`) and directory table (`pagedRows`) paged separately |
+| `pages/admin/admin-manage-products/*` | Ruaa | Products table paged (`pagedProducts`) |
+| `pages/admin/admin-manage-services-venues/*` | Ruaa | Listings table paged (`pagedRecords`) |
+| `pages/admin/admin-manage-bookings/*` | Ruaa | Bookings table paged (`pagedBookings`) |
+| `pages/admin/admin-manage-orders-rentals/*` | Ruaa | Own paging (`PAGE_SIZE`, `page`, `pageCount`, `previousPage`/`nextPage`, the Previous/Next bar) replaced by one pager per tab (`pagedOrders`, `pagedRentals`); the filter setters no longer reset a page themselves |
+| `pages/admin/admin-manage-categories/*` | Ruaa | Categories table paged (`pagedCategories`) |
+| `pages/admin/admin-page.css` | Ruaa | Removed the `.pagination` rules (no other page used them) |
+| `pages/company/company-manage-products/*` | Saif | Products table paged (`pagedProducts`) |
+| `pages/company/company-inventory-management/*` | Ahmad | Product stock table paged (`pagedRows`); the units panel is unchanged |
+| `pages/company/company-manage-orders/*` | Ahmad | Own paging (8 a page: `page`, `pageCount`, `currentPage`, `firstIndex`, `shown`, `changePage`, the Previous/Next bar and its CSS) replaced by the pager at 10 a page (`pagedRows`); the "Showing x–y of z" line is now a plain order count because the pager shows the range |
+| `pages/company/company-manage-rentals/*` | Ghaith | Rentals table paged (`pagedRentals`) |
+| `pages/company/company-manage-services/*` | Lujain | Provider services table paged (`pagedServices`) |
+| `pages/company/company-manage-bookings/*` | Abdallah | Provider bookings: "Waiting for your answer" (`pagedWaiting`) and "Other bookings" (`pagedOthers`) lists paged separately |
+| `pages/delivery/delivery-deliveries/*` | Ahmad | Deliveries table paged (`pagedRows`) |
+| `pages/delivery/delivery-earnings/*` | Ahmad | Per-company earnings table paged (`pagedRows`) |
+| `pages/delivery/delivery-partner-companies/*` | Ahmad | Partner companies table paged (`pagedPartners`, from a new `partners` computed) |
+| `pages/commerce/my-orders/*` | Ahmad | Customer page: own paging and Previous/Next text buttons replaced by the pager at 8 a page (`pagedOrders`); seller names are now read for the orders on the current page through `pagedOrders.items` |

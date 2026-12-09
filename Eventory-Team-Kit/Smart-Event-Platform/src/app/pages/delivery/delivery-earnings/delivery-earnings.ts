@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiStat } from '../../../shared/ui';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DELIVERY_SHARE_RATE } from '../../../services/delivery-pricing';
@@ -16,7 +16,7 @@ type State = 'loading' | 'error' | 'no-provider' | 'ready';
 // the partnership was accepted. Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-earnings',
-  imports: [DatePipe, DecimalPipe, UiPageHeader, UiIcon, UiStat, UiEmptyState],
+  imports: [DatePipe, DecimalPipe, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiPager],
   templateUrl: './delivery-earnings.html',
   styleUrls: ['../../company/dashboard.css', '../delivery.css', './delivery-earnings.css'],
 })
@@ -35,6 +35,8 @@ export class DeliveryEarnings {
       ...partnerEarnings(w),
     })),
   );
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRows = pagedList(this.rows, 10);
   protected readonly total = computed(() =>
     this.rows().reduce((sum, row) => sum + Math.round(row.share * 1000), 0) / 1000,
   );

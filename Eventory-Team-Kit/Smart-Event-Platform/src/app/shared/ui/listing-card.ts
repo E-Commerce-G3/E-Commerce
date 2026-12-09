@@ -49,7 +49,16 @@ import { UiPhoto } from './photo';
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    .card-link { display: flex; flex-direction: column; gap: var(--space-3); color: inherit; text-decoration: none; border-radius: var(--radius-md); }
+    /* Public theme (2026-12-09): a white card with a soft shadow when the page defines --elev-card. */
+    .card-link {
+      display: flex; flex-direction: column; gap: var(--space-3); block-size: 100%;
+      padding: var(--card-pad, 0); color: inherit; text-decoration: none; border-radius: var(--radius-md);
+      background: var(--bg); box-shadow: var(--elev-card, none);
+      transition: box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-standard);
+    }
+    :host-context(app-public-layout) { --card-pad: var(--space-3) var(--space-3) var(--space-4); }
+    .card-link:hover { box-shadow: var(--elev-card-hover, none); }
+    .card-link:hover .title { color: var(--accent); }
     .card-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .media { position: relative; }
     .media ui-photo { transition: transform var(--motion-base) var(--ease-standard); }
@@ -62,13 +71,15 @@ import { UiPhoto } from './photo';
     }
     .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-inline-size: 0; }
     .title-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-    .title { flex: 1; min-inline-size: 0; margin: 0; overflow: hidden; font-size: var(--text-base); font-weight: 600; line-height: 1.3; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+    .body { padding-inline: var(--space-1); }
+    .title { flex: 1; min-inline-size: 0; margin: 0; overflow: hidden; font-size: var(--text-base); font-weight: 600; line-height: 1.3; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; transition: color var(--motion-fast); }
     .rating { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: var(--text-sm); }
     .rating ui-icon { color: var(--fg); fill: currentColor; }
     .sub { margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
     .sub.off { color: var(--danger); }
     .price { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
-    .price strong { font-weight: 600; }
+    .price strong { font-weight: 700; color: var(--accent); }
+    :host-context(app-public-layout) .price strong { font-family: var(--font-display); font-size: var(--text-base); }
     .note { color: var(--muted); }
   `],
 })

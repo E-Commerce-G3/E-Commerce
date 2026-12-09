@@ -1,12 +1,11 @@
-<!-- Page 44 · Inventory Management · Owner: P1 Ahmad · AHM-08 · Redesign v2 (Airbnb hosting dashboard) -->
+<!-- Page 44 · Inventory Management · Owner: P1 Ahmad · AHM-08 · Rework 2026-12-09 -->
 <section class="dash" aria-label="Inventory">
   @let current = state();
   <ui-page-header
     title="Inventory"
-    [description]="companyId() ? (companyNames().get(companyId()!) || 'Company #' + companyId()) + (current.kind === 'ready' ? ' · As of ' + (current.today * 86400000 | date:'mediumDate':'UTC') : '') : 'Stock across sales and rentals.'"
+    [description]="'Stock across sales and rentals' + (current.kind === 'ready' ? ', as of ' + (current.today * 86400000 | date:'mediumDate':'UTC') : '') + '.'"
   >
     @if (companyId()) {
-      <a class="btn btn-outline" routerLink="/company/products">Manage products</a>
       <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">
         <ui-icon name="clock" [size]="16" /> Refresh
       </button>
@@ -50,30 +49,38 @@
           </ui-empty-state>
         </div>
       } @else {
+        @if (overallocatedCount()) {
+          <p class="alert alert-warn notice" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
+        }
+
         <section class="stats" aria-label="Inventory summary">
           @for (metric of metrics(); track metric.label) {
             <ui-stat [label]="metric.label" [value]="metric.value" />
           }
         </section>
 
-        @if (overallocatedCount()) {
-          <p class="alert alert-warn notice" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
-        }
-
         <section class="panel flush" aria-labelledby="stock-heading">
           <div class="panel-head">
             <div>
               <h2 id="stock-heading">Product stock</h2>
-              <p>Future reservations show the peak overlap of rentals scheduled to start after today.</p>
+              <p>Future reservations: the most units booked at once by rentals starting after today.</p>
             </div>
           </div>
+
+          <nav class="tabs status-tabs" aria-label="Filter by stock status">
+            @for (option of statusTabs(); track option.value) {
+              <button type="button" class="tab" [class.active]="status() === option.value" [attr.aria-pressed]="status() === option.value" (click)="status.set(option.value)">
+                {{ option.label }} <span class="count">{{ option.count }}</span>
+              </button>
+            }
+          </nav>
 
           <div class="filter-row" role="group" aria-label="Filter and sort">
             <label class="search" for="stock-search">
               <span class="sr-only">Search products</span>
               <ui-icon name="search" [size]="16" />
               <input type="search" id="stock-search" #productSearch [value]="search()"
-                placeholder="Product name or ID" (input)="search.set(productSearch.value)">
+                placeholder="Search products" (input)="search.set(productSearch.value)">
             </label>
             <div class="selects">
               <label class="select-pill">
@@ -83,15 +90,6 @@
                   <option value="sale">Sale</option>
                   <option value="rent">Rent</option>
                   <option value="both">Sale and rent</option>
-                </select>
-              </label>
-              <label class="select-pill">
-                <span>Status</span>
-                <select id="stock-status" #statusFilter [value]="status()" (change)="status.set(statusFilter.value)">
-                  <option value="all">All statuses</option>
-                  @for (option of statusOptions; track option[0]) {
-                    <option [value]="option[0]">{{ option[1] }}</option>
-                  }
                 </select>
               </label>
               <label class="select-pill">
@@ -106,7 +104,6 @@
           </div>
 
           @if (results().length) {
-            <p class="scroll-hint">Scroll across the table to see every column.</p>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Inventory table">
               <table class="table">
                 <thead>
@@ -119,15 +116,16 @@
                     <th scope="col" class="num">Available now</th>
                     <th scope="col" class="num">Future reservations</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Tracked units</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of results(); track row.product.id) {
+                  @for (row of pagedRows.items(); track row.product.id) {
                     <tr>
                       <th scope="row">
                         <span class="product">
                           <ui-photo class="thumb" [src]="image(row) ?? null" [label]="titleFor(row)" ratio="1/1" />
-                          <span><span class="cell-title">{{ titleFor(row) }}</span><small>ID {{ row.product.id }}</small></span>
+                          <span class="cell-title">{{ titleFor(row) }}</span>
                         </span>
                       </th>
                       <td>
@@ -160,11 +158,33 @@
                         @if (row.overBy) { <small>Peak exceeds stock by {{ row.overBy }}</small> }
                         @for (issue of row.issues; track issue) { <small>{{ issue }}</small> }
                       </td>
+                      <td>
+                        <button type="button" class="btn btn-outline btn-sm units-btn" [id]="'units-btn-' + row.product.id"
+                          [attr.aria-expanded]="unitsOpen() === row.product.id" [attr.aria-controls]="'units-' + row.product.id"
+                          (click)="toggleUnits(row.product.id)">
+                          {{ tagged(row.product.id) ? tagged(row.product.id) + ' tagged' : 'Track units' }}
+                        </button>
+                        @if (needsAttention(row.product.id); as n) { <small class="units-warn">{{ n }} need attention</small> }
+                      </td>
                     </tr>
+                    @if (unitsOpen() === row.product.id) {
+                      <tr class="sub">
+                        <td colspan="9">
+                          <app-inventory-units-panel
+                            [productId]="row.product.id"
+                            [productName]="titleFor(row)"
+                            [units]="unitsByProduct().get(row.product.id) ?? []"
+                            [baseline]="row.baseline"
+                            (close)="closeUnits()"
+                          />
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
               </table>
             </div>
+            <ui-pager [list]="pagedRows" label="Stock pages" />
           } @else {
             <ui-empty-state icon="filter" title="No products match these filters">
               <button class="btn btn-outline" type="button" (click)="reset()">Reset filters</button>

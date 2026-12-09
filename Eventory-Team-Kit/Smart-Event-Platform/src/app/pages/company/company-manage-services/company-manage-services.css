@@ -1,15 +1,6 @@
 /* Manage Services (provider) · redesign v2. Layout from ../dashboard.css. */
 .tab { border: 0; background: none; font: inherit; cursor: pointer; }
 
-.ai-band {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
-  padding: var(--space-5) var(--space-6); border-radius: var(--radius-lg); background: var(--surface);
-}
-.ai-icon { display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: var(--radius-pill); background: var(--bg); }
-.ai-text { flex: 1 1 260px; }
-.ai-text h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 600; }
-.ai-text p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
-
 .listing-form { display: grid; gap: var(--space-5); }
 fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .sheet-actions {

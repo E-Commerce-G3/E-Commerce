@@ -1,7 +1,50 @@
-/* Page 51 · Admin dashboard · redesign v2. Layout from ../../company/dashboard.css and ../admin-page.css. */
-.statistics { display: grid; gap: var(--space-4); }
-.section-head h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; }
-.section-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
-.metric { display: grid; gap: var(--space-2); align-content: start; min-inline-size: 0; }
-.metric.unavailable ui-stat { color: var(--meta); }
-.data-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding-inline: var(--space-1); color: var(--meta); font-size: var(--text-xs); overflow-wrap: anywhere; }
+/* Page 51 · Admin dashboard · Eventory theme rework (2026-12-09). Base layout from
+   ../../company/dashboard.css and ../admin-page.css. Tokens and logical properties only. */
+.block-title { margin: 0 0 var(--space-4); font-size: var(--text-lg); font-weight: 600; }
+
+/* Needs attention: four linked rows; the count turns crimson when something waits. */
+.attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.attention-item {
+  display: flex; align-items: center; gap: var(--space-3); block-size: 100%; padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card);
+  color: var(--fg); text-decoration: none; transition: box-shadow var(--motion-base) var(--ease-standard);
+}
+.attention-item:hover { box-shadow: var(--elev-card-hover); color: var(--fg); }
+.attention-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.attention-icon {
+  display: grid; flex: none; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%;
+  background: color-mix(in oklab, var(--accent), transparent 90%); color: var(--accent);
+}
+.attention-copy { display: grid; flex: 1; min-inline-size: 0; }
+.attention-label { font-weight: 600; }
+.attention-hint { color: var(--muted); font-size: var(--text-xs); }
+.attention-value { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; color: var(--muted); }
+.has-items .attention-value { color: var(--accent); }
+
+/* Activity on the left, the at-a-glance list and the events link on the right. */
+.dash-columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.side { display: grid; gap: var(--space-6); }
+
+.activity-list { margin: 0; padding: 0; list-style: none; }
+.activity-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-block-end: 1px solid var(--border-soft); }
+.activity-list li:last-child { border-block-end: 0; }
+.activity-text { display: grid; flex: 1 1 180px; min-inline-size: 0; }
+
+.glance { margin: 0; padding: 0; list-style: none; }
+.glance a {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-block-size: 44px; border-block-end: 1px solid var(--border-soft); color: var(--fg); text-decoration: none;
+}
+.glance li:last-child a { border-block-end: 0; }
+.glance a:hover { color: var(--accent); }
+.glance strong { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+.events-link { display: flex; align-items: center; gap: var(--space-3); color: var(--fg); text-decoration: none; }
+.events-link > span:nth-child(2) { display: grid; flex: 1; }
+.events-link:hover { box-shadow: var(--elev-card-hover); color: var(--fg); }
+.chevron { color: var(--muted); }
+.chevron:dir(rtl) { transform: scaleX(-1); }
+
+@media (max-width: 1023px) {
+  .dash-columns { grid-template-columns: minmax(0, 1fr); }
+}

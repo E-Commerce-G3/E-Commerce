@@ -1,8 +1,5 @@
-/* Page 09 — Wishlist, redesign v2 (Airbnb wishlists). Tokens only. */
+/* Page 09 — Wishlist. Page header from UiPageHeader. Tokens only. */
 :host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; }
-.head { margin-block-end: var(--space-8); }
-.head h1 { margin: 0 0 var(--space-1); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
-.head .lead { margin: 0; color: var(--muted); }
 
 .group + .group { margin-block-start: var(--space-12); }
 .group h2 { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-5); font-size: var(--text-xl); font-weight: 600; text-transform: capitalize; }
@@ -11,8 +8,8 @@
 .saved { display: grid; gap: var(--space-1); min-inline-size: 0; }
 .media { position: relative; margin-block-end: var(--space-2); }
 .heart {
-  position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3);
-  display: grid; place-items: center; inline-size: 36px; block-size: 36px; padding: 0;
+  position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2);
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--accent-on); cursor: pointer;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
   transition: transform var(--motion-fast) var(--ease-standard);

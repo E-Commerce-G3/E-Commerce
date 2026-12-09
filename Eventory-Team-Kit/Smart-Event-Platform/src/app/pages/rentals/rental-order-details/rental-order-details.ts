@@ -19,11 +19,11 @@ import { RentalCompanies, RentalCompany } from '../rental-companies';
 
 type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
-import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 
 @Component({
   selector: 'app-rental-order-details',
-  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiIcon, UiSkeletonGrid],
+  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid],
   templateUrl: './rental-order-details.html',
   styleUrl: './rental-order-details.css',
 })

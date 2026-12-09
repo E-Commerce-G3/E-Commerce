@@ -1,98 +1,65 @@
-<!-- Page 14 — My Rentals · Owner: P2 — Ghaith · Task: GHA-06 (tasks/ghaith.md) · Redesign v2 (Airbnb trips):
-     title, underline Current/Past tabs, then trip cards with a date tile, status and a timeline row. -->
-<header class="head">
-  <h1>My rentals</h1>
-  <a class="btn btn-outline" routerLink="/products">Rent equipment</a>
-</header>
+<!-- Page 14 — My Rentals · Owner: P2 — Ghaith · Task: GHA-06 (tasks/ghaith.md) · Rework 2026-12-09: page header,
+     Current/Past tabs with counts, one card per rental (product, company, dates, total, status, View details). -->
+<section class="acc acc-wide" aria-label="My rentals">
+  <ui-page-header title="My rentals" description="Equipment you rented, with delivery and return dates." />
 
-@switch (state()) {
-  @case ('loading') {
-    <ui-skeleton-grid variant="row" [count]="3" />
-  }
-  @case ('error') {
-    <ui-empty-state icon="alert" title="We couldn't load your rentals">
-      <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
-    </ui-empty-state>
-  }
-  @case ('ready') {
-    <div class="tabs underline" role="tablist" aria-label="Rentals" (keydown)="onTabKey($event)">
-      <button
-        id="tab-current"
-        type="button"
-        role="tab"
-        class="tab"
-        aria-controls="rental-list"
-        [attr.aria-selected]="tab() === 'current'"
-        [tabindex]="tab() === 'current' ? 0 : -1"
-        (click)="tab.set('current')"
-      >
-        Current <span class="count">{{ current().length }}</span>
-      </button>
-      <button
-        id="tab-past"
-        type="button"
-        role="tab"
-        class="tab"
-        aria-controls="rental-list"
-        [attr.aria-selected]="tab() === 'past'"
-        [tabindex]="tab() === 'past' ? 0 : -1"
-        (click)="tab.set('past')"
-      >
-        Past <span class="count">{{ past().length }}</span>
-      </button>
-    </div>
+  @switch (state()) {
+    @case ('loading') {
+      <ui-skeleton-grid variant="row" [count]="3" />
+    }
+    @case ('error') {
+      <ui-empty-state icon="alert" title="We couldn't load your rentals" text="Check your connection and try again.">
+        <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
+      </ui-empty-state>
+    }
+    @case ('ready') {
+      <div class="tabs" role="tablist" aria-label="Rentals" (keydown)="onTabKey($event)">
+        <button id="tab-current" type="button" role="tab" class="tab" aria-controls="rental-list"
+          [attr.aria-selected]="tab() === 'current'" [tabindex]="tab() === 'current' ? 0 : -1" (click)="tab.set('current')">
+          Current <span class="count">{{ current().length }}</span>
+        </button>
+        <button id="tab-past" type="button" role="tab" class="tab" aria-controls="rental-list"
+          [attr.aria-selected]="tab() === 'past'" [tabindex]="tab() === 'past' ? 0 : -1" (click)="tab.set('past')">
+          Past <span class="count">{{ past().length }}</span>
+        </button>
+      </div>
 
-    <div id="rental-list" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
-      @if (shown().length) {
-        <app-currency-note />
-        <ul class="list">
-          @for (row of shown(); track row.rental.id) {
-            @let r = row.rental;
-            <li class="trip" [class.overdue]="row.overdue">
-              <span class="date-tile" aria-hidden="true">
-                <span class="mon">{{ tileMonth(r.startDate) }}</span>
-                <span class="day">{{ tileDay(r.startDate) }}</span>
-              </span>
-              <div class="main">
-                <div class="top">
+      <div id="rental-list" class="rental-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+        @if (shown().length) {
+          <ul class="acc-list">
+            @for (row of shown(); track row.rental.id) {
+              @let r = row.rental;
+              <li class="card acc-item" [class.overdue]="row.overdue">
+                <div class="acc-item-top">
                   <div>
-                    <a class="name" [routerLink]="['/account/rentals', r.id]">{{ row.name }}</a>
-                    <p class="body-meta">#{{ r.id }} · {{ r.quantity }} {{ r.quantity === 1 ? 'item' : 'items' }}</p>
+                    <h2><a [routerLink]="['/account/rentals', r.id]">{{ row.name }} × {{ r.quantity }}</a></h2>
+                    <p class="acc-meta">Rental #{{ r.id }}@if (row.seller) { · {{ row.seller }} }</p>
                   </div>
                   <app-status-badge [status]="r.status" kind="rental" />
                 </div>
-                <dl class="dates">
-                  <div>
-                    <dt><ui-icon name="calendar" [size]="14" /> Rental period</dt>
-                    <dd>{{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</dd>
-                  </div>
-                  <div>
-                    <dt><ui-icon name="truck" [size]="14" /> Delivery</dt>
-                    <dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled' }}</dd>
-                  </div>
-                  <div>
-                    <dt><ui-icon name="clock" [size]="14" /> Return</dt>
-                    <dd [class.late]="row.overdue">{{ row.returnText }}</dd>
-                  </div>
-                  <div>
-                    <dt><ui-icon name="tag" [size]="14" /> Total</dt>
-                    <dd>{{ money(r.totalPrice + r.deposit) }}</dd>
-                  </div>
+                <dl class="acc-facts">
+                  <div><dt>Rental period</dt><dd>{{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</dd></div>
+                  <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled' }}</dd></div>
+                  <div><dt>Return</dt><dd [class.late]="row.overdue">{{ row.returnText }}</dd></div>
                 </dl>
-                <a class="more" [routerLink]="['/account/rentals', r.id]" [attr.aria-label]="'View details of rental ' + r.id">View details <ui-icon name="arrow-right" [size]="14" /></a>
-              </div>
-            </li>
-          }
-        </ul>
-      } @else {
-        @if (tab() === 'current') {
-          <ui-empty-state icon="box" title="No current rentals" text="Rent chairs, lights, sound and more for your next event.">
-            <a class="btn btn-primary" routerLink="/products">Browse equipment</a>
-          </ui-empty-state>
+                <div class="acc-actions">
+                  <span class="total">{{ money(r.totalPrice + r.deposit) }} <span class="acc-meta">incl. deposit</span></span>
+                  <a class="btn btn-outline btn-sm" [routerLink]="['/account/rentals', r.id]" [attr.aria-label]="'View details of rental #' + r.id">View details</a>
+                </div>
+              </li>
+            }
+          </ul>
+          <app-currency-note />
         } @else {
-          <ui-empty-state icon="clock" title="No past rentals yet" text="Finished, rejected and cancelled rentals appear here." />
+          @if (tab() === 'current') {
+            <ui-empty-state icon="box" title="No current rentals" text="Rent chairs, lights, sound and more for your next event.">
+              <a class="btn btn-primary" routerLink="/products">Browse equipment</a>
+            </ui-empty-state>
+          } @else {
+            <ui-empty-state icon="clock" title="No past rentals yet" text="Finished, rejected and cancelled rentals appear here." />
+          }
         }
-      }
-    </div>
+      </div>
+    }
   }
-}
+</section>

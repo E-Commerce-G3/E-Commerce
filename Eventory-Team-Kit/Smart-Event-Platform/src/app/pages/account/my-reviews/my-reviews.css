@@ -1,9 +1,6 @@
-/* Page 40 · My reviews · redesign v2 (Airbnb "Reviews by you"). Shared classes from ui.css and ../account.css. */
-.acc-crumb { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
-.acc-crumb:hover { text-decoration: underline; }
-.acc-crumb:dir(rtl) ui-icon { transform: scaleX(-1); }
+/* Page 40 · My reviews. Shared classes from ui.css and ../account.css. */
 .review-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.review { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+.review { gap: var(--space-3); padding: var(--space-5); }
 .review-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .stars { color: var(--fg); letter-spacing: 0.08em; }
 .review-text { flex: 1; margin: 0; color: var(--fg-2); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }

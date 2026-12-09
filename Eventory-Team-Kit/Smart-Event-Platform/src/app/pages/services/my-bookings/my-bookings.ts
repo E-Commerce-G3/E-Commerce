@@ -6,14 +6,13 @@ import { BookingCatalog } from '../../../services/booking-catalog';
 import { BookingsApi } from '../../../services/bookings-api';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
-import { UiEmptyState, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
 
 @Component({
   selector: 'app-my-bookings',
-  imports: [RouterLink, BookingSummary, UiEmptyState, UiSkeletonGrid],
+  imports: [RouterLink, BookingSummary, UiEmptyState, UiPageHeader, UiSkeletonGrid],
   templateUrl: './my-bookings.html',
-  styleUrls: ['./my-bookings.css'],
-  styles: '.sk-booking { min-block-size: 140px; border-radius: var(--radius-md); } .chips { margin-block-end: var(--space-2); }',
+  styleUrls: ['../../account/account.css'],
 })
 export class MyBookings implements OnInit {
   private readonly auth = inject(AuthService);
@@ -30,6 +29,12 @@ export class MyBookings implements OnInit {
     { value: 'venue', label: 'Venues' },
     { value: 'catering', label: 'Catering' },
   ];
+  /** Rework 2026-12-09: the type tabs show how many bookings each holds. */
+  protected readonly counts = computed(() => {
+    const counts: Record<string, number> = { '': this.rows().length, service: 0, venue: 0, catering: 0 };
+    for (const booking of this.rows()) counts[booking.bookingType] = (counts[booking.bookingType] ?? 0) + 1;
+    return counts;
+  });
   protected readonly visibleRows = computed(() => this.rows().filter((booking) =>
     !this.filter() || booking.bookingType === this.filter(),
   ));

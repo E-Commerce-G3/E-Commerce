@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
@@ -47,7 +47,7 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge, RouterLink, ConditionCheck, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [StatusBadge, RouterLink, ConditionCheck, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './company-manage-rentals.html',
   styleUrls: ['../dashboard.css', './company-manage-rentals.css', './condition-panel.css'],
 })
@@ -103,6 +103,8 @@ export class CompanyManageRentals {
       .filter((r) => !statuses || statuses.includes(r.status))
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRentals = pagedList(this.shown, 10);
 
   protected readonly money = money;
   protected readonly dateLabel = shortDateLabel;
@@ -141,12 +143,12 @@ export class CompanyManageRentals {
   }
 
   protected productName(r: Rental): string {
-    return this.products()[r.productId]?.name ?? `Product ${r.productId}`;
+    return this.products()[r.productId]?.name ?? 'Product unavailable';
   }
 
-  /** The customer's profile name, or their Firebase uid while it loads or when it can't be read. */
+  /** The customer's profile name, or "Customer" while it loads or when it can't be read (no raw ids on screen). */
   protected customerName(r: Rental): string {
-    return this.customerNames()[r.customerId] || r.customerId;
+    return this.customerNames()[r.customerId] || 'Customer';
   }
 
   /** One profile lookup per customer (UsersApi.findByFirebaseUid); failures keep the uid. */

@@ -1,7 +1,9 @@
-<!-- Page 25 · My Events · Owner: P3 Abdallah · Redesign v2 (Airbnb "Trips") -->
+<!-- Page 27 · My Events · Owner: P3 Abdallah · Rework 2026-12-09 -->
 <section class="page ev-page" aria-label="My events">
-  <ui-page-header title="My events" description="Plan each event, link bookings, orders and rentals, and track its budget.">
-    <a class="btn btn-primary" routerLink="/events/create"><ui-icon name="plus" [size]="16" /> Create event</a>
+  <ui-page-header title="My events" description="Plan each event and track what you booked, ordered and rented for it.">
+    @if (rows().length) {
+      <a class="btn btn-primary" routerLink="/events/create"><ui-icon name="plus" [size]="16" /> Create event</a>
+    }
   </ui-page-header>
 
   @if (error()) {
@@ -20,7 +22,7 @@
     <ul class="event-grid">
       @for (event of rows(); track event.id) {
         <li>
-          <article class="event-card">
+          <article class="card event-card">
             <div class="event-date" aria-hidden="true"><ui-icon name="calendar" [size]="20" /></div>
             <div class="event-body">
               <h2><a class="event-link" [routerLink]="['/events', event.id]">{{ event.name }}</a></h2>

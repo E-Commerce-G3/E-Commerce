@@ -1,9 +1,9 @@
 // Runs the action an AI card ends in, through the owners' own services and pages:
 // open → navigate; rent → Ghaith's Rental Checkout (validates dates and stock again);
-// addToCart → Ahmad's CartsApi, the same way Saif's Product Details page does it.
+// addToCart → Ahmad's CartsApi, the same way Saif's Product Details page does it (guests: GuestCart).
 import { Injectable, Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import type { Cart } from '../../models/cart';
 import type { AuthService } from '../../services/auth';
 import { CartsApi } from '../../services/carts-api';
@@ -14,6 +14,8 @@ export class AiActions {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly carts = inject(CartsApi);
+  /** Fires after an AI card adds to the cart, so a page showing the cart can reload it. */
+  readonly cartChanged = new Subject<void>();
 
   /** Runs the action. Resolves to a message to show (success or a readable problem). */
   async run(action: AiCardAction): Promise<string> {
@@ -38,6 +40,14 @@ export class AiActions {
 
   private async addToCart(productId: string, quantity: number): Promise<string> {
     if (!Number.isInteger(quantity) || quantity < 1) return 'The quantity must be a whole number of at least 1.';
+    // Signed out: the guest cart in this browser (guest checkout), the same as Product Details.
+    const { AuthService } = await import('../../services/auth');
+    if ((await this.injector.get(AuthService).sessionAccess().catch(() => undefined)) === null) {
+      const { GuestCart } = await import('../../pages/commerce/guest-cart');
+      this.injector.get(GuestCart).add(productId, quantity);
+      this.cartChanged.next();
+      return `Added ${quantity} to your cart.`;
+    }
     const uid = await this.customerUid();
     if (!uid) return 'Log in with a customer account to add items to your cart.';
     try {
@@ -54,6 +64,7 @@ export class AiActions {
           this.carts.create({ customerId: uid, type: 'sale', rentalDates: null, items: [{ productId, quantity }] }),
         );
       }
+      this.cartChanged.next();
       return `Added ${quantity} to your cart.`;
     } catch {
       return 'The item was not added to your cart. Try again.';

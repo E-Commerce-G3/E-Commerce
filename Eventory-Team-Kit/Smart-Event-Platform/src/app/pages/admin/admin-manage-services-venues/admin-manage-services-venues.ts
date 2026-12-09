@@ -1,9 +1,13 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Catering } from '../../../models/catering';
+import type { Category } from '../../../models/category';
+import type { Company } from '../../../models/company';
 import { Service } from '../../../models/service';
 import { Venue } from '../../../models/venue';
 import { CateringApi } from '../../../services/catering-api';
+import { CategoryService } from '../../../services/categories-api';
+import { CompaniesApi } from '../../../services/companies-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 
@@ -13,7 +17,7 @@ type LoadState = 'loading' | 'ready' | 'error' | 'unavailable';
 
 @Component({
   selector: 'app-admin-manage-services-venues',
-  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-services-venues.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-services-venues.css'],
 })
@@ -21,6 +25,9 @@ export class AdminManageServicesVenues {
   private readonly servicesApi = inject(ServicesApi);
   private readonly venuesApi = inject(VenuesApi);
   private readonly cateringApi = inject(CateringApi);
+  // Names for providers and categories (shared, cached catalog data).
+  private readonly companies = signal<Company[]>([]);
+  private readonly categories = signal<Category[]>([]);
 
   protected readonly listingTypes = [
     { key: 'services', label: 'Services', description: 'Service listings offered by event providers.' },
@@ -51,6 +58,8 @@ export class AdminManageServicesVenues {
       return nameMatch && providerMatch && categoryMatch;
     });
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRecords = pagedList(this.visibleRecords, 10);
   protected readonly providerOptions = computed(() =>
     [...new Set(this.records()[this.activeType()].map((record) => record.companyId).filter(Boolean))].sort(),
   );
@@ -60,6 +69,8 @@ export class AdminManageServicesVenues {
   );
 
   constructor() {
+    inject(CompaniesApi).getCompanies().subscribe({ next: (list) => this.companies.set(list), error: () => undefined });
+    inject(CategoryService).getCategories().subscribe({ next: (list) => this.categories.set(list), error: () => undefined });
     this.load('services');
     this.load('venues');
     this.load('catering');
@@ -95,6 +106,14 @@ export class AdminManageServicesVenues {
     this.categoryFilter.set('');
   }
 
+  protected providerName(id: string): string {
+    return this.companies().find((company) => company.id === id)?.name || 'Unknown provider';
+  }
+
+  protected categoryName(id: string): string {
+    return this.categories().find((category) => category.id === id)?.name || 'Uncategorised';
+  }
+
   protected count(type: ListingType): string {
     return this.states()[type] === 'ready' ? String(this.records()[type].length) : '—';
   }
@@ -123,15 +142,15 @@ export class AdminManageServicesVenues {
   }
 
   protected contextValue(item: Listing): string {
-    if ('categoryId' in item) return item.categoryId || 'Not recorded';
+    if ('categoryId' in item) return this.categoryName(item.categoryId);
     if ('location' in item) return this.secondaryValue(item);
     if ('menu' in item) return Array.isArray(item.menu) ? item.menu.join(', ') : JSON.stringify(item.menu);
-    return 'Not recorded';
+    return '—';
   }
 
   protected detailLines(item: Listing): string[] {
-    const lines = [`ID: ${item.id}`, `Provider ID: ${item.companyId}`, `Name: ${item.name}`];
-    if ('categoryId' in item) lines.push(`Category ID: ${item.categoryId}`);
+    const lines = [`Provider: ${this.providerName(item.companyId)}`];
+    if ('categoryId' in item) lines.push(`Category: ${this.categoryName(item.categoryId)}`);
     if ('capacity' in item) lines.push(`Capacity: ${item.capacity}`);
     if ('minimumOrder' in item) lines.push(`Minimum order: ${item.minimumOrder}`);
     if ('pricePerPerson' in item) lines.push(`Price per person: ${item.pricePerPerson} JOD`);

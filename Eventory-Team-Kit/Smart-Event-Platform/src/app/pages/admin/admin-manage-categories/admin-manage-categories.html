@@ -1,7 +1,6 @@
-<!-- Page 58 · Admin Manage Categories · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash categories-page" aria-label="Manage Categories">
-  <ui-page-header title="Manage Categories" description="Organize the equipment and service categories used by the catalog.">
-    <span headerMeta class="eyebrow">Catalog management</span>
+<!-- Page 58 · Admin Manage Categories · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash categories-page" aria-label="Categories">
+  <ui-page-header title="Categories" description="The equipment and service categories customers browse by.">
     <button class="btn btn-primary" type="button" (click)="openCreateModal()">
       <ui-icon name="plus" [size]="16" /> Add category
     </button>
@@ -23,31 +22,13 @@
     </div>
   }
 
-  <div class="notes">
-    <p class="source-note" role="status">
-      <ui-icon name="info" [size]="16" />
-      <span><strong>Approved category types: product and service.</strong> Categories with other types are excluded from this list and left unchanged in the shared API.</span>
-    </p>
-    @if (hiddenUnverifiedCount() > 0) {
-      <p class="source-note" role="status">
-        <ui-icon name="eye" [size]="16" />
-        <span>{{ hiddenUnverifiedCount() }} unverified sample records are hidden from the catalog list; none were changed or deleted.</span>
-      </p>
-    }
-    @if (!canCheckCategoryUsage) {
-      <p class="source-note warn" role="status">
-        <ui-icon name="alert" [size]="16" />
-        <span><strong>Deletion is paused.</strong> Product and service data services are not integrated, so this page cannot check category references. Existing categories are protected.</span>
-      </p>
-    }
-  </div>
+  @if (!canCheckCategoryUsage) {
+    <p class="alert alert-warn" role="status">Deleting is off for now: category use by products and services can’t be checked.</p>
+  }
 
   <section class="panel flush" aria-labelledby="categories-title">
     <div class="panel-head">
-      <div>
-        <h2 id="categories-title">Categories</h2>
-        <p>Categories currently stored in the Administration API.</p>
-      </div>
+      <h2 id="categories-title">All categories</h2>
       @if (!isLoading() && !loadError()) {
         <span class="badge badge-muted">{{ filteredCategories().length }} shown</span>
       }
@@ -63,7 +44,7 @@
         <select [disabled]="!hasApprovedTypes" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" aria-label="Filter by category type">
           <option value="">All types</option>
           @for (type of approvedCategoryTypes; track type) {
-            <option [value]="type">{{ type }}</option>
+            <option [value]="type">{{ type === 'product' ? 'Equipment' : 'Services' }}</option>
           }
         </select>
       </label>
@@ -72,7 +53,7 @@
 
     @if (isLoading()) {
       <div class="table-state" aria-live="polite" aria-busy="true">
-        <span class="sr-only">Loading categories… Connecting to the Administration API.</span>
+        <span class="sr-only">Loading categories…</span>
         <ui-skeleton-grid variant="row" [count]="4" />
       </div>
     } @else if (loadError()) {
@@ -83,7 +64,7 @@
       </div>
     } @else if (categories().length === 0) {
       <div class="table-state">
-        <ui-empty-state icon="box" title="No categories yet" text="The API has no categories to display. Adding categories will be available after the team approves their types." />
+        <ui-empty-state icon="box" title="No categories yet" text="Add the first equipment or service category." />
       </div>
     } @else if (filteredCategories().length === 0) {
       <div class="table-state">
@@ -104,7 +85,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (category of filteredCategories(); track category.id) {
+            @for (category of pagedCategories.items(); track category.id) {
               <tr>
                 <td>
                   @if (isImageUsable(category)) {
@@ -126,7 +107,7 @@
                   }
                 </td>
                 <td class="category-name">{{ category.name || 'Untitled category' }}</td>
-                <td><span class="badge badge-muted">{{ category.type || 'Type not set' }}</span></td>
+                <td><span class="badge badge-muted">{{ category.type === 'product' ? 'Equipment' : category.type === 'service' ? 'Service' : 'Type not set' }}</span></td>
                 <td class="description-cell">{{ category.description || 'No description' }}</td>
                 <td>
                   <div class="row-actions">
@@ -143,6 +124,7 @@
           </tbody>
         </table>
       </div>
+      <ui-pager [list]="pagedCategories" label="Category pages" />
     }
   </section>
 </section>

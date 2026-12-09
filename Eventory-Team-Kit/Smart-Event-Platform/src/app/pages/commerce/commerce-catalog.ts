@@ -17,6 +17,11 @@ export class CommerceCatalog {
   async readPurchase(customerId: string) {
     const carts = (await firstValueFrom(this.cartsApi.listByCustomer(customerId)))
       .filter(cart => cart.type === 'sale');
+    return this.linesFor(carts);
+  }
+
+  /** Priced purchase lines for the given sale carts (the account's, or the guest cart). */
+  async linesFor(carts: Cart[]) {
     const { products, stock } = await this.readCart(carts);
     return carts.flatMap(cart =>
       cart.items.map(item => buildLine(cart, item, carts, products.get(item.productId),

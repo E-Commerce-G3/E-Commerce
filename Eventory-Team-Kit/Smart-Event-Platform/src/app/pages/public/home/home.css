@@ -1,42 +1,37 @@
-/* Page 01 — Home, redesign v2 (Airbnb home): intro line + popular searches, category rail,
-   curated scrolling rows, explore tiles. Part 2 (how it works, companies, reviews, CTA) is in
-   home-sections.css. Tokens only. */
-:host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; }
+/* Page 01 — Home, public theme: the hero and features strip are in home-hero.css; this file has the
+   sections below it (equipment grid, the rest of the event, companies, reviews). Reworked 2026-12-09.
+   Tokens and logical properties only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; padding-block-end: var(--space-8); }
 
-.intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-6); }
-.intro h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
-.popular { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.popular a {
-  display: inline-flex; align-items: center; min-block-size: 36px; padding-inline: var(--space-4);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
-  color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
-  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+.block { display: block; margin-block-start: var(--space-16, 64px); }
+.products { margin: 0; padding: 0; list-style: none; }
+
+/* The rest of the event: three photo cards with the title under the photo. */
+.explore { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.tile {
+  display: grid; overflow: hidden; block-size: 100%;
+  border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card);
+  color: var(--fg); text-decoration: none;
+  transition: box-shadow var(--motion-base) var(--ease-standard);
 }
-.popular a:hover { border-color: var(--fg); }
-
-.rail {
-  position: sticky; inset-block-start: var(--header-h); z-index: 5;
-  margin-block: var(--space-4) var(--space-2); background: var(--bg);
-  border-block-end: 1px solid var(--border-soft);
-}
-
-.block { display: block; margin-block-start: var(--space-12); }
-
-/* Explore tiles: square photo, title, one line. */
-.explore { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-.tile { display: grid; gap: var(--space-1); color: var(--fg); text-decoration: none; }
-.tile ui-photo { margin-block-end: var(--space-2); transition: transform var(--motion-base) var(--ease-standard); }
-.tile:hover ui-photo { transform: scale(1.015); }
-.tile-title { font-weight: 600; }
+.tile:hover { box-shadow: var(--elev-card-hover); }
+.tile-copy { display: grid; gap: var(--space-1); padding: var(--space-5) var(--space-6) var(--space-6); }
+.tile-title { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+.tile-title ui-icon { color: var(--accent); transition: transform var(--motion-base) var(--ease-standard); }
+.tile-title ui-icon:dir(rtl) { transform: scaleX(-1); }
+.tile:hover .tile-title { color: var(--accent); }
+.tile:hover .tile-title ui-icon:dir(ltr) { transform: translateX(3px); }
 .tile-text { color: var(--muted); font-size: var(--text-sm); }
 
-@media (max-width: 1023px) {
-  .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+@media (max-width: 1023px) { .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
-  .intro h1 { font-size: var(--text-xl); }
-  .popular { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; inline-size: 100%; }
-  .popular a { flex: none; }
-  .block { margin-block-start: var(--space-8); }
-  .explore { gap: var(--space-4); }
+  .block { margin-block-start: var(--space-10, 40px); }
+  .explore { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  /* Phone: photo beside the text, so three tiles fit about one screen. */
+  .tile { grid-template-columns: 112px minmax(0, 1fr); align-items: center; }
+  .tile ui-photo { block-size: 100%; }
+  .tile-copy { padding: var(--space-4); }
 }
+/* Phone: two product cards per row instead of one long column. */
+@media (max-width: 639px) { .products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); } }
+@media (prefers-reduced-motion: reduce) { .tile, .tile-title ui-icon { transition: none; } }

@@ -7,11 +7,11 @@ import { P6CompanyDataApi, type P6ProductRecord, type P6ReviewRecord, type P6Ser
 import { filterRecordsByCompanyId } from '../../../services/p6-company-data-utils';
 import type { Company } from '../../../models/company';
 
-import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid } from '../../../shared/ui';
+import { UiEmptyState, UiIcon, UiLoadMore, UiPhoto, UiSkeletonGrid, growingList } from '../../../shared/ui';
 
 @Component({
   selector: 'app-companies-listing',
-  imports: [RouterLink, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid],
+  imports: [RouterLink, UiEmptyState, UiIcon, UiLoadMore, UiPhoto, UiSkeletonGrid],
   templateUrl: './companies-listing.html',
   styleUrl: './companies-listing.css',
 })
@@ -37,6 +37,8 @@ export class CompaniesListing {
       (!term || `${company.name} ${company.location} ${company.description}`.toLocaleLowerCase().includes(term)),
     );
   });
+  /** First 9 companies (three rows), then 9 more per "Show more" (resets when the search changes). */
+  protected readonly shownCompanies = growingList(this.filteredCompanies, 9);
 
   constructor() {
     this.companiesApi.getCompanies({ status: 'visible' }).pipe(takeUntilDestroyed()).subscribe({

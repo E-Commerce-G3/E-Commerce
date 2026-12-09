@@ -15,41 +15,36 @@ import { MarketplaceDirectory, visibleCompanies } from '../../marketplace/market
 import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   IconName,
-  RailItem,
-  UiCategoryRail,
   UiEmptyState,
   UiIcon,
   UiListingCard,
   UiPhoto,
-  UiScroller,
   UiSection,
   UiSkeletonGrid,
 } from '../../../shared/ui';
 
-const ROW = 10; // listing cards per curated row (horizontal scroller)
+const FEATURED = 8; // cards in the equipment grid (two full rows of four on desktop)
 const COMPANIES = 4;
 const REVIEWS = 3;
 
 // Page 01 — Home Page. Owner: P4 — Saif. Task: SAI-09 in tasks/saif.md.
 // The navigation bar and footer belong to the app shell (who builds them is a team decision).
-// Categories come from Ruaa's CategoryService and featured companies from Amani's CompaniesApi
-// (visible listings only). The AI section is deferred.
+// Featured companies come from Amani's CompaniesApi (visible listings only). Reworked 2026-12-09:
+// one equipment grid instead of three overlapping rows; category rail, how-it-works and CTA removed.
 @Component({
   selector: 'app-home',
   imports: [
     RouterLink,
     MoneyPipe,
-    UiCategoryRail,
     UiEmptyState,
     UiIcon,
     UiListingCard,
     UiPhoto,
-    UiScroller,
     UiSection,
     UiSkeletonGrid,
   ],
   templateUrl: './home.html',
-  styleUrls: ['./home.css', './home-sections.css'],
+  styleUrls: ['./home-hero.css', './home.css', './home-sections.css'],
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);
@@ -58,25 +53,12 @@ export class Home {
   private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
-  private readonly allCategories = toSignal(this.directory.categories$, { initialValue: [] });
-  // Only equipment categories belong here; service categories share the same API.
-  // A category without its own image gets one of the local equipment photos.
-  protected readonly categories = computed(() =>
-    this.allCategories()
-      .filter((c) => c.type !== 'service')
-      .map((c, i) => ({
-      ...c,
-      image: c.image || `/images/${['chair', 'speaker', 'balloons'][i % 3]}.jpg`,
-    })),
-  );
-  /** Category rail (view only): every category opens the equipment listing, as before. */
-  protected readonly railItems = computed<RailItem[]>(() =>
-    this.categories().map((c) => ({ key: c.id, label: c.name, icon: categoryIcon(c.name), link: '/products' })),
-  );
-  protected readonly steps: { title: string; text: string; icon: IconName }[] = [
-    { title: 'Search and compare', text: 'Find equipment and compare prices side by side.', icon: 'search' },
-    { title: 'Buy or rent', text: 'Choose to own it, or rent it for your event days.', icon: 'cart' },
-    { title: 'Run your event', text: 'Add venues, services and catering to the same plan.', icon: 'calendar' },
+  /** Home features strip (public theme): each claim matches how the platform works today. */
+  protected readonly features: { title: string; text: string; icon: IconName }[] = [
+    { title: 'Delivery included', text: 'Every price you see already includes delivery.', icon: 'truck' },
+    { title: 'Rent or buy', text: 'Own it, or rent it for exactly your event days.', icon: 'calendar' },
+    { title: 'Stock checked', text: 'Availability is checked again before you pay.', icon: 'check' },
+    { title: 'AI planner', text: 'A plan, budget and shopping list for your event.', icon: 'sparkles' },
   ];
   private readonly allCompanies = toSignal(this.directory.companies$, { initialValue: [] });
   protected readonly companies = computed(() => visibleCompanies(this.allCompanies()).slice(0, COMPANIES));
@@ -86,51 +68,36 @@ export class Home {
     { title: 'Venues', text: 'Halls and outdoor spaces for your event.', link: '/venues', image: '/images/venue.jpg' },
     { title: 'Services', text: 'Photography, sound, decoration and more.', link: '/services', image: '/images/service.jpg' },
     { title: 'Food and catering', text: 'Menus and catering teams.', link: '/catering', image: '/images/catering.jpg' },
-    { title: 'Packages', text: 'Services bundled for one event.', link: '/services', image: '/images/package.jpg' },
   ];
 
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   private readonly products = signal<Product[]>([]);
   private readonly reviews = signal<Review[]>([]);
 
-  protected readonly productRows = computed(() => {
-    const products = this.products();
+  /** One equipment grid: products with a photo first, then the most reviewed, then the newest. */
+  protected readonly featured = computed(() => {
     const counts = new Map<string, number>();
     for (const r of this.reviews()) counts.set(r.targetId, (counts.get(r.targetId) ?? 0) + 1);
-    return [
-      {
-        title: 'Products for sale',
-        subtitle: 'Own it for every event.',
-        empty: 'No products for sale yet.',
-        items: products.filter((p) => p.offerType !== 'rent').slice(0, ROW),
-      },
-      {
-        title: 'Rent for your event days',
-        subtitle: 'Pay by the day, returned after the event.',
-        empty: 'No products for rent yet.',
-        showRentPrice: true,
-        items: products.filter((p) => p.offerType !== 'sale').slice(0, ROW),
-      },
-      {
-        // TBD: real demand needs orders and rentals; the number of reviews stands in for it.
-        title: 'Most requested',
-        subtitle: 'The products customers review most.',
-        empty: 'Popular products will appear here.',
-        items: products
-          .filter((p) => counts.has(p.id))
-          .sort((a, b) => counts.get(b.id)! - counts.get(a.id)!)
-          .slice(0, ROW),
-      },
-    ];
+    const hasPhoto = (p: Product) => (p.images?.length ? 1 : 0);
+    return [...this.products()]
+      .sort((a, b) => hasPhoto(b) - hasPhoto(a) || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
+      .slice(0, FEATURED);
   });
 
-  protected readonly latestReviews = computed(() =>
-    this.reviews()
-      .slice(-REVIEWS)
+  /** Latest product reviews, one per product and text (test data repeats the same review). */
+  protected readonly latestReviews = computed(() => {
+    const seen = new Set<string>();
+    return [...this.reviews()]
       .reverse()
       .map((r) => ({ ...r, product: this.products().find((p) => p.id === r.targetId) }))
-      .filter((r) => r.product),
-  );
+      .filter((r) => {
+        const key = `${r.targetId}|${r.review.trim().toLowerCase()}`;
+        if (!r.product || !r.review.trim() || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, REVIEWS);
+  });
 
   constructor() {
     this.load();
@@ -163,20 +130,4 @@ export class Home {
     return '★'.repeat(filled) + '☆'.repeat(MAX_RATING - filled);
   }
 
-}
-
-/** Picks a line icon for an equipment category from its name (display only). */
-function categoryIcon(name: string): IconName {
-  const n = name.toLowerCase();
-  if (/chair|furniture|table|seat/.test(n)) return 'chair';
-  if (/sound|audio|speaker|music|dj/.test(n)) return 'speaker';
-  if (/light/.test(n)) return 'light';
-  if (/screen|display|projector|led/.test(n)) return 'screen';
-  if (/stage|platform|exhibition|truss/.test(n)) return 'stage';
-  if (/tent|canopy|shade|outdoor/.test(n)) return 'tent';
-  if (/decor|flower|styling|balloon/.test(n)) return 'flower';
-  if (/camera|photo|video/.test(n)) return 'camera';
-  if (/kitchen|catering|food|buffet/.test(n)) return 'catering';
-  if (/power|generator|electric/.test(n)) return 'sparkles';
-  return 'box';
 }

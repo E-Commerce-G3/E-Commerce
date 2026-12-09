@@ -55,7 +55,7 @@ function toListing(kind: ListingKind, record: Record<string, unknown>): Listing 
     kind,
     id: String(record['id'] ?? ''),
     companyId: String(record['companyId'] ?? ''),
-    name: String(record['name'] ?? `Item ${record['id']}`),
+    name: String(record['name'] ?? 'Unnamed item'),
     availableDates: dates.filter((d): d is string => typeof d === 'string' && ISO_DATE.test(d)),
   };
 }

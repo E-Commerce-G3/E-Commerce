@@ -1,11 +1,11 @@
-/* Page 35 — Order Details, redesign v2 (Shopify order status). Base: ../order-pages.css. */
-.order-details { max-inline-size: 1120px; margin-inline: auto; }
-.order-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-block: var(--space-2) var(--space-8); }
-.order-header p { margin-block-start: var(--space-1); color: var(--muted); }
+/* Page 35 — Order Details. Base: ../order-pages.css; cards from ui.css (.card, .side-card). */
+.order-details { display: grid; gap: var(--space-8); max-inline-size: 1120px; margin-inline: auto; }
+.order-details > ui-page-header { margin-block-end: 0; }
 .order-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-10, 40px); align-items: start; }
 .details-column { display: grid; gap: var(--space-6); min-inline-size: 0; }
 .progress { display: block; overflow-x: auto; }
 .seller { font-size: var(--text-sm); }
 .seller dt { color: var(--muted); }
 .seller dd { font-weight: 600; }
+.delivery a { color: var(--fg); }
 @media (max-width: 1023px) { .order-layout { grid-template-columns: minmax(0, 1fr); } }

@@ -1,5 +1,6 @@
 import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, forkJoin, from, map, of, switchMap } from 'rxjs';
 import { Rental } from '../../../models/rental';
 import { AiError } from '../../../services/ai-api';
@@ -122,7 +123,7 @@ const fullDate = new Intl.DateTimeFormat('en', {
 
 @Component({
   selector: 'app-company-availability-calendar',
-  imports: [StatusBadge, MoneyPipe, UiPageHeader, UiIcon, UiEmptyState],
+  imports: [RouterLink, StatusBadge, MoneyPipe, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './company-availability-calendar.html',
   styleUrls: ['../dashboard.css', './company-availability-calendar.css'],
 })
@@ -280,6 +281,27 @@ export class CompanyAvailabilityCalendar {
       free = Math.min(free, this.equipmentDay(item, toIsoDate(day)).units ?? 0);
     }
     return { free, total: item.quantity, name: item.productName };
+  });
+
+  /**
+   * #8 on the company calendar: the answer for the company's own selected item. The AI server
+   * only reads the request (quantity and dates); it searches every company's products, so its
+   * verdict can name another company's stock. The decision comes from this calendar's numbers.
+   */
+  protected readonly ownAnswer = computed(() => {
+    const local = this.localFree();
+    const answer = this.answer();
+    if (!local || !answer) return null;
+    const wanted = answer.request.quantity;
+    const status: AvailabilityAnswer['status'] =
+      local.free >= wanted ? 'available' : local.free > 0 ? 'partial' : 'unavailable';
+    const text =
+      status === 'available'
+        ? `Yes: ${local.free} of ${local.total} ${local.name} are free on every asked day, enough for ${wanted}.`
+        : status === 'partial'
+          ? `Not enough: only ${local.free} of ${local.total} ${local.name} are free on every asked day, and ${wanted} were asked for (${wanted - local.free} short).`
+          : `No: all ${local.total} ${local.name} are booked on at least one of the asked days.`;
+    return { status, text };
   });
 
   constructor() {

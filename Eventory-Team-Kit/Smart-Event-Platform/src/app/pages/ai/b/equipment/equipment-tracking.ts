@@ -168,6 +168,11 @@ export class EquipmentTrackingPage {
     if (tag) this.find(tag);
     const productId = q.get('product') ?? '';
     const rating = q.get('condition') as ConditionRating | null;
+    // From Inventory Management (page 44): `?product=<id>` alone opens the page filtered to it.
+    if (productId && !rating) {
+      this.filterProduct.set(productId);
+      this.addForm.productId = productId;
+    }
     if (productId && rating && rating in CONDITION_LABELS) {
       this.pendingCondition.set({ productId, rating, note: (q.get('note') ?? '').slice(0, 900) });
       this.filterProduct.set(productId);

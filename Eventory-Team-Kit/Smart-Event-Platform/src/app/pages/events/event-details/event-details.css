@@ -1,4 +1,6 @@
-/* Page 27 · Event details · redesign v2 (Airbnb listing page). Shared classes from ui.css and ../events.css. */
+/* Page 28 · Event details. Shared classes from ui.css and ../events.css. */
+.back { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+.back:dir(rtl) ui-icon { transform: scaleX(-1); }
 .event-photo { display: block; max-block-size: 460px; }
 .ev-page > ui-page-header { margin-block-end: 0; }
 .facts-list { display: grid; gap: var(--space-5); margin: 0 0 var(--space-6); padding: 0; list-style: none; }

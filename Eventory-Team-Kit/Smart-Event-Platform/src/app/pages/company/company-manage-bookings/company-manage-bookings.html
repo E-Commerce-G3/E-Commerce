@@ -1,6 +1,6 @@
-<!-- Page 46 · Manage Bookings (provider) · Owner: P3 Abdallah · ABD-12 · Redesign v2 (Airbnb hosting "Reservations") -->
+<!-- Page 46 · Manage Bookings (provider) · Owner: P3 Abdallah · ABD-12 · Rework 2026-12-09 -->
 <section class="dash" aria-label="Bookings">
-  <ui-page-header title="Bookings" description="Accept or reject booking requests for your services, venues and catering.">
+  <ui-page-header title="Bookings" description="Accept or reject requests for your services, venues and catering.">
     <button class="btn btn-outline" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
@@ -24,23 +24,43 @@
       }
     </div>
   } @else if (rows().length) {
-    <section aria-labelledby="requests-title" class="requests">
-      <h2 id="requests-title">{{ rows().length }} {{ rows().length === 1 ? 'booking' : 'bookings' }}</h2>
-      <ul class="request-grid">
-        @for (booking of rows(); track booking.id) {
-          <li [class.is-pending]="booking.status === 'pending'">
-            <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
-              @if (booking.status === 'pending') {
+    <section class="panel" aria-labelledby="waiting-title">
+      <div class="panel-head">
+        <h2 id="waiting-title">Waiting for your answer</h2>
+        <span class="badge" [class.badge-warn]="waiting().length" [class.badge-muted]="!waiting().length">{{ waiting().length }}</span>
+      </div>
+      @if (waiting().length) {
+        <ul class="request-grid">
+          @for (booking of pagedWaiting.items(); track booking.id) {
+            <li>
+              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
                 <div class="decide">
                   <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
                   <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
                 </div>
-              }
-            </app-booking-summary>
-          </li>
-        }
-      </ul>
+              </app-booking-summary>
+            </li>
+          }
+        </ul>
+        <ui-pager [list]="pagedWaiting" label="Waiting request pages" />
+      } @else {
+        <p class="muted">No requests waiting. New ones appear here.</p>
+      }
     </section>
+
+    @if (others().length) {
+      <section class="panel" aria-labelledby="others-title">
+        <div class="panel-head"><h2 id="others-title">Other bookings</h2></div>
+        <ul class="request-grid">
+          @for (booking of pagedOthers.items(); track booking.id) {
+            <li>
+              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" />
+            </li>
+          }
+        </ul>
+        <ui-pager [list]="pagedOthers" label="Other booking pages" />
+      </section>
+    }
   } @else if (!error()) {
     <div class="panel">
       <ui-empty-state icon="calendar" title="No booking requests yet" text="New requests from customers appear here for you to accept or reject.">

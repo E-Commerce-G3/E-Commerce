@@ -1,9 +1,10 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat } from '../../../shared/ui';
-import { Component, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid, UiStat, type IconName } from '../../../shared/ui';
+import { Component, computed, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom, from, map, type Observable } from 'rxjs';
+import { firstValueFrom, map, type Observable } from 'rxjs';
 import type { Order } from '../../../models/order';
+import type { Rental } from '../../../models/rental';
 import { AuthService } from '../../../services/auth';
 import { purchaseRevenue } from '../../../services/commerce-reporting';
 import { BookingsApi } from '../../../services/bookings-api';
@@ -16,76 +17,73 @@ import { RentalsApi } from '../../../services/rentals-api';
 import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 
-type MetricKey =
-  | 'users'
-  | 'approvals'
-  | 'companies'
-  | 'products'
-  | 'services'
-  | 'venues'
-  | 'catering'
-  | 'categories'
-  | 'orders'
-  | 'rentals'
-  | 'bookings'
-  | 'sales';
-type MetricState = 'loading' | 'ready' | 'error' | 'unavailable';
+/** A figure is a number once loaded, null while loading and 'error' when its source failed. */
+type Figure = number | null | 'error';
 
-interface DashboardMetric {
-  key: MetricKey;
-  label: string;
-  source: string;
-  state: MetricState;
-  value: number | null;
-  note: string;
-  unit?: string;
-}
+type CountKey = 'users' | 'companies' | 'products' | 'services' | 'venues' | 'catering' | 'categories';
 
 interface ActivityEntry {
   key: string;
   label: string;
   detail: string;
   createdAt: string;
-  route: string;
 }
 
+// Page 51 · Admin Dashboard · Owner: P7 Ruaa. Reworked 2026-12-09 (Eventory theme): what needs a
+// decision first, then four activity KPIs, recent activity and one compact catalog summary.
+// Same data sources as before; no new requests.
 @Component({
   selector: 'app-admin-dashboard-home',
-  imports: [DatePipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, DecimalPipe, RouterLink, UiPageHeader, UiIcon, UiStat, UiEmptyState, UiSkeletonGrid],
   templateUrl: './admin-dashboard-home.html',
-  styleUrls: ['../../company/dashboard.css', '../admin-page.css', './admin-dashboard-home.css', './admin-dashboard-activity.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', './admin-dashboard-home.css'],
 })
 export class AdminDashboardHome {
-  protected readonly metrics = signal<DashboardMetric[]>([
-    this.loadingMetric('users', 'Users', 'Firebase accounts · Abdallah'),
-    this.loadingMetric('approvals', 'Pending approvals', 'Firebase accounts · Abdallah'),
-    this.loadingMetric('companies', 'Companies', 'Companies API · Amani'),
-    this.loadingMetric('products', 'Products', 'Products API · Saif'),
-    this.loadingMetric('services', 'Services', 'Services API · Lujain'),
-    this.loadingMetric('venues', 'Venues', 'Venues API · Lujain'),
-    this.loadingMetric('catering', 'Catering', 'Catering API · Lujain'),
-    this.loadingMetric('categories', 'Categories', 'Administration API · Ruaa'),
-    this.loadingMetric('orders', 'Orders', 'Commerce API · Ahmad'),
-    this.loadingMetric('rentals', 'Rentals', 'Rental API · Ghaith'),
-    this.loadingMetric('bookings', 'Bookings', 'Booking & Events API · Abdallah'),
-    { ...this.loadingMetric('sales', 'Purchase sales', 'Commerce API · Ahmad'), unit: 'JOD' },
-  ]);
-
-  protected readonly activity = signal<{ state: MetricState; entries: ActivityEntry[] }>({
+  // Needs attention
+  protected readonly pendingAccounts = signal<Figure>(null);
+  protected readonly pendingOrders = signal<Figure>(null);
+  protected readonly pendingRentals = signal<Figure>(null);
+  protected readonly pendingBookings = signal<Figure>(null);
+  // Activity KPIs
+  protected readonly sales = signal<Figure>(null);
+  protected readonly orders = signal<Figure>(null);
+  protected readonly rentals = signal<Figure>(null);
+  protected readonly bookings = signal<Figure>(null);
+  // Catalog at a glance
+  protected readonly counts = signal<Record<CountKey, Figure>>({
+    users: null, companies: null, products: null, services: null, venues: null, catering: null, categories: null,
+  });
+  protected readonly activity = signal<{ state: 'loading' | 'ready' | 'error'; entries: ActivityEntry[] }>({
     state: 'loading',
     entries: [],
   });
 
-  protected readonly quickLinks = [
-    { label: 'Manage Categories', route: '/admin/categories', initials: 'CA' },
-    { label: 'Manage Users', route: '/admin/users', initials: 'US' },
-    { label: 'Manage Companies', route: '/admin/companies', initials: 'CO' },
-    { label: 'Manage Products', route: '/admin/products', initials: 'PR' },
-    { label: 'Services & Venues', route: '/admin/services-venues', initials: 'SV' },
-    { label: 'Orders & Rentals', route: '/admin/orders-rentals', initials: 'OR' },
-    { label: 'Manage Bookings', route: '/admin/bookings', initials: 'BK' },
-    { label: 'Reports', route: '/admin/reports', initials: 'RE' },
-  ] as const;
+  protected readonly attention = computed(() => [
+    { label: 'Business applications', hint: 'Companies and providers waiting for approval', value: this.pendingAccounts(), link: '/admin/companies', icon: 'building' as IconName },
+    { label: 'Pending orders', hint: 'Waiting for the seller to confirm', value: this.pendingOrders(), link: '/admin/orders-rentals', icon: 'cart' as IconName },
+    { label: 'Pending rentals', hint: 'Waiting for the company to approve', value: this.pendingRentals(), link: '/admin/orders-rentals', icon: 'calendar' as IconName },
+    { label: 'Pending bookings', hint: 'Waiting for the provider to approve', value: this.pendingBookings(), link: '/admin/bookings', icon: 'party' as IconName },
+  ]);
+
+  protected readonly catalog = computed(() => {
+    const c = this.counts();
+    return [
+      { label: 'Users', value: c.users, link: '/admin/users' },
+      { label: 'Companies', value: c.companies, link: '/admin/companies' },
+      { label: 'Products', value: c.products, link: '/admin/products' },
+      { label: 'Services', value: c.services, link: '/admin/services-venues' },
+      { label: 'Venues', value: c.venues, link: '/admin/services-venues' },
+      { label: 'Catering', value: c.catering, link: '/admin/services-venues' },
+      { label: 'Categories', value: c.categories, link: '/admin/categories' },
+    ];
+  });
+
+  /** One notice for the whole page instead of a source badge on every tile. */
+  protected readonly anyFailed = computed(
+    () =>
+      [this.pendingAccounts(), this.orders(), this.rentals(), this.bookings()].includes('error') ||
+      Object.values(this.counts()).includes('error'),
+  );
 
   constructor(
     authService: AuthService,
@@ -99,139 +97,101 @@ export class AdminDashboardHome {
     rentalsApi: RentalsApi,
     bookingsApi: BookingsApi,
   ) {
-    this.loadObservable('companies', companiesApi.getCompanies());
-    this.loadObservable('products', productsApi.list());
-    this.loadCatalog('services', servicesApi.isDemo, () => servicesApi.list());
-    this.loadCatalog('venues', venuesApi.isDemo, () => venuesApi.list());
-    this.loadCatalog('catering', cateringApi.isDemo, () => cateringApi.list());
-    this.loadObservable('categories', categoryService.getCategories().pipe(
-      map((categories) => categories.filter((category) => ['product', 'service'].includes(category.type))),
-    ));
+    this.loadCount('companies', companiesApi.getCompanies());
+    this.loadCount('products', productsApi.list());
+    this.loadCount('services', servicesApi.isDemo ? null : servicesApi.list());
+    this.loadCount('venues', venuesApi.isDemo ? null : venuesApi.list());
+    this.loadCount('catering', cateringApi.isDemo ? null : cateringApi.list());
+    this.loadCount(
+      'categories',
+      categoryService.getCategories().pipe(map((all) => all.filter((c) => ['product', 'service'].includes(c.type)))),
+    );
     void this.loadAccounts(authService);
     void this.loadOrders(ordersApi, rentalsApi);
-    this.loadPromise('bookings', bookingsApi.list());
+    void this.loadBookings(bookingsApi);
+  }
+
+  protected isNumber(value: Figure): value is number {
+    return typeof value === 'number';
   }
 
   private async loadAccounts(authService: AuthService): Promise<void> {
     try {
       const accounts = await authService.listAccounts();
-      this.setMetric('users', { state: 'ready', value: accounts.length, note: '' });
-      this.setMetric('approvals', {
-        state: 'ready',
-        value: accounts.filter((account) => account.status === 'pending').length,
-        note: '',
-      });
+      this.setCount('users', accounts.length);
+      this.pendingAccounts.set(accounts.filter((a) => a.status === 'pending').length);
     } catch {
-      const failed = { state: 'error' as const, value: null, note: 'Firebase accounts could not be read with this session.' };
-      this.setMetric('users', failed);
-      this.setMetric('approvals', failed);
+      this.setCount('users', 'error');
+      this.pendingAccounts.set('error');
     }
   }
 
-  /** Orders feed the order count, sales and activity; rentals feed their count and activity. */
+  /** Orders feed sales, the order count and activity; rentals feed their count and activity. */
   private async loadOrders(ordersApi: OrdersApi, rentalsApi: RentalsApi): Promise<void> {
     const [orders, rentals] = await Promise.allSettled([
       firstValueFrom(ordersApi.list()),
       firstValueFrom(rentalsApi.list()),
     ]);
-    const failed = {
-      state: 'error' as const,
-      value: null,
-      note: 'The source API could not be reached. Retry by reopening the dashboard.',
-    };
-    if (orders.status === 'fulfilled') {
-      this.setMetric('orders', { state: 'ready', value: orders.value.length, note: '' });
-      this.setMetric('sales', {
-        state: 'ready',
-        value: purchaseRevenue(orders.value),
-        note: 'Confirmed, shipped and delivered orders. Pending and cancelled count zero.',
-      });
-    } else {
-      this.setMetric('orders', failed);
-      this.setMetric('sales', failed);
-    }
-    if (rentals.status === 'fulfilled') {
-      this.setMetric('rentals', { state: 'ready', value: rentals.value.length, note: '' });
-    } else {
-      this.setMetric('rentals', failed);
-    }
-
     const entries: ActivityEntry[] = [];
-    if (orders.status === 'fulfilled') entries.push(...orders.value.filter(hasDate).map(orderEntry));
-    if (rentals.status === 'fulfilled') {
-      for (const rental of rentals.value) {
-        const createdAt = (rental as { createdAt?: unknown }).createdAt;
-        if (typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt))) {
-          entries.push({
-            key: 'rental-' + rental.id,
-            label: 'Rental #' + rental.id,
-            detail: rental.status,
-            createdAt,
-            route: '/admin/orders-rentals',
-          });
-        }
-      }
+    if (orders.status === 'fulfilled') {
+      this.orders.set(orders.value.length);
+      this.pendingOrders.set(orders.value.filter((o) => o.status === 'pending').length);
+      this.sales.set(purchaseRevenue(orders.value));
+      entries.push(...orders.value.filter((o) => isDate(o.createdAt)).map(orderEntry));
+    } else {
+      this.orders.set('error');
+      this.pendingOrders.set('error');
+      this.sales.set('error');
     }
-    entries.sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+    if (rentals.status === 'fulfilled') {
+      this.rentals.set(rentals.value.length);
+      this.pendingRentals.set(rentals.value.filter((r) => r.status === 'pending').length);
+      entries.push(...rentals.value.filter((r) => isDate(createdAtOf(r))).map(rentalEntry));
+    } else {
+      this.rentals.set('error');
+      this.pendingRentals.set('error');
+    }
+    entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     this.activity.set({
       state: orders.status === 'rejected' && rentals.status === 'rejected' ? 'error' : 'ready',
       entries: entries.slice(0, 6),
     });
   }
 
-  private loadCatalog<T extends { id: string; companyId: string; name: string }>(
-    key: MetricKey,
-    isDemo: boolean,
-    request: () => Observable<T[]>,
-  ): void {
-    if (isDemo) {
-      this.setMetric(key, {
-        state: 'unavailable',
-        value: null,
-        note: 'This API would return demo examples because its base URL is empty.',
-      });
+  private async loadBookings(bookingsApi: BookingsApi): Promise<void> {
+    try {
+      const list = await bookingsApi.list();
+      this.bookings.set(list.length);
+      this.pendingBookings.set(list.filter((b) => b.status === 'pending').length);
+    } catch {
+      this.bookings.set('error');
+      this.pendingBookings.set('error');
+    }
+  }
+
+  /** A null request means the API isn't configured; it shows as a dash like a failed one. */
+  private loadCount<T>(key: CountKey, request: Observable<T[]> | null): void {
+    if (!request) {
+      this.setCount(key, 'error');
       return;
     }
-    this.loadObservable(key, request());
-  }
-
-  private loadObservable<T>(key: MetricKey, request: Observable<T[]>): void {
     request.subscribe({
-      next: (records) => this.setMetric(key, { state: 'ready', value: records.length, note: '' }),
-      error: () =>
-        this.setMetric(key, {
-          state: 'error',
-          value: null,
-          note: 'The source API could not be reached. Retry by reopening the dashboard.',
-        }),
+      next: (records) => this.setCount(key, records.length),
+      error: () => this.setCount(key, 'error'),
     });
   }
 
-  private loadPromise<T>(key: MetricKey, request: Promise<T[]>): void {
-    void from(request).subscribe({
-      next: (records) => this.setMetric(key, { state: 'ready', value: records.length, note: '' }),
-      error: () =>
-        this.setMetric(key, {
-          state: 'error',
-          value: null,
-          note: 'The source API could not be reached. Retry by reopening the dashboard.',
-        }),
-    });
-  }
-
-  private loadingMetric(key: MetricKey, label: string, source: string): DashboardMetric {
-    return { key, label, source, state: 'loading', value: null, note: '' };
-  }
-
-  private setMetric(key: MetricKey, change: Pick<DashboardMetric, 'state' | 'value' | 'note'>): void {
-    this.metrics.update((metrics) =>
-      metrics.map((metric) => (metric.key === key ? { ...metric, ...change } : metric)),
-    );
+  private setCount(key: CountKey, value: Figure): void {
+    this.counts.update((counts) => ({ ...counts, [key]: value }));
   }
 }
 
-function hasDate(order: Order): boolean {
-  return typeof order.createdAt === 'string' && Number.isFinite(Date.parse(order.createdAt));
+function isDate(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+
+function createdAtOf(rental: Rental): unknown {
+  return (rental as { createdAt?: unknown }).createdAt;
 }
 
 function orderEntry(order: Order): ActivityEntry {
@@ -240,6 +200,14 @@ function orderEntry(order: Order): ActivityEntry {
     label: 'Order #' + order.id,
     detail: order.status + ' · ' + order.totalPrice + ' JOD',
     createdAt: order.createdAt,
-    route: '/admin/orders-rentals',
+  };
+}
+
+function rentalEntry(rental: Rental): ActivityEntry {
+  return {
+    key: 'rental-' + rental.id,
+    label: 'Rental #' + rental.id,
+    detail: rental.status,
+    createdAt: createdAtOf(rental) as string,
   };
 }

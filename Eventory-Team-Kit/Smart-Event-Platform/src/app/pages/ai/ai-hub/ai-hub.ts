@@ -57,7 +57,7 @@ const AUDIENCES: { key: AiRouteInfo['audience']; title: string; note: string }[]
     .hub-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-6); }
     .hub-head h1 { font-size: var(--text-3xl, 2rem); }
     .hub-head .lead { color: var(--muted); max-inline-size: 60ch; }
-    .hub-currency { max-inline-size: 360px; }
+    .hub-currency { max-inline-size: min(100%, 360px); min-inline-size: 0; }
     h2 { font-size: var(--text-xl); }
     .hub-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
     .hub-card { display: flex; flex-direction: column; gap: var(--space-2); block-size: 100%; text-decoration: none; color: inherit; }

@@ -7,13 +7,12 @@
       <h1 id="checkout-heading">Checkout</h1>
       <a class="back" routerLink="/cart"><ui-icon name="chevron-left" [size]="16" /> Back to cart</a>
     </div>
+    @if (guest) {
+      <p class="guest-note">Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }">Log in</a> to use your saved details, or continue as a guest. You’ll sign in when you place the order.</p>
+    }
   </header>
 
-  @if (needsSignIn) {
-    <ui-empty-state icon="user" title="Log in to check out" text="Your cart and saved addresses are kept in your account.">
-      <a class="btn btn-dark" routerLink="/login">Log in</a>
-    </ui-empty-state>
-  } @else if (loading()) {
+  @if (loading()) {
     <ui-skeleton-grid variant="row" [count]="4" />
   } @else if (loadError()) {
     <ui-empty-state icon="alert" title="We couldn’t load checkout" text="Check your connection and try again.">

@@ -1,7 +1,6 @@
-<!-- Page 50 · Company Profile Management (company, provider, delivery) · Owner: P6 Amani · AMA-02 · Redesign v2 (Airbnb account settings) -->
+<!-- Page 50 · Company Profile Management (company, provider, delivery) · Owner: P6 Amani · AMA-02 · Rework 2026-12-09 -->
 <div class="dash">
-  <ui-page-header title="Profile" description="Customers see this information on your company page.">
-    <span headerMeta class="eyebrow">Company profile</span>
+  <ui-page-header title="Profile" description="The details others see about your business.">
     @if (company(); as current) {
       <span class="badge" [class.badge-success]="current.status === 'visible'" [class.badge-muted]="current.status !== 'visible'">
         <span class="badge-dot" aria-hidden="true"></span>{{ current.status === 'visible' ? 'Visible to customers' : 'Hidden' }}
@@ -16,25 +15,25 @@
     </div>
   } @else if (state() === 'error') {
     <div class="panel" role="alert">
-      <ui-empty-state icon="alert" title="Couldn't load the company profile" text="Check your connection and try again.">
+      <ui-empty-state icon="alert" title="Couldn't load your profile" text="Check your connection and try again.">
         <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
       </ui-empty-state>
     </div>
   } @else if (state() === 'missing') {
     <div class="panel" role="status">
-      <ui-empty-state icon="building" title="No company profile is linked to your account" text="Your company profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.">
+      <ui-empty-state icon="building" title="No profile is linked to your account" text="Your profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.">
         @if (errorMessage()) {
           <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p>
         }
         <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createListing()">
-          {{ saving() ? 'Creating…' : 'Create company profile' }}
+          {{ saving() ? 'Creating…' : 'Create profile' }}
         </button>
       </ui-empty-state>
     </div>
   } @else {
     <form class="profile-form" #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
-      <section class="form-section">
-        <div class="section-title"><h2>Basic information</h2><p>Name, type of business and location.</p></div>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Basic information</h2><p>Name, type of business and location.</p></div></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid">
             <label for="company-name">Company name <b aria-hidden="true">*</b></label>
@@ -75,8 +74,8 @@
         </div>
       </section>
 
-      <section class="form-section">
-        <div class="section-title"><h2>Contact details</h2><p>Shown on your public company page.</p></div>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Contact details</h2><p>Shown on your public page.</p></div></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid">
             <label for="company-email">Email <b aria-hidden="true">*</b></label>
@@ -91,8 +90,8 @@
         </div>
       </section>
 
-      <section class="form-section">
-        <div class="section-title"><h2>Photos and gallery</h2><p>Full HTTP or HTTPS links.</p></div>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Photos and gallery</h2><p>Full HTTP or HTTPS links.</p></div></div>
         <div class="form-grid">
           <div class="field" [class.invalid]="urlInvalid(draft.logo)">
             <label for="company-logo">Logo link</label>
@@ -112,7 +111,7 @@
         </div>
       </section>
 
-      <p class="visibility-note"><ui-icon name="eye" [size]="16" /> The admin team decides whether your company appears in public listings after your account is approved. Saving here doesn't change visibility.</p>
+      <p class="alert alert-info">The admin team decides whether you appear in public listings. Saving here doesn't change that.</p>
 
       <div aria-live="polite">
         @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }

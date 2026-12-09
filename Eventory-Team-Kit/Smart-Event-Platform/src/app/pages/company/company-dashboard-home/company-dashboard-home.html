@@ -1,37 +1,9 @@
-<!-- Page 41 · Dashboard Home (company and provider) · Owner: P6 Amani · Redesign v2 (Airbnb hosting "Today") -->
+<!-- Page 41 · Dashboard Home (company and provider) · Owner: P6 Amani · Rework 2026-12-09: action items, key figures, recent activity -->
 <div class="dash">
   <ui-page-header
-    [title]="data()?.company?.name || 'Overview'"
-    [description]="'Activity and key figures for your ' + (audience === 'provider' ? 'services' : 'business') + '.'"
-  >
-    <span headerMeta class="eyebrow">{{ audience === 'provider' ? 'Service provider workspace' : 'Company workspace' }}</span>
-    <a class="btn btn-outline" [routerLink]="base + '/profile'">Manage profile</a>
-  </ui-page-header>
-
-  <!-- Period filter: one compact bar -->
-  <form class="period" (ngSubmit)="applyPeriod()" aria-label="Period">
-    <p class="period-label">
-      <ui-icon name="calendar" [size]="16" />
-      <span>Showing <strong>{{ period() ? period()!.start + ' – ' + period()!.end : 'all dates' }}</strong></span>
-    </p>
-    <div class="period-fields">
-      <label class="pill-field" [class.invalid]="periodError()">
-        <span>From</span>
-        <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
-      </label>
-      <label class="pill-field" [class.invalid]="periodError()">
-        <span>To</span>
-        <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
-      </label>
-      <button class="btn btn-dark btn-sm" type="submit">Apply</button>
-      @if (period()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="clearPeriod()">All dates</button>
-      }
-    </div>
-    @if (periodError()) {
-      <p class="field-error period-error" role="alert">{{ periodError() }}</p>
-    }
-  </form>
+    [title]="data()?.company?.name || 'Dashboard'"
+    [description]="audience === 'provider' ? 'Your booking requests and how your services are doing.' : 'Your orders, rentals and stock at a glance.'"
+  />
 
   @if (loading()) {
     <div class="stats" role="status" aria-busy="true" aria-label="Loading figures">
@@ -41,56 +13,130 @@
     </div>
   } @else if (loadError()) {
     <div class="panel" role="alert">
-      <ui-empty-state icon="alert" title="Couldn't load your figures" text="The team services didn't respond.">
+      <ui-empty-state icon="alert" title="Couldn't load your dashboard" text="Check your connection and try again.">
         <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
       </ui-empty-state>
     </div>
   } @else if (noCompany()) {
     <div class="panel" role="status">
-      <ui-empty-state icon="building" title="No company profile is linked to your account" text="Create your company profile first to see your figures.">
-        <a class="btn btn-primary" [routerLink]="base + '/profile'">Open company profile</a>
+      <ui-empty-state icon="building" title="No profile is linked to your account" text="Create your profile first to see your figures.">
+        <a class="btn btn-primary" [routerLink]="base + '/profile'">Open profile</a>
       </ui-empty-state>
     </div>
   } @else {
     @if (partialFailure()) {
-      <p class="alert alert-warn notice" role="alert">Some sources didn't load. Figures that aren't available show as —.</p>
+      <p class="alert alert-warn notice" role="alert">Some figures couldn't be loaded and show as —. Refresh the page to try again.</p>
     }
 
-    <section class="stats" aria-label="Key figures">
-      @for (metric of metrics(); track metric.label) {
-        <ui-stat [label]="metric.label" [value]="metric.value === null ? '—' : metric.value" [hint]="metric.note" />
-      }
+    <!-- 1. Needs your action -->
+    <section class="panel" aria-labelledby="action-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="action-title">Needs your action</h2>
+          @if (allClear()) {
+            <p>You're all caught up.</p>
+          }
+        </div>
+      </div>
+      <ul class="rows">
+        @for (item of actions(); track item.label) {
+          <li>
+            <a [routerLink]="item.route">{{ item.label }}</a>
+            <span class="badge" [class.badge-warn]="item.value" [class.badge-muted]="!item.value">{{ item.value ?? '—' }}</span>
+          </li>
+        }
+      </ul>
     </section>
 
-    <div class="panels">
-      <section class="panel" aria-labelledby="pending-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="pending-title">Needs your action</h2>
-            <p>Requests waiting for your decision.</p>
-          </div>
-          <a class="btn btn-ghost btn-sm" [routerLink]="base + '/reports'">Open reports</a>
-        </div>
-        <ul class="rows">
-          @for (item of pendingWork(); track item.label) {
-            <li>
-              <a [routerLink]="item.route">{{ item.label }}</a>
-              <span class="badge" [class.badge-warn]="item.value" [class.badge-muted]="!item.value">{{ item.value ?? '—' }}</span>
-            </li>
+    <!-- 2. Key figures for a period -->
+    <section class="figures" aria-labelledby="figures-title">
+      <h2 id="figures-title" class="sr-only">Key figures</h2>
+      <form class="period" (ngSubmit)="applyPeriod()" aria-label="Period">
+        <p class="period-label">
+          <ui-icon name="calendar" [size]="16" />
+          <span>Showing <strong>{{ period() ? period()!.start + ' – ' + period()!.end : 'all dates' }}</strong></span>
+        </p>
+        <div class="period-fields">
+          <label class="pill-field" [class.invalid]="periodError()">
+            <span>From</span>
+            <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
+          </label>
+          <label class="pill-field" [class.invalid]="periodError()">
+            <span>To</span>
+            <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
+          </label>
+          <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+          @if (period()) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="clearPeriod()">All dates</button>
           }
-        </ul>
-      </section>
+        </div>
+        @if (periodError()) {
+          <p class="field-error period-error" role="alert">{{ periodError() }}</p>
+        }
+      </form>
+      <div class="stats">
+        @for (metric of metrics(); track metric.label) {
+          <ui-stat [label]="metric.label" [value]="metric.value === null ? '—' : metric.value" [hint]="metric.note" />
+        }
+      </div>
+    </section>
 
+    <!-- 3. Recent activity -->
+    <div class="panels">
       @if (audience === 'company') {
+        <section class="panel" aria-labelledby="orders-title">
+          <div class="panel-head">
+            <h2 id="orders-title">Latest orders</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/company/orders">All orders</a>
+          </div>
+          @if (recentOrders().length) {
+            <ul class="rows">
+              @for (order of recentOrders(); track order.id) {
+                <li>
+                  <span>
+                    <span class="cell-title">Order #{{ order.id }}</span>
+                    <span class="cell-sub">{{ order.createdAt | date: 'mediumDate' }} · {{ order.totalPrice }} JOD</span>
+                  </span>
+                  <app-order-status-badge [status]="order.status" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No orders yet.</p>
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="rentals-title">
+          <div class="panel-head">
+            <h2 id="rentals-title">Upcoming rentals</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/company/rentals">All rentals</a>
+          </div>
+          @if (upcomingRentals().length) {
+            <ul class="rows">
+              @for (entry of upcomingRentals(); track entry.rental.id) {
+                <li>
+                  <span>
+                    <span class="cell-title">{{ entry.name }} × {{ entry.rental.quantity }}</span>
+                    <span class="cell-sub">{{ dateLabel(entry.rental.startDate) }} – {{ dateLabel(entry.rental.endDate) }}</span>
+                  </span>
+                  <app-status-badge [status]="entry.rental.status" kind="rental" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No rentals coming up.</p>
+          }
+        </section>
+
         <section class="panel" aria-labelledby="top-title">
           <div class="panel-head">
             <div>
               <h2 id="top-title">Top products</h2>
-              <p>Units in confirmed orders.</p>
+              <p>Units sold in the selected period.</p>
             </div>
           </div>
           @if (topProducts().length) {
-            <ol class="rows ranked">
+            <ol class="rows">
               @for (product of topProducts(); track product.name; let i = $index) {
                 <li>
                   <span class="rank-name"><span class="rank">{{ i + 1 }}</span>{{ product.name }}</span>
@@ -99,22 +145,32 @@
               }
             </ol>
           } @else {
-            <p class="muted" role="status">No confirmed orders in this period.</p>
+            <p class="muted">No confirmed orders in this period.</p>
+          }
+        </section>
+      } @else {
+        <section class="panel" aria-labelledby="bookings-title">
+          <div class="panel-head">
+            <h2 id="bookings-title">Upcoming bookings</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/provider/bookings">All bookings</a>
+          </div>
+          @if (upcomingBookings().length) {
+            <ul class="rows">
+              @for (booking of upcomingBookings(); track booking.id) {
+                <li>
+                  <span>
+                    <span class="cell-title">{{ dateLabel(booking.date) }}{{ booking.time ? ' · ' + booking.time : '' }}</span>
+                    <span class="cell-sub">{{ booking.guests }} {{ booking.guests === 1 ? 'guest' : 'guests' }} · {{ booking.price }} JOD</span>
+                  </span>
+                  <app-status-badge [status]="booking.status" kind="booking" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No bookings coming up.</p>
           }
         </section>
       }
     </div>
-
-    <nav class="shortcuts" aria-labelledby="shortcuts-title">
-      <h2 id="shortcuts-title">Shortcuts</h2>
-      <div class="shortcut-grid">
-        @for (link of quickLinks; track link.route) {
-          <a class="shortcut" [routerLink]="link.route">
-            <span>{{ link.label }}</span>
-            <ui-icon name="chevron-right" [size]="16" />
-          </a>
-        }
-      </div>
-    </nav>
   }
 </div>

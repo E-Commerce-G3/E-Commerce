@@ -1,4 +1,4 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { StatusBadge, type StatusKind } from '../../../shared/status-badge/status-badge';
 import { DeliveryWorkspace, type PartnerWork } from '../delivery-workspace';
@@ -6,7 +6,7 @@ import { DeliveryWorkspace, type PartnerWork } from '../delivery-workspace';
 type State = 'loading' | 'error' | 'no-provider' | 'ready';
 type Stage = 'todo' | 'out' | 'done';
 
-interface DeliveryRow {
+export interface DeliveryRow {
   key: string;
   /** The next step the delivery partner can take, if any. */
   action: { label: string; run: () => Promise<{ ok: boolean; message: string }> } | null;
@@ -28,7 +28,7 @@ const RENTAL_STAGES: Record<string, Stage> = {
   returnedEarly: 'done',
 };
 
-function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] {
+export function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] {
   const orders = work.orders
     .filter((o) => ORDER_STAGES[o.status])
     .map((o): DeliveryRow => ({
@@ -56,7 +56,7 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
       kind: 'rental',
       reference: 'Rental #' + r.id,
       company: work.company.name,
-      items: `${work.productNames.get(r.productId) ?? 'Product #' + r.productId} × ${r.quantity}`,
+      items: `${work.productNames.get(r.productId) ?? 'Product unavailable'} × ${r.quantity}`,
       when: `${r.startDate} → ${r.endDate}`,
       address: '',
       status: r.status,
@@ -71,7 +71,7 @@ function rowsOf(work: PartnerWork, workspace: DeliveryWorkspace): DeliveryRow[] 
 // Integration 2026-12-09 (Ahmad, P1).
 @Component({
   selector: 'app-delivery-deliveries',
-  imports: [StatusBadge, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid],
+  imports: [StatusBadge, UiPageHeader, UiIcon, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './delivery-deliveries.html',
   styleUrls: ['../../company/dashboard.css', '../delivery.css'],
 })
@@ -83,18 +83,28 @@ export class DeliveryDeliveries {
   protected readonly stage = signal<Stage | ''>('todo');
   protected readonly stages = [
     { value: 'todo', label: 'To deliver' },
-    { value: 'out', label: 'Out (shipped or on rent)' },
+    { value: 'out', label: 'Shipped or on rent' },
     { value: 'done', label: 'Done' },
     { value: '', label: 'All' },
   ] as const;
 
+  private readonly allRows = computed(() =>
+    this.work()
+      .flatMap((w) => rowsOf(w, this.workspace))
+      .sort((a, b) => a.when.localeCompare(b.when)),
+  );
+  /** Rows per stage tab; '' counts every row. */
+  protected readonly counts = computed(() => {
+    const counts: Record<string, number> = { '': this.allRows().length, todo: 0, out: 0, done: 0 };
+    for (const row of this.allRows()) counts[row.stage]++;
+    return counts;
+  });
   protected readonly rows = computed(() => {
     const stage = this.stage();
-    return this.work()
-      .flatMap((w) => rowsOf(w, this.workspace))
-      .filter((row) => !stage || row.stage === stage)
-      .sort((a, b) => a.when.localeCompare(b.when));
+    return this.allRows().filter((row) => !stage || row.stage === stage);
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRows = pagedList(this.rows, 10);
   protected readonly incomplete = computed(() => this.work().some((w) => !w.ok));
   protected readonly busyKey = signal('');
   protected readonly notice = signal<{ ok: boolean; message: string } | null>(null);
@@ -115,10 +125,6 @@ export class DeliveryDeliveries {
 
   constructor() {
     void this.load();
-  }
-
-  protected setStage(event: Event): void {
-    this.stage.set((event.target as HTMLSelectElement).value as Stage | '');
   }
 
   protected async load(): Promise<void> {

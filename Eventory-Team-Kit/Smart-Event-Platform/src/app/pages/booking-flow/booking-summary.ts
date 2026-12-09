@@ -3,11 +3,12 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Booking } from '../../models/booking';
 
+import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { UiIcon } from '../../shared/ui';
 
 @Component({
   selector: 'app-booking-summary',
-  imports: [CurrencyPipe, TitleCasePipe, RouterLink, UiIcon],
+  imports: [CurrencyPipe, TitleCasePipe, RouterLink, UiIcon, StatusBadge],
   templateUrl: './booking-summary.html',
   styleUrl: './booking-summary.css',
 })

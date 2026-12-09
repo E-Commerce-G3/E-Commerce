@@ -69,9 +69,7 @@
               </label>
             }
           </div>
-          <p id="address-error" class="field-error" aria-live="polite">
-            {{ submitError() === 'address' ? 'Choose where to deliver the equipment.' : '' }}
-          </p>
+          <p id="address-error" class="field-error" aria-live="polite">{{ submitError() === 'address' ? 'Choose where to deliver the equipment.' : '' }}</p>
         } @else {
           <p class="body-muted">You have no saved addresses yet. The company will contact you to arrange delivery.</p>
         }
@@ -136,9 +134,7 @@
             />
             <span>I've read the contract terms and the deposit of {{ money(k.deposit.amount) }}, and I accept them.</span>
           </label>
-          <p id="contract-error" class="field-error" aria-live="polite">
-            {{ submitError() === 'terms' ? 'Accept the contract terms to confirm your rental.' : '' }}
-          </p>
+          <p id="contract-error" class="field-error" aria-live="polite">{{ submitError() === 'terms' ? 'Accept the contract terms to confirm your rental.' : '' }}</p>
           <p id="contract-help" class="body-meta">
             After you confirm, {{ p.companyName }} signs the contract and you sign it under
             <a routerLink="/contracts">My contracts</a>.

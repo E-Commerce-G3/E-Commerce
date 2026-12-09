@@ -229,7 +229,7 @@
     } @else {
       @if (productResults().length) {
         <ul class="grid-listings">
-          @for (p of productResults().slice(0, limit()); track p.id) {
+          @for (p of shownResults.items(); track p.id) {
             <li>
               <ui-listing-card
                 [link]="['/products', p.id]"
@@ -246,9 +246,7 @@
             </li>
           }
         </ul>
-        @if (productResults().length > limit()) {
-          <div class="more"><button type="button" class="btn btn-outline btn-lg" (click)="more()">Show more</button></div>
-        }
+        <ui-load-more [list]="shownResults" noun="products" />
       } @else {
         <ui-empty-state icon="search" title="No exact matches" text="Try changing or removing some of your filters, or search for something else.">
           <button type="button" class="btn btn-outline" (click)="reset()">Clear filters</button>

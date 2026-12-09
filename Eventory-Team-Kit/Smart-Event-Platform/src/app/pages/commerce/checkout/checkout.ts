@@ -15,6 +15,7 @@ import { CommerceSellers } from '../commerce-sellers';
 import { purchaseQuote, summarizePurchase } from './checkout-pricing';
 import { readAttempt } from '../payment/payment-attempt';
 import { CheckoutProfile, type SavedAddress } from './checkout-profile';
+import { GuestCart } from '../guest-cart';
 
 import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiSteps, UiStickyBar } from '../../../shared/ui';
 
@@ -35,13 +36,15 @@ export class Checkout {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
+  private readonly guestCart = inject(GuestCart);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly customerId = this.route.snapshot.data['customerId'] as string;
 
   protected readonly completedOrders = this.route.snapshot.queryParamMap.getAll('completedOrders');
   protected readonly needsReview = this.route.snapshot.queryParamMap.get('review') === 'payment';
-  protected readonly needsSignIn = !this.customerId;
-  protected readonly loading = signal(!!this.customerId);
+  /** Guest checkout: signed-out shoppers fill in their details; sign-in comes at "Place order". */
+  protected readonly guest = !this.customerId;
+  protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly continuing = signal(false);
   protected readonly message = signal('');
@@ -82,9 +85,9 @@ export class Checkout {
 
   ngOnInit(): void {
     this.session.clear();
-    if (readAttempt(this.customerId)) {
+    if (this.customerId && readAttempt(this.customerId)) {
       void this.router.navigate(['/payment'], { replaceUrl: true });
-    } else if (this.customerId) {
+    } else {
       void this.load();
     }
   }
@@ -94,9 +97,9 @@ export class Checkout {
     this.loadError.set(false);
     this.message.set('');
     try {
-      const lines = await this.catalog.readPurchase(this.customerId);
+      const lines = await this.readLines();
       this.lines.set(lines);
-      if (lines.length) {
+      if (lines.length && !this.guest) {
         const { addresses, ...contact } = await this.profiles.find(this.customerId);
         this.contact.setValue(contact);
         this.savedAddresses.set(addresses);
@@ -127,9 +130,9 @@ export class Checkout {
 
     this.continuing.set(true);
     try {
-      await requireCustomerSession(this.auth, this.customerId);
+      if (!this.guest) await requireCustomerSession(this.auth, this.customerId);
       const previous = purchaseQuote(this.lines());
-      const fresh = await this.catalog.readPurchase(this.customerId);
+      const fresh = await this.readLines();
       if (this.destroyRef.destroyed) return;
       this.lines.set(fresh);
       const summary = this.summary();
@@ -167,6 +170,10 @@ export class Checkout {
     } finally {
       this.continuing.set(false);
     }
+  }
+
+  private readLines(): Promise<CartLine[]> {
+    return this.guest ? this.catalog.linesFor(this.guestCart.carts()) : this.catalog.readPurchase(this.customerId);
   }
 
   private focusInvalidField(): void {

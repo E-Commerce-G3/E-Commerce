@@ -1,27 +1,35 @@
-import { UiEmptyState, UiIcon, UiPageHeader, UiSheet, UiSkeletonGrid, UiStat } from '../../../shared/ui';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Order } from '../../../models/order';
+import { DatePipe } from '@angular/common';
+import type { Company } from '../../../models/company';
+import { Order, paymentLabel } from '../../../models/order';
+import type { Product } from '../../../models/product';
 import { Rental } from '../../../models/rental';
+import { CompaniesApi } from '../../../services/companies-api';
 import { OrdersApi } from '../../../services/orders-api';
+import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
 
 type TransactionType = 'orders' | 'rentals';
 type LoadState = 'loading' | 'ready' | 'error';
-const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-admin-manage-orders-rentals',
-  imports: [UiPageHeader, UiIcon, UiStat, UiSheet, UiEmptyState, UiSkeletonGrid],
+  imports: [DatePipe, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-orders-rentals.html',
   styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-orders-rentals.css'],
 })
 export class AdminManageOrdersRentals {
   private readonly ordersApi = inject(OrdersApi);
   private readonly rentalsApi = inject(RentalsApi);
+  // Names instead of raw IDs (shared catalog data).
+  private readonly companies = signal<Company[]>([]);
+  private readonly products = signal<Product[]>([]);
+  protected readonly paymentLabel = paymentLabel;
 
   protected readonly transactionTypes = [
-    { key: 'orders', label: 'Orders', description: 'Monitor purchase transactions across the marketplace.' },
-    { key: 'rentals', label: 'Rentals', description: 'Monitor equipment rental transactions and their agreed dates.' },
+    { key: 'orders', label: 'Orders', description: 'Purchases across the marketplace.' },
+    { key: 'rentals', label: 'Rentals', description: 'Equipment rentals and their dates.' },
   ] as const;
   protected readonly activeType = signal<TransactionType>('orders');
   protected readonly orderState = signal<LoadState>('loading');
@@ -33,7 +41,6 @@ export class AdminManageOrdersRentals {
   protected readonly companyFilter = signal('');
   protected readonly startDateFilter = signal('');
   protected readonly endDateFilter = signal('');
-  protected readonly page = signal(1);
   protected readonly dateFilterError = computed(() => this.startDateFilter() && this.endDateFilter() && this.startDateFilter() > this.endDateFilter()
     ? 'Start date must be on or before the end date.' : '');
   protected readonly selectedOrder = signal<Order | null>(null);
@@ -70,12 +77,17 @@ export class AdminManageOrdersRentals {
         this.matchesDate(rental.startDate);
     });
   });
-  protected readonly pagedOrders = computed(() => this.filteredOrders().slice((this.page() - 1) * PAGE_SIZE, this.page() * PAGE_SIZE));
-  protected readonly pagedRentals = computed(() => this.filteredRentals().slice((this.page() - 1) * PAGE_SIZE, this.page() * PAGE_SIZE));
-  protected readonly pageCount = computed(() => Math.max(1, Math.ceil((this.activeType() === 'orders' ? this.filteredOrders().length : this.filteredRentals().length) / PAGE_SIZE)));
+  /** Table paging (2026-12-09): shared pager per tab, back to page 1 when the filters change. */
+  protected readonly pagedOrders = pagedList(this.filteredOrders, 10);
+  protected readonly pagedRentals = pagedList(this.filteredRentals, 10);
   protected readonly visibleCount = computed(() => this.activeType() === 'orders' ? this.filteredOrders().length : this.filteredRentals().length);
 
-  constructor() { this.loadOrders(); this.loadRentals(); }
+  constructor() {
+    inject(CompaniesApi).getCompanies().subscribe({ next: (list) => this.companies.set(list), error: () => undefined });
+    inject(ProductsApi).list().subscribe({ next: (list) => this.products.set(list), error: () => undefined });
+    this.loadOrders();
+    this.loadRentals();
+  }
 
   protected selectType(type: TransactionType): void {
     this.activeType.set(type); this.resetFilters();
@@ -92,35 +104,35 @@ export class AdminManageOrdersRentals {
   }
 
   protected resetFilters(): void {
-    this.search.set(''); this.statusFilter.set(''); this.companyFilter.set(''); this.startDateFilter.set(''); this.endDateFilter.set(''); this.page.set(1);
+    this.search.set(''); this.statusFilter.set(''); this.companyFilter.set(''); this.startDateFilter.set(''); this.endDateFilter.set('');
   }
-  protected updateSearch(value: string): void { this.search.set(value); this.page.set(1); }
-  protected updateStatus(value: string): void { this.statusFilter.set(value); this.page.set(1); }
-  protected updateCompany(value: string): void { this.companyFilter.set(value); this.page.set(1); }
-  protected updateStartDate(value: string): void { this.startDateFilter.set(value); this.page.set(1); }
-  protected updateEndDate(value: string): void { this.endDateFilter.set(value); this.page.set(1); }
-  protected previousPage(): void { this.page.update((current) => Math.max(1, current - 1)); }
-  protected nextPage(): void { this.page.update((current) => Math.min(this.pageCount(), current + 1)); }
+  protected updateSearch(value: string): void { this.search.set(value); }
+  protected updateStatus(value: string): void { this.statusFilter.set(value); }
+  protected updateCompany(value: string): void { this.companyFilter.set(value); }
+  protected updateStartDate(value: string): void { this.startDateFilter.set(value); }
+  protected updateEndDate(value: string): void { this.endDateFilter.set(value); }
   protected showOrder(order: Order): void { this.selectedOrder.set(order); }
   protected closeOrder(): void { this.selectedOrder.set(null); }
   protected showRental(rental: Rental): void { this.selectedRental.set(rental); }
   protected closeRental(): void { this.selectedRental.set(null); }
   protected orderItems(order: Order): string { return order.items.map((item) => `${item.productName} × ${item.quantity}`).join(', '); }
-  protected orderCompanies(order: Order): string { return [...new Set(order.items.map((item) => item.companyId))].join(', '); }
+  protected orderCompanies(order: Order): string { return [...new Set(order.items.map((item) => this.companyName(item.companyId)))].join(', '); }
+  protected companyName(id: string): string { return this.companies().find((company) => company.id === id)?.name || 'Unknown company'; }
+  protected productName(id: string): string { return this.products().find((product) => product.id === id)?.name || 'Unknown product'; }
 
   protected orderDetails(order: Order): string[] {
     return [
-      `Order ID: ${order.id}`, `Customer ID: ${order.customerId}`, `Created at: ${order.createdAt}`,
-      `Items: ${this.orderItems(order)}`, `Total: ${order.totalPrice} JOD`, `Payment method: ${order.payment.method}`,
-      `Status: ${order.status}`, ...(order.eventId ? [`Event ID: ${order.eventId}`] : []),
+      `Seller: ${this.orderCompanies(order)}`, `Created: ${new Date(order.createdAt).toLocaleString()}`,
+      `Items: ${this.orderItems(order)}`, `Total: ${order.totalPrice} JOD`, `Payment: ${paymentLabel(order.payment.method)}`,
+      `Status: ${order.status}`,
       `Delivery address: ${[order.address.line1, order.address.line2, order.address.city].filter(Boolean).join(', ')}`,
     ];
   }
 
   protected rentalDetails(rental: Rental): string[] {
     return [
-      `Rental ID: ${rental.id}`, `Customer ID: ${rental.customerId}`, `Company ID: ${rental.companyId}`,
-      `Product ID: ${rental.productId}`, `Quantity: ${rental.quantity}`, `Start date: ${rental.startDate}`,
+      `Company: ${this.companyName(rental.companyId)}`,
+      `Product: ${this.productName(rental.productId)}`, `Quantity: ${rental.quantity}`, `Start date: ${rental.startDate}`,
       `End date: ${rental.endDate}`, `Total: ${rental.totalPrice} JOD`, `Deposit: ${rental.deposit} JOD`,
       `Status: ${rental.status}`,
       ...(rental.deliveryDate ? [`Delivery date: ${rental.deliveryDate}`] : []),

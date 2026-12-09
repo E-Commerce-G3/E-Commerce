@@ -1,20 +1,10 @@
-<!-- Page 53 · Admin Manage Companies · Owner: P7 Ruaa · Redesign v2 (Airbnb hosting dashboard) -->
-<section class="dash companies-page" aria-label="Manage Companies">
-  <ui-page-header title="Manage Companies" description="Review companies (sell and rent), service providers and delivery providers, and their listing visibility.">
-    <span headerMeta class="eyebrow">Account administration</span>
+<!-- Page 53 · Admin Manage Companies · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash companies-page" aria-label="Companies and providers">
+  <ui-page-header title="Companies & providers" description="Approve new businesses and choose which listings customers can see.">
     <button class="btn btn-outline" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
       <ui-icon name="clock" [size]="16" /> {{ isLoading() ? 'Loading…' : 'Refresh list' }}
     </button>
   </ui-page-header>
-
-  <p class="source-note" role="note">
-    <ui-icon name="info" [size]="16" />
-    <span>
-      <strong>Account approval and listing visibility are separate.</strong>
-      Approve, reject, suspend and reactivate change the Firebase account status. Show and hide change only the
-      listing's <code>status</code> in the Companies API. A listing can be shown only for an active account.
-    </span>
-  </p>
 
   @if (actionError()) {
     <p class="alert alert-danger notice" role="alert">{{ actionError() }}</p>
@@ -26,22 +16,12 @@
     <p class="alert alert-danger notice" role="alert">{{ accountListError() }}</p>
   }
 
-  <section class="stats" aria-label="Company statistics. Company listings joined to Firebase accounts by UID.">
-    @for (stat of statistics(); track stat.label) {
-      @if (isLoading()) {
-        <div class="sk sk-stat" role="status" [attr.aria-label]="stat.label + ': loading…'"></div>
-      } @else {
-        <ui-stat [label]="stat.label" [value]="loadError() ? '—' : '' + stat.value" />
-      }
-    }
-  </section>
-
   <!-- Review queue -->
   <section class="panel" aria-labelledby="queue-title">
     <div class="panel-head">
       <div>
-        <h2 id="queue-title">Pending applications</h2>
-        <p>Review queue</p>
+        <h2 id="queue-title">Waiting for approval</h2>
+        <p>Approve to let them sign in and list. Rejected applications can be approved later.</p>
       </div>
       <span class="badge badge-muted" [attr.data-status]="pendingRows().length ? 'pending' : null">{{ isLoading() ? 'Loading' : pendingRows().length + ' pending' }}</span>
     </div>
@@ -56,10 +36,10 @@
         <button class="btn btn-outline btn-sm" type="button" (click)="loadCompanies()">Retry</button>
       </div>
     } @else if (pendingRows().length === 0) {
-      <p class="muted" role="status"><ui-icon name="check" [size]="16" /> No accounts are waiting for approval. New company and provider sign-ups appear here.</p>
+      <p class="muted" role="status"><ui-icon name="check" [size]="16" /> Nothing is waiting. New company and provider sign-ups appear here.</p>
     } @else {
       <ul class="queue">
-        @for (row of pendingRows(); track rowKey(row)) {
+        @for (row of pagedPending.items(); track rowKey(row)) {
           <li>
             <span class="avatar" aria-hidden="true">{{ rowName(row).charAt(0) }}</span>
             <div class="queue-text">
@@ -92,6 +72,7 @@
           </li>
         }
       </ul>
+      <ui-pager [list]="pagedPending" label="Waiting application pages" />
     }
   </section>
 
@@ -99,10 +80,10 @@
   <section class="panel flush" aria-labelledby="companies-title">
     <div class="panel-head">
       <div>
-        <h2 id="companies-title">Companies and providers</h2>
-        <p>Directory</p>
+        <h2 id="companies-title">All businesses</h2>
+        <p>A listing can be shown to customers only when its account is active.</p>
       </div>
-      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredRows().length + ' records' }}</span>
+      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredRows().length + ' shown' }}</span>
     </div>
 
     <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
@@ -127,7 +108,7 @@
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="rejected">Rejected</option>
-          <option value="missing">No RTDB account</option>
+          <option value="missing">No account record</option>
         </select>
       </label>
       <label class="pill"><span>Listing visibility</span>
@@ -152,7 +133,7 @@
       </div>
     } @else if (rows().length === 0) {
       <div class="table-state" role="status">
-        <ui-empty-state icon="companies" title="No company accounts or listings were returned" text="This is an empty response, not a failed request." />
+        <ui-empty-state icon="companies" title="No businesses yet" text="Companies and providers appear here after they sign up." />
       </div>
     } @else if (filteredRows().length === 0) {
       <div class="table-state" role="status">
@@ -163,7 +144,7 @@
     } @else {
       <div class="table-wrap">
         <table class="table">
-          <caption class="sr-only">Company accounts joined to their listing by Firebase UID</caption>
+          <caption class="sr-only">Business accounts with their listing</caption>
           <thead>
             <tr>
               <th scope="col">Company</th>
@@ -176,12 +157,12 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of filteredRows(); track rowKey(row)) {
+            @for (row of pagedRows.items(); track rowKey(row)) {
               <tr>
                 <td>
                   <strong>{{ rowName(row) }}</strong>
                   @if (row.company) {
-                    <span class="cell-sub">#{{ row.company.id }} · {{ row.company.location || 'Location not provided' }}</span>
+                    <span class="cell-sub">{{ row.company.location || 'No location' }}</span>
                   } @else {
                     <span class="cell-sub">No company listing yet</span>
                   }
@@ -192,9 +173,9 @@
                 <td>
                   {{ ownerName(row) }}
                   @if (row.accountState === 'error') {
-                    <span class="cell-sub state-error">RTDB account could not be read</span>
+                    <span class="cell-sub state-error">Account couldn't be read</span>
                   } @else if (row.accountState === 'missing') {
-                    <span class="cell-sub">No matching RTDB account</span>
+                    <span class="cell-sub">No account record</span>
                   }
                 </td>
                 <td>{{ accountType(row) }}</td>
@@ -241,7 +222,7 @@
                       </button>
                     }
                   } @else {
-                    <span class="cell-sub">Unavailable</span>
+                    <span class="cell-sub">—</span>
                   }
                 </div></td>
               </tr>
@@ -249,10 +230,8 @@
           </tbody>
         </table>
       </div>
+      <ui-pager [list]="pagedRows" label="Company pages" />
     }
-    <p class="footnote">
-      Account changes go to Firebase. Visibility changes go to the Companies API. Other admins see them after a refresh.
-    </p>
   </section>
 </section>
 

@@ -1,22 +1,18 @@
-<!-- Page 35 — Order Details · Owner: P1 — Ahmad · Redesign v2 (Shopify order status): back link, title with status,
-     progress steps, items with photos, delivery and payment; soft sticky summary pane. -->
-<section class="order-details" aria-labelledby="details-heading">
-  <a class="back" routerLink="/account/orders"><ui-icon name="chevron-left" [size]="16" /> Back to My Orders</a>
+<!-- Page 35 — Order Details · Owner: P1 — Ahmad · Rework 2026-12-09: page header with status, progress, items,
+     delivery and payment cards, sticky summary card. -->
+<section class="order-details" aria-label="Order details">
   @let current = state();
   @if (current.kind === 'ready') {
     @let receipt = current.receipt;
     @let order = receipt.order;
-    <header class="order-header">
-      <div>
-        <h1 id="details-heading">Order #{{ order.id }}</h1>
-        <p>Placed <time [attr.datetime]="order.createdAt">{{ order.createdAt | date:'mediumDate' }}</time></p>
-      </div>
+    <ui-page-header [title]="'Order #' + order.id" [description]="'Placed ' + (order.createdAt | date:'mediumDate')">
+      <a headerMeta class="back" routerLink="/account/orders"><ui-icon name="chevron-left" [size]="16" /> My orders</a>
       <app-order-status-badge [status]="order.status" />
-    </header>
+    </ui-page-header>
 
     <div class="order-layout">
       <div class="details-column">
-        <section class="panel progress-panel" aria-labelledby="progress-heading">
+        <section class="card" aria-labelledby="progress-heading">
           @if (order.status === 'cancelled') {
             <h2 id="progress-heading">Order cancelled</h2>
             <p>The details below show the original purchase.</p>
@@ -26,12 +22,12 @@
           }
         </section>
 
-        <section class="panel items-panel" aria-labelledby="items-heading">
+        <section class="card" aria-labelledby="items-heading">
           <h2 id="items-heading">Purchased items</h2>
           <app-order-purchase-items [lines]="receipt.lines" [images]="current.images" />
         </section>
 
-        <section class="panel info-panel" aria-labelledby="delivery-heading">
+        <section class="card" aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">Delivery and payment</h2>
           <dl class="delivery">
             <div>
@@ -50,22 +46,24 @@
             </div>
             @if (eventReference(); as eventId) {
               <div>
-                <dt>Linked event</dt>
-                <dd>#{{ eventId }}</dd>
+                <dt>Event</dt>
+                <dd><a [routerLink]="['/events', eventId]">View event</a></dd>
               </div>
             }
           </dl>
         </section>
       </div>
 
-      <aside class="pane" aria-labelledby="summary-heading">
+      <aside class="side-card summary" aria-labelledby="summary-heading">
         <h2 id="summary-heading">Order summary</h2>
-        <dl class="seller">
-          <div>
-            <dt>Selling company</dt>
-            <dd>{{ current.sellers.get(receipt.companyId) || 'Seller #' + receipt.companyId }}</dd>
-          </div>
-        </dl>
+        @if (current.sellers.get(receipt.companyId); as seller) {
+          <dl class="seller">
+            <div>
+              <dt>Sold by</dt>
+              <dd>{{ seller }}</dd>
+            </div>
+          </dl>
+        }
         <dl class="costs">
           <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | money }}</dd></div>
           <div>
@@ -83,6 +81,7 @@
       </aside>
     </div>
   } @else {
+    <a class="back" routerLink="/account/orders"><ui-icon name="chevron-left" [size]="16" /> My orders</a>
     @switch (current.kind) {
       @case ('loading') {
         <h1 id="details-heading" class="sr-only">Order details</h1>

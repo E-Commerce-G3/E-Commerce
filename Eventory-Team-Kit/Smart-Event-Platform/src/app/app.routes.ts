@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import {
   adminGuard,
   companyGuard,
-  customerGuard,
+  customerGuard, guestOrCustomerGuard,
   deliveryGuard,
   providerGuard,
   signedInGuard,
@@ -491,7 +491,7 @@ export const routes: Routes = [
       {
         path: 'cart',
         resolve: { customerId: commerceCustomerId },
-        canActivate: [customerGuard],
+        canActivate: [guestOrCustomerGuard],
         title: 'Shopping Cart · Eventory',
         loadComponent: () =>
           import('./pages/commerce/shopping-cart/shopping-cart').then((m) => m.ShoppingCart),
@@ -500,7 +500,7 @@ export const routes: Routes = [
       {
         path: 'checkout',
         resolve: { customerId: commerceCustomerId },
-        canActivate: [customerGuard],
+        canActivate: [guestOrCustomerGuard],
         title: 'Checkout · Eventory',
         loadComponent: () =>
           import('./pages/commerce/checkout/checkout').then((m) => m.Checkout),
@@ -509,7 +509,7 @@ export const routes: Routes = [
       {
         path: 'payment',
         resolve: { customerId: commerceCustomerId },
-        canActivate: [customerGuard, checkoutRequired],
+        canActivate: [guestOrCustomerGuard, checkoutRequired],
         title: 'Payment · Eventory',
         loadComponent: () =>
           import('./pages/commerce/payment/payment').then((m) => m.Payment),

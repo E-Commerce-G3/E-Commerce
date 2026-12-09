@@ -258,4 +258,19 @@
   --container-gutter-desktop: 40px;
   --container-gutter-tablet: 24px;
   --container-gutter-phone: 16px;
+
+  /* Public pages theme (2026-12-09), inspired by the team's earlier MasterPiece storefront:
+   * navy header and footer, crimson accent, Poppins headings, Open Sans body. Applied only
+   * inside the public layout (src/app/shared/styles/public-theme.css); dashboards keep Airbnb.
+   * Crimson on navy is 1.84:1, so text accents on navy use --brand-crimson-light (7.6:1). */
+  --brand-navy: #051922;
+  --brand-navy-2: #0b2530;
+  --brand-crimson: #861523;
+  --brand-crimson-hover: #6f111d;
+  --brand-crimson-active: #5a0e18;
+  --brand-crimson-light: #f28b96;
+  --brand-on-navy: #ffffff;
+  --brand-on-navy-muted: #b8c2c8;
+  --brand-band: #f5f5f5;
+  --brand-scrim: rgba(5, 25, 34, 0.72);
 }
