@@ -72,7 +72,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     .progress { display: grid; gap: var(--space-2); }
     .progress-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
     .progress-segment { block-size: 6px; border-radius: var(--radius-pill); background: var(--c-border); }
-    .progress-segment.done { background: var(--c-accent); }
+    .progress-segment.done { background: var(--c-text); }
     .progress-text { margin: 0; color: var(--c-muted); font-size: var(--text-sm); }
 
     .choices { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; }
@@ -89,9 +89,9 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
       cursor: pointer;
       transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease);
     }
-    .choice:has(input:checked) { border-color: var(--c-accent); background: var(--c-accent-soft); }
-    .choice:has(input:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-    .choice-icon { color: var(--c-accent); }
+    .choice:has(input:checked) { border-color: var(--c-text); background: var(--surface-warm); box-shadow: 0 0 0 1px var(--c-text); }
+    .choice:has(input:focus-visible) { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .choice-icon { color: var(--c-text); }
     .choice strong { display: block; }
     .choice small { color: var(--c-muted); }
     .check {
@@ -99,11 +99,13 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
       place-items: center;
       inline-size: 1.5rem;
       block-size: 1.5rem;
+      min-block-size: 0;
+      padding: 0;
       border: 2px solid var(--c-border);
       border-radius: 50%;
       color: transparent;
     }
-    .choice:has(input:checked) .check { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); }
+    .choice:has(input:checked) .check { border-color: var(--c-text); background: var(--c-text); color: var(--c-surface); }
     .check svg { inline-size: 0.9rem; block-size: 0.9rem; fill: none; stroke: currentColor; stroke-width: 3; }
 
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }

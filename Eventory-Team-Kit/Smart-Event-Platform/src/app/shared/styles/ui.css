@@ -278,6 +278,10 @@ html {
 .field.invalid label { color: var(--danger); }
 .field.invalid input, .field.invalid select, .field.invalid textarea,
 [aria-invalid='true'].input { border-color: var(--danger); background: color-mix(in oklab, var(--danger), transparent 96%); }
+/* aria-invalid on any field control shows the error state too (forms that don't toggle .invalid). */
+.field input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):not([type='range']),
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] { border-color: var(--danger); background: color-mix(in oklab, var(--danger), transparent 96%); }
 .field.invalid input:focus-visible, .field.invalid select:focus-visible, .field.invalid textarea:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 
 /* Grouped fields in one rounded box (Airbnb date/guest picker). */

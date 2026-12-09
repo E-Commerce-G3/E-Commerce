@@ -1,37 +1,25 @@
+/* Auth layout: slim white header with the logo; the card page fills the rest. Light only. */
 :host {
   display: grid;
   grid-template-rows: auto 1fr;
   min-block-size: 100dvh;
-  background: var(--bg);
+  background: var(--surface-warm);
 }
 
 .auth-header {
-  padding: var(--space-5) clamp(var(--space-6), 5vw, var(--space-12));
-  border-block-end: 1px solid var(--border-soft);
-}
-
-.auth-brand {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-block-size: 44px;
+  block-size: 72px;
+  padding-inline: var(--container-gutter-desktop);
+  border-block-end: 1px solid var(--border);
+  background: var(--bg);
 }
 
-main {
-  display: grid;
-}
+.auth-brand { display: inline-flex; align-items: center; min-block-size: 44px; --logo-size: 30px; }
 
-main > router-outlet {
-  display: none;
-}
+main { display: grid; }
+main > router-outlet { display: none; }
 
-/* Dark mode for the auth pages (Login/Register follow prefers-color-scheme). */
-@media (prefers-color-scheme: dark) {
-  :host {
-    background: #0f1114;
-    --logo-color: #f1f4f7;
-  }
-
-  .auth-header {
-    border-block-end-color: #3a3d42;
-  }
+@media (max-width: 767px) {
+  .auth-header { block-size: 60px; padding-inline: var(--container-gutter-phone); }
 }
