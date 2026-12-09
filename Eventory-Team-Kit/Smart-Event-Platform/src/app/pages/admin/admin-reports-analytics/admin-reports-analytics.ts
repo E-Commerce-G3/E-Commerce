@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { Booking } from '../../../models/booking';
 import { Order } from '../../../models/order';
@@ -20,6 +21,7 @@ interface MonthRow { month: string; ordersCreated: number; rentalsStarting: numb
 
 @Component({
   selector: 'app-admin-reports-analytics',
+  imports: [RouterLink],
   templateUrl: './admin-reports-analytics.html',
   styleUrls: ['./admin-reports-analytics.css', './admin-reports-analytics-data.css'],
 })

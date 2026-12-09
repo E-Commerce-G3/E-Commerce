@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-admin-manage-users',
+  imports: [RouterLink],
   templateUrl: './admin-manage-users.html',
-  styleUrls: ['./admin-manage-users.css', './admin-manage-users-data.css'],
+  styleUrls: ['./admin-manage-users.css', './admin-manage-users-data.css', './admin-manage-users-ai.css'],
 })
 export class AdminManageUsers {
   protected readonly accountTypes = [
