@@ -99,6 +99,7 @@
               <div class="total"><dt>Subtotal</dt><dd>{{ purchaseTotal() | money }}</dd></div>
             </dl>
             <p class="body-meta">Each seller's price includes delivery.</p>
+            <app-currency-note />
             @if (!purchaseAvailable()) {
               <p class="problem">Update or remove unavailable items to continue.</p>
             }

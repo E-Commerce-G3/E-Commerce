@@ -119,6 +119,7 @@
             <div class="total"><dt>Total</dt><dd>{{ summary().total | money }}</dd></div>
           </dl>
           <p class="body-meta">Prices include each seller's delivery partner.</p>
+          <app-currency-note />
           @if (!summary().valid) {
             <p class="error">Return to your cart to resolve unavailable items.</p>
           }

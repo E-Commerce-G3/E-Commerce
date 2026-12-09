@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { MoneyPipe } from '../../../shared/i18n/locale';
+import { CurrencyNote, MoneyPipe } from '../../../shared/i18n/locale';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,7 +18,7 @@ import { CommerceSellers } from '../commerce-sellers';
 
 @Component({
   selector: 'app-shopping-cart',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe, CurrencyNote],
   templateUrl: './shopping-cart.html',
   styleUrl: './shopping-cart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

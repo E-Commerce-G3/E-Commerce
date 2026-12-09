@@ -101,6 +101,34 @@ Requested and decided by Ahmad (P1) as coordinator: request + accept partnership
 
 Known limits: MockAPI has no transactions, so two companies' simultaneous requests can't conflict, but a company and its provider writing the same record at once can (each write re-reads first and reports a change). Existing service providers have no `categoryId`, so they stay general providers until they re-register or an owner sets it. Delivery partners ship and deliver; the selling company still confirms, cancels and records returns.
 
+## Airbnb front-end redesign (2026-12-09, Ghaith as shared UI owner)
+
+The whole front end moved from the Meta system to the Airbnb system (Open Design), with Shopify patterns for the cart, checkout and order pages, on branch `redesign/airbnb` (commits `1fe82e2`…`f0947c1`). Ghaith and a second agent did it; Ghaith reviewed both halves. Templates, CSS and visible text changed. Services, data contracts, API calls, routes and guards did not, except for the English strings listed below. The dashboard sidebars (company, provider, admin, delivery layouts) are unchanged.
+
+| Member | Pages changed |
+|---|---|
+| P1 Ahmad | Cart, checkout, payment, order confirmation, my orders, order details (30–35); new shared `pages/commerce/order-pages.css` |
+| P2 Ghaith | Rental details, checkout, confirmation, my rentals, rental order details (11–15); layouts, `ui.css`, `styles.css` |
+| P3 Abdallah | Login and register (36, 37); booking request, my bookings (`booking-flow/eventory-flow.css`); my events, create event, event details, requirements (new `pages/events/events.css`) |
+| P4 Saif | Home, products listing, product details, advanced search, wishlist, compare, about, contact; `engagement.css` |
+| P5 Lujain | Services, venues and catering catalog and detail (one shared `services/catalog` component) |
+| P6 Amani | Companies listing and company profile (translated to English); account pages (new `pages/account/account.css`, Arabic text translated); company dashboard pages (new `pages/company/dash-page.css`) |
+| P7 Ruaa | All admin pages (new `admin-page.css`, `admin-dialog.css`) |
+| Everyone (AI) | AI pages and the AI chat panel: one Rausch action per page |
+
+Compatibility notes:
+
+- **Global class renames:** `.row` is now `.ui-row`, `.row-between` is `.ui-row-between`, and `.steps` (checkout progress) is `.checkout-steps`. Use the new names in new code.
+- **Prices:** the redesigned customer pages show prices through `MoneyPipe` (`| money`), so they follow the currency switcher. Stored values, filters and charges stay in JOD. The cart, checkout and payment summaries carry the `<app-currency-note>`.
+- **Auth pages are light only.** The old `prefers-color-scheme: dark` theme with raw hex colours was removed.
+- **Admin dialogs** use the shared `.sheet` / `.sheet-backdrop`. These page CSS files were deleted because shared classes now cover them: `admin-manage-bookings-dialog.css`, `admin-manage-categories-dialog.css`, `admin-manage-companies-{data,dialog}.css`, `admin-manage-orders-rentals-{data,dialog}.css`, `admin-manage-products-{data,dialog}.css`, `admin-manage-services-venues-{data,dialog}.css`, `admin-manage-users-{data,dialog,ai}.css`, `admin-reports-analytics-data.css`.
+- **English text:** Arabic messages in the account pages, the company profile and `services/companies-api.ts` ("Company name is required.") were translated. Behaviour is unchanged.
+
+**Verification:**
+- `npm run build` passes, with only size-budget warnings. `npm test` passes, 33 of 33.
+- Checked in the browser: home, products, product details, search, companies, company profile, venues list and detail, login, register, rental details and the AI hub.
+- Build-checked only, because it needs a signed-in account: cart with items, checkout, payment, order pages, booking request, my bookings, rental checkout and confirmation, and every dashboard and account page. Owners, please look at your pages after signing in.
+
 ## Remaining items and owners
 
 | Item | Owner | Dependency |

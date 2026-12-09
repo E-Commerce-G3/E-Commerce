@@ -141,6 +141,7 @@
           <div class="cost-row"><dt>Delivery</dt><dd>Included</dd></div>
           <div class="cost-row total"><dt>Total</dt><dd>{{ order.total | money }}</dd></div>
         </dl>
+        <app-currency-note />
 
         <button class="pay-button" type="submit" [disabled]="!!processing()">
           {{ processing() ? 'Processing…' : actionLabel() }}
