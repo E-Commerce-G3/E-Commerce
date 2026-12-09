@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -42,9 +43,9 @@ const headings = {
 
 @Component({
   selector: 'app-provider-catalog',
-  imports: [RouterLink],
+  imports: [RouterLink, MoneyPipe],
   templateUrl: './catalog.html',
-  styleUrl: './catalog.css',
+  styleUrls: ['./catalog.css', './catalog-detail.css'],
 })
 export class ProviderCatalog {
   readonly kind = input.required<CatalogKind>();
@@ -70,6 +71,11 @@ export class ProviderCatalog {
   protected readonly budget = signal('');
   protected readonly guests = signal('');
   protected readonly activePhoto = signal('');
+  protected readonly filtersOpen = signal(false);
+  /** Filters set inside the filter sheet (search and category have their own controls). */
+  protected readonly activeCount = computed(
+    () => [this.location(), this.amenity(), this.date(), this.budget(), this.guests()].filter((v) => v.trim()).length,
+  );
   protected readonly heading = computed(() => headings[this.kind()]);
   protected readonly api = computed<Pick<CatalogResource<Item>, 'get' | 'list' | 'isDemo'>>(
     () =>

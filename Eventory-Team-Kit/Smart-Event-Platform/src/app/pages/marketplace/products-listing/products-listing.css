@@ -13,6 +13,7 @@ svg { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; str
   overflow-x: auto; scrollbar-width: none;
 }
 .cat-chips::-webkit-scrollbar { display: none; }
+.cat-chips .chip { display: inline-block; flex: none; max-inline-size: 260px; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
 
 .toolbar {
   position: sticky; inset-block-start: var(--header-h); z-index: 5;
