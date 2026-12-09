@@ -12,8 +12,18 @@ import { ProductsApi } from '../../../services/products-api';
 import { availabilityLabel, availabilityProblem, availabilityWindow } from '../../../services/product-availability';
 import { todayIso } from '../../../services/rental-rules';
 import { WishlistsApi } from '../../../services/wishlists-api';
-import { Reveal } from '../../saif-reveal';
 import { MoneyPipe } from '../../../shared/i18n/locale';
+import {
+  Highlight,
+  UiHighlights,
+  UiIcon,
+  UiListingCard,
+  UiPhotoMosaic,
+  UiReserveCard,
+  UiScroller,
+  UiEmptyState,
+  UiStickyBar,
+} from '../../../shared/ui';
 import {
   PRODUCT_ITEM_TYPE,
 } from '../../company/company-manage-products/product-options';
@@ -26,9 +36,22 @@ import { ProductReviews } from './product-reviews';
 // The signed-in uid comes from Abdallah's AuthService. Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink, ProductReviews, ProductComments, Reveal, MoneyPipe],
+  imports: [
+    RouterLink,
+    ProductReviews,
+    ProductComments,
+    MoneyPipe,
+    UiIcon,
+    UiHighlights,
+    UiListingCard,
+    UiPhotoMosaic,
+    UiReserveCard,
+    UiScroller,
+    UiEmptyState,
+    UiStickyBar,
+  ],
   templateUrl: './product-details.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './product-details.css'],
+  styleUrl: './product-details.css',
 })
 export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);
@@ -43,8 +66,6 @@ export class ProductDetails {
   protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
   protected readonly product = signal<Product | null>(null);
   protected readonly similar = signal<Product[]>([]);
-  protected readonly selectedImage = signal(0);
-  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
   protected readonly saved = signal<WishlistItem | null>(null);
   protected readonly wishlistBusy = signal(false);
   protected readonly wishlistError = signal('');
@@ -77,6 +98,58 @@ export class ProductDetails {
     return `Enter a whole number from 1 to ${stock}.`;
   });
 
+  // Redesign v2 view state (template only; no data is read or written here).
+  /** Buy/rent switch, shown only when the product is offered for both. */
+  protected readonly mode = signal<'buy' | 'rent'>('rent');
+  /** The offer the reserve card shows: fixed for sale-only or rent-only products. */
+  protected readonly offer = computed<'buy' | 'rent'>(() => {
+    const type = this.product()?.offerType;
+    return type === 'sale' ? 'buy' : type === 'rent' ? 'rent' : this.mode();
+  });
+  protected readonly bothOffers = computed(() => {
+    const type = this.product()?.offerType;
+    return !!type && type !== 'sale' && type !== 'rent';
+  });
+  /** Quantity × sale price for the buy breakdown; null while the quantity is invalid. */
+  protected readonly buyTotal = computed(() => {
+    const p = this.product();
+    const n = this.quantity();
+    return p && n !== null && !this.quantityError() ? p.salePrice * n : null;
+  });
+  /** Rental terms worth showing: placeholder text ("Test terms") and bare URLs are hidden. */
+  protected readonly terms = computed(() => {
+    const p = this.product();
+    const text = (p?.offerType !== 'sale' && p?.rentalTerms?.trim()) || '';
+    return /^test terms\.?$/i.test(text) || /^https?:\/\/\S+$/i.test(text) ? '' : text;
+  });
+  protected readonly highlights = computed<Highlight[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    const items: Highlight[] = [
+      {
+        icon: 'calendar',
+        title: this.available() ? 'Available' : 'Not available right now',
+        text: this.availabilityText() || 'No date limits set by the company.',
+      },
+      { icon: 'truck', title: 'Delivery included', text: "The price already covers delivery by the company's partner." },
+      { icon: 'tag', title: this.offerText(p.offerType), text: `${p.quantity} in stock` },
+    ];
+    if (p.condition?.trim()) {
+      items.push({ icon: 'check', title: `Condition: ${p.condition}` });
+    }
+    return items;
+  });
+
+  /** Mobile sticky bar: scrolls the inline reserve card into view. */
+  protected showReserveCard(): void {
+    document.getElementById('reserve')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Seller name for a similar-item card, from the company list the page already loads. */
+  protected companyName(companyId: string): string {
+    return this.companies().find((c) => c.id === companyId)?.name || 'Eventory partner';
+  }
+
   constructor() {
     inject(ActivatedRoute)
       .paramMap.pipe(
@@ -98,10 +171,6 @@ export class ProductDetails {
     this.fetch(this.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => this.show(result));
-  }
-
-  protected imageFailed(url: string): void {
-    this.brokenImages.update((urls) => new Set(urls).add(url));
   }
 
   /** Adds the chosen quantity to the customer's sale cart (one sale cart, one line per product). */
@@ -194,7 +263,7 @@ export class ProductDetails {
     this.product.set(null);
     this.similar.set([]);
     this.saved.set(null);
-    this.selectedImage.set(0);
+    this.mode.set('rent');
     this.quantity.set(1);
     this.wishlistError.set('');
     this.cartError.set('');

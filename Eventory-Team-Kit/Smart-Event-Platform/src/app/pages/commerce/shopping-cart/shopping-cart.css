@@ -1,69 +1,96 @@
-/* Page 30 — Shopping Cart (Shopify cart: line rows + sticky summary). Shared: .side-card,
-   .summary-list, .empty-state, .alert, .btn, .link-btn, .skeleton. Tokens only. */
-.shopping-cart { max-inline-size: var(--container-max); margin-inline: auto; }
-
-.cart-header, .item-heading, .item-actions, .rental-period, .rental-summary {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
-}
-.cart-header { margin-block-end: var(--space-8); }
+/* Page 30 · Shopping Cart · redesign v2 (Shopify cart: line items left, sticky summary right).
+   Shared: .page, .btn, .alert, .sr-only (ui.css) and the shared/ui components. Tokens only. */
+.cart { padding-block: var(--space-8) var(--space-12); }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: var(--text-2xl); font-weight: 700; }
-h2 { font-size: var(--text-xl); font-weight: 600; }
-h3 { font-size: var(--text-base); font-weight: 600; }
+.muted { color: var(--muted); }
 
-.cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: clamp(var(--space-8), 5vw, 80px); align-items: start; }
-.cart-selections { display: grid; gap: var(--space-12); }
-.cart-selections h2 { margin-block-end: var(--space-2); }
-.cart-items { display: grid; list-style: none; padding: 0; margin: 0; }
-.cart-items > li + li { border-block-start: 1px solid var(--border); }
+.cart-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-block-end: var(--space-8); }
+.cart-head h1 { font-size: var(--text-3xl); font-weight: 700; letter-spacing: var(--tracking-display); line-height: var(--leading-tight); }
+.cart-head p { margin-block-start: var(--space-1); }
+.cart-continue { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); font-weight: 600; text-decoration: underline; }
+.cart-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-6); }
 
-/* One line item. */
-.cart-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-6); }
-.product-photo { inline-size: 112px; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--surface-warm); overflow: hidden; border: 1px solid var(--border-soft); }
-.product-photo img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.item-detail { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-.item-heading { align-items: flex-start; flex-wrap: nowrap; }
-.item-heading h3 { overflow-wrap: anywhere; }
-.item-heading h3 a { color: var(--fg); text-decoration: none; }
-.item-heading h3 a:hover { text-decoration: underline; }
-.item-heading strong { font-weight: 600; white-space: nowrap; }
-.unit-price, .availability { color: var(--muted); font-size: var(--text-sm); }
-.item-actions { margin-block-start: var(--space-3); align-items: flex-end; }
-.quantity-form { display: flex; align-items: flex-end; gap: var(--space-2); }
-.quantity-form .field { gap: var(--space-1); }
-.quantity-form .field label { font-size: var(--text-xs); color: var(--muted); font-weight: 600; }
-.quantity-form .field input:not([type='checkbox']) { inline-size: 5.5rem; min-block-size: 40px; padding: 6px 10px; }
-.remove { font-size: var(--text-sm); min-block-size: 40px; }
-.problem { color: var(--danger); font-size: var(--text-sm); font-weight: 500; margin-block-start: var(--space-1); }
+.cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 80px; align-items: start; }
+.cart-layout.single { grid-template-columns: minmax(0, 760px); }
+.cart-main { display: grid; gap: var(--space-12); min-inline-size: 0; }
+.cart-block { display: grid; gap: var(--space-5); }
+.cart-block h2 { font-size: var(--text-xl); font-weight: 600; }
 
-/* Rental selections: one framed group per date range. */
-.rental-group { padding: 0 var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.rental-group + .rental-group { margin-block-start: var(--space-4); }
-.rental-period { margin-inline: calc(-1 * var(--space-6)); padding: var(--space-4) var(--space-6); border-block-end: 1px solid var(--border); background: var(--surface-warm); border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); font-size: var(--text-sm); }
-.rental-summary { padding-block: var(--space-5); border-block-start: 1px solid var(--border); }
-.rental-summary p { color: var(--muted); font-size: var(--text-sm); }
-.rental-summary strong { font-size: var(--text-lg); }
+/* A seller or a rental date range */
+.seller { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.seller-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-5); background: var(--surface); border-block-end: 1px solid var(--border); font-size: var(--text-sm);
+}
+.seller-head strong { font-weight: 600; }
+.seller-head .days { margin-inline-start: auto; }
+.lines { margin: 0; padding: 0; list-style: none; }
+.lines > li + li { border-block-start: 1px solid var(--border); }
 
-/* Summary panel. */
-.summary h2 { font-size: var(--text-xl); }
-.summary .problem { margin: 0; }
+/* One line item */
+.line { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5); }
+.line-photo { display: block; inline-size: 96px; border-radius: var(--radius-md); }
+.line-photo:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.line-body { display: grid; gap: var(--space-4); min-inline-size: 0; }
+.line-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.line-info { display: grid; gap: 2px; min-inline-size: 0; font-size: var(--text-sm); }
+.line-info h3 { font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.line-info h3 a { color: var(--fg); text-decoration: none; }
+.line-info h3 a:hover { text-decoration: underline; }
+.stock { color: var(--success); }
+.line-total { flex: none; font-weight: 600; white-space: nowrap; }
+.problem { display: inline-flex; align-items: center; gap: 4px; color: var(--danger); font-size: var(--text-sm); font-weight: 500; }
 
-.feedback { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-block-end: var(--space-6); }
-.empty-icon { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.empty-state .link-btn { font-size: var(--text-sm); }
+.line-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.qty-form { display: flex; align-items: center; gap: var(--space-2); }
+.qty-form label { font-size: var(--text-sm); font-weight: 600; }
+.qty-form input { inline-size: 4.5rem; min-block-size: 40px; padding: 6px 10px; border: 1px solid var(--meta); border-radius: var(--radius-sm); font: inherit; text-align: center; }
+.qty-form input.invalid { border-color: var(--danger); }
+.qty-form input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.line-remove {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--fg); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+.line-remove:hover:not(:disabled) { background: var(--surface-warm); }
+.line-remove:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.line-remove:disabled { color: var(--muted); cursor: default; }
 
-.sk-row { block-size: 136px; }
-.sk-summary { block-size: 280px; border-radius: var(--radius-md); }
+.rental-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-block-start: 1px solid var(--border); }
+.rental-foot p { font-size: var(--text-sm); }
+.rental-foot strong { font-size: var(--text-lg); font-weight: 600; }
 
-.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Order summary */
+.cart-summary {
+  position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6));
+  display: grid; gap: var(--space-5); padding: var(--space-6);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-raised);
+}
+.cart-summary h2 { font-size: var(--text-xl); font-weight: 600; }
+.sum { display: grid; gap: var(--space-3); margin: 0; }
+.sum div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.sum dt { color: var(--muted); }
+.sum dd { margin: 0; }
+.sum .total { padding-block-start: var(--space-4); border-block-start: 1px solid var(--border); font-size: var(--text-lg); font-weight: 600; }
+.sum .total dt { color: var(--fg); }
+.trust { display: flex; gap: var(--space-2); color: var(--muted); font-size: var(--text-xs); }
+.trust ui-icon { flex: none; }
+
+.bar-total { display: grid; }
+.bar-total strong { font-size: var(--text-lg); }
+
+.sk-summary { block-size: 320px; border-radius: var(--radius-lg); background: var(--surface-warm); }
 
 @media (max-width: 1023px) {
-  .cart-layout { grid-template-columns: minmax(0, 1fr); }
+  .cart-layout, .cart-layout.single { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .cart-summary { position: static; box-shadow: none; }
+  .sk-summary { display: none; }
 }
 @media (max-width: 540px) {
-  h1 { font-size: var(--text-xl); }
-  .cart-card { grid-template-columns: 80px minmax(0, 1fr); gap: var(--space-4); }
-  .product-photo { inline-size: 80px; }
-  .rental-group { padding-inline: var(--space-4); }
-  .rental-period { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); }
+  .cart { padding-block-start: var(--space-6); }
+  .cart-head h1 { font-size: var(--text-2xl); }
+  .line { grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); }
+  .line-photo { inline-size: 72px; }
+  .line-top { flex-direction: column; gap: var(--space-2); }
+  .seller-head { padding-inline: var(--space-4); }
+  .rental-foot { padding-inline: var(--space-4); }
 }

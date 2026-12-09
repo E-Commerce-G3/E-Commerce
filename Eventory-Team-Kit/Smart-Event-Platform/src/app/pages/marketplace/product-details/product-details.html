@@ -1,244 +1,256 @@
-<!-- Page 07 — Product Details · Owner: P4 — Saif · Task: SAI-04 (tasks/saif.md) · Airbnb redesign -->
-@switch (state()) {
-  @case ('loading') {
-    <div role="status" aria-label="Loading product" class="stack-4">
-      <div class="skeleton sk-title"></div>
-      <div class="skeleton sk-gallery"></div>
-    </div>
-  }
-  @case ('missing') {
-    <div class="empty-state">
-      <h1>Product not found</h1>
-      <p>It may have been removed by its company.</p>
-      <a class="btn btn-dark" routerLink="/products">Browse equipment</a>
-    </div>
-  }
-  @case ('error') {
-    <div class="empty-state" role="alert">
-      <h2>The product could not be loaded</h2>
-      <p>Check your connection and try again.</p>
-      <button type="button" class="btn btn-dark" (click)="retry()">Try again</button>
-    </div>
-  }
-  @default {
-    @if (product(); as p) {
-      <nav aria-label="Breadcrumb">
-        <ol class="breadcrumb">
-          <li><a routerLink="/products">Equipment</a></li>
-          <li aria-current="page">{{ p.name }}</li>
-        </ol>
-      </nav>
-
-      <header class="title-row">
-        <div>
-          <h1>{{ p.name }}</h1>
-          <p class="subline">
-            @if (company(); as c) {
-              <a [routerLink]="['/companies', c.id]">{{ c.name }}</a>
-              @if (c.location) { <span aria-hidden="true">·</span> <span>{{ c.location }}</span> }
-            } @else {
-              <span>Unknown company</span>
-            }
-            <span aria-hidden="true">·</span>
-            <span class="badge" [class.badge-success]="available()" [class.badge-danger]="!available()">{{ available() ? 'Available' : 'Unavailable' }}</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          class="btn btn-ghost save"
-          [disabled]="wishlistBusy()"
-          [attr.aria-pressed]="!!saved()"
-          (click)="toggleWishlist()"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" [class.filled]="!!saved()"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-          {{ saved() ? 'Saved' : 'Save' }}
-        </button>
-      </header>
-
-      <div class="gallery" [class.single]="!(p.images?.length > 1)">
-        <div class="main-photo">
-          @if (p.images?.[selectedImage()]; as url) {
-            @if (brokenImages().has(url)) {
-              <div class="no-photo">Photo unavailable</div>
-            } @else {
-              <img [src]="url" [alt]="p.name" (error)="imageFailed(url)" />
-            }
-          } @else {
-            <div class="no-photo">No photo yet</div>
-          }
-        </div>
-        @if (p.images?.length > 1) {
-          <div class="thumbs" role="group" aria-label="Photos">
-            @for (url of p.images.slice(0, 4); track $index) {
-              <button
-                type="button"
-                [attr.aria-label]="'Show photo ' + ($index + 1)"
-                [attr.aria-pressed]="selectedImage() === $index"
-                (click)="selectedImage.set($index)"
-              >
-                <img [src]="url" alt="" />
-              </button>
-            }
+<!-- Page 07 · Product Details · Owner: P4 Saif · Task: SAI-04 (tasks/saif.md) · Redesign v2 (Airbnb listing detail) -->
+<div class="page pd">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="pd-skeleton" role="status" aria-label="Loading product">
+        <div class="sk sk-title"></div>
+        <div class="sk sk-sub"></div>
+        <div class="sk sk-mosaic"></div>
+        <div class="detail-layout">
+          <div class="sk-lines">
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line short"></div>
           </div>
-        }
+          <div class="sk sk-card"></div>
+        </div>
       </div>
-
-      <div class="split">
-        <div class="content">
-          <section class="host">
-            <span class="host-avatar" aria-hidden="true">{{ (company()?.name || '?').charAt(0) }}</span>
-            <div>
-              <h2>Offered by {{ company()?.name || 'an Eventory company' }}</h2>
-              <p class="body-meta">{{ offerText(p.offerType) }} · {{ p.quantity }} in stock</p>
-            </div>
-          </section>
-
-          <ul class="highlights">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-              <div><strong>Condition: {{ p.condition || 'Not stated' }}</strong><span>Checked by the company before each order.</span></div>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-              <div><strong>{{ available() ? 'Available' : 'Not available right now' }}</strong><span>{{ availabilityText() || 'No date limits set by the company.' }}</span></div>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="1.6" /><circle cx="17" cy="18" r="1.6" /></svg>
-              <div><strong>Delivery included</strong><span>The price already covers delivery by the company's partner.</span></div>
-            </li>
-          </ul>
-
-          @if (p.description) {
-            <section class="about">
-              <h2>About this item</h2>
-              <p>{{ p.description }}</p>
-            </section>
-          }
-
-          @if (specs().length) {
-            <section appReveal>
-              <h2>Specifications</h2>
-              <dl class="specs">
-                @for (s of specs(); track s[0]) {
-                  <div><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></div>
+    }
+    @case ('missing') {
+      <h1 class="sr-only">Product not found</h1>
+      <ui-empty-state icon="box" title="Product not found" text="It may have been removed by its company.">
+        <a class="btn btn-dark" routerLink="/products">Browse equipment</a>
+      </ui-empty-state>
+    }
+    @case ('error') {
+      <h1 class="sr-only">Product details</h1>
+      <div role="alert">
+        <ui-empty-state icon="alert" title="The product could not be loaded" text="Check your connection and try again.">
+          <button type="button" class="btn btn-dark" (click)="retry()">Try again</button>
+        </ui-empty-state>
+      </div>
+    }
+    @default {
+      @if (product(); as p) {
+        <!-- 1. Title row -->
+        <header class="pd-title">
+          <h1>{{ p.name }}</h1>
+          <div class="pd-subline">
+            <p class="pd-facts">
+              @if (company(); as c) {
+                <a [routerLink]="['/companies', c.id]">{{ c.name }}</a>
+                @if (c.location) {
+                  <span aria-hidden="true">·</span><span>{{ c.location }}</span>
                 }
-              </dl>
-            </section>
+              } @else {
+                <span>Eventory partner</span>
+              }
+              <span aria-hidden="true">·</span>
+              <span class="pd-avail" [class.off]="!available()">
+                <span class="dot" aria-hidden="true"></span>{{ available() ? 'Available' : 'Unavailable' }}
+              </span>
+            </p>
+            <button
+              type="button"
+              class="pd-save"
+              [class.saved]="!!saved()"
+              [disabled]="wishlistBusy()"
+              [attr.aria-pressed]="!!saved()"
+              (click)="toggleWishlist()"
+            >
+              <ui-icon name="heart" [size]="16" />
+              <span>{{ saved() ? 'Saved' : 'Save' }}</span>
+            </button>
+          </div>
+          @if (wishlistError()) {
+            <p class="alert alert-danger pd-title-alert" role="alert">{{ wishlistError() }}</p>
           }
+        </header>
 
-          @if (p.offerType !== 'sale' && p.rentalTerms) {
-            <section appReveal>
-              <h2>Rental terms</h2>
-              <p class="body-muted">{{ p.rentalTerms }}</p>
+        <!-- 2. Photo mosaic (designed placeholder when there is no photo) -->
+        <ui-photo-mosaic class="pd-mosaic" [images]="p.images ?? []" [label]="p.name" />
+
+        <!-- 3. Two columns: content and the sticky reserve card -->
+        <div class="detail-layout">
+          <div class="pd-content">
+            <section class="detail-section pd-host">
+              <span class="pd-avatar" aria-hidden="true">{{ (company()?.name || 'E').charAt(0) }}</span>
+              <div>
+                <h2>Offered by {{ company()?.name || 'Eventory partner' }}</h2>
+                <p class="muted">{{ offerText(p.offerType) }} · {{ p.quantity }} in stock</p>
+              </div>
             </section>
-          }
+
+            <section class="detail-section" aria-label="Highlights">
+              <ui-highlights [items]="highlights()" />
+            </section>
+
+            @if (p.description) {
+              <section class="detail-section">
+                <h2>About this item</h2>
+                <p class="pd-about">{{ p.description }}</p>
+              </section>
+            }
+
+            @if (specs().length) {
+              <section class="detail-section">
+                <h2>What's included</h2>
+                <dl class="pd-specs">
+                  @for (s of specs(); track s[0]) {
+                    <div><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></div>
+                  }
+                </dl>
+              </section>
+            }
+
+            @if (terms()) {
+              <section class="detail-section">
+                <h2>Rental terms</h2>
+                <p class="pd-about muted">{{ terms() }}</p>
+              </section>
+            }
+
+            @if (company(); as c) {
+              <section class="detail-section">
+                <h2>Meet the company</h2>
+                <a class="pd-company" [routerLink]="['/companies', c.id]">
+                  <span class="pd-avatar lg" aria-hidden="true">{{ c.name.charAt(0) }}</span>
+                  <span class="pd-company-text">
+                    <strong>{{ c.name }}</strong>
+                    @if (c.location) {
+                      <span class="muted">{{ c.location }}</span>
+                    }
+                  </span>
+                  <span class="pd-company-go">View profile <ui-icon name="chevron-right" [size]="16" /></span>
+                </a>
+              </section>
+            }
+
+            <section class="detail-section pd-engage" aria-labelledby="reviews-title">
+              <h2 id="reviews-title">Reviews and questions</h2>
+              <app-product-reviews [productId]="p.id" />
+              <app-product-comments [productId]="p.id" />
+            </section>
+          </div>
+
+          <!-- Reserve card (sticky on desktop, inline on mobile) -->
+          <div class="detail-rail" id="reserve">
+            <ui-reserve-card note="You won't be charged yet. Payments are test only.">
+              <p reservePrice>
+                @if (offer() === 'rent') {
+                  <strong>{{ p.dailyRentalPrice | money }}</strong> / day
+                } @else {
+                  <strong>{{ p.salePrice | money }}</strong>
+                }
+              </p>
+
+              @if (bothOffers()) {
+                <div class="segmented pd-switch" role="group" aria-label="Buy or rent">
+                  <button type="button" [attr.aria-pressed]="offer() === 'rent'" (click)="mode.set('rent')">Rent</button>
+                  <button type="button" [attr.aria-pressed]="offer() === 'buy'" (click)="mode.set('buy')">Buy</button>
+                </div>
+              }
+
+              @if (offer() === 'rent') {
+                <dl class="pd-rates">
+                  <div><dt>Daily rental</dt><dd>{{ p.dailyRentalPrice | money }}</dd></div>
+                  <div><dt>Weekly rental</dt><dd>{{ p.weeklyRentalPrice | money }}</dd></div>
+                </dl>
+                <p class="pd-hint">Pick your dates on the next step.</p>
+              } @else if (available()) {
+                <div class="pd-qty" [class.invalid]="quantityError()">
+                  <label for="buy-qty">Quantity</label>
+                  <div class="qty">
+                    <button type="button" aria-label="Decrease quantity" [disabled]="(quantity() ?? 1) <= 1" (click)="quantity.set(Math.max(1, (quantity() ?? 1) - 1))">
+                      <ui-icon name="minus" [size]="14" />
+                    </button>
+                    <input
+                      #qty
+                      id="buy-qty"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [max]="p.quantity"
+                      [value]="quantity() ?? ''"
+                      [attr.aria-invalid]="!!quantityError()"
+                      [attr.aria-describedby]="quantityError() ? 'buy-qty-error' : null"
+                      (input)="quantity.set(qty.value === '' ? null : qty.valueAsNumber)"
+                    />
+                    <button type="button" aria-label="Increase quantity" [disabled]="(quantity() ?? 0) >= p.quantity" (click)="quantity.set((quantity() ?? 0) + 1)">
+                      <ui-icon name="plus" [size]="14" />
+                    </button>
+                  </div>
+                  @if (quantityError()) {
+                    <p class="field-error" id="buy-qty-error" role="alert">{{ quantityError() }}</p>
+                  }
+                </div>
+              }
+
+              <div reserveActions>
+                @if (offer() === 'rent') {
+                  @if (available()) {
+                    <a class="btn btn-primary btn-lg btn-block" [routerLink]="['/rentals/details', p.id]">Rent this item</a>
+                  } @else {
+                    <button type="button" class="btn btn-primary btn-lg btn-block" disabled>Rent this item</button>
+                  }
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-lg btn-block"
+                    [disabled]="!available() || !!quantityError() || cartBusy()"
+                    (click)="buy()"
+                  >
+                    {{ cartBusy() ? 'Adding to cart…' : 'Add to cart' }}
+                  </button>
+                }
+                @if (cartError()) {
+                  <p class="alert alert-danger" role="alert">{{ cartError() }}</p>
+                }
+              </div>
+
+              @if (offer() === 'buy' && buyTotal() !== null && available()) {
+                <dl class="pd-breakdown" reserveBreakdown>
+                  <div><dt>{{ p.salePrice | money }} × {{ quantity() }}</dt><dd>{{ buyTotal() | money }}</dd></div>
+                  <div><dt>Delivery</dt><dd>Included</dd></div>
+                  <div class="total"><dt>Total</dt><dd>{{ buyTotal() | money }}</dd></div>
+                </dl>
+              }
+            </ui-reserve-card>
+          </div>
         </div>
 
-        <aside class="side-card buy-card" aria-label="Buy or rent">
-          <p class="headline">
-            @if (p.offerType !== 'sale') {
-              <strong>{{ p.dailyRentalPrice | money }}</strong> <span>/ day</span>
+        <!-- 4. Similar items -->
+        @if (similar().length) {
+          <section class="pd-similar" aria-labelledby="similar-title">
+            <h2 id="similar-title">Similar equipment</h2>
+            <ui-scroller>
+              @for (s of similar(); track s.id) {
+                <ui-listing-card
+                  [link]="['/products', s.id]"
+                  [image]="s.images?.[0] ?? null"
+                  [title]="s.name"
+                  [subtitle]="companyName(s.companyId)"
+                  [price]="(s.offerType === 'rent' ? s.dailyRentalPrice : s.salePrice) | money"
+                  [priceSuffix]="s.offerType === 'rent' ? '/ day' : ''"
+                />
+              }
+            </ui-scroller>
+          </section>
+        }
+
+        <!-- 5. Mobile: sticky bottom bar with the price and a jump to the reserve card -->
+        <ui-sticky-bar>
+          <p barInfo class="pd-bar-price">
+            @if (offer() === 'rent') {
+              <strong>{{ p.dailyRentalPrice | money }}</strong> / day
             } @else {
               <strong>{{ p.salePrice | money }}</strong>
             }
+            <span class="pd-avail" [class.off]="!available()">{{ available() ? 'Available' : 'Unavailable' }}</span>
           </p>
-
-          <dl class="summary-list">
-            @if (p.offerType !== 'rent') {
-              <div><dt>Buy</dt><dd>{{ p.salePrice | money }}</dd></div>
-            }
-            @if (p.offerType !== 'sale') {
-              <div><dt>Daily rental</dt><dd>{{ p.dailyRentalPrice | money }}</dd></div>
-              <div><dt>Weekly rental</dt><dd>{{ p.weeklyRentalPrice | money }}</dd></div>
-            }
-          </dl>
-
-          @if (p.offerType !== 'rent' && available()) {
-            <div class="qty-field" [class.invalid]="quantityError()">
-              <label for="buy-qty">Quantity</label>
-              <div class="qty">
-                <button type="button" aria-label="Decrease quantity" [disabled]="(quantity() ?? 1) <= 1" (click)="quantity.set(Math.max(1, (quantity() ?? 1) - 1))">−</button>
-                <input
-                  #qty
-                  id="buy-qty"
-                  type="number"
-                  min="1"
-                  step="1"
-                  [max]="p.quantity"
-                  [value]="quantity() ?? ''"
-                  [attr.aria-invalid]="!!quantityError()"
-                  (input)="quantity.set(qty.value === '' ? null : qty.valueAsNumber)"
-                />
-                <button type="button" aria-label="Increase quantity" [disabled]="(quantity() ?? 0) >= p.quantity" (click)="quantity.set((quantity() ?? 0) + 1)">+</button>
-              </div>
-              @if (quantityError()) {
-                <p class="field-error" role="alert">{{ quantityError() }}</p>
-              }
-            </div>
-          }
-
-          <div class="buy-actions">
-            @if (p.offerType !== 'sale') {
-              @if (available()) {
-                <a class="btn btn-primary btn-lg btn-block" [routerLink]="['/rentals/details', p.id]">Rent this item</a>
-              } @else {
-                <button type="button" class="btn btn-primary btn-lg btn-block" disabled>Rent this item</button>
-              }
-            }
-            @if (p.offerType !== 'rent') {
-              <button
-                type="button"
-                class="btn btn-lg btn-block"
-                [class.btn-primary]="p.offerType === 'sale'"
-                [class.btn-dark]="p.offerType !== 'sale'"
-                [disabled]="!available() || !!quantityError() || cartBusy()"
-                (click)="buy()"
-              >
-                {{ cartBusy() ? 'Adding to cart…' : 'Add to cart' }}
-              </button>
-            }
-          </div>
-          @if (cartError()) {
-            <p class="alert alert-danger" role="alert">{{ cartError() }}</p>
-          }
-          @if (wishlistError()) {
-            <p class="alert alert-danger" role="alert">{{ wishlistError() }}</p>
-          }
-          <p class="footnote">You won't be charged yet. Payments are test only.</p>
-        </aside>
-      </div>
-
-      <div class="engage">
-        <app-product-reviews [productId]="p.id" />
-        <app-product-comments [productId]="p.id" />
-      </div>
-
-      @if (similar().length) {
-        <section class="similar-block" appReveal>
-          <h2>Similar equipment</h2>
-          <ul class="grid-listings">
-            @for (s of similar(); track s.id) {
-              <li class="listing-card" [appReveal]="$index">
-                <div class="listing-media">
-                  @if (s.images?.[0]) {
-                    <img [src]="s.images[0]" alt="" loading="lazy" />
-                  }
-                </div>
-                <div class="listing-body">
-                  <h3 class="listing-title"><a class="listing-link" [routerLink]="['/products', s.id]">{{ s.name }}</a></h3>
-                  <p class="listing-price">
-                    @if (s.offerType === 'rent') {
-                      <strong>{{ s.dailyRentalPrice | money }}</strong> <span>/ day</span>
-                    } @else {
-                      <strong>{{ s.salePrice | money }}</strong>
-                    }
-                  </p>
-                </div>
-              </li>
-            }
-          </ul>
-        </section>
+          <button type="button" class="btn btn-primary" (click)="showReserveCard()">{{ offer() === 'rent' ? 'Reserve' : 'Buy' }}</button>
+        </ui-sticky-bar>
       }
     }
   }
-}
+</div>

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../services/auth';
 import { Review } from '../../../models/review';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
+import { UiRatingSummary } from '../../../shared/ui';
 import {
   MAX_RATING,
   MAX_TEXT,
@@ -12,8 +13,9 @@ import {
 // SAI-05 — rating summary, written reviews and the review form.
 @Component({
   selector: 'app-product-reviews',
+  imports: [UiRatingSummary],
   templateUrl: './product-reviews.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './engagement.css'],
+  styleUrl: './engagement.css',
 })
 export class ProductReviews implements OnInit {
   readonly productId = input.required<string>();
@@ -33,6 +35,12 @@ export class ProductReviews implements OnInit {
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   protected readonly reviews = signal<Review[]>([]);
   protected readonly average = computed(() => averageRating(this.reviews()));
+  /** Redesign v2 (view only): review counts for 5, 4, 3, 2 and 1 stars, from the loaded reviews. */
+  protected readonly bars = computed(() =>
+    this.ratings.map((stars) => this.reviews().filter((r) => Math.round(Number(r.rating)) === stars).length),
+  );
+  /** Redesign v2 (view only): the review form opens from a "Write a review" button. */
+  protected readonly writing = signal(false);
   protected readonly rating = signal(0);
   protected readonly text = signal('');
   protected readonly submitted = signal(false);

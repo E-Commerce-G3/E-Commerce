@@ -15,10 +15,11 @@ import { isRentable, rentalCost, rentalDays } from '../../../services/rental-rul
 import { requireCustomerSession } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 import { CommerceSellers } from '../commerce-sellers';
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar } from '../../../shared/ui';
 
 @Component({
   selector: 'app-shopping-cart',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe, CurrencyNote],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar],
   templateUrl: './shopping-cart.html',
   styleUrl: './shopping-cart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +49,6 @@ export class ShoppingCart {
   protected readonly notice = signal('');
   protected readonly pending = signal<string | null>(null);
   protected readonly quantityErrors = signal<Record<string, string>>({});
-  protected readonly failedImages = signal(new Set<string>());
 
   protected readonly lines = computed(() =>
     this.carts().flatMap(cart =>
@@ -72,6 +72,23 @@ export class ShoppingCart {
         available: lines.every(line => !line.issue),
       };
     }),
+  );
+  /** Redesign v2 (view only): purchase lines grouped by seller, using the names the page already reads. */
+  protected readonly purchaseGroups = computed(() => {
+    const groups = new Map<string, CartLine[]>();
+    for (const line of this.purchaseLines()) {
+      const key = line.product?.companyId ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), line]);
+    }
+    return [...groups].map(([companyId, lines]) => ({
+      companyId,
+      name: companyId ? this.sellerNames().get(companyId) || 'Eventory partner' : 'Eventory partner',
+      lines,
+    }));
+  });
+  /** Redesign v2 (view only): units across the purchase lines, for the summary. */
+  protected readonly purchaseUnits = computed(() =>
+    this.purchaseLines().reduce((sum, line) => sum + line.item.quantity, 0),
   );
   protected readonly purchaseTotal = computed(() => totalJod(this.purchaseLines()));
   protected readonly purchaseAvailable = computed(() =>
@@ -168,10 +185,6 @@ export class ShoppingCart {
         queryParams: rentalCartId ? { cartId: rentalCartId } : undefined,
       });
     });
-  }
-
-  protected markImageUnavailable(url: string): void {
-    this.failedImages.update(images => new Set(images).add(url));
   }
 
   private async refresh(): Promise<void> {
