@@ -77,6 +77,9 @@
               <span class="badge" [class.ok]="available()">{{
                 available() ? 'Available' : 'Unavailable'
               }}</span>
+              @if (availabilityText()) {
+                <small> {{ availabilityText() }}</small>
+              }
             </dd>
           </dl>
 

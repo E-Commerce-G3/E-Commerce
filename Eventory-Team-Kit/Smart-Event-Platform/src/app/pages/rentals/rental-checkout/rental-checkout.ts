@@ -13,6 +13,7 @@ import {
   validateRentalRequest,
 } from '../../../services/rental-rules';
 import { RentalProduct, RentalProducts, canRent } from '../rental-products';
+import { availabilityWindow } from '../../../services/product-availability';
 import { RentalCustomer, RentalCustomers } from '../rental-customer';
 import { CustomerEvent, RentalEvents } from '../rental-events';
 
@@ -84,7 +85,7 @@ export class RentalCheckout {
     return (
       !!product &&
       canRent(product) &&
-      validateRentalRequest(request, todayIso()).length === 0 &&
+      validateRentalRequest(request, todayIso(), availabilityWindow(product)).length === 0 &&
       request.quantity <= product.quantity
     );
   });

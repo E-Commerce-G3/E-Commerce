@@ -9,6 +9,8 @@ import { CartsApi } from '../../../services/carts-api';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
+import { availabilityLabel, availabilityProblem, availabilityWindow } from '../../../services/product-availability';
+import { todayIso } from '../../../services/rental-rules';
 import { WishlistsApi } from '../../../services/wishlists-api';
 import { Reveal } from '../../saif-reveal';
 import {
@@ -60,8 +62,11 @@ export class ProductDetails {
   protected readonly available = computed(() => {
     const p = this.product();
     const flag = (p?.availability as { available?: boolean } | null | undefined)?.available;
-    return !!p && flag !== false && Number(p.quantity) > 0;
+    // Integration 2026-12-09: also outside the company's availability dates.
+    const inWindow = !availabilityProblem(availabilityWindow(p), todayIso());
+    return !!p && flag !== false && Number(p.quantity) > 0 && inWindow;
   });
+  protected readonly availabilityText = computed(() => availabilityLabel(availabilityWindow(this.product())));
 
   protected readonly quantityError = computed(() => {
     const n = this.quantity();
@@ -189,13 +194,13 @@ export class ProductDetails {
   }
 
   private fetch(id: string) {
-    return this.productsApi.get(id).pipe(
+    return this.productsApi.getForCustomer(id).pipe(
       switchMap((product) =>
         forkJoin({
           product: of(product),
           // Extras: the page still works when they fail.
           similar: this.productsApi
-            .list({ categoryId: product.categoryId })
+            .listForCustomers({ categoryId: product.categoryId })
             .pipe(catchError(() => of<Product[]>([]))),
           saved: from(this.auth.ready()).pipe(
             switchMap((user) =>

@@ -32,7 +32,7 @@ const FIREBASE_DATABASE = new InjectionToken<Database>('Firebase Realtime Databa
 });
 
 export type AccountType = 'customer' | 'company' | 'serviceProvider';
-export type AccountStatus = 'active' | 'pending' | 'suspended';
+export type AccountStatus = 'active' | 'pending' | 'suspended' | 'rejected';
 
 export interface AccountRecord {
   accountType: AccountType;
@@ -53,6 +53,9 @@ export interface CompanyDetails {
   city: string;
   description: string;
   logo?: string;
+  /** Service providers: the chosen service category (id and name), e.g. Delivery. */
+  categoryId?: string;
+  categoryName?: string;
 }
 
 export interface Registration {
@@ -99,7 +102,16 @@ export function homeForAccount(access: SessionAccess): string {
     return '/admin/dashboard';
   }
 
-  return access.account?.accountType === 'customer' ? '/' : '/company/dashboard';
+  // Integration 2026-12-09: companies (sell and rent) and service providers have separate
+  // dashboards. The provider guard sends delivery providers on to /delivery.
+  switch (access.account?.accountType) {
+    case 'company':
+      return '/company/dashboard';
+    case 'serviceProvider':
+      return '/provider/dashboard';
+    default:
+      return '/';
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -189,6 +201,9 @@ export class AuthService {
     }
     if (account?.status === 'suspended') {
       throw new AccountAccessError('Your account is suspended. Contact the Eventory team.');
+    }
+    if (account?.status === 'rejected') {
+      throw new AccountAccessError('Your application was not approved. Contact the Eventory team.');
     }
     if (account?.status !== 'active' && !(isAdmin && !account)) {
       throw new AccountAccessError('Your account setup is incomplete. Return to registration to finish.');
@@ -457,6 +472,9 @@ export class AuthService {
       if (account.status === 'suspended') {
         throw new AccountAccessError('Your account is suspended. Contact the Eventory team.');
       }
+      if (account.status === 'rejected') {
+        throw new AccountAccessError('Your application was not approved. Contact the Eventory team.');
+      }
 
       let profileSynced = false;
       try {
@@ -488,6 +506,8 @@ export class AuthService {
               location: input.companyDetails?.city,
               description: input.companyDetails?.description,
               logo: input.companyDetails?.logo,
+              categoryId: account.accountType === 'serviceProvider' ? input.companyDetails?.categoryId : undefined,
+              type: account.accountType === 'serviceProvider' ? input.companyDetails?.categoryName : undefined,
             });
             if (synced) {
               companyProfile = 'synced';

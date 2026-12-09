@@ -2,7 +2,9 @@ import type { OrderItem } from '../../../models/order';
 import type { CartLine } from '../cart-pricing';
 import type { CheckoutSeller, CheckoutState } from '../checkout-session';
 
-const deliveryFeeFils = 3000;
+// Integration 2026-12-09: delivery is paid through the 15% included in every price
+// (services/delivery-pricing.ts), so the flat 3 JOD fee per seller is now 0.
+const deliveryFeeFils = 0;
 
 export function summarizePurchase(lines: CartLine[]) {
   const groups = new Map<string, { items: OrderItem[]; subtotalFils: number }>();

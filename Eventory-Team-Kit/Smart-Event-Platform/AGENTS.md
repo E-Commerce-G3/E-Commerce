@@ -83,11 +83,21 @@ How the pieces connect:
 - Orders: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`
 - Rentals: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`
 - Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
-- Accounts: see Firebase below (`active`, `pending`, `suspended`).
+- Accounts: see Firebase below (`active`, `pending`, `suspended`, `rejected`).
 
 **Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API. Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
 
 **Integration decisions (Integration Mode, 2026-12-09).** Details: [data contracts](docs/data-contracts.md).
+
+**Roles, delivery partners and pricing (decided by Ahmad, 2026-12-09).** Details: [integration report](docs/integration-report.md#roles-delivery-partners-and-pricing-2026-12-09).
+
+- **Separate roles and dashboards.** Companies (`accountType: company`) only sell and rent equipment: `/company` (products, inventory, orders, rentals, availability, delivery partner, reports, profile). Service providers (`serviceProvider`) only offer their own service: `/provider` (services, bookings, reports, profile). Delivery providers have their own dashboard at `/delivery`. Guards: `companyGuard`, `providerGuard`, `deliveryGuard`.
+- **Provider category.** A service provider chooses one service category at signup. It is stored as `companies.categoryId` (the category's MockAPI id) and its name as `companies.type`. The provider's service form offers only that category. Companies have no category.
+- **Delivery category.** The service category named `Delivery` marks delivery providers (`isDeliveryCategory`). It is added by `scripts/seed-categories.mjs` (dry run until Ruaa approves `--apply`).
+- **Delivery partnership.** A company sends a request to one delivery provider; the provider accepts or declines. Stored on the company's record as `companies.deliveryPartner` (JSON string): `{ providerId, status: pending | accepted | declined, requestedAt, respondedAt? }`. One partner at a time. Use `DeliveryPartners` (`src/app/services/delivery-partners.ts`) for every read and write.
+- **15% delivery share.** Products store the company's own (base) prices. Customers see and pay base × 1.15 for sales and rentals (`src/app/services/delivery-pricing.ts`). Customer-facing pages read products through `ProductsApi.listForCustomers()` / `getForCustomer()`; company and admin pages keep `list()` / `get()`. The flat delivery fees (3 JOD per seller order, 5 JOD per rental) are now 0. Company reports count the company's share (`companyShareOn`, from 2026-12-09); the delivery provider earns the rest from orders and rentals after the partnership was accepted.
+- **Product availability window.** `products.availability` is `{ available, availableFrom, availableUntil }` with `YYYY-MM-DD` dates (`availableUntil` optional or null). Sales need today inside the window; rentals must start on or after `availableFrom` and end on or before `availableUntil` (`src/app/services/product-availability.ts`). Older products without dates stay available.
+- **Rejecting an application.** Admins can reject a pending company or provider: RTDB `status: rejected`. A rejected account can't sign in; an admin can approve it later.
 
 - Products store a `product` category ID and services store a `service` category ID, chosen from `CategoryService` in their forms. Never store a category name in `categoryId`, and never assign a fallback category. Venues, catering and packages have no `categoryId`.
 - A category can be deleted only after a fresh read finds no product or service using it. Its type can't change while it is in use.
@@ -105,7 +115,7 @@ How the pieces connect:
 - Order `address` snapshots `{ line1, city, line2? }`. Mock Card and Cash on Delivery store only their `method`. Ahmad authorized a third test-only method, `stripeSandbox`, with verified payment metadata defined in [Stripe Sandbox](docs/stripe-sandbox.md). Create the order after verified or simulated success. `totalPrice` stays in JOD and `eventId` is a MockAPI ID or null when absent.
 - Orders start at `pending`; transitions are `pending → confirmed → shipped → delivered` or `pending/confirmed → cancelled`. Reapplying the current status is a no-op. Re-fetch before changing status. Orders are cancelled through status; deletion is for isolated API tests only.
 - Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic.
-- **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order. Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
+- **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order (0 JOD since 2026-12-09: delivery is paid through the 15% share, see "Roles, delivery partners and pricing"). Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
 - **Mock Payment (AHM-04, authorized by Ahmad on 2026-12-08):** Create one pending order per seller after validating the current purchase quote. The optional order `checkoutRef` links all seller orders in an attempt and permits lookup by exact customer and reference. On interrupted writes, reconcile any orders before retrying. MockAPI cannot enforce a unique reference or atomic cart and order writes.
 - Checkout copies a selected address from `users.addresses` when it has the existing `OrderAddress` fields (`line1`, `city`, optional `line2`). An optional `label` is for display only. Other or empty entries fall back to manual entry. Amani and Abdallah still own the profile address schema.
 - Use the shared `CartsApi` and `OrdersApi` services. AHM-01 registers Angular's `provideHttpClient()` once. The [Commerce data access reference](docs/mockapi-resources.md#commerce-api--p1-ahmad-apicommerce) lists service methods and handling of empty results.
@@ -176,12 +186,12 @@ Before starting, make sure each MockAPI account supports the number of projects 
 - **Realtime Database** `eventory-jo-default-rtdb` (Belgium, `europe-west1`). Rules: `firebase/database.rules.json`, deployed with `firebase deploy --only database`.
   - The file is an exact copy of the live rules, including the admin-only `users` collection read that `AuthService.listAccounts()` uses (published in the console, 2026-12-09). Keep it in sync with the console.
   - Emulator tests use a generated, git-ignored copy (`node firebase/prepare-emulator-rules.mjs`) because the emulator can't compile the email pattern's `\s`. Run `firebase/rules.test.mjs` against it. Never connect the app itself to the emulator.
-  - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
+  - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended | rejected), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
   - A user can create only their own record, once. Customers start `active`; companies and service providers start `pending` until an admin approves them (brief, page 37). Only admins can change `status` later.
   - `admins/{uid}: true` marks an admin. Add it in the Firebase console only.
   - `passkeys/{uid}`: reserved, unused for now (see Biometrics).
 - **Registration flow (P3):** create the Firebase account → write RTDB `users/{uid}` → create the MockAPI `users` profile with `firebaseUid`. Companies and providers then also get a hidden `companies` record (P6) with the city, description and logo from register step 3. Customers stay signed in after registering; pending companies and providers are signed out and see an "admin will review" message.
-- **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending` and `suspended` accounts with a clear message → route by `accountType` (or admin).
+- **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending`, `suspended` and `rejected` accounts with a clear message → route by `accountType` (or admin): companies to `/company`, service providers to `/provider` (delivery providers continue to `/delivery`).
 - Team members are project Owners in the console and can add, edit and delete users and data there. The console ignores the security rules; the app doesn't.
 - Never commit service-account keys or other secrets.
 

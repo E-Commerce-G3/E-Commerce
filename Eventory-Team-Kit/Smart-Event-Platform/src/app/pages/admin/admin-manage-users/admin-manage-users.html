@@ -145,6 +145,16 @@
                       >
                         {{ savingUid() === account.uid ? 'Saving…' : action.label }}
                       </button>
+                      @if (canReject(account)) {
+                        <button
+                          class="button button-secondary button-danger"
+                          type="button"
+                          [disabled]="savingUid() === account.uid"
+                          (click)="requestStatusChange(account, 'rejected')"
+                        >
+                          Reject
+                        </button>
+                      }
                     }
                   </div>
                 </td>
@@ -162,12 +172,14 @@
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <p class="eyebrow">Account status change</p>
       <h2 id="confirm-title">
-        {{ request.nextStatus === 'suspended' ? 'Suspend this account?' : request.account.status === 'pending' ? 'Approve this account?' : 'Reactivate this account?' }}
+        {{ request.nextStatus === 'suspended' ? 'Suspend this account?' : request.nextStatus === 'rejected' ? 'Reject this application?' : request.account.status === 'suspended' ? 'Reactivate this account?' : 'Approve this account?' }}
       </h2>
       <p>
         {{ request.account.fullName || request.account.email }} will be set to <strong>{{ request.nextStatus }}</strong>.
         @if (request.nextStatus === 'suspended') {
           They will be signed out on their next page check and blocked from logging in.
+        } @else if (request.nextStatus === 'rejected') {
+          They can't log in and their listing stays hidden. You can approve them later.
         }
       </p>
       <div class="dialog-actions">

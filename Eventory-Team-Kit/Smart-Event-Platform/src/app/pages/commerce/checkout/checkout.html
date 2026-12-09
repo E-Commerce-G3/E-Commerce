@@ -109,12 +109,10 @@
 
           <dl class="costs">
             <div><dt>Subtotal</dt><dd>{{ summary().subtotal | number:'1.2-3' }} JOD</dd></div>
-            <div><dt>Delivery</dt><dd>{{ summary().deliveryFee | number:'1.2-3' }} JOD</dd></div>
+            <div><dt>Delivery</dt><dd>Included</dd></div>
             <div class="total"><dt>Total</dt><dd>{{ summary().total | number:'1.2-3' }} JOD</dd></div>
           </dl>
-          @if (summary().sellers.length > 1) {
-            <p class="hint">Delivery is charged once per seller.</p>
-          }
+          <p class="hint">Prices include each seller's delivery partner.</p>
           @if (!summary().valid) {
             <p class="error">Return to your cart to resolve unavailable items.</p>
           }

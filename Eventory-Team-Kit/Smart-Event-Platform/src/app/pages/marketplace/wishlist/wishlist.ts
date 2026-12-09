@@ -80,7 +80,7 @@ export class Wishlist {
       items: from(this.auth.ready()).pipe(
         switchMap((user) => (user ? this.wishlistsApi.listForCustomer(user.uid) : of([]))),
       ),
-      products: this.productsApi.list(),
+      products: this.productsApi.listForCustomers(),
     })
       .pipe(
         switchMap(({ items, products }) =>

@@ -5,7 +5,7 @@
     <div>
       <p class="eyebrow">Account administration</p>
       <h1 id="page-title">Manage Companies</h1>
-      <p class="page-description">Review company and service provider accounts and listing visibility.</p>
+      <p class="page-description">Review companies (sell and rent), service providers and delivery providers, and their listing visibility.</p>
     </div>
     <button class="button button-secondary" type="button" [disabled]="isLoading()" (click)="loadCompanies()">
       {{ isLoading() ? 'Loading…' : 'Refresh list' }}
@@ -15,7 +15,7 @@
   <aside class="dependency-notice" role="note">
     <h2>Account approval and listing visibility are separate</h2>
     <p>
-      Approve, suspend and reactivate change the Firebase account status. Show and hide change only the
+      Approve, reject, suspend and reactivate change the Firebase account status. Show and hide change only the
       listing's <code>status</code> in the Companies API. A listing can be shown only for an active account.
     </p>
   </aside>
@@ -85,14 +85,24 @@
                 }
               </p>
             </div>
-            <button
-              class="button button-primary"
-              type="button"
-              [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.uid"
-              (click)="requestStatusChange(row)"
-            >
-              {{ savingUid() === row.uid ? 'Saving…' : 'Approve account' }}
-            </button>
+            <div class="pending-actions">
+              <button
+                class="button button-secondary button-danger"
+                type="button"
+                [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.uid"
+                (click)="requestStatusChange(row, 'rejected')"
+              >
+                Reject
+              </button>
+              <button
+                class="button button-primary"
+                type="button"
+                [disabled]="row.accountState !== 'loaded' || isSelf(row) || savingUid() === row.uid"
+                (click)="requestStatusChange(row)"
+              >
+                {{ savingUid() === row.uid ? 'Saving…' : 'Approve account' }}
+              </button>
+            </div>
           </article>
         }
       </div>
@@ -103,7 +113,7 @@
     <div class="panel-heading">
       <div>
         <p class="eyebrow">Directory</p>
-        <h2 id="companies-title">Companies and service providers</h2>
+        <h2 id="companies-title">Companies and providers</h2>
       </div>
       <span class="status-badge">{{ isLoading() ? 'Loading' : filteredRows().length + ' records' }}</span>
     </div>
@@ -114,12 +124,22 @@
         <input type="search" placeholder="Search company, owner or email" [value]="search()" (input)="setSearch($event)" />
       </label>
       <label>
+        <span>Role</span>
+        <select [value]="roleFilter()" (change)="setRoleFilter($event)">
+          <option value="">All roles</option>
+          <option value="company">Companies</option>
+          <option value="serviceProvider">Service providers</option>
+          <option value="delivery">Delivery providers</option>
+        </select>
+      </label>
+      <label>
         <span>Account status</span>
         <select [value]="accountStatusFilter()" (change)="setAccountStatusFilter($event)">
           <option value="">All account statuses</option>
           <option value="pending">Pending</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+          <option value="rejected">Rejected</option>
           <option value="missing">No RTDB account</option>
         </select>
       </label>
@@ -216,6 +236,16 @@
                     >
                       {{ savingUid() === row.uid ? 'Saving…' : action.label }}
                     </button>
+                    @if (canReject(row)) {
+                      <button
+                        class="button button-secondary button-danger visibility-button"
+                        type="button"
+                        [disabled]="savingUid() === row.uid"
+                        (click)="requestStatusChange(row, 'rejected')"
+                      >
+                        Reject
+                      </button>
+                    }
                   } @else {
                     <span class="cell-detail">Unavailable</span>
                   }
@@ -237,7 +267,7 @@
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <p class="eyebrow">Account status change</p>
       <h2 id="confirm-title">
-        {{ request.nextStatus === 'active' ? (request.row.account?.status === 'pending' ? 'Approve this account?' : 'Reactivate this account?') : 'Suspend this account?' }}
+        {{ request.nextStatus === 'active' ? (request.row.account?.status === 'suspended' ? 'Reactivate this account?' : 'Approve this account?') : request.nextStatus === 'rejected' ? 'Reject this application?' : 'Suspend this account?' }}
       </h2>
       <p>
         {{ rowName(request.row) }} will have the RTDB account status set to

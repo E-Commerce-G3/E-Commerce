@@ -133,7 +133,7 @@
                 }
               </ul>
               <div class="cost-row">
-                <small>Includes {{ seller.deliveryFee | number:'1.2-3' }} JOD delivery</small>
+                <small>Delivery included</small>
                 <strong>{{ seller.total | number:'1.2-3' }} JOD</strong>
               </div>
             </section>
@@ -142,7 +142,7 @@
 
         <dl class="costs">
           <div class="cost-row"><dt>Subtotal</dt><dd>{{ order.subtotal | number:'1.2-3' }} JOD</dd></div>
-          <div class="cost-row"><dt>Delivery</dt><dd>{{ order.deliveryFee | number:'1.2-3' }} JOD</dd></div>
+          <div class="cost-row"><dt>Delivery</dt><dd>Included</dd></div>
           <div class="cost-row total"><dt>Total</dt><dd>{{ order.total | number:'1.2-3' }} JOD</dd></div>
         </dl>
 

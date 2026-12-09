@@ -121,6 +121,7 @@
 }
 
 .field input,
+.field select,
 .field textarea {
   inline-size: 100%;
   min-block-size: 2.9rem;
@@ -138,6 +139,7 @@
 }
 
 .field input:focus-visible,
+.field select:focus-visible,
 .field textarea:focus-visible {
   outline: none;
   border-color: var(--c-accent);
