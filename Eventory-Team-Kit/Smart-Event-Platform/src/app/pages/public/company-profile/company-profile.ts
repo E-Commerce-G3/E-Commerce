@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import { CompaniesApi } from '../../../services/companies-api';
 import { companyApiErrorKind } from '../../../services/company-api-dto';
+import { aiErrorMessage } from '../../../services/ai-api';
+import { AiApiA } from '../../../services/ai-api.a';
 import {
   P6CompanyDataApi,
   type P6PackageRecord,
@@ -27,6 +29,18 @@ interface CompanyProfileLoad {
   companyError: boolean;
 }
 
+interface SupplierScore {
+  id: string;
+  name: string;
+  inCompanies: boolean;
+  score: number | null;
+  confidence: 'none' | 'low' | 'medium' | 'high';
+  parts: { label: string; score: number; weight: number; basis: string }[];
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+}
+
 @Component({
   selector: 'app-company-profile',
   imports: [RouterLink],
@@ -37,6 +51,7 @@ export class CompanyProfile {
   private readonly route = inject(ActivatedRoute);
   private readonly companiesApi = inject(CompaniesApi);
   private readonly teamDataApi = inject(P6CompanyDataApi);
+  private readonly supplierApi = inject(AiApiA);
   protected readonly company = signal<Company | undefined>(undefined);
   protected readonly products = signal<P6ProductRecord[] | null>(null);
   protected readonly services = signal<P6ServiceRecord[] | null>(null);
@@ -44,6 +59,9 @@ export class CompanyProfile {
   protected readonly reviews = signal<P6ReviewRecord[] | null>(null);
   protected readonly venues = signal<Venue[] | null>(null);
   protected readonly catering = signal<Catering[] | null>(null);
+  protected readonly supplierScore = signal<SupplierScore | null>(null);
+  protected readonly supplierScoreLoading = signal(false);
+  protected readonly supplierScoreError = signal('');
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly loadErrorMessage = signal('');
@@ -111,7 +129,29 @@ export class CompanyProfile {
         this.catering.set(data.catering);
         this.loadError.set(data.companyError);
         this.loading.set(false);
+        this.supplierScore.set(null);
+        this.supplierScoreError.set('');
+        if (data.company) void this.loadSupplierScore(data.company.id);
     });
+  }
+
+  private async loadSupplierScore(companyId: string): Promise<void> {
+    this.supplierScoreLoading.set(true);
+    try {
+      const result = await firstValueFrom(this.supplierApi.supplierScore<{ selected: SupplierScore | null }>(companyId));
+      const score = result.selected;
+      if (this.company()?.id !== companyId) return;
+      this.supplierScore.set(score && score.id === companyId && score.inCompanies ? score : null);
+    } catch (error) {
+      if (this.company()?.id === companyId) this.supplierScoreError.set(aiErrorMessage(error));
+    } finally {
+      if (this.company()?.id === companyId) this.supplierScoreLoading.set(false);
+    }
+  }
+
+  protected retrySupplierScore(): void {
+    const companyId = this.company()?.id;
+    if (companyId) void this.loadSupplierScore(companyId);
   }
 
   protected reviewsSummary(): string {

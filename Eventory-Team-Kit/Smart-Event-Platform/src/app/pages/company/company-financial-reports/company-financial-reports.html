@@ -13,6 +13,81 @@
     @if (periodError()) { <p class="period-error" role="alert">{{ periodError() }}</p> }
   </form>
 
+  <section class="ai-tools-section" aria-labelledby="ai-financial-title">
+    <div class="table-heading"><div><p class="eyebrow">مساعدة تخطيطية</p><h2 id="ai-financial-title">أدوات مالية بالذكاء الاصطناعي</h2></div>
+      <p class="body-muted">هذه تقديرات لميزانية مناسبة وأسعار منتجاتك المقترحة؛ لا تغيّر تقارير إيرادات الشركة.</p>
+    </div>
+    <div class="ai-tools-grid">
+      <article class="ai-tool-card card stack-4">
+        <h3>مخطط ميزانية مناسبة</h3>
+        <p>أدخل ميزانية مناسبة منفصلة عن دخل الشركة للحصول على توزيع وتكاليف تقديرية.</p>
+        <form class="event-budget-form" (ngSubmit)="runBudget()" novalidate>
+          <label class="field" [class.invalid]="budgetErrors()['type']" for="ai-budget-type">نوع المناسبة
+            <input id="ai-budget-type" name="eventType" [(ngModel)]="budgetEvent.type" maxlength="80" placeholder="زفاف، مؤتمر، معرض" />
+            @if (budgetErrors()['type']) { <span class="field-error">{{ budgetErrors()['type'] }}</span> }
+          </label>
+          <label class="field" [class.invalid]="budgetErrors()['guests']" for="ai-budget-guests">عدد الضيوف
+            <input id="ai-budget-guests" name="guests" type="number" min="1" max="100000" step="1" [(ngModel)]="budgetEvent.guests" />
+            @if (budgetErrors()['guests']) { <span class="field-error">{{ budgetErrors()['guests'] }}</span> }
+          </label>
+          <label class="field" [class.invalid]="budgetErrors()['budget']" for="ai-budget-amount">ميزانية المناسبة (JOD)
+            <input id="ai-budget-amount" name="budget" type="number" min="0.001" step="0.001" [(ngModel)]="budgetEvent.budget" />
+            @if (budgetErrors()['budget']) { <span class="field-error">{{ budgetErrors()['budget'] }}</span> }
+          </label>
+          <label class="field" for="ai-budget-date">التاريخ (اختياري)
+            <input id="ai-budget-date" name="eventDate" type="date" [(ngModel)]="budgetEvent.date" />
+          </label>
+          <label class="field" for="ai-budget-location">الموقع (اختياري)
+            <input id="ai-budget-location" name="eventLocation" maxlength="120" [(ngModel)]="budgetEvent.location" />
+          </label>
+          <label class="field" for="ai-budget-needs">احتياجات إضافية (اختياري)
+            <input id="ai-budget-needs" name="eventNeeds" maxlength="600" [(ngModel)]="budgetEvent.needs" />
+          </label>
+          <button class="primary-button" type="submit" [disabled]="budgetBusy()">{{ budgetBusy() ? 'جار إعداد التقدير…' : 'خطط الميزانية' }}</button>
+        </form>
+        @if (budgetBusy()) { <p role="status" aria-live="polite">جار تحليل التفاصيل والكتالوج المتاح…</p> }
+      @if (budgetError()) { <p class="alert alert-danger" role="alert">{{ budgetError() }}</p> }
+        @if (budgetAdvice(); as advice) {
+            <div class="ai-result card stack-3" aria-live="polite">
+            <h4>توزيع ميزانية المناسبة · {{ advice.budget }} JOD</h4><p>{{ advice.summary }}</p>
+            @for (warning of advice.warnings; track $index) { <p class="alert alert-danger" role="note">{{ warning }}</p> }
+            <div class="table-scroll"><table><thead><tr><th>الفئة</th><th>المبلغ</th><th>النسبة</th><th>ملاحظة</th></tr></thead>
+              <tbody>@for (row of advice.allocation; track $index) { <tr><th scope="row">{{ row.category }}</th><td>{{ row.amount }} JOD</td><td>{{ row.percent }}%</td><td>{{ row.notes }}</td></tr> }</tbody>
+            </table></div>
+            <p>احتياج تقديري وفق أسعار الكتالوج: <strong>{{ advice.estimatedNeed }} JOD</strong> · {{ advice.overBudget ? 'أعلى من الميزانية المدخلة' : 'ضمن الميزانية المدخلة' }}</p>
+            @if (advice.savings.length) { <h4>اقتراحات للتوفير</h4><ul>@for (item of advice.savings; track $index) { <li>{{ item.idea }} @if (item.saves) { (توفير تقريبي {{ item.saves }} JOD) }</li> }</ul> }
+            <app-ai-cards [cards]="advice.cards" />
+          </div>
+        }
+      </article>
+
+      <article class="ai-tool-card">
+        <h3>مستشار تسعير المنتجات</h3>
+        <p>يستخدم المنتجات والطلب والموسم لمقترحات تسعير للشركة الحالية. المقترحات للقراءة فقط.</p>
+        <button class="primary-button" type="button" [disabled]="pricingBusy()" (click)="runPricing()">{{ pricingBusy() ? 'جار التحليل…' : pricingAdvice() ? 'إعادة التحليل' : 'حلّل الأسعار' }}</button>
+        <a class="secondary-link" routerLink="/company/products">إدارة المنتجات</a>
+        @if (pricingBusy()) { <p role="status" aria-live="polite">جار تحليل بيانات المنتجات…</p> }
+        @if (pricingError()) { <p class="alert alert-danger" role="alert">{{ pricingError() }}</p> }
+        @if (pricingAdvice(); as advice) {
+            <div class="ai-result card stack-3" aria-live="polite">
+            <h4>ملخص السوق</h4><p>{{ advice.summary }}</p><p class="muted-text">{{ advice.season }}</p>
+            @for (product of advice.products; track product.id) {
+              <article class="price-advice-card">
+                <div class="price-title table-heading"><h4>{{ product.name }}</h4><span class="badge badge-muted">ثقة {{ product.confidence === 'high' ? 'مرتفعة' : product.confidence === 'medium' ? 'متوسطة' : 'منخفضة' }}</span></div>
+                <div class="table-scroll"><table><thead><tr><th>نوع السعر</th><th>الحالي</th><th>المقترح</th><th>التغير</th></tr></thead><tbody>
+                  @if (product.offerType !== 'sale') { <tr><th scope="row">تأجير يومي</th><td>{{ product.dailyRentalPrice }} JOD</td><td>{{ product.suggestedDaily === null ? 'غير متاح' : product.suggestedDaily + ' JOD' }}</td><td>{{ priceChange(product.dailyRentalPrice, product.suggestedDaily) }}</td></tr> }
+                  @if (product.offerType !== 'rent') { <tr><th scope="row">بيع</th><td>{{ product.salePrice }} JOD</td><td>{{ product.suggestedSale === null ? 'غير متاح' : product.suggestedSale + ' JOD' }}</td><td>{{ priceChange(product.salePrice, product.suggestedSale) }}</td></tr> }
+                </tbody></table></div>
+                @if (product.reasons.length) { <ul>@for (reason of product.reasons; track $index) { <li>{{ reason }}</li> }</ul> }
+              </article>
+            } @empty { <p role="status">لا توجد منتجات مرتبطة بالشركة لاقتراح أسعار لها.</p> }
+            <p class="muted-text">لن تُطبّق الأسعار تلقائيًا. راجعها يدوياً من إدارة المنتجات.</p>
+          </div>
+        }
+      </article>
+    </div>
+  </section>
+
   @if (loading()) {
     <section class="state-panel" role="status" aria-busy="true">جار تحميل التقرير المالي…</section>
   } @else if (loadError()) {

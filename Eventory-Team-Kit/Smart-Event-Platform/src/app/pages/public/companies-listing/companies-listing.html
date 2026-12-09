@@ -6,6 +6,47 @@
     <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق، وتُعرض فقط السجلات ذات companyId المطابق للشركة. التقييم لا يُحسب قبل اعتماد targetType.</p>
   </section>
 
+  <section class="sustainability-panel card stack-4" aria-labelledby="sustainability-title">
+    <div class="sustainability-heading"><div><p class="eyebrow">مساعد تخطيط المناسبات</p><h2 id="sustainability-title">مستشار الاستدامة</h2></div>
+      <p>أدخل تفاصيل مناسبتك للحصول على أفكار عملية ومقترحات من كتالوج Eventory. النتيجة تخص المناسبة، وليست تقييمًا بيئيًا للشركات.</p>
+    </div>
+    <form class="sustainability-form" (ngSubmit)="runSustainability()" novalidate>
+      <label class="field" [class.invalid]="sustainabilityErrors()['type']" for="sustainability-type">نوع المناسبة
+        <input id="sustainability-type" name="sustainabilityType" [(ngModel)]="sustainabilityEvent.type" maxlength="80" placeholder="مؤتمر، زفاف، معرض" />
+        @if (sustainabilityErrors()['type']) { <span class="field-error">{{ sustainabilityErrors()['type'] }}</span> }
+      </label>
+      <label class="field" [class.invalid]="sustainabilityErrors()['guests']" for="sustainability-guests">عدد الضيوف
+        <input id="sustainability-guests" name="sustainabilityGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="sustainabilityEvent.guests" />
+        @if (sustainabilityErrors()['guests']) { <span class="field-error">{{ sustainabilityErrors()['guests'] }}</span> }
+      </label>
+      <label class="field" for="sustainability-date">تاريخ المناسبة (اختياري)
+        <input id="sustainability-date" name="sustainabilityDate" type="date" [(ngModel)]="sustainabilityEvent.date" />
+      </label>
+      <label class="field" for="sustainability-location">المدينة أو الموقع (اختياري)
+        <input id="sustainability-location" name="sustainabilityLocation" maxlength="120" [(ngModel)]="sustainabilityEvent.location" placeholder="عمّان" />
+      </label>
+      <label class="field" [class.invalid]="sustainabilityErrors()['budget']" for="sustainability-budget">ميزانية المناسبة JOD (اختياري)
+        <input id="sustainability-budget" name="sustainabilityBudget" type="number" min="0" step="0.001" [(ngModel)]="sustainabilityEvent.budget" />
+        @if (sustainabilityErrors()['budget']) { <span class="field-error">{{ sustainabilityErrors()['budget'] }}</span> }
+      </label>
+      <label class="field" for="sustainability-needs">متطلبات إضافية (اختياري)
+        <input id="sustainability-needs" name="sustainabilityNeeds" maxlength="600" [(ngModel)]="sustainabilityEvent.needs" />
+      </label>
+      <button class="btn btn-primary" type="submit" [disabled]="sustainabilityBusy()">{{ sustainabilityBusy() ? 'جار إعداد التوصيات…' : sustainabilityAdvice() ? 'أعد إعداد التوصيات' : 'اعرض نصائح الاستدامة' }}</button>
+    </form>
+    @if (sustainabilityBusy()) { <p role="status" aria-live="polite">جار تحليل تفاصيل المناسبة والكتالوج…</p> }
+    @if (sustainabilityError()) { <p class="alert alert-danger" role="alert">{{ sustainabilityError() }}</p> }
+    @if (sustainabilityAdvice(); as advice) {
+      <div class="sustainability-result card stack-3" aria-live="polite">
+        <h3>مؤشر إرشادي للمناسبة: {{ advice.score }} / 100</h3><p>{{ advice.summary }}</p>
+        <p class="advisor-note">المؤشر تقدير تخطيطي مولّد من تفاصيل المناسبة، وليس شهادة أو قياسًا معتمدًا لأي شركة.</p>
+        @if (advice.actions.length) { <ul>@for (action of advice.actions; track $index) { <li><strong>{{ action.area }}</strong>: {{ action.action }} <span>({{ action.impact }} impact · {{ action.costEffect }})</span></li> }</ul> }
+        @if (advice.avoid.length) { <h4>عناصر يُستحسن تجنبها</h4><ul>@for (item of advice.avoid; track $index) { <li>{{ item }}</li> }</ul> }
+        @if (advice.cards.length) { <h4>مقترحات من الكتالوج المتاح</h4><app-ai-cards [cards]="advice.cards" /> }
+      </div>
+    }
+  </section>
+
   <section class="toolbar" aria-label="تصفية الشركات">
     <label class="search-field">
       <span>ابحث بالاسم أو الموقع</span>

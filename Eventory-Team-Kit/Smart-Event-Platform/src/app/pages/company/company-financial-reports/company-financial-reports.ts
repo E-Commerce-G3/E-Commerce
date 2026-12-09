@@ -1,6 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { aiErrorMessage, type AiCard } from '../../../services/ai-api';
+import { AiApiA, type PlannerEvent } from '../../../services/ai-api.a';
+import { AiApiB, type PricingAdvice } from '../../../services/ai-api.b';
+import { AdvancedSession } from '../../ai/b/advanced/advanced-session';
+import { AiCards } from '../../../shared/ai/ai-cards';
 import { isValidDateRange } from '../../../utils/date-range';
 import {
   CompanyMetrics,
@@ -19,10 +25,21 @@ interface MonthRow {
   total: number;
 }
 
+interface BudgetAdvice {
+  budget: number;
+  allocation: { category: string; amount: number; percent: number; notes: string }[];
+  estimatedNeed: number;
+  overBudget: boolean;
+  savings: { idea: string; saves: number }[];
+  warnings: string[];
+  summary: string;
+  cards: AiCard[];
+}
+
 /** Page 49 (P6 Amani). Revenue of the signed-in company only; definitions in company-metrics.ts. */
 @Component({
   selector: 'app-company-financial-reports',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AiCards],
   templateUrl: './company-financial-reports.html',
   styleUrl: './company-financial-reports.css',
 })
@@ -31,6 +48,18 @@ export class CompanyFinancialReports {
   /** Page 49 serves /company (sales, rentals) and /provider (bookings), integration 2026-12-09. */
   protected readonly base = inject(Router).url.startsWith('/provider') ? '/provider' : '/company';
   protected readonly isProvider = this.base === '/provider';
+  private readonly budgetApi = inject(AiApiA);
+  private readonly pricingApi = inject(AiApiB);
+  private readonly companySession = inject(AdvancedSession);
+
+  protected readonly budgetEvent: PlannerEvent = { type: '', guests: 50, budget: undefined };
+  protected readonly budgetErrors = signal<Record<string, string>>({});
+  protected readonly budgetBusy = signal(false);
+  protected readonly budgetError = signal('');
+  protected readonly budgetAdvice = signal<BudgetAdvice | null>(null);
+  protected readonly pricingBusy = signal(false);
+  protected readonly pricingError = signal('');
+  protected readonly pricingAdvice = signal<PricingAdvice | null>(null);
 
   protected readonly startDate = signal('');
   protected readonly endDate = signal('');
@@ -91,6 +120,52 @@ export class CompanyFinancialReports {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  protected async runBudget(): Promise<void> {
+    const errors: Record<string, string> = {};
+    if (!this.budgetEvent.type.trim()) errors['type'] = 'أدخل نوع المناسبة.';
+    if (!Number.isInteger(Number(this.budgetEvent.guests)) || Number(this.budgetEvent.guests) < 1 || Number(this.budgetEvent.guests) > 100000) errors['guests'] = 'أدخل عدد ضيوف صحيحًا بين 1 و100000.';
+    if (!Number.isFinite(Number(this.budgetEvent.budget)) || Number(this.budgetEvent.budget) <= 0) errors['budget'] = 'أدخل ميزانية مناسبة أكبر من صفر بالدينار الأردني.';
+    this.budgetErrors.set(errors);
+    if (Object.keys(errors).length) return;
+
+    this.budgetBusy.set(true);
+    this.budgetError.set('');
+    this.budgetAdvice.set(null);
+    try {
+      this.budgetAdvice.set(await firstValueFrom(this.budgetApi.plan<BudgetAdvice>('budget', {
+        ...this.budgetEvent,
+        type: this.budgetEvent.type.trim(),
+        guests: Number(this.budgetEvent.guests),
+        budget: Number(this.budgetEvent.budget),
+      })));
+    } catch (error) {
+      this.budgetError.set(aiErrorMessage(error));
+    } finally {
+      this.budgetBusy.set(false);
+    }
+  }
+
+  protected async runPricing(): Promise<void> {
+    this.pricingBusy.set(true);
+    this.pricingError.set('');
+    this.pricingAdvice.set(null);
+    try {
+      const companyId = await this.companySession.companyId();
+      if (!companyId) throw new Error('لا يوجد معرّف شركة موثّق مرتبط بالحساب الحالي.');
+      this.pricingAdvice.set(await firstValueFrom(this.pricingApi.pricingAdvisor({ companyId })));
+    } catch (error) {
+      this.pricingError.set(error instanceof Error ? error.message : aiErrorMessage(error));
+    } finally {
+      this.pricingBusy.set(false);
+    }
+  }
+
+  protected priceChange(current: number, suggested: number | null): string {
+    if (suggested === null || !current) return '';
+    const percent = Math.round(((suggested - current) / current) * 100);
+    return percent === 0 ? 'دون تغيير' : `${percent > 0 ? '+' : '−'}${Math.abs(percent)}%`;
   }
 
   protected applyPeriod(): void {

@@ -1,12 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { FirebaseError } from 'firebase/app';
+import type { Booking } from '../../../models/booking';
+import type { Company } from '../../../models/company';
+import type { Order } from '../../../models/order';
+import type { Rental } from '../../../models/rental';
 import type { UserProfile } from '../../../models/user-profile';
 import { AuthService, type AccountRecord } from '../../../services/auth';
+import { BookingsApi } from '../../../services/bookings-api';
+import { CompaniesApi } from '../../../services/companies-api';
+import { OrdersApi } from '../../../services/orders-api';
+import { RentalsApi } from '../../../services/rentals-api';
 import { UsersApi } from '../../../services/users-api';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
+type ActivityState = 'loading' | 'ready' | 'error';
 
 /**
  * Page 38 (P6 Amani). The profile is Abdallah's MockAPI `users` record, found by the signed-in
@@ -22,6 +32,10 @@ type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 export class MyProfile {
   private readonly auth = inject(AuthService);
   private readonly usersApi = inject(UsersApi);
+  private readonly ordersApi = inject(OrdersApi);
+  private readonly rentalsApi = inject(RentalsApi);
+  private readonly bookingsApi = inject(BookingsApi);
+  private readonly companiesApi = inject(CompaniesApi);
 
   protected readonly profile = { name: '', email: '', phone: '' };
   protected readonly state = signal<LoadState>('loading');
@@ -32,6 +46,11 @@ export class MyProfile {
   protected readonly changingPassword = signal(false);
   protected readonly passwordError = signal('');
   protected readonly passwordSuccess = signal('');
+  protected readonly activityState = signal<ActivityState>('loading');
+  protected readonly orders = signal<Order[]>([]);
+  protected readonly rentals = signal<Rental[]>([]);
+  protected readonly bookings = signal<Booking[]>([]);
+  protected readonly companies = signal<Company[]>([]);
   private record: UserProfile | null = null;
   private account: AccountRecord | null = null;
   private uid = '';
@@ -51,6 +70,7 @@ export class MyProfile {
       this.record = await this.usersApi.findByFirebaseUid(this.uid);
       this.fill(this.record);
       this.state.set(this.record ? 'ready' : 'missing');
+      void this.loadActivity(this.uid);
     } catch {
       this.state.set('error');
     }
@@ -154,5 +174,25 @@ export class MyProfile {
     this.profile.name = record?.name ?? this.account?.fullName ?? '';
     this.profile.email = record?.email ?? this.auth.currentUser()?.email ?? '';
     this.profile.phone = record?.phone ?? '';
+  }
+
+  protected async loadActivity(uid = this.uid): Promise<void> {
+    if (!uid) return;
+    this.activityState.set('loading');
+    try {
+      const [orders, rentals, bookings, companies] = await Promise.all([
+        firstValueFrom(this.ordersApi.listByCustomer(uid)),
+        firstValueFrom(this.rentalsApi.listByCustomer(uid)),
+        this.bookingsApi.list({ customerId: uid }),
+        firstValueFrom(this.companiesApi.getCompaniesByUserId(uid)),
+      ]);
+      this.orders.set(orders);
+      this.rentals.set(rentals);
+      this.bookings.set(bookings);
+      this.companies.set(companies.filter((company) => company.userId === uid));
+      this.activityState.set('ready');
+    } catch {
+      this.activityState.set('error');
+    }
   }
 }

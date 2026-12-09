@@ -35,3 +35,7 @@
 .work-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .work-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-block-end: 1px solid var(--border-soft); }
 .secondary-button { min-block-size: 44px; padding-inline: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: var(--fg); font: inherit; }
+.company-alerts-panel { margin-block-start: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface); }
+.company-alerts-panel h2 { margin-block: var(--space-1) var(--space-2); font-size: var(--text-lg); }
+.company-alerts-panel p { margin-block: var(--space-2); color: var(--fg-2); }
+.alerts-unavailable { font-weight: 600; }

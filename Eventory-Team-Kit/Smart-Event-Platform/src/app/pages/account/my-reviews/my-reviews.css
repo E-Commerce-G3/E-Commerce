@@ -2,6 +2,7 @@
 .reviews-page header h1 { margin: 0; font-size: var(--text-2xl); }
 .reviews-page header > p:last-child { color: var(--fg-2); }
 .eyebrow { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
+.analysis-note { margin-block: var(--space-5); padding: var(--space-4); border-inline-start: 3px solid var(--accent); background: var(--surface); color: var(--fg-2); }
 .demo-note { margin-block: var(--space-5); padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg-2); }
 .review-list { display: grid; gap: var(--space-4); }
 .review-card { padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }

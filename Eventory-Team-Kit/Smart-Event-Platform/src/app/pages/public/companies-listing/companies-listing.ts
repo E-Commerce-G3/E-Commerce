@@ -1,7 +1,10 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { aiErrorMessage, type AiCard } from '../../../services/ai-api';
+import { AiApiA, type PlannerEvent } from '../../../services/ai-api.a';
 import { CompaniesApi } from '../../../services/companies-api';
 import { companyApiErrorKind } from '../../../services/company-api-dto';
 import { P6CompanyDataApi, type P6ProductRecord, type P6ReviewRecord, type P6ServiceRecord } from '../../../services/p6-company-data';
@@ -9,10 +12,19 @@ import { filterRecordsByCompanyId } from '../../../services/p6-company-data-util
 import type { Company } from '../../../models/company';
 import type { Venue } from '../../../models/venue';
 import type { Catering } from '../../../models/catering';
+import { AiCards } from '../../../shared/ai/ai-cards';
+
+interface SustainabilityAdvice {
+  score: number;
+  summary: string;
+  actions: { area: string; action: string; impact: string; costEffect: string }[];
+  avoid: string[];
+  cards: AiCard[];
+}
 
 @Component({
   selector: 'app-companies-listing',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule, AiCards],
   templateUrl: './companies-listing.html',
   styleUrl: './companies-listing.css',
 })
@@ -20,6 +32,12 @@ export class CompaniesListing {
   private readonly companiesApi = inject(CompaniesApi);
   private readonly teamDataApi = inject(P6CompanyDataApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly sustainabilityApi = inject(AiApiA);
+  protected readonly sustainabilityEvent: PlannerEvent = { type: '', guests: 50 };
+  protected readonly sustainabilityErrors = signal<Record<string, string>>({});
+  protected readonly sustainabilityBusy = signal(false);
+  protected readonly sustainabilityError = signal('');
+  protected readonly sustainabilityAdvice = signal<SustainabilityAdvice | null>(null);
   protected readonly companies = signal<Company[]>([]);
   protected readonly products = signal<P6ProductRecord[] | null | undefined>(undefined);
   protected readonly services = signal<P6ServiceRecord[] | null | undefined>(undefined);
@@ -125,5 +143,30 @@ export class CompaniesListing {
     if (records === undefined) return 'جار التحميل';
     if (records === null) return 'غير متاح';
     return filterRecordsByCompanyId(records, companyId).length;
+  }
+
+  protected async runSustainability(): Promise<void> {
+    const errors: Record<string, string> = {};
+    if (!this.sustainabilityEvent.type.trim()) errors['type'] = 'أدخل نوع المناسبة.';
+    if (!Number.isInteger(Number(this.sustainabilityEvent.guests)) || Number(this.sustainabilityEvent.guests) < 1 || Number(this.sustainabilityEvent.guests) > 100000) errors['guests'] = 'أدخل عدد ضيوف صحيحًا بين 1 و100000.';
+    if (this.sustainabilityEvent.budget !== undefined && (!Number.isFinite(Number(this.sustainabilityEvent.budget)) || Number(this.sustainabilityEvent.budget) < 0)) errors['budget'] = 'أدخل ميزانية صالحة أو اتركها فارغة.';
+    this.sustainabilityErrors.set(errors);
+    if (Object.keys(errors).length) return;
+
+    this.sustainabilityBusy.set(true);
+    this.sustainabilityError.set('');
+    this.sustainabilityAdvice.set(null);
+    try {
+      const event: PlannerEvent = { ...this.sustainabilityEvent, type: this.sustainabilityEvent.type.trim(), guests: Number(this.sustainabilityEvent.guests) };
+      if (event.budget == null || !Number.isFinite(Number(event.budget))) delete event.budget;
+      if (!event.date) delete event.date;
+      if (!event.location?.trim()) delete event.location;
+      if (!event.needs?.trim()) delete event.needs;
+      this.sustainabilityAdvice.set(await firstValueFrom(this.sustainabilityApi.plan<SustainabilityAdvice>('sustainability', event)));
+    } catch (error) {
+      this.sustainabilityError.set(aiErrorMessage(error));
+    } finally {
+      this.sustainabilityBusy.set(false);
+    }
   }
 }

@@ -104,6 +104,25 @@
 
   <section class="activity-section">
     <div><h2>نشاط الحساب</h2><p>طلباتك وتأجيراتك وحجوزاتك المرتبطة بهذا الحساب.</p></div>
+    @if (activityState() === 'loading') {
+      <p role="status" aria-busy="true">جار تحميل ملخص النشاط…</p>
+    } @else if (activityState() === 'error') {
+      <div role="alert"><p>تعذر تحميل ملخص النشاط.</p><button class="secondary-button" type="button" (click)="loadActivity()">إعادة المحاولة</button></div>
+    } @else {
+      <div class="activity-grid" aria-label="ملخص نشاط الحساب">
+        <article><h3>المشتريات</h3><p>{{ orders().length }} طلب</p></article>
+        <article><h3>التأجيرات</h3><p>{{ rentals().length }} تأجير</p></article>
+        <article><h3>الحجوزات</h3><p>{{ bookings().length }} حجز</p></article>
+      </div>
+      @if (companies().length) {
+        <div class="company-accounts">
+          <h3>ملفات الشركات المرتبطة بحسابك</h3>
+          @for (company of companies(); track company.id) {
+            <a routerLink="/company/profile">{{ company.name }} — إدارة الملف</a>
+          }
+        </div>
+      }
+    }
     <nav aria-label="روابط نشاط الحساب">
       <a routerLink="/account/orders">المشتريات</a>
       <a routerLink="/account/rentals">التأجيرات</a>

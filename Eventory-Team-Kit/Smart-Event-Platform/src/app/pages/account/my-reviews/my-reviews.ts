@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Review } from '../../../models/review';
 import { AuthService } from '../../../services/auth';
+import { CompaniesApi } from '../../../services/companies-api';
 import { ReviewsApi } from '../../../services/reviews-api';
 
 const targetRoutes: Record<string, string> = {
@@ -34,10 +35,12 @@ const targetLabels: Record<string, string> = {
 export class MyReviews {
   private readonly auth = inject(AuthService);
   private readonly reviewsApi = inject(ReviewsApi);
+  private readonly companiesApi = inject(CompaniesApi);
 
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly reviews = signal<Review[]>([]);
+  protected readonly verifiedCompanyIds = signal<Set<string>>(new Set());
   protected readonly editingId = signal<string | undefined>(undefined);
   protected readonly editingContent = signal('');
   protected readonly editingRating = signal(5);
@@ -59,7 +62,18 @@ export class MyReviews {
       this.uid = (await this.auth.ready())?.uid ?? '';
       if (!this.uid) throw new Error('signed out');
       const reviews = await firstValueFrom(this.reviewsApi.list({ customerId: this.uid }));
-      this.reviews.set(reviews.filter((review) => review.customerId === this.uid));
+      const ownedReviews = reviews.filter((review) => review.customerId === this.uid);
+      this.reviews.set(ownedReviews);
+      const companyIds = [...new Set(ownedReviews.filter((review) => review.targetType === 'company' && review.targetId).map((review) => review.targetId))];
+      const verified = await Promise.all(companyIds.map(async (id) => {
+        try {
+          const company = await firstValueFrom(this.companiesApi.getCompanyById(id));
+          return company?.id === id && company.status === 'visible' ? id : null;
+        } catch {
+          return null;
+        }
+      }));
+      this.verifiedCompanyIds.set(new Set(verified.filter((id): id is string => !!id)));
     } catch {
       this.loadError.set(true);
     } finally {
@@ -69,6 +83,7 @@ export class MyReviews {
 
   protected targetLink(review: Review): string[] | null {
     const base = targetRoutes[review.targetType];
+    if (review.targetType === 'company' && !this.verifiedCompanyIds().has(review.targetId)) return null;
     return base && review.targetId ? [base, review.targetId] : null;
   }
 

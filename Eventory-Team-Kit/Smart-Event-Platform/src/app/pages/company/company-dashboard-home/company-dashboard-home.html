@@ -72,5 +72,11 @@
         <a [routerLink]="link.route">{{ link.label }}</a>
       }
     </nav>
+
+    <section class="company-alerts-panel" aria-labelledby="company-alerts-title">
+      <div><p class="eyebrow">AI · الميزة 28</p><h2 id="company-alerts-title">تنبيهات الشركة</h2></div>
+      <p class="alerts-unavailable" role="status">لا يتوفر حتى الآن عقد API لتنبيهات خاصة بالشركات. لم نعرض إشعارات العملاء أو تنبيهات تجريبية هنا.</p>
+      <p class="alerts-dependency">بعد اعتماد الفريق لعقد يقرأ نشاط الشركة بمعرّف companyId، ستظهر التنبيهات المرتبطة بطلباتها وتأجيرها وحجوزاتها هنا.</p>
+    </section>
   }
 </main>

@@ -26,4 +26,11 @@ h1 { margin-block-end: var(--space-1); font-size: clamp(var(--text-2xl), 5vw, va
 .catalog-card p, .source-note { color: var(--fg-2); }
 .catalog-card a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
 .empty-state { padding: var(--space-8); border: 1px solid var(--border-soft); border-radius: var(--radius-md); text-align: center; }
+.supplier-score-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+.supplier-score-heading h3 { margin-block: 0 var(--space-1); }
+.supplier-score-heading p { margin: 0; color: var(--fg-2); }
+.score-number { color: var(--accent); font-size: var(--text-2xl); }
+.supplier-score-card .table-scroll { overflow-x: auto; }
+.supplier-score-card table { inline-size: 100%; border-collapse: collapse; }
+.supplier-score-card th, .supplier-score-card td { padding: var(--space-3); border-block-end: 1px solid var(--border-soft); text-align: start; }
 @media (max-width: 767px) { .profile-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .profile-cover { aspect-ratio: 4 / 3; } .profile-content { grid-template-columns: 1fr; } .gallery-grid, .catalog-grid { grid-template-columns: 1fr; } }

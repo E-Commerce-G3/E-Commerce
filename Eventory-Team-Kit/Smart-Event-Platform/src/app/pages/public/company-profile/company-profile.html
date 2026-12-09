@@ -84,6 +84,33 @@
       <p class="empty-state" role="status">{{ reviewsSummary() }}</p>
     </section>
 
+    <section class="catalog-section supplier-score-section" aria-labelledby="supplier-score-title">
+      <div class="section-heading"><div><p class="eyebrow">مؤشرات من بيانات الفريق</p><h2 id="supplier-score-title">أداء المورّد</h2></div></div>
+      <p class="source-note">تحليل يعتمد على مؤشرات موثّقة من بيانات الطلبات والحجوزات والتقييمات والكتالوج، ويعرض فقط ما يتوفر منها.</p>
+      @if (supplierScoreLoading()) {
+        <p class="empty-state" role="status" aria-busy="true">جار تحميل مؤشرات الأداء…</p>
+      } @else if (supplierScoreError()) {
+        <div class="empty-state" role="alert"><p>{{ supplierScoreError() }}</p><button class="btn btn-primary btn-sm" type="button" (click)="retrySupplierScore()">إعادة المحاولة</button></div>
+      } @else if (supplierScore(); as score) {
+        <article class="supplier-score-card card">
+          <div class="supplier-score-heading"><div><h3>{{ score.score === null ? 'لا تتوفر بيانات كافية لاحتساب درجة' : score.score + ' / 100' }}</h3><p>مستوى البيانات: {{ score.confidence === 'high' ? 'مرتفع' : score.confidence === 'medium' ? 'متوسط' : score.confidence === 'low' ? 'محدود' : 'لا توجد بيانات' }}</p></div>
+            @if (score.score !== null) { <strong class="score-number" aria-label="درجة أداء من مئة">{{ score.score }}</strong> }
+          </div>
+          @if (score.summary) { <p>{{ score.summary }}</p> }
+          @if (score.parts.length) {
+            <div class="table-scroll"><table><thead><tr><th>المؤشر</th><th>النتيجة</th><th>أساس القياس</th></tr></thead><tbody>
+              @for (part of score.parts; track part.label) { <tr><th scope="row">{{ part.label }}</th><td>{{ part.score }} / 100</td><td>{{ part.basis }}</td></tr> }
+            </tbody></table></div>
+            <p class="source-note">لا تُحتسب المؤشرات التي لا تتوفر لها سجلات كأن نتيجتها صفرًا.</p>
+          } @else { <p class="empty-state" role="status">لا توجد سجلات أداء مرتبطة بمعرّف هذه الشركة حتى الآن؛ لن نعرض درجة افتراضية.</p> }
+          @if (score.strengths.length) { <h4>نقاط قوة</h4><ul>@for (item of score.strengths; track $index) { <li>{{ item }}</li> }</ul> }
+          @if (score.improvements.length) { <h4>فرص تحسين</h4><ul>@for (item of score.improvements; track $index) { <li>{{ item }}</li> }</ul> }
+        </article>
+      } @else {
+        <p class="empty-state" role="status">لم يُعِد مصدر التقييم سجلًا مطابقًا لمعرّف الشركة، لذلك لا تظهر درجة.</p>
+      }
+    </section>
+
     <section class="gallery-section"><div class="section-heading"><div><p class="eyebrow">من أعمالنا</p><h2>معرض الشركة</h2></div><span>{{ gallery().length }} صور</span></div>
       @if (gallery().length) { <div class="gallery-grid">@for (image of gallery(); track image) { <img [src]="image" [alt]="'من معرض ' + profile.name" loading="lazy" /> }</div> }
       @else { <p class="empty-state">لا توجد صور في المعرض بعد.</p> }

@@ -2,6 +2,7 @@
   <header class="page-heading">
     <div><p class="eyebrow">حسابي</p><h1>تقييماتي</h1><p>إدارة المراجعات التي كتبتها.</p></div>
   </header>
+  <p class="analysis-note" role="note">للمراجعات الموجهة إلى شركة، يظهر رابط التحليل فقط بعد التحقق من تطابق معرّف الشركة وظهورها في Companies API. افتح ملف الشركة للاطلاع على مؤشرات المورّد المتاحة.</p>
 
   @if (actionError()) { <p class="error-message" role="alert">{{ actionError() }}</p> }
   @if (actionMessage()) { <p class="demo-note" role="status">{{ actionMessage() }}</p> }

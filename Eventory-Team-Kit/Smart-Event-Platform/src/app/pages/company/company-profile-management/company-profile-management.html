@@ -17,6 +17,18 @@
       <h2>تعذر تحميل ملف الشركة</h2>
       <button class="button-primary" type="button" (click)="load()">إعادة المحاولة</button>
     </section>
+  } @else if (state() === 'select') {
+    <section class="notice" aria-labelledby="company-choice-title">
+      <h2 id="company-choice-title">اختر ملف الشركة</h2>
+      <p>يرتبط بحسابك أكثر من ملف شركة. اختر الملف الذي تريد إدارته.</p>
+      <div class="form-grid">
+        @for (owned of ownedCompanies(); track owned.id) {
+          <button class="button-primary" type="button" (click)="selectCompany(owned.id)">
+            {{ owned.name }}
+          </button>
+        }
+      </div>
+    </section>
   } @else if (state() === 'missing') {
     <section class="notice" role="status">
       <h2>لا يوجد ملف شركة مرتبط بحسابك</h2>

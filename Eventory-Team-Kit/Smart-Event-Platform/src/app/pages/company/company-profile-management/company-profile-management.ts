@@ -8,16 +8,15 @@ import type { Company } from '../../../models/company';
 import { AuthService } from '../../../services/auth';
 import { CompaniesApi } from '../../../services/companies-api';
 import { CompanyRegistrationApi } from '../../../services/company-registration-api';
-import { CurrentCompany } from '../../../shared/current-company';
 
-type LoadState = 'loading' | 'ready' | 'missing' | 'error';
+type LoadState = 'loading' | 'ready' | 'select' | 'missing' | 'error';
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
 /**
- * Page 50 (P6 Amani). Edits the signed-in owner's `companies` record, found through CurrentCompany
- * (companies.userId = Firebase uid). Visibility (`status`) is set only by an admin on page 53, so
+ * Page 50 (P6 Amani). Edits a signed-in owner's `companies` record, matched by Firebase uid.
+ * Visibility (`status`) is set only by an admin on page 53, so
  * this form never sends it (CompaniesApi.updateCompany cannot change it).
  */
 @Component({
@@ -29,11 +28,11 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
 export class CompanyProfileManagement {
   private readonly auth = inject(AuthService);
   private readonly companiesApi = inject(CompaniesApi);
-  private readonly currentCompany = inject(CurrentCompany);
   private readonly registrationApi = inject(CompanyRegistrationApi);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly company = signal<Company | null>(null);
+  protected readonly ownedCompanies = signal<Company[]>([]);
   protected readonly saving = signal(false);
   protected readonly successMessage = signal('');
   protected readonly errorMessage = signal('');
@@ -71,13 +70,28 @@ export class CompanyProfileManagement {
   protected async load(): Promise<void> {
     this.state.set('loading');
     try {
-      const company = await this.currentCompany.company();
-      this.company.set(company);
-      if (company) this.fill(company);
-      this.state.set(company ? 'ready' : 'missing');
+      const access = await this.auth.sessionAccess();
+      if (!access?.user.uid) throw new Error('signed out');
+      const companies = await firstValueFrom(this.companiesApi.getCompaniesByUserId(access.user.uid));
+      const owned = companies.filter((company) => company.userId === access.user.uid && !!company.id);
+      this.ownedCompanies.set(owned);
+      if (owned.length === 1) this.selectCompany(owned[0].id);
+      else {
+        this.company.set(null);
+        this.state.set(owned.length > 1 ? 'select' : 'missing');
+      }
     } catch {
+      this.company.set(null);
       this.state.set('error');
     }
+  }
+
+  protected selectCompany(id: string): void {
+    const selected = this.ownedCompanies().find((company) => company.id === id);
+    if (!selected) return;
+    this.company.set(selected);
+    this.fill(selected);
+    this.state.set('ready');
   }
 
   /** Registration recovery: creates the hidden listing only when the owner has none. */
@@ -131,6 +145,12 @@ export class CompanyProfileManagement {
 
     this.saving.set(true);
     try {
+      const access = await this.auth.sessionAccess();
+      if (!access?.user.uid) throw new Error('signed out');
+      const owned = await firstValueFrom(this.companiesApi.getCompaniesByUserId(access.user.uid));
+      if (!owned.some((item) => item.id === company.id && item.userId === access.user.uid)) {
+        throw new Error('company ownership changed');
+      }
       const saved = await firstValueFrom(
         this.companiesApi.updateCompany(company.id, {
           name: d.name.trim(),
