@@ -1,28 +1,28 @@
-<!-- Page 15 — Rental Order Details · Owner: P2 — Ghaith · Task: GHA-07 (tasks/ghaith.md) -->
-<a class="back" routerLink="/account/rentals">← My rentals</a>
+<!-- Page 15 — Rental Order Details · Owner: P2 — Ghaith · Task: GHA-07 (tasks/ghaith.md) · Redesign v2 (Airbnb trip
+     details): back link, title with status, a timeline (start, delivery, end, return), then equipment and company
+     sections beside a sticky payment card. -->
+<a class="back" routerLink="/account/rentals"><ui-icon name="chevron-left" [size]="16" /> My rentals</a>
 
 @switch (state()) {
   @case ('loading') {
-    <p role="status">Loading rental…</p>
+    <ui-skeleton-grid variant="row" [count]="4" />
   }
   @case ('error') {
-    <section class="card state" role="alert">
-      <h1>We couldn't load this rental</h1>
-      <p class="body-muted">Check your connection and try again.</p>
-      <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
-    </section>
+    <h1 class="sr-only">Rental details</h1>
+    <ui-empty-state icon="alert" title="We couldn't load this rental" text="Check your connection and try again.">
+      <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
+    </ui-empty-state>
   }
   @case ('notFound') {
-    <section class="card state">
-      <h1>Rental not found</h1>
-      <p class="body-muted">This rental doesn't exist or isn't on your account.</p>
-      <a class="btn btn-primary" routerLink="/account/rentals">Go to My Rentals</a>
-    </section>
+    <h1 class="sr-only">Rental not found</h1>
+    <ui-empty-state icon="search" title="Rental not found" text="This rental doesn't exist or isn't on your account.">
+      <a class="btn btn-dark" routerLink="/account/rentals">Go to My Rentals</a>
+    </ui-empty-state>
   }
   @case ('ready') {
     @let r = rental()!;
-    <header class="page-head">
-      <div class="stack-2">
+    <header class="head">
+      <div>
         <h1>Rental #{{ r.id }}</h1>
         @if (nextStep()) {
           <p class="body-muted">{{ nextStep() }}</p>
@@ -37,18 +37,47 @@
       </div>
     }
 
-    <div class="grid">
-      <section class="card" aria-labelledby="equipment-title">
-        <h2 id="equipment-title">Equipment</h2>
-        <dl class="facts">
-          <div class="wide"><dt>Item</dt><dd>{{ product()?.name ?? 'Product ' + r.productId }}</dd></div>
-          <div><dt>Quantity</dt><dd>{{ r.quantity }}</dd></div>
-          <div><dt>Daily price</dt><dd>{{ product()?.dailyRentalPrice ? money(product()!.dailyRentalPrice!) : '—' }}</dd></div>
-        </dl>
-      </section>
+    <ol class="timeline" aria-label="Rental period">
+      <li class="done"><span class="dot"></span><span class="lbl">From</span><strong>{{ dateLabel(r.startDate) }}</strong></li>
+      <li [class.done]="!!r.deliveryDate"><span class="dot"></span><span class="lbl">Delivery</span><strong>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled yet' }}</strong></li>
+      <li><span class="dot"></span><span class="lbl">To</span><strong>{{ dateLabel(r.endDate) }}</strong></li>
+      <li [class.done]="!!r.returnDate"><span class="dot"></span><span class="lbl">Return</span>
+        <strong>
+          <span [class.late]="overdue()">
+              @if (r.returnDate) {
+                {{ dateLabel(r.returnDate) }}
+              } @else if (r.status === 'rejected' || r.status === 'cancelled') {
+                —
+              } @else {
+                Due {{ dateLabel(r.endDate) }}
+              }
+          </span>
+        </strong>
+      </li>
+    </ol>
+    <p class="duration">
+      <ui-icon name="clock" [size]="16" />
+      {{ plannedDays() }} {{ plannedDays() === 1 ? 'day' : 'days' }}
+      @if (usedDays() !== null) {
+        <span class="body-meta">· used {{ usedDays() }} (returned early)</span>
+      }
+    </p>
 
-      <section class="card" aria-labelledby="company-title">
-        <h2 id="company-title">Company</h2>
+    <div class="layout">
+      <div class="content">
+        <section class="block" aria-labelledby="equipment-title">
+          <h2 id="equipment-title">Equipment</h2>
+          <div class="item">
+            <span class="item-tile" aria-hidden="true"><ui-icon name="box" [size]="26" /></span>
+            <div>
+              <p class="item-name">{{ product()?.name ?? 'Product ' + r.productId }}</p>
+              <p class="body-meta">{{ r.quantity }} × · {{ product()?.dailyRentalPrice ? money(product()!.dailyRentalPrice!) + ' / day' : '—' }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="company-title">
+          <h2 id="company-title">Company</h2>
         @if (company(); as c) {
           <dl class="facts">
             <div class="wide"><dt>Name</dt><dd><a [routerLink]="['/companies', c.id]">{{ c.name }}</a></dd></div>
@@ -65,57 +94,24 @@
         } @else {
           <p class="body-muted">Company {{ r.companyId }}</p>
         }
-      </section>
+        </section>
+      </div>
 
-      <section class="card" aria-labelledby="period-title">
-        <h2 id="period-title">Rental period</h2>
-        <dl class="facts">
-          <div><dt>From</dt><dd>{{ dateLabel(r.startDate) }}</dd></div>
-          <div><dt>To</dt><dd>{{ dateLabel(r.endDate) }}</dd></div>
-          <div class="wide">
-            <dt>Duration</dt>
-            <dd>
-              {{ plannedDays() }} {{ plannedDays() === 1 ? 'day' : 'days' }}
-              @if (usedDays() !== null) {
-                <span class="body-meta">· used {{ usedDays() }} (returned early)</span>
-              }
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="card" aria-labelledby="delivery-title">
-        <h2 id="delivery-title">Delivery and return</h2>
-        <dl class="facts">
-          <div><dt>Delivery</dt><dd>{{ r.deliveryDate ? dateLabel(r.deliveryDate) : 'Not scheduled yet' }}</dd></div>
-          <div>
-            <dt>Return</dt>
-            <dd [class.late]="overdue()">
-              @if (r.returnDate) {
-                {{ dateLabel(r.returnDate) }}
-              } @else if (r.status === 'rejected' || r.status === 'cancelled') {
-                —
-              } @else {
-                Due {{ dateLabel(r.endDate) }}
-              }
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="card payment" aria-labelledby="payment-title">
-        <h2 id="payment-title">Payment</h2>
+      <aside class="rail">
+        <section class="payment" aria-labelledby="payment-title">
+          <h2 id="payment-title">Payment</h2>
         <dl class="summary">
-          <div>
-            <dt>Rental and delivery @if (usedDays() !== null) { <span class="body-meta">(adjusted for early return)</span> }</dt>
-            <dd>{{ money(r.totalPrice) }}</dd>
-          </div>
-          <div><dt>Deposit <span class="body-meta">(refundable)</span></dt><dd>{{ money(r.deposit) }}</dd></div>
-          <div class="total"><dt>Total</dt><dd>{{ money(r.totalPrice + r.deposit) }}</dd></div>
-        </dl>
-        <app-currency-note />
-        <p class="body-meta">{{ paymentNote() }}</p>
-      </section>
+            <div>
+              <dt>Rental and delivery @if (usedDays() !== null) { <span class="body-meta">(adjusted for early return)</span> }</dt>
+              <dd>{{ money(r.totalPrice) }}</dd>
+            </div>
+            <div><dt>Deposit <span class="body-meta">(refundable)</span></dt><dd>{{ money(r.deposit) }}</dd></div>
+            <div class="total"><dt>Total</dt><dd>{{ money(r.totalPrice + r.deposit) }}</dd></div>
+          </dl>
+          <app-currency-note />
+          <p class="body-meta">{{ paymentNote() }}</p>
+        </section>
+      </aside>
     </div>
 
     @if (!product() || !company()) {

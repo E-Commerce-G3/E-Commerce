@@ -26,9 +26,11 @@ interface RentalRow {
   returnText: string;
 }
 
+import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-my-rentals',
-  imports: [RouterLink, StatusBadge, CurrencyNote],
+  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiIcon, UiSkeletonGrid],
   templateUrl: './my-rentals.html',
   styleUrl: './my-rentals.css',
 })
@@ -76,6 +78,14 @@ export class MyRentals {
 
   constructor() {
     this.load();
+  }
+
+  /** Redesign v2 (view only): month and day for the card's date tile. */
+  protected tileMonth(iso: string): string {
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' });
+  }
+  protected tileDay(iso: string): number {
+    return new Date(`${iso}T00:00:00Z`).getUTCDate();
   }
 
   protected load(): void {

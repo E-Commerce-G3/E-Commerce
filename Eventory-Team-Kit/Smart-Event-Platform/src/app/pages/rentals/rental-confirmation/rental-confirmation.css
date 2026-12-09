@@ -1,53 +1,35 @@
-/* Page 13 — Rental Confirmation (GHA-05). Page layout only: buttons, cards, badges and alerts come
-   from src/app/shared/styles/ui.css. Logical properties for RTL. */
-
-:host { display: block; max-inline-size: 640px; margin-inline: auto; }
-
-h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
+/* Page 13 — Rental Confirmation (GHA-05), redesign v2 (Airbnb "request sent"). Tokens only. */
+:host { display: block; max-inline-size: 960px; margin-inline: auto; }
 p { margin: 0; }
+.hero { display: grid; justify-items: center; gap: var(--space-2); margin-block: var(--space-6) var(--space-10, 40px); text-align: center; }
+.check { display: grid; place-items: center; inline-size: 72px; block-size: 72px; margin-block-end: var(--space-3); border-radius: 50%; background: color-mix(in oklab, var(--success), transparent 85%); color: var(--success); }
+.hero h1 { margin: 0; font-size: var(--text-3xl, 36px); font-weight: 700; letter-spacing: var(--tracking-display); }
+.number { color: var(--fg); }
 
-.state { align-items: flex-start; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-10, 40px); align-items: start; }
+.trip { display: grid; gap: var(--space-6); }
+.next { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface-warm); color: var(--fg-2); }
+.next ui-icon { flex: none; margin-block-start: 2px; }
+.details { display: grid; margin: 0; }
+.details div { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-4); padding-block: var(--space-4); border-block-end: 1px solid var(--border); }
+.details ui-icon { grid-row: span 2; margin-block-start: 2px; }
+.details dt { color: var(--muted); font-size: var(--text-xs); }
+.details dd { margin: 0; font-weight: 600; }
+.sample-note { font-size: var(--text-xs); }
 
-.confirm { gap: var(--space-6); }
-
-.head { display: flex; align-items: flex-start; gap: var(--space-4); }
-.head .stack-2 { flex: 1; min-inline-size: 0; }
-.number { color: var(--fg); font-weight: 700; }
-.badge-slot { flex: none; margin-block-start: var(--space-1); }
-
-.check {
-  display: grid; place-items: center; flex: none;
-  inline-size: 48px; block-size: 48px; border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--success), transparent 85%); color: var(--success);
-}
-.check svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-
-.next { padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-warm); color: var(--fg-2); }
-
-.details { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
-.details dt { font-size: var(--text-xs); color: var(--muted); }
-.details dd { margin: 0; font-weight: 500; }
-
-.summary {
-  display: flex; flex-direction: column; gap: var(--space-3); margin: 0;
-  padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-soft); font-size: var(--text-sm);
-}
+.receipt { display: grid; gap: var(--space-4); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elev-raised); }
+.receipt h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.summary { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
 .summary div { display: flex; justify-content: space-between; gap: var(--space-4); }
 .summary dt { color: var(--fg-2); }
 .summary dd { margin: 0; white-space: nowrap; }
-.summary .total {
-  padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-soft);
-  font-size: var(--text-base); font-weight: 700;
-}
+.summary .total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-base); font-weight: 700; }
 .summary .total dt { color: var(--fg); }
 
-.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-block: var(--space-10, 40px) var(--space-6); }
 
-.sample-note { font-size: var(--text-xs); }
-
-@media (max-width: 639px) {
-  h1 { font-size: var(--text-xl); }
-  .head { flex-wrap: wrap; }
-  .badge-slot { flex-basis: 100%; order: 3; margin: 0; margin-inline-start: calc(48px + var(--space-4)); }
+@media (max-width: 767px) {
+  .hero h1 { font-size: var(--text-2xl); }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .actions .btn { flex: 1 1 100%; }
 }

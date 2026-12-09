@@ -1,215 +1,215 @@
-<!-- Page 11 — Rental Details · Owner: P2 — Ghaith · Task: GHA-03 (tasks/ghaith.md) -->
+<!-- Page 11 — Rental Details · Owner: P2 — Ghaith · Task: GHA-03 (tasks/ghaith.md) · Redesign v2 (Airbnb listing):
+     title row, photo mosaic, host line, highlights, about, terms, rent-or-buy advice and booked dates;
+     sticky reserve card with the joined date box, quantity and price breakdown; mobile sticky bar. -->
 @if (productError()) {
-  <section class="state card" role="alert">
-    <h1>Couldn't load this product</h1>
-    <p class="body-muted">Check your connection and try again.</p>
-    <button type="button" class="btn btn-primary" (click)="reload()">Try again</button>
-  </section>
+  <h1 class="sr-only">Rental details</h1>
+  <ui-empty-state icon="alert" title="Couldn't load this product" text="Check your connection and try again.">
+    <button type="button" class="btn btn-dark" (click)="reload()">Try again</button>
+  </ui-empty-state>
 } @else if (product() === undefined) {
-  <div class="state loading-row" role="status"><span class="spinner"></span> Loading…</div>
+  <ui-skeleton-grid [count]="3" />
 } @else if (product() === null) {
-  <section class="state card">
-    <h1>Product not found</h1>
-    <p class="body-muted">We couldn't find a product with this link.</p>
-    <a class="btn btn-secondary" routerLink="/products">Browse products</a>
-  </section>
+  <h1 class="sr-only">Product not found</h1>
+  <ui-empty-state icon="search" title="Product not found" text="We couldn't find a product with this link.">
+    <a class="btn btn-dark" routerLink="/products">Browse products</a>
+  </ui-empty-state>
 } @else {
   @let p = product()!;
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a routerLink="/products">Equipment</a><span aria-hidden="true">›</span>
-    <a [routerLink]="['/products', p.id]">{{ p.name }}</a><span aria-hidden="true">›</span>
-    <span aria-current="page">Rent</span>
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li><a routerLink="/products">Equipment</a></li>
+      <li><a [routerLink]="['/products', p.id]">{{ p.name }}</a></li>
+      <li aria-current="page">Rent</li>
+    </ol>
   </nav>
   <header class="title-row">
     <h1>Rent {{ p.name }}</h1>
-    <p class="body-muted">{{ p.condition }} · {{ p.quantity }} in stock</p>
+    <p class="subline"><span class="cap">{{ p.condition }}</span> · {{ p.quantity }} in stock · <a [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a></p>
   </header>
-  <div class="layout">
-    <article class="info">
-      <div class="photo">
-        @if (p.images.length) {
-          <img [src]="p.images[0]" [alt]="p.name" />
-        } @else {
-          <span aria-hidden="true">No photo yet</span>
-        }
-      </div>
 
-      <div class="host-row">
+  <ui-photo-mosaic class="mosaic" [images]="p.images" [label]="p.name" />
+
+  <div class="detail-layout">
+    <div class="content">
+      <section class="detail-section host">
         <span class="host-avatar" aria-hidden="true">{{ (p.companyName || '?').charAt(0) }}</span>
         <div>
-          <p class="host-name">Rented by <a [routerLink]="['/companies', p.companyId]">{{ p.companyName }}</a></p>
-          <p class="body-meta">Delivered and collected by the company's delivery partner</p>
+          <h2>Rented by {{ p.companyName }}</h2>
+          <p class="body-muted">Delivered and collected by the company's delivery partner</p>
         </div>
-      </div>
+      </section>
 
-      <p class="lead">{{ p.description }}</p>
+      <section class="detail-section">
+        <ui-highlights [items]="highlights()" />
+      </section>
 
-      <dl class="facts">
-        <div>
-          <dt>Daily price</dt>
-          <dd>{{ p.dailyRentalPrice ? money(p.dailyRentalPrice) + ' / day' : '—' }}</dd>
-        </div>
-        <div>
-          <dt>Weekly price</dt>
-          <dd>{{ p.weeklyRentalPrice ? money(p.weeklyRentalPrice) + ' / week' : '—' }}</dd>
-        </div>
-        <div>
-          <dt>In stock</dt>
-          <dd>{{ p.quantity }}</dd>
-        </div>
-        <div>
-          <dt>Condition</dt>
-          <dd>{{ p.condition }}</dd>
-        </div>
-      </dl>
+      @if (p.description) {
+        <section class="detail-section">
+          <h2>About this item</h2>
+          <p class="lead">{{ p.description }}</p>
+        </section>
+      }
 
       @if (p.rentalTerms.length) {
-        <section class="stack-2" aria-labelledby="terms-title">
+        <section class="detail-section" aria-labelledby="terms-title">
           <h2 id="terms-title">Rental terms</h2>
           <ul class="terms">
             @for (term of p.rentalTerms; track term) {
-              <li>{{ term }}</li>
+              <li><ui-icon name="check" [size]="18" /> {{ term }}</li>
             }
-            <li>Delivery is included in the price. A refundable deposit is added at checkout.</li>
+            <li><ui-icon name="truck" [size]="18" /> Delivery is included in the price. A refundable deposit is added at checkout.</li>
           </ul>
         </section>
       }
 
       @if (rentable()) {
-        <app-rent-or-buy-panel
-          [productId]="p.id"
-          [productName]="p.name"
-          [cardQuantity]="advisorQuantity()"
-          [cardDays]="advisorDays()"
-        />
+        <section class="detail-section">
+          <app-rent-or-buy-panel
+            [productId]="p.id"
+            [productName]="p.name"
+            [cardQuantity]="advisorQuantity()"
+            [cardDays]="advisorDays()"
+          />
+        </section>
       }
 
       @if (bookedPeriods().length) {
-        <section class="stack-2" aria-labelledby="booked-title">
+        <section class="detail-section" aria-labelledby="booked-title">
           <h2 id="booked-title">Already booked</h2>
           <ul class="booked">
             @for (r of bookedPeriods(); track r.id) {
               <li>
-                <span>{{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</span>
+                <ui-icon name="calendar" [size]="18" />
+                <span class="range">{{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}</span>
                 <span class="body-meta">{{ r.quantity }} of {{ p.quantity }} taken</span>
               </li>
             }
           </ul>
         </section>
       }
-    </article>
+    </div>
 
-    <aside class="side-card" aria-labelledby="rent-title">
+    <div class="detail-rail">
       @if (!rentable()) {
-        <h2 id="rent-title">Not available for rent</h2>
-        <p class="body-muted">This product is sold only.</p>
-        <a class="btn btn-primary" [routerLink]="['/products', p.id]">See product</a>
+        <ui-reserve-card>
+          <p reservePrice><strong>Not available for rent</strong></p>
+          <p class="body-muted">This product is sold only.</p>
+          <div reserveActions><a class="btn btn-primary btn-block" [routerLink]="['/products', p.id]">See product</a></div>
+        </ui-reserve-card>
       } @else {
-        <div class="price-line">
-          <h2 id="rent-title">{{ money(p.dailyRentalPrice!) }}</h2>
-          <span class="body-meta">per item / day</span>
-        </div>
-        @if (availabilityText()) {
-          <p class="body-meta">{{ availabilityText() }}</p>
-        }
-
-        <form class="form" novalidate (submit)="$event.preventDefault(); continueToCheckout()">
+        <ui-reserve-card id="reserve" aria-labelledby="rent-title" note="You won't be charged yet. The company reviews your request first.">
+          <p reservePrice><strong id="rent-title">{{ money(p.dailyRentalPrice!) }}</strong> per item / day</p>
+          @if (availabilityText()) {
+            <p class="body-meta">{{ availabilityText() }}</p>
+          }
+          <form id="rent-form" class="form" novalidate (submit)="$event.preventDefault(); continueToCheckout()">
           <div class="dates">
-            <div class="field" [class.invalid]="startError()">
-              <label for="start">Start date</label>
-              <input
-                id="start"
-                type="date"
-                [min]="today"
-                [value]="startDate()"
-                (input)="setField('start', $any($event.target).value)"
-                (blur)="touch('start')"
-                [attr.aria-invalid]="!!startError()"
-                aria-describedby="start-error"
-              />
-              <p id="start-error" class="field-error" aria-live="polite">{{ startError() }}</p>
+              <div class="field" [class.invalid]="startError()">
+                <label for="start">Start date</label>
+                <input
+                  id="start"
+                  type="date"
+                  [min]="today"
+                  [value]="startDate()"
+                  (input)="setField('start', $any($event.target).value)"
+                  (blur)="touch('start')"
+                  [attr.aria-invalid]="!!startError()"
+                  aria-describedby="start-error"
+                />
+                <p id="start-error" class="field-error" aria-live="polite">{{ startError() }}</p>
+              </div>
+              <div class="field" [class.invalid]="endError()">
+                <label for="end">End date</label>
+                <input
+                  id="end"
+                  type="date"
+                  [min]="startDate() || today"
+                  [value]="endDate()"
+                  (input)="setField('end', $any($event.target).value)"
+                  (blur)="touch('end')"
+                  [attr.aria-invalid]="!!endError()"
+                  aria-describedby="end-error"
+                />
+                <p id="end-error" class="field-error" aria-live="polite">{{ endError() }}</p>
+              </div>
             </div>
-            <div class="field" [class.invalid]="endError()">
-              <label for="end">End date</label>
-              <input
-                id="end"
-                type="date"
-                [min]="startDate() || today"
-                [value]="endDate()"
-                (input)="setField('end', $any($event.target).value)"
-                (blur)="touch('end')"
-                [attr.aria-invalid]="!!endError()"
-                aria-describedby="end-error"
-              />
-              <p id="end-error" class="field-error" aria-live="polite">{{ endError() }}</p>
-            </div>
-          </div>
 
-          <div class="field" [class.invalid]="quantityError()">
-            <label for="quantity">Quantity</label>
-            <input
-              id="quantity"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              [max]="p.quantity"
-              step="1"
-              [value]="quantityText()"
-              (input)="setField('quantity', $any($event.target).value)"
-              (blur)="touch('quantity')"
-              [attr.aria-invalid]="!!quantityError()"
-              aria-describedby="quantity-help quantity-error"
-            />
-            @if (available() !== null) {
-              <p id="quantity-help" class="field-help">{{ available() }} available for these dates</p>
-            }
-            <p id="quantity-error" class="field-error" aria-live="polite">{{ quantityError() }}</p>
-          </div>
+            <div class="field" [class.invalid]="quantityError()">
+              <label for="quantity">Quantity</label>
+              <input
+                id="quantity"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [max]="p.quantity"
+                step="1"
+                [value]="quantityText()"
+                (input)="setField('quantity', $any($event.target).value)"
+                (blur)="touch('quantity')"
+                [attr.aria-invalid]="!!quantityError()"
+                aria-describedby="quantity-help quantity-error"
+              />
+              @if (available() !== null) {
+                <p id="quantity-help" class="field-help">{{ available() }} available for these dates</p>
+              }
+              <p id="quantity-error" class="field-error" aria-live="polite">{{ quantityError() }}</p>
+            </div>
 
           @if (rentalsState() === 'error') {
-            <div class="alert alert-danger" role="alert">
-              <p>We couldn't check availability.</p>
-              <button type="button" class="btn btn-outline btn-sm" (click)="loadRentals()">Try again</button>
-            </div>
-          }
+              <div class="alert alert-danger" role="alert">
+                <p>We couldn't check availability.</p>
+                <button type="button" class="btn btn-outline btn-sm" (click)="loadRentals()">Try again</button>
+              </div>
+            }
 
+          </form>
+          <div reserveActions>
+            <button type="submit" form="rent-form" class="btn btn-primary btn-lg btn-block" [disabled]="rentalsState() !== 'ready'">Reserve</button>
+          </div>
+          @if (quote() || hint()) {
+          <div reserveBreakdown>
           @if (quote(); as q) {
-            <dl class="summary" aria-live="polite">
-              <div>
-                <dt>
-                  @if (q.weeks) {
-                    {{ request().quantity }} × ({{ q.weeks }} wk × {{ money(p.weeklyRentalPrice!) }}
-                    @if (q.extraDays) { + {{ q.extraDays }} d × {{ money(p.dailyRentalPrice!) }} })
-                  } @else {
-                    {{ request().quantity }} × {{ money(p.dailyRentalPrice!) }} × {{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}
-                  }
-                </dt>
-                <dd>{{ money(q.rentalCost) }}</dd>
-              </div>
-              <div>
-                <dt>Delivery</dt>
-                <dd>Included</dd>
-              </div>
-              <div>
-                <dt>Deposit <span class="body-meta">(refundable)</span></dt>
-                <dd>{{ money(q.deposit) }}</dd>
-              </div>
-              <div class="total">
-                <dt>Total today</dt>
-                <dd>{{ money(q.totalDue) }}</dd>
-              </div>
-            </dl>
-            <app-currency-note />
-          } @else if (hint()) {
-            <p class="body-meta">{{ hint() }}</p>
-          }
+              <dl class="summary" aria-live="polite">
+                <div>
+                  <dt>
+                    @if (q.weeks) {
+                      {{ request().quantity }} × ({{ q.weeks }} wk × {{ money(p.weeklyRentalPrice!) }}
+                      @if (q.extraDays) { + {{ q.extraDays }} d × {{ money(p.dailyRentalPrice!) }} })
+                    } @else {
+                      {{ request().quantity }} × {{ money(p.dailyRentalPrice!) }} × {{ q.days }} {{ q.days === 1 ? 'day' : 'days' }}
+                    }
+                  </dt>
+                  <dd>{{ money(q.rentalCost) }}</dd>
+                </div>
+                <div>
+                  <dt>Delivery</dt>
+                  <dd>Included</dd>
+                </div>
+                <div>
+                  <dt>Deposit <span class="body-meta">(refundable)</span></dt>
+                  <dd>{{ money(q.deposit) }}</dd>
+                </div>
+                <div class="total">
+                  <dt>Total today</dt>
+                  <dd>{{ money(q.totalDue) }}</dd>
+                </div>
+              </dl>
+              <app-currency-note />
+            } @else if (hint()) {
+              <p class="body-meta">{{ hint() }}</p>
+            }
 
-          <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="rentalsState() !== 'ready'">
-            Reserve
-          </button>
-          <p class="body-meta center">You won't be charged yet. The company reviews your request first.</p>
-        </form>
+          </div>
+          }
+        </ui-reserve-card>
       }
-    </aside>
+    </div>
   </div>
+
+  @if (rentable()) {
+    <ui-sticky-bar>
+      <span barInfo><strong>{{ money(p.dailyRentalPrice!) }}</strong> / day</span>
+      <button type="button" class="btn btn-primary" (click)="showReserve()">Reserve</button>
+    </ui-sticky-bar>
+  }
 }

@@ -48,9 +48,11 @@ const longDate = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar } from '../../../shared/ui';
+
 @Component({
   selector: 'app-rental-checkout',
-  imports: [RouterLink, CurrencyNote],
+  imports: [RouterLink, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiStickyBar],
   templateUrl: './rental-checkout.html',
   styleUrl: './rental-checkout.css',
 })

@@ -1,85 +1,68 @@
-/* Page 12 — Rental Checkout (GHA-04). Page layout only: buttons, cards, alerts, errors and the
-   sticky .side-card come from src/app/shared/styles/ui.css. Logical properties for RTL. */
-
-:host { display: block; max-inline-size: var(--container-max); margin-inline: auto; }
-
-h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
-h2 { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+/* Page 12 — Rental Checkout (GHA-04), redesign v2 (Shopify checkout): numbered steps left, sticky
+   order summary right, mobile sticky bar. Logical properties for RTL. Tokens only. */
+:host { display: block; max-inline-size: 1120px; margin-inline: auto; }
 p { margin: 0; }
+.head { display: grid; gap: var(--space-2); margin-block-end: var(--space-8); }
+.head h1 { margin: 0; font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+[dir='rtl'] .back ui-icon { transform: scaleX(-1); }
 
-.page-head { margin-block-end: var(--space-8); }
-.back { font-size: var(--text-sm); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-12); align-items: start; }
+.steps { display: grid; }
+.step { display: grid; gap: var(--space-4); padding-block: var(--space-6); border-block-end: 1px solid var(--border); }
+.step:first-child { padding-block-start: 0; }
+.step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.step h2 { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: var(--text-sm); }
+.edit { color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
-  gap: var(--space-12);
-  align-items: start;
-}
+.contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.contact dt, .when dt { color: var(--muted); font-size: var(--text-xs); }
+.contact dd, .when dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
-.review { display: flex; flex-direction: column; gap: var(--space-6); }
-
-.item { display: flex; align-items: center; gap: var(--space-4); }
-.item-name { font-weight: 600; }
-.thumb {
-  flex: none; inline-size: 72px; block-size: 72px; overflow: hidden;
-  border-radius: var(--radius-md); border: 1px solid var(--border);
-}
-.thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-
-.facts {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4);
-  margin: 0; padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--border);
-}
-.facts .wide { grid-column: 1 / -1; }
-.facts dt { font-size: var(--text-xs); color: var(--muted); }
-.facts dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
-
-.addresses { display: flex; flex-direction: column; gap: var(--space-3); border-radius: var(--radius-sm); }
+.addresses { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); border-radius: var(--radius-md); }
 .addresses:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.address {
-  display: flex; align-items: flex-start; gap: var(--space-3);
-  min-block-size: 44px; padding: var(--space-4);
-  border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
-}
+.address { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.address:hover { border-color: var(--fg); }
 .address input { margin-block-start: 3px; accent-color: var(--fg); }
-.address-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.address-text { display: grid; gap: var(--space-1); }
 .address.selected { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); background: var(--surface-warm); }
 .addresses.invalid .address { border-color: var(--danger); }
+.field-error:empty { display: none; }
 
-
-.summary { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
-.summary div { display: flex; justify-content: space-between; gap: var(--space-4); }
-.summary dt { color: var(--fg-2); }
-.summary dd { margin: 0; white-space: nowrap; }
-.summary .total {
-  padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-soft);
-  font-size: var(--text-base); font-weight: 700;
-}
-.summary .total dt { color: var(--fg); }
-
-/* Contract and deposit step (brief 24) */
-.contract-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.contract-points { margin: 0; padding-inline-start: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
-.contract-full { padding: var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-soft); font-size: var(--text-sm); }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-warm); }
+.facts dt { color: var(--muted); font-size: var(--text-xs); }
+.facts dd { margin: 0; font-weight: 600; }
+.contract-points { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-5); font-size: var(--text-sm); }
+.contract-full { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-soft); border-radius: var(--radius-md); font-size: var(--text-sm); }
 .contract-full h3 { margin: 0 0 var(--space-1); font-size: var(--text-sm); font-weight: 700; }
-.contract .btn-ghost { align-self: flex-start; }
-.accept {
-  display: flex; align-items: flex-start; gap: var(--space-3); min-block-size: 44px;
-  padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
-}
-.accept input { margin-block-start: 3px; inline-size: 18px; block-size: 18px; accent-color: var(--fg); flex: none; }
+.contract .btn-ghost { justify-self: start; }
+.accept { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.accept input { flex: none; inline-size: 18px; block-size: 18px; margin-block-start: 3px; accent-color: var(--fg); }
 .accept:has(input:checked) { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); background: var(--surface-warm); }
 .accept:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 .accept.invalid { border-color: var(--danger); }
 
-.state { max-inline-size: 560px; margin-inline: auto; align-items: flex-start; }
+.rail { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6)); }
+.order { display: grid; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface-warm); }
+.item { display: flex; align-items: center; gap: var(--space-4); }
+.thumb { flex: none; inline-size: 72px; }
+.item-name { font-weight: 600; }
+.when { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0; padding-block: var(--space-4); border-block: 1px solid var(--border); }
+.summary { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
+.summary div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.summary dt { color: var(--fg-2); }
+.summary dd { margin: 0; white-space: nowrap; }
+.summary .total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-lg); font-weight: 700; }
+.summary .total dt { color: var(--fg); }
+.fine { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+.fine ui-icon { flex: none; margin-block-start: 2px; }
 
 @media (max-width: 1023px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .rail { position: static; order: -1; }
 }
-
 @media (max-width: 639px) {
-  h1 { font-size: var(--text-xl); }
-  .card { padding: var(--space-5); }
+  .head h1 { font-size: var(--text-xl); }
+  .contact { grid-template-columns: minmax(0, 1fr); }
 }

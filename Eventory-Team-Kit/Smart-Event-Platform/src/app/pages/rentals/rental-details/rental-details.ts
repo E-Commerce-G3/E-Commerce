@@ -49,13 +49,32 @@ const shortDate = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 
+import { Highlight, UiEmptyState, UiHighlights, UiIcon, UiPhotoMosaic, UiReserveCard, UiSkeletonGrid, UiStickyBar } from '../../../shared/ui';
+
 @Component({
   selector: 'app-rental-details',
-  imports: [RouterLink, CurrencyNote, RentOrBuyPanel],
+  imports: [RouterLink, CurrencyNote, RentOrBuyPanel, UiEmptyState, UiHighlights, UiIcon, UiPhotoMosaic, UiReserveCard, UiSkeletonGrid, UiStickyBar],
   templateUrl: './rental-details.html',
   styleUrl: './rental-details.css',
 })
 export class RentalDetails {
+  /** Redesign v2 (view only): the product's existing facts as highlight rows. */
+  protected readonly highlights = computed<Highlight[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    return [
+      { icon: 'tag', title: p.dailyRentalPrice ? this.money(p.dailyRentalPrice) + ' / day' : 'Daily price —', text: p.weeklyRentalPrice ? this.money(p.weeklyRentalPrice) + ' / week' : undefined },
+      { icon: 'box', title: `${p.quantity} in stock` },
+      { icon: 'shield', title: `Condition: ${p.condition}` },
+      { icon: 'truck', title: 'Delivery included', text: 'Included in the price. A refundable deposit is added at checkout.' },
+    ];
+  });
+
+  /** Redesign v2 (view only): the mobile bar's Reserve button scrolls to the reserve card. */
+  protected showReserve(): void {
+    document.getElementById('reserve')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   private readonly rentalsApi = inject(RentalsApi);
   private readonly rentalProducts = inject(RentalProducts);
   private productRequest?: Subscription;
