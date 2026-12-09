@@ -4,12 +4,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
-import type { Cart, CartItem, CartSelection } from '../../../models/cart';
+import type { Cart, CartItem, CartSelection, RentalDates } from '../../../models/cart';
 import { CartsApi } from '../../../services/carts-api';
 import type { CatalogProduct } from '../../../services/product-catalog';
 
-import { buildLine, rentalDays, totalJod, type CartLine } from '../cart-pricing';
+import { buildLine, totalJod, type CartLine } from '../cart-pricing';
 import { AuthService } from '../../../services/auth';
+import { isRentable, rentalCost, rentalDays } from '../../../services/rental-rules';
 import { requireCustomerSession } from '../cart-identity';
 import { CommerceCatalog } from '../commerce-catalog';
 import { CommerceSellers } from '../commerce-sellers';
@@ -50,8 +51,12 @@ export class ShoppingCart {
 
   protected readonly lines = computed(() =>
     this.carts().flatMap(cart =>
-      cart.items.map(item => buildLine(cart, item, this.carts(), this.products().get(item.productId),
-        this.stock().get(cart.id)?.get(item.productId) ?? null)),
+      cart.items.map(item => {
+        const product = this.products().get(item.productId);
+        const stock = this.stock().get(cart.id)?.get(item.productId) ?? null;
+        const estimate = cart.type === 'rent' ? estimateRental(cart.rentalDates, item, product) : undefined;
+        return buildLine(cart, item, this.carts(), product, stock, estimate);
+      }),
     ),
   );
   protected readonly purchaseLines = computed(() => this.lines().filter(line => line.cart.type === 'sale'));
@@ -61,7 +66,7 @@ export class ShoppingCart {
       return {
         cart,
         lines,
-        days: rentalDays(cart.rentalDates),
+        days: lines[0]?.days ?? null,
         total: totalJod(lines),
         available: lines.every(line => !line.issue),
       };
@@ -203,4 +208,14 @@ export class ShoppingCart {
   private setQuantityError(key: string, message: string): void {
     this.quantityErrors.update(errors => ({ ...errors, [key]: message }));
   }
+}
+
+function estimateRental(dates: RentalDates | null, item: CartItem, product: CatalogProduct | null | undefined) {
+  const days = dates ? rentalDays(dates.startDate, dates.endDate) : 0;
+  // Commerce cart dates require the end to follow the start.
+  if (days < 2) return { days: null, totalFils: null };
+  const totalFils = product && isRentable(product)
+    ? Math.round(rentalCost(product, days, item.quantity).cost * 1000)
+    : null;
+  return { days, totalFils };
 }

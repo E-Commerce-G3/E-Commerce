@@ -11,6 +11,7 @@ export interface CatalogProduct {
   offerType: string;
   salePrice: number;
   dailyRentalPrice: number;
+  weeklyRentalPrice?: number;
   quantity: number;
 }
 
