@@ -1,73 +1,84 @@
+<!-- Page 38 · My Profile · Owner: P6 Amani · Redesign v2 (Airbnb account settings) -->
 <section class="page-narrow acc" aria-labelledby="profile-title">
-  <header class="acc-head">
-    <div>
-      <h1 id="profile-title">Profile</h1>
-      <p>Review the contact details linked to your account.</p>
+  <ui-page-header title="Profile" description="Review the contact details linked to your account." />
+  <span id="profile-title" class="sr-only">Profile</span>
+
+  <!-- Account activity tiles -->
+  <section class="acc-activity" aria-labelledby="activity-title">
+    <div class="acc-section-title">
+      <h2 id="activity-title">Account activity</h2>
+      <p>Your orders, rentals and bookings linked to this account.</p>
     </div>
-  </header>
+    <nav class="acc-tiles" aria-label="Account activity links">
+      <a class="acc-tile" routerLink="/account/orders"><ui-icon name="cart" [size]="24" /><strong>Purchases</strong></a>
+      <a class="acc-tile" routerLink="/account/rentals"><ui-icon name="calendar" [size]="24" /><strong>Rentals</strong></a>
+      <a class="acc-tile" routerLink="/account/bookings"><ui-icon name="services" [size]="24" /><strong>Bookings</strong></a>
+      <a class="acc-tile" routerLink="/account/addresses"><ui-icon name="location" [size]="24" /><strong>Addresses</strong></a>
+      <a class="acc-tile" routerLink="/account/reviews"><ui-icon name="star" [size]="24" /><strong>Reviews</strong></a>
+    </nav>
+  </section>
 
   @if (state() === 'loading') {
     <div class="skeleton sk-block" role="status" aria-busy="true" aria-label="Loading your profile…"></div>
   } @else if (state() === 'error') {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert alert-danger acc-notice" role="alert">
       <p><strong>Your profile couldn't be loaded.</strong> Check your connection and try again.</p>
       <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
     </div>
   } @else if (state() === 'missing') {
-    <section class="empty-state" role="status">
-      <h2>Finish setting up your profile</h2>
-      <p>Your account exists, but its contact profile wasn't saved during sign-up. Create it now to use addresses and orders.</p>
+    <ui-empty-state icon="user" title="Finish setting up your profile" text="Your account exists, but its contact profile wasn't saved during sign-up. Create it now to use addresses and orders.">
       @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
       <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createProfile()">
         {{ saving() ? 'Creating…' : 'Create profile' }}
       </button>
-    </section>
+    </ui-empty-state>
   } @else {
-    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="card" novalidate>
-      <div>
+    <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="acc-section" novalidate>
+      <div class="acc-section-title">
         <h2>Contact details</h2>
-        <p class="body-meta">Your email is your sign-in email and can't be changed here.</p>
+        <p>Your email is your sign-in email and can't be changed here.</p>
       </div>
+      <div class="acc-fields">
+        <label class="field" for="profile-name" [class.invalid]="profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid">
+          <span>Name <b aria-hidden="true">*</b></span>
+          <input id="profile-name" name="name" [(ngModel)]="profile.name" required autocomplete="name" [disabled]="saving()" />
+          @if (profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid) {
+            <span class="field-error">Enter your name.</span>
+          }
+        </label>
 
-      <label class="field" for="profile-name" [class.invalid]="profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid">
-        <span>Name <b aria-hidden="true">*</b></span>
-        <input id="profile-name" name="name" [(ngModel)]="profile.name" required autocomplete="name" [disabled]="saving()" />
-        @if (profileForm.controls['name']?.touched && profileForm.controls['name']?.invalid) {
-          <span class="field-error">Enter your name.</span>
-        }
-      </label>
+        <label class="field" for="profile-email">
+          <span>Email</span>
+          <input id="profile-email" name="email" [ngModel]="profile.email" type="email" autocomplete="email" readonly />
+        </label>
 
-      <label class="field" for="profile-email">
-        <span>Email</span>
-        <input id="profile-email" name="email" [ngModel]="profile.email" type="email" autocomplete="email" readonly />
-      </label>
+        <label class="field" for="profile-phone" [class.invalid]="profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid">
+          <span>Phone number <small>(optional)</small></span>
+          <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" [disabled]="saving()" />
+          @if (profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid) {
+            <span class="field-error">Use 7 to 15 digits. The number may start with +.</span>
+          }
+        </label>
 
-      <label class="field" for="profile-phone" [class.invalid]="profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid">
-        <span>Phone number <small>(optional)</small></span>
-        <input id="profile-phone" name="phone" [(ngModel)]="profile.phone" type="tel" autocomplete="tel" pattern="^\+?[0-9]{7,15}$" [disabled]="saving()" />
-        @if (profileForm.controls['phone']?.touched && profileForm.controls['phone']?.invalid) {
-          <span class="field-error">Use 7 to 15 digits. The number may start with +.</span>
-        }
-      </label>
-
-      <div aria-live="polite">
-        @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
-        @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-primary" type="submit" [disabled]="saving() || profileForm.invalid">
-          {{ saving() ? 'Saving…' : 'Save changes' }}
-        </button>
+        <div aria-live="polite">
+          @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
+          @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" [disabled]="saving() || profileForm.invalid">
+            {{ saving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
       </div>
     </form>
   }
 
-  <section class="card" aria-labelledby="password-title">
-    <div>
+  <section class="acc-section" aria-labelledby="password-title">
+    <div class="acc-section-title">
       <h2 id="password-title">Password</h2>
-      <p class="body-meta">Enter your current password, then the new one. Passwords are never stored in Eventory data.</p>
+      <p>Enter your current password, then the new one. Passwords are never stored in Eventory data.</p>
     </div>
-    <form #passwordForm="ngForm" class="stack-4" (ngSubmit)="changePassword(passwordForm)" novalidate>
+    <form #passwordForm="ngForm" class="acc-fields" (ngSubmit)="changePassword(passwordForm)" novalidate>
       <label class="field" for="current-password" [class.invalid]="passwordForm.controls['current']?.touched && passwordForm.controls['current']?.invalid">
         <span>Current password <b aria-hidden="true">*</b></span>
         <input id="current-password" name="current" type="password" autocomplete="current-password"
@@ -102,19 +113,5 @@
         </button>
       </div>
     </form>
-  </section>
-
-  <section class="card" aria-labelledby="activity-title">
-    <div>
-      <h2 id="activity-title">Account activity</h2>
-      <p class="body-meta">Your orders, rentals and bookings linked to this account.</p>
-    </div>
-    <nav class="activity-links" aria-label="Account activity links">
-      <a routerLink="/account/orders">Purchases <span aria-hidden="true">›</span></a>
-      <a routerLink="/account/rentals">Rentals <span aria-hidden="true">›</span></a>
-      <a routerLink="/account/bookings">Bookings <span aria-hidden="true">›</span></a>
-      <a routerLink="/account/addresses">Addresses <span aria-hidden="true">›</span></a>
-      <a routerLink="/account/reviews">Reviews <span aria-hidden="true">›</span></a>
-    </nav>
   </section>
 </section>

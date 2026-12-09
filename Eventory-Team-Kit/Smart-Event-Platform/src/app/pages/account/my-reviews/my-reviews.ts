@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
+import { computed, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -27,7 +28,7 @@ const targetLabels: Record<string, string> = {
  */
 @Component({
   selector: 'app-my-reviews',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
   templateUrl: './my-reviews.html',
   styleUrls: ['../account.css', './my-reviews.css'],
 })
@@ -39,6 +40,8 @@ export class MyReviews {
   protected readonly loadError = signal(false);
   protected readonly reviews = signal<Review[]>([]);
   protected readonly editingId = signal<string | undefined>(undefined);
+  /** View-only: the review open in the edit sheet. */
+  protected readonly editingReview = computed(() => this.reviews().find((r) => r.id === this.editingId()) ?? null);
   protected readonly editingContent = signal('');
   protected readonly editingRating = signal(5);
   protected readonly deleteCandidate = signal<Review | undefined>(undefined);

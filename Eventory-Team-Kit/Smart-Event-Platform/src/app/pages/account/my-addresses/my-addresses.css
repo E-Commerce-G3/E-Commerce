@@ -1,10 +1,16 @@
-/* My addresses. Shared classes from ui.css and ../account.css. */
-.address-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-md); }
-.address-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-5); }
-.address-row + .address-row { border-block-start: 1px solid var(--border-soft); }
-.address-row h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-1); font-size: var(--text-base); }
-.row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding-block-start: var(--space-4); }
+/* Page 39 · My addresses · redesign v2 (Airbnb account settings). Shared classes from ui.css and ../account.css. */
+.acc-crumb { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.acc-crumb:hover { text-decoration: underline; }
+.acc-crumb:dir(rtl) ui-icon { transform: scaleX(-1); }
+.address-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.address-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+.address-icon { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: var(--radius-pill); background: var(--surface); }
+.address-text { display: grid; gap: var(--space-1); justify-items: start; min-inline-size: 0; }
+.address-text h2 { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.address-text p { margin: 0; color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.address-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.delete-body { display: grid; gap: var(--space-4); }
+.delete-body p { margin: 0; }
 .span-all { grid-column: 1 / -1; }
-.btn-icon svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 @media (max-width: 639px) { .address-form { grid-template-columns: minmax(0, 1fr); } }

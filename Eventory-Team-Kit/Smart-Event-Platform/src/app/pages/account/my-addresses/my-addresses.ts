@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ const emptyDraft = () => ({
  */
 @Component({
   selector: 'app-my-addresses',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
   templateUrl: './my-addresses.html',
   styleUrls: ['../account.css', './my-addresses.css'],
 })

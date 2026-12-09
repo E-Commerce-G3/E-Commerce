@@ -1,3 +1,4 @@
+import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ type LoadState = 'loading' | 'ready' | 'missing' | 'error';
  */
 @Component({
   selector: 'app-my-profile',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './my-profile.html',
   styleUrls: ['../account.css', './my-profile.css'],
 })

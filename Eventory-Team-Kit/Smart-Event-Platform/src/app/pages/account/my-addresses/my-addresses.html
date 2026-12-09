@@ -1,43 +1,41 @@
+<!-- Page 39 · My Addresses · Owner: P6 Amani · Redesign v2 (Airbnb account settings) -->
 <section class="page-narrow acc" aria-labelledby="addresses-title">
-  <header class="acc-head">
-    <div>
-      <a class="acc-crumb" routerLink="/account/profile">Profile</a>
-      <h1 id="addresses-title">Addresses</h1>
-      <p>Manage your delivery addresses and event locations.</p>
-    </div>
+  <ui-page-header title="Addresses" description="Manage your delivery addresses and event locations.">
+    <a headerMeta class="acc-crumb" routerLink="/account/profile"><ui-icon name="chevron-left" [size]="14" /> Profile</a>
     @if (state() === 'ready') {
-      <button class="btn btn-primary" type="button" (click)="openAddForm()">Add address</button>
+      <button class="btn btn-primary" type="button" (click)="openAddForm()"><ui-icon name="plus" [size]="16" /> Add address</button>
     }
-  </header>
+  </ui-page-header>
+  <span id="addresses-title" class="sr-only">Addresses</span>
 
   @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
   @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
 
   @if (state() === 'loading') {
-    <div class="stack-3" role="status" aria-busy="true">
+    <div class="address-grid" aria-busy="true">
       <span class="sr-only">Loading addresses…</span>
       @for (i of [1, 2]; track i) { <div class="skeleton sk-line"></div> }
     </div>
   } @else if (state() === 'error') {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert alert-danger acc-notice" role="alert">
       <p><strong>Your addresses couldn't be loaded.</strong> Check your connection and try again.</p>
       <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
     </div>
   } @else if (state() === 'missing') {
-    <section class="empty-state" role="status">
-      <h2>No profile yet</h2>
-      <p>Create your profile first, then add your addresses.</p>
+    <ui-empty-state icon="user" title="No profile yet" text="Create your profile first, then add your addresses.">
       <a class="btn btn-outline" routerLink="/account/profile">Open profile</a>
-    </section>
+    </ui-empty-state>
   } @else if (addresses().length) {
-    <ul class="address-list" aria-label="My addresses">
+    <ul class="address-grid" aria-label="My addresses">
       @for (address of addresses(); track address.id) {
-        <li class="address-row">
-          <div>
-            <h2>{{ address.label }} <span class="badge">{{ address.kind === 'event' ? 'Event location' : 'Delivery' }}</span></h2>
-            @for (line of details(address); track $index) { <p class="body-meta">{{ line }}</p> }
+        <li class="address-card">
+          <span class="address-icon" aria-hidden="true"><ui-icon [name]="address.kind === 'event' ? 'party' : 'home'" [size]="20" /></span>
+          <div class="address-text">
+            <h2>{{ address.label }}</h2>
+            <span class="badge">{{ address.kind === 'event' ? 'Event location' : 'Delivery' }}</span>
+            @for (line of details(address); track $index) { <p>{{ line }}</p> }
           </div>
-          <div class="row-actions">
+          <div class="address-actions">
             <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="openEditForm(address)">Edit</button>
             <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="requestDelete(address)">Delete</button>
           </div>
@@ -45,68 +43,61 @@
       }
     </ul>
   } @else {
-    <section class="empty-state" role="status">
-      <h2>No saved addresses</h2>
-      <p>Add an address to use at checkout and for equipment rentals.</p>
-      <button class="btn btn-outline" type="button" (click)="openAddForm()">Add address</button>
-    </section>
+    <ui-empty-state icon="location" title="No saved addresses" text="Add an address to use at checkout and for equipment rentals.">
+      <button class="btn btn-primary" type="button" (click)="openAddForm()">Add address</button>
+    </ui-empty-state>
   }
 
-  @if (formOpen()) {
-    <div class="sheet-backdrop" role="presentation">
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="address-form-title">
-        <div class="sheet-head">
-          <h2 id="address-form-title">{{ editingAddressId() ? 'Edit address' : 'Add address' }}</h2>
-          <button class="btn-icon" type="button" aria-label="Close" (click)="closeForm()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <!-- Add / edit address -->
+  <ui-sheet [open]="formOpen()" [title]="editingAddressId() ? 'Edit address' : 'Add address'" (closed)="!saving() && closeForm()">
+    @if (formOpen()) {
+      <form #addressForm="ngForm" class="address-form" (ngSubmit)="saveAddress(addressForm)" novalidate>
+        <label class="field" [class.invalid]="addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid"><span>Address name <b aria-hidden="true">*</b></span>
+          <input name="label" [(ngModel)]="draft.label" required maxlength="60" placeholder="Home" />
+          @if (addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid) { <span class="field-error">Enter an address name.</span> }
+        </label>
+        <label class="field"><span>Type</span>
+          <select name="kind" [(ngModel)]="draft.kind">
+            <option value="delivery">Delivery</option>
+            <option value="event">Event location</option>
+          </select>
+        </label>
+        <label class="field span-all" [class.invalid]="addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid"><span>Street and building <b aria-hidden="true">*</b></span>
+          <input name="addressLine1" [(ngModel)]="draft.addressLine1" required autocomplete="address-line1" />
+          @if (addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid) { <span class="field-error">Enter the street.</span> }
+        </label>
+        <label class="field span-all"><span>Apartment or floor <small>(optional)</small></span>
+          <input name="addressLine2" [(ngModel)]="draft.addressLine2" autocomplete="address-line2" />
+        </label>
+        <label class="field" [class.invalid]="addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid"><span>City <b aria-hidden="true">*</b></span>
+          <input name="city" [(ngModel)]="draft.city" required autocomplete="address-level2" />
+          @if (addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid) { <span class="field-error">Enter the city.</span> }
+        </label>
+        <label class="field" [class.invalid]="addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid"><span>Postal code <small>(optional)</small></span>
+          <input name="postalCode" [(ngModel)]="draft.postalCode" pattern="^[0-9]{5}$" inputmode="numeric" autocomplete="postal-code" />
+          @if (addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid) { <span class="field-error">Use 5 digits.</span> }
+        </label>
+        <label class="field span-all"><span>Country</span>
+          <input name="country" [(ngModel)]="draft.country" autocomplete="country-name" />
+        </label>
+        <div class="sheet-actions span-all">
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="closeForm()">Cancel</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
         </div>
-        <form #addressForm="ngForm" class="address-form" (ngSubmit)="saveAddress(addressForm)" novalidate>
-          <label class="field" [class.invalid]="addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid"><span>Address name <b aria-hidden="true">*</b></span>
-            <input name="label" [(ngModel)]="draft.label" required maxlength="60" placeholder="Home" />
-            @if (addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid) { <span class="field-error">Enter an address name.</span> }
-          </label>
-          <label class="field"><span>Type</span>
-            <select name="kind" [(ngModel)]="draft.kind">
-              <option value="delivery">Delivery</option>
-              <option value="event">Event location</option>
-            </select>
-          </label>
-          <label class="field span-all" [class.invalid]="addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid"><span>Street and building <b aria-hidden="true">*</b></span>
-            <input name="addressLine1" [(ngModel)]="draft.addressLine1" required autocomplete="address-line1" />
-            @if (addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid) { <span class="field-error">Enter the street.</span> }
-          </label>
-          <label class="field span-all"><span>Apartment or floor <small>(optional)</small></span>
-            <input name="addressLine2" [(ngModel)]="draft.addressLine2" autocomplete="address-line2" />
-          </label>
-          <label class="field" [class.invalid]="addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid"><span>City <b aria-hidden="true">*</b></span>
-            <input name="city" [(ngModel)]="draft.city" required autocomplete="address-level2" />
-            @if (addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid) { <span class="field-error">Enter the city.</span> }
-          </label>
-          <label class="field" [class.invalid]="addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid"><span>Postal code <small>(optional)</small></span>
-            <input name="postalCode" [(ngModel)]="draft.postalCode" pattern="^[0-9]{5}$" inputmode="numeric" autocomplete="postal-code" />
-            @if (addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid) { <span class="field-error">Use 5 digits.</span> }
-          </label>
-          <label class="field span-all"><span>Country</span>
-            <input name="country" [(ngModel)]="draft.country" autocomplete="country-name" />
-          </label>
-          <div class="sheet-actions span-all">
-            <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="closeForm()">Cancel</button>
-            <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  }
+      </form>
+    }
+  </ui-sheet>
 
-  @if (deleteCandidate(); as address) {
-    <div class="sheet-backdrop" role="presentation">
-      <section class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="delete-address-title" aria-describedby="delete-address-description">
-        <div class="sheet-head"><h2 id="delete-address-title">Delete this address?</h2></div>
-        <p id="delete-address-description" class="body-muted">Delete “{{ address.label }}”? Past orders keep their own copy of the address.</p>
+  <!-- Delete address -->
+  <ui-sheet [open]="!!deleteCandidate()" title="Delete this address?" (closed)="!saving() && cancelDelete()">
+    @if (deleteCandidate(); as address) {
+      <div class="delete-body">
+        <p id="delete-address-description">Delete “{{ address.label }}”? Past orders keep their own copy of the address.</p>
         <div class="sheet-actions">
           <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelDelete()">Cancel</button>
           <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="confirmDelete()">{{ saving() ? 'Deleting…' : 'Delete' }}</button>
         </div>
-      </section>
-    </div>
-  }
+      </div>
+    }
+  </ui-sheet>
 </section>
