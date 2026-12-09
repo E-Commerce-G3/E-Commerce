@@ -121,7 +121,9 @@ export class MoneyPipe implements PipeTransform {
     </div>
   `,
   styles: `
-    .locale { display: inline-flex; gap: var(--space-2); align-items: center; }
+    .locale { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; max-inline-size: 100%; }
+    label { min-inline-size: 0; max-inline-size: 100%; }
+    select { max-inline-size: 100%; }
     select { font: inherit; font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: inherit; }
     .compact select { min-block-size: 40px; padding-inline: var(--space-2); border-radius: var(--radius-pill); font-weight: 500; cursor: pointer; }
     select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

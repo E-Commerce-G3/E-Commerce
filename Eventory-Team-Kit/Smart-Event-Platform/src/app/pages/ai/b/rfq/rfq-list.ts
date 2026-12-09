@@ -1,3 +1,4 @@
+import { UiIcon, UiPageHeader } from '../../../../shared/ui';
 // Brief 22 · the customer's RFQs. Agent B.
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -8,17 +9,13 @@ import { jod, type Rfq } from '../advanced/advanced-models';
 
 @Component({
   selector: 'app-rfq-list',
-  imports: [RouterLink, AdvancedDataNote],
+  imports: [RouterLink, AdvancedDataNote, UiPageHeader, UiIcon],
   template: `
     <div class="adv-page stack-6">
-      <header class="row spread">
-        <div class="stack-2">
-          <p class="eyebrow">Brief feature 22 · RFQ & vendor bidding</p>
-          <h1>My quote requests</h1>
-          <p class="lead">Ask several suppliers at once, compare their offers, negotiate and pick the best one.</p>
-        </div>
-        <a routerLink="/rfqs/new" class="btn btn-primary">New request</a>
-      </header>
+      <ui-page-header title="My quote requests" description="Ask several suppliers at once, compare their offers, negotiate and pick the best one.">
+        <span headerMeta class="eyebrow">Brief feature 22 · RFQ & vendor bidding</span>
+        <a routerLink="/rfqs/new" class="btn btn-primary"><ui-icon name="plus" [size]="16" /> New request</a>
+      </ui-page-header>
       <app-advanced-data-note />
       @if (state() === 'loading') {
         <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>

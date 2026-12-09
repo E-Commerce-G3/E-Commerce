@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 29: Supplier Performance & Quality Score. Agent A (taken over from B on 2026-12-09).
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -30,15 +31,13 @@ interface Selected {
 
 @Component({
   selector: 'app-supplier-score',
-  imports: [RouterLink],
+  imports: [RouterLink, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 29</p>
-        <h1>Supplier scores</h1>
-        <p class="lead">How reliable each supplier is, from real rentals, bookings, reviews and listings. Each score says how much data it rests on.</p>
-      </header>
+      <ui-page-header title="Supplier scores" description="How reliable each supplier is, from real rentals, bookings, reviews and listings. Each score says how much data it rests on.">
+        <span headerMeta class="eyebrow">AI · Brief feature 29</span>
+      </ui-page-header>
 
       @if (error()) {<div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>}
       @if (busy() && !rows().length) {<p class="ai-working" role="status">Scoring suppliers…</p>}

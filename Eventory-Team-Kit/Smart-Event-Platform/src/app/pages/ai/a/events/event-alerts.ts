@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 28: Real-Time Notifications & Alerts. Agent A.
 // Reminders and warnings computed from the customer's own records (no model), refreshed every minute
 // while the page is open. "Mark as read" is remembered in this browser.
@@ -22,15 +23,13 @@ const REFRESH_MS = 60_000;
 
 @Component({
   selector: 'app-event-alerts',
-  imports: [RouterLink, EventsNav],
+  imports: [RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 28</p>
-        <h1>Alerts</h1>
-        <p class="lead">Reminders and warnings from your own bookings, rentals and orders. This page checks again every minute.</p>
-      </header>
+      <ui-page-header title="Alerts" description="Reminders and warnings from your own bookings, rentals and orders. This page checks again every minute.">
+        <span headerMeta class="eyebrow">My events · Brief feature 28</span>
+      </ui-page-header>
       <app-events-nav current="ai/events/alerts" />
 
       @if (signedIn() === false) {

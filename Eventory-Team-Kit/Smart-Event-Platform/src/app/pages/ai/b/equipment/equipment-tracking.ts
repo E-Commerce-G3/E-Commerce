@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 23 · Smart Inventory & Equipment Tracking (company, /company/equipment). Agent B.
 // Stock and availability come from Ahmad's InventoryApi and Ghaith's rentals (read-only).
 // This page adds what exists nowhere else: individual units with an asset tag (QR code),
@@ -33,7 +34,7 @@ declare const BarcodeDetector: { new (o?: { formats: string[] }): { detect(src: 
 
 @Component({
   selector: 'app-equipment-tracking',
-  imports: [FormsModule, RouterLink, AdvancedDataNote, ConditionCheck],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, ConditionCheck, UiPageHeader],
   templateUrl: './equipment-tracking.html',
   styleUrl: '../advanced/advanced.css',
   styles: `

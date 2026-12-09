@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 9 · AI Seller Assistant (company). Upload a product photo; AI drafts the name, description,
 // category, keywords, visible specifications and a starting price from similar products. The company
 // reviews every field, then publishes through Saif's ProductsApi (his validation rules apply). Agent B.
@@ -33,7 +34,7 @@ interface ListingForm {
 
 @Component({
   selector: 'app-seller-assistant',
-  imports: [FormsModule, RouterLink, ConditionCheck],
+  imports: [FormsModule, RouterLink, ConditionCheck, UiPageHeader],
   templateUrl: './seller-assistant.html',
   styleUrl: '../advanced/advanced.css',
   styles: `.preview { max-inline-size: 280px; border-radius: var(--radius-md); }`,

@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 1, 5, 13, 16, 17, 20, 21: the AI event planner. Agent A.
 // One shared event form (or one of the customer's own events) and seven tools, one per route,
 // so each brief feature has its own page and its own entry in the /ai hub.
@@ -28,7 +29,7 @@ interface Slot {
 
 @Component({
   selector: 'app-event-planner',
-  imports: [FormsModule, RouterLink, AiCards, FloorPlan, KeyValuePipe, TitleCasePipe],
+  imports: [FormsModule, RouterLink, AiCards, FloorPlan, KeyValuePipe, TitleCasePipe, UiPageHeader],
   styleUrl: '../../ai-page.css',
   templateUrl: './event-planner.html',
 })

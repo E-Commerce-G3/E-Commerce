@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 14: AI Customer Support. Agent A.
 import { Component, inject, signal } from '@angular/core';
 import type { AiChatTurn } from '../../../../services/ai-api';
@@ -10,16 +11,14 @@ export const SUPPORT_STARTERS = ['Where is my rental?', 'How does early return w
 
 @Component({
   selector: 'app-customer-support',
-  imports: [AiChat],
+  imports: [AiChat, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 14</p>
-        <h1>Customer support</h1>
-        <p class="lead">Questions about buying, renting, bookings, cancellation, delivery or your orders? Ask here.</p>
-        @if (!signedIn()) {<p class="body-meta">Log in to ask about your own orders, rentals and bookings.</p>}
-      </header>
+      <ui-page-header title="Customer support" description="Questions about buying, renting, bookings, cancellation, delivery or your orders? Ask here.">
+        <span headerMeta class="eyebrow">AI · Brief feature 14</span>
+      </ui-page-header>
+      @if (!signedIn()) {<p class="body-meta">Log in to ask about your own orders, rentals and bookings.</p>}
       <app-ai-chat
         class="chat"
         label="Customer support"

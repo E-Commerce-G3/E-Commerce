@@ -8,9 +8,10 @@
     @case ('error') { <p class="alert alert-danger" role="alert">The request could not be loaded. Refresh to try again.</p> }
     @case ('ready') {
       @if (rfq(); as r) {
-        <header class="stack-2">
-          <p class="eyebrow">Quote request #{{ r.id }} · {{ r.status }}</p>
-          <h1>{{ r.title }}</h1>
+        <ui-page-header [title]="r.title">
+          <span headerMeta class="eyebrow">Quote request #{{ r.id }} · {{ r.status }}</span>
+        </ui-page-header>
+        <div class="stack-1 rfq-meta">
           <p class="body-meta">
             {{ r.eventType }} · {{ r.eventDate }} · {{ r.location }} · {{ r.attendees }} guests · budget {{ jod(r.budget) }} · offers due {{ r.deadline }}
           </p>
@@ -18,7 +19,7 @@
             Sent to: {{ r.invitedCompanyIds.length ? '' : 'every supplier on Eventory' }}
             @for (id of r.invitedCompanyIds; track id; let last = $last) { {{ company(id) }}{{ last ? '' : ', ' }} }
           </p>
-        </header>
+        </div>
 
         @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
         @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }

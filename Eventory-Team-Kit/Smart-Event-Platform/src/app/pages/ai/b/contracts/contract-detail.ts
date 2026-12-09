@@ -1,3 +1,4 @@
+import { UiIcon, UiPageHeader } from '../../../../shared/ui';
 // Brief 24 · one digital contract, for the company (/company/contracts/:id) or the customer
 // (/contracts/:id). Lifecycle: draft → sent (company signed) → signed (customer signed) →
 // active (condition before delivery recorded) → closed (condition after return, deposit settled).
@@ -17,7 +18,7 @@ import { QuoteInsight } from '../quotes/quote-insight';
 
 @Component({
   selector: 'app-contract-detail',
-  imports: [FormsModule, RouterLink, AdvancedDataNote, QuoteInsight, ConditionCheck],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, QuoteInsight, ConditionCheck, UiPageHeader, UiIcon],
   templateUrl: './contract-detail.html',
   styleUrl: '../advanced/advanced.css',
 })

@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 22 · RFQ & Vendor Bidding, supplier side: see open requests, send or revise an offer
 // (with AI pricing from the company's own catalog), answer the customer's negotiation. Agent B.
 import { Component, computed, inject, signal } from '@angular/core';
@@ -22,7 +23,7 @@ interface BidForm {
 
 @Component({
   selector: 'app-company-rfqs',
-  imports: [FormsModule, RouterLink, AdvancedDataNote],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, UiPageHeader],
   templateUrl: './company-rfqs.html',
   styleUrl: '../advanced/advanced.css',
 })

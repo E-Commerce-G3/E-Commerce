@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 18 · AI Contract & Quote Analyzer page: paste or photograph up to 4 quotes, rental
 // agreements or service contracts; the AI extracts the terms, flags hidden costs and compares them. Agent B.
 import { Component, signal, viewChild } from '@angular/core';
@@ -27,14 +28,12 @@ Customer is liable for any damage at full replacement cost.`;
 
 @Component({
   selector: 'app-quote-analyzer',
-  imports: [FormsModule, RouterLink, QuoteInsight],
+  imports: [FormsModule, RouterLink, QuoteInsight, UiPageHeader],
   template: `
     <div class="adv-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 18</p>
-        <h1>Contract & quote analyzer</h1>
-        <p class="lead">Paste or photograph supplier quotes, rental agreements or service contracts. The AI pulls out prices and terms, spots hidden costs and risky clauses, and compares up to four offers.</p>
-      </header>
+      <ui-page-header title="Contract & quote analyzer" description="Paste or photograph supplier quotes, rental agreements or service contracts. The AI pulls out prices and terms, spots hidden costs and risky clauses, and compares up to four offers.">
+        <span headerMeta class="eyebrow">AI · Brief feature 18</span>
+      </ui-page-header>
 
       <div class="doc-grid">
         @for (d of docs(); track $index; let i = $index) {

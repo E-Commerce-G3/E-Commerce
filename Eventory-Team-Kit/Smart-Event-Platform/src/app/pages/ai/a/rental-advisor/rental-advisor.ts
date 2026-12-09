@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 7: AI Rental Advisor (rent or buy?). Agent A.
 // Opens with ?productId=... preselected (e.g. linked from a product).
 import { Component, inject, signal } from '@angular/core';
@@ -13,15 +14,13 @@ import { wholeNumber } from '../form-checks';
 
 @Component({
   selector: 'app-rental-advisor',
-  imports: [FormsModule, AiCards],
+  imports: [FormsModule, AiCards, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 7</p>
-        <h1>Rent or buy?</h1>
-        <p class="lead">Tell me how often you'll use the equipment. I'll work out the real cost of renting against buying and tell you which is cheaper.</p>
-      </header>
+      <ui-page-header title="Rent or buy?" description="Tell me how often you'll use the equipment. I'll work out the real cost of renting against buying and tell you which is cheaper.">
+        <span headerMeta class="eyebrow">AI · Brief feature 7</span>
+      </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="advise($event)" novalidate>
         <div class="field wide" [class.invalid]="errors()['product']">

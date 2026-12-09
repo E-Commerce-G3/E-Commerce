@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 22 · one RFQ for the customer: compare the suppliers' bids, negotiate, accept one.
 // Accepting creates the draft digital contract (brief 24). Agent B.
 import { Component, computed, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ import { QuoteInsight } from '../quotes/quote-insight';
 
 @Component({
   selector: 'app-rfq-detail',
-  imports: [FormsModule, RouterLink, AdvancedDataNote, QuoteInsight],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, QuoteInsight, UiPageHeader],
   templateUrl: './rfq-detail.html',
   styleUrl: '../advanced/advanced.css',
 })

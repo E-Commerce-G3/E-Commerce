@@ -3,17 +3,18 @@ import { Component, inject, input, signal } from '@angular/core';
 import type { AiCard, AiCardAction } from '../../services/ai-api';
 import { AiActions } from './ai-actions';
 import { MoneyPipe } from '../i18n/locale';
+import { UiPhoto } from '../ui';
 
 @Component({
   selector: 'app-ai-cards',
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, UiPhoto],
   template: `
     @if (cards().length) {
       <ul class="ai-cards" [class.compact]="compact()">
         @for (card of cards(); track card.kind + card.id) {
           <li class="ai-card">
             @if (card.image) {
-              <img [src]="card.image" [alt]="card.title" loading="lazy" />
+              <ui-photo class="ai-card-photo" [src]="card.image" [alt]="card.title" [label]="card.title" [ratio]="compact() ? '1/1' : '4/3'" />
             }
             <div class="ai-card-body stack-2">
               <p class="ai-card-title">{{ card.title }}</p>
@@ -64,8 +65,8 @@ import { MoneyPipe } from '../i18n/locale';
     .ai-cards.compact { grid-template-columns: 1fr; gap: var(--space-3); }
     .ai-card { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
     .ai-cards.compact .ai-card { flex-direction: row; align-items: flex-start; }
-    .ai-card img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); background: var(--surface); }
-    .ai-cards.compact .ai-card img { inline-size: 88px; aspect-ratio: 1; flex: none; border-radius: var(--radius-md); }
+    .ai-card-photo { inline-size: 100%; }
+    .ai-cards.compact .ai-card-photo { inline-size: 88px; flex: none; }
     .ai-card-body { min-inline-size: 0; }
     .ai-card-title { font-weight: 600; margin: 0; }
     .ai-card-price { font-weight: 600; margin: 0; }

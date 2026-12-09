@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 25: Event Management Dashboard. Agent A.
 // One event at a glance: readiness checklist, linked rentals, bookings and orders, budget, and AI next steps.
 import { Component, inject, input, signal, type OnInit } from '@angular/core';
@@ -25,16 +26,14 @@ interface DashboardResult {
 
 @Component({
   selector: 'app-event-dashboard',
-  imports: [FormsModule, RouterLink, EventsNav],
+  imports: [FormsModule, RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
       @if (!embedded()) {
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 25</p>
-        <h1>Event dashboard</h1>
-        <p class="lead">One event at a glance: readiness, bookings, rentals, budget and what to do next.</p>
-      </header>
+      <ui-page-header title="Event dashboard" description="One event at a glance: readiness, bookings, rentals, budget and what to do next.">
+        <span headerMeta class="eyebrow">My events · Brief feature 25</span>
+      </ui-page-header>
       <app-events-nav current="ai/events" />
       }
 

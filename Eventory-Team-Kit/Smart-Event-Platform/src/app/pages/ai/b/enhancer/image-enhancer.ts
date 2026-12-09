@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 10 · AI Product Image Enhancer (company). The vision model reviews the photo and picks the
 // edits; the edits run in the browser on a canvas (free, private, no extra service). The company
 // adjusts the sliders, compares before/after and downloads the result. Agent B.
@@ -11,14 +12,12 @@ import { DEFAULT_OPTIONS, enhance, loadImage, type EnhanceOptions } from './imag
 
 @Component({
   selector: 'app-image-enhancer',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader],
   template: `
     <div class="adv-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 10</p>
-        <h1>Product image enhancer</h1>
-        <p class="lead">Upload an equipment photo. The AI reviews it and picks the fixes: lighting, sharpness, a clean white background and cropping. The edits run in your browser; nothing is uploaded except the photo the AI reviews.</p>
-      </header>
+      <ui-page-header title="Product image enhancer" description="Upload an equipment photo. The AI reviews it and picks the fixes: lighting, sharpness, a clean white background and cropping. The edits run in your browser; nothing is uploaded except the photo the AI reviews.">
+        <span headerMeta class="eyebrow">AI · Brief feature 10</span>
+      </ui-page-header>
 
       <section class="card stack-4">
         <div class="field">

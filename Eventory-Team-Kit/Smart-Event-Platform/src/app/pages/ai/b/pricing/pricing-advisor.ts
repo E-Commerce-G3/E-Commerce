@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 19 · AI Dynamic Pricing Advisor (company). The server measures demand, stock use, competitor
 // prices and the season for each of the company's products; the AI turns them into suggested prices
 // with reasons. Nothing is written here: the company applies a price in Saif's Manage Products. Agent B.
@@ -10,7 +11,7 @@ import { jod } from '../advanced/advanced-models';
 
 @Component({
   selector: 'app-pricing-advisor',
-  imports: [RouterLink],
+  imports: [RouterLink, UiPageHeader],
   templateUrl: './pricing-advisor.html',
   styleUrl: '../advanced/advanced.css',
 })

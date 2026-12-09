@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 26: Event Collaboration & Team Management. Agent A.
 // The organiser lists the team with roles; the AI splits the preparation into tasks with owners, due dates
 // and priorities. Members can be emailed their own tasks. The plan is kept in this browser until the
@@ -37,15 +38,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 @Component({
   selector: 'app-event-team',
-  imports: [FormsModule, EventsNav],
+  imports: [FormsModule, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 26</p>
-        <h1>Team plan</h1>
-        <p class="lead">List your team and their roles. The AI splits the preparation so everyone has fair, clear tasks with due dates.</p>
-      </header>
+      <ui-page-header title="Team plan" description="List your team and their roles. The AI splits the preparation so everyone has fair, clear tasks with due dates.">
+        <span headerMeta class="eyebrow">My events · Brief feature 26</span>
+      </ui-page-header>
       <app-events-nav current="ai/events/team" />
 
       <form class="card ai-result ai-form" (submit)="run($event)" novalidate>

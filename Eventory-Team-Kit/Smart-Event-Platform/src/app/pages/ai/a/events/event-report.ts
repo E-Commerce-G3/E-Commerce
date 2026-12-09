@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 30: Post-Event Analytics & Performance Reports. Agent A.
 // The organiser enters what happened; the server computes attendance, cost per guest, budget result and a score,
 // and the model writes highlights, issues, lessons and actions for next time from those numbers.
@@ -32,15 +33,13 @@ interface Report {
 
 @Component({
   selector: 'app-event-report',
-  imports: [FormsModule, RouterLink, EventsNav],
+  imports: [FormsModule, RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 30</p>
-        <h1>Post-event report</h1>
-        <p class="lead">After the event, enter what happened. You get attendance, cost per guest, the budget result, a score, and lessons for next time.</p>
-      </header>
+      <ui-page-header title="Post-event report" description="After the event, enter what happened. You get attendance, cost per guest, the budget result, a score, and lessons for next time.">
+        <span headerMeta class="eyebrow">My events · Brief feature 30</span>
+      </ui-page-header>
       <app-events-nav current="ai/events/report" />
 
       <form class="card ai-result ai-form" (submit)="run($event)" novalidate>

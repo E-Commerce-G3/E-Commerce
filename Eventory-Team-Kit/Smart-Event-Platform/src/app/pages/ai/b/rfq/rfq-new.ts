@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 22 · RFQ & Vendor Bidding: the customer writes a Request for Quotation (with AI help)
 // and sends it to several suppliers at once. Agent B.
 import { Component, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ import { isAmount, isIsoDate, isWholeQuantity, todayIso, type Rfq, type RfqItem 
 
 @Component({
   selector: 'app-rfq-new',
-  imports: [FormsModule, RouterLink, AdvancedDataNote],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, UiPageHeader],
   templateUrl: './rfq-new.html',
   styleUrl: '../advanced/advanced.css',
 })
