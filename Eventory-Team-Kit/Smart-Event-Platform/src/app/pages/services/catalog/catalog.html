@@ -244,6 +244,38 @@
             <p>No dates listed.</p>
           }
           <a class="action" [routerLink]="['/', kind(), entry.id, 'book']">Book</a>
+          @if (!api().isDemo) {
+            @if (!signedInUid()) {
+              <a
+                class="secondary wishlist-action"
+                routerLink="/login"
+                [queryParams]="{ returnUrl: wishlistReturnUrl() }"
+              >
+                Sign in to save
+              </a>
+            } @else if (saved().key === wishlistKey()) {
+              @if (saved().status === 'error') {
+                <button class="secondary wishlist-action" type="button" (click)="retryWishlist()">
+                  Retry wishlist
+                </button>
+              } @else {
+                <button
+                  class="secondary wishlist-action"
+                  type="button"
+                  [disabled]="wishlistBusy() || saved().status === 'loading'"
+                  [attr.aria-pressed]="!!saved().item"
+                  (click)="toggleWishlist()"
+                >
+                  {{ saved().item ? 'Remove from wishlist' : 'Save to wishlist' }}
+                </button>
+              }
+              @if (wishlistNotice(); as notice) {
+                @if (notice.key === wishlistKey()) {
+                  <p role="alert" class="error">{{ notice.message }}</p>
+                }
+              }
+            }
+          }
         </aside>
       </div>
     }

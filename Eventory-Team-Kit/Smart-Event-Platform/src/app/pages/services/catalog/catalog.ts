@@ -1,9 +1,13 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import { AuthService } from '../../../services/auth';
+import { CategoryService } from '../../../services/categories-api';
+import { ReviewsApi } from '../../../services/reviews-api';
+import { WishlistsApi } from '../../../services/wishlists-api';
+import type { Review } from '../../../models/review';
 import { CompaniesApi } from '../../../services/companies-api';
 import { Service } from '../../../models/service';
 import { Venue } from '../../../models/venue';
@@ -18,20 +22,6 @@ import { VenuesApi } from '../../../services/venues-api';
 export type CatalogKind = 'services' | 'venues' | 'catering';
 type Item = Service | Venue | Catering;
 type Result = { state: 'loading' | 'ready' | 'error' | 'missing'; items: Item[] };
-
-interface CatalogReview {
-  id: string;
-  targetId: string;
-  targetType: string;
-  rating: number;
-  review: string;
-}
-
-interface ServiceCategory {
-  id: string;
-  name: string;
-  type: string;
-}
 
 const reviewTarget = { services: 'service', venues: 'venue', catering: 'catering' } as const;
 
@@ -59,7 +49,14 @@ const headings = {
 export class ProviderCatalog {
   readonly kind = input.required<CatalogKind>();
   readonly detail = input(false);
-  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly categoryApi = inject(CategoryService);
+  private readonly reviewsApi = inject(ReviewsApi);
+  private readonly wishlistsApi = inject(WishlistsApi);
+  private readonly refreshWishlist = signal(0);
+  protected readonly wishlistBusy = signal(false);
+  protected readonly wishlistNotice = signal<{ key: string; message: string } | null>(null);
   private readonly route = inject(ActivatedRoute);
   private readonly services = inject(ServicesApi);
   private readonly venues = inject(VenuesApi);
@@ -112,6 +109,76 @@ export class ProviderCatalog {
     { initialValue: { state: 'loading', items: [] } as Result },
   );
   protected readonly item = computed(() => this.result().items[0]);
+  protected readonly signedInUid = this.auth.currentUid;
+  private readonly wishlistTarget = computed(() => {
+    const customerId = this.signedInUid();
+    const itemId = this.item()?.id;
+    if (!this.detail() || !customerId || !itemId || this.api().isDemo) return null;
+    return { customerId, itemId, itemType: reviewTarget[this.kind()] };
+  });
+  protected readonly wishlistKey = computed(() => this.targetKey(this.wishlistTarget()));
+  protected readonly saved = toSignal(
+    combineLatest([toObservable(this.wishlistTarget), toObservable(this.refreshWishlist)]).pipe(
+      switchMap(([target]) => {
+        const key = this.targetKey(target);
+        if (!target) return of({ key, item: null, status: 'ready' as const });
+        return this.wishlistsApi.find(target.customerId, target.itemId, target.itemType).pipe(
+          map((item) => ({ key, item, status: 'ready' as const })),
+          startWith({ key, item: null, status: 'loading' as const }),
+          catchError(() => of({ key, item: null, status: 'error' as const })),
+        );
+      }),
+    ),
+    {
+      initialValue: { key: '', item: null, status: 'ready' as const },
+    },
+  );
+
+  private targetKey(
+    target: { customerId: string; itemType: string; itemId: string } | null,
+  ): string {
+    return target ? JSON.stringify([target.customerId, target.itemType, target.itemId]) : '';
+  }
+
+  protected retryWishlist(): void {
+    this.refreshWishlist.update((value) => value + 1);
+  }
+
+  protected async toggleWishlist(): Promise<void> {
+    const target = this.wishlistTarget();
+    const key = this.wishlistKey();
+    const saved = this.saved();
+    if (!target || saved.key !== key || saved.status !== 'ready' || this.wishlistBusy()) return;
+
+    this.wishlistBusy.set(true);
+    this.wishlistNotice.set(null);
+    try {
+      const access = await this.auth.sessionAccess();
+      if (this.wishlistKey() !== key) return;
+      if (
+        !access ||
+        access.user.uid !== target.customerId ||
+        access.account?.accountType !== 'customer' ||
+        access.account.status !== 'active'
+      ) {
+        this.wishlistNotice.set({ key, message: 'A signed-in customer account is required.' });
+        return;
+      }
+      if (saved.item) {
+        await firstValueFrom(this.wishlistsApi.remove(saved.item.id));
+      } else {
+        await firstValueFrom(this.wishlistsApi.add(target));
+      }
+      this.retryWishlist();
+    } catch {
+      this.wishlistNotice.set({ key, message: 'Could not update your wishlist. Try again.' });
+    } finally {
+      this.wishlistBusy.set(false);
+    }
+  }
+
+  protected readonly wishlistReturnUrl = () => this.router.url;
+
   protected readonly packages = toSignal(
     toObservable(this.item).pipe(
       switchMap((item) =>
@@ -145,17 +212,19 @@ export class ProviderCatalog {
   );
   // Provider names from Amani's CompaniesApi (the only source of companies), visible listings only.
   private readonly companies = toSignal(
-    inject(CompaniesApi).getCompanies().pipe(
-      map(
-        (items) =>
-          new Map(
-            items
-              .filter((item) => item.status === 'visible' && item.name.trim())
-              .map((item) => [item.id, item.name]),
-          ),
+    inject(CompaniesApi)
+      .getCompanies()
+      .pipe(
+        map(
+          (items) =>
+            new Map(
+              items
+                .filter((item) => item.status === 'visible' && item.name.trim())
+                .map((item) => [item.id, item.name]),
+            ),
+        ),
+        catchError(() => of(new Map<string, string>())),
       ),
-      catchError(() => of(new Map<string, string>())),
-    ),
     { initialValue: new Map<string, string>() },
   );
 
@@ -166,8 +235,8 @@ export class ProviderCatalog {
   private readonly serviceCategories = toSignal(
     toObservable(this.kind).pipe(
       switchMap((kind) =>
-        kind === 'services' && environment.api.admin
-          ? this.http.get<ServiceCategory[]>(environment.api.admin + '/categories').pipe(
+        kind === 'services'
+          ? this.categoryApi.getCategories().pipe(
               map(
                 (items) =>
                   new Map(
@@ -190,32 +259,23 @@ export class ProviderCatalog {
   protected readonly reviewState = toSignal(
     toObservable(this.kind).pipe(
       switchMap((kind) =>
-        environment.api.products
-          ? this.http
-              .get<CatalogReview[]>(environment.api.products + '/reviews', {
-                params: { targetType: reviewTarget[kind] },
-              })
-              .pipe(
-                map((records) => ({
-                  status: 'ready' as const,
-                  records: records.filter(
-                    (record) =>
-                      record.targetType === reviewTarget[kind] &&
-                      Number.isFinite(Number(record.rating)) &&
-                      Number(record.rating) >= 1 &&
-                      Number(record.rating) <= 5,
-                  ),
-                })),
-                startWith({ status: 'loading' as const, records: [] }),
-                catchError(() => of({ status: 'error' as const, records: [] })),
-              )
-          : of({ status: 'error' as const, records: [] }),
+        this.reviewsApi.list({ targetType: reviewTarget[kind] }).pipe(
+          map((records) => ({
+            status: 'ready' as const,
+            records: records.filter((record) => {
+              const rating = Number(record.rating);
+              return Number.isFinite(rating) && rating >= 1 && rating <= 5;
+            }),
+          })),
+          startWith({ status: 'loading' as const, records: [] }),
+          catchError(() => of({ status: 'error' as const, records: [] })),
+        ),
       ),
     ),
     { initialValue: { status: 'loading', records: [] } },
   );
   private readonly reviewsByItem = computed(() => {
-    const groups = new Map<string, CatalogReview[]>();
+    const groups = new Map<string, Review[]>();
     for (const review of this.reviewState().records) {
       const id = String(review.targetId);
       const entries = groups.get(id) ?? [];
@@ -225,7 +285,7 @@ export class ProviderCatalog {
     return groups;
   });
 
-  protected reviewsFor(id: string): CatalogReview[] {
+  protected reviewsFor(id: string): Review[] {
     return this.reviewsByItem().get(String(id)) ?? [];
   }
 
