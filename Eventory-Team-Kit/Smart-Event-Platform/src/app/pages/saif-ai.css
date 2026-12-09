@@ -5,9 +5,9 @@
   gap: var(--space-3);
   margin-block-start: var(--space-6);
   padding: var(--space-5);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
 }
 
 /* A collapsed AI section (for example "Search by photo"). */
@@ -21,21 +21,27 @@ details.ai-panel > summary {
   align-items: center;
   gap: var(--space-2);
   min-block-size: 44px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
+
+details.ai-panel[open] > summary { padding-block-end: var(--space-3); border-block-end: 1px solid var(--border-soft); }
 
 .ai-panel h2 {
   margin: 0;
 }
 
 .ai-eyebrow {
+  display: inline-flex;
+  align-items: center;
   margin: 0;
-  color: var(--accent);
-  font-size: var(--text-sm);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .ai-form {
@@ -47,9 +53,9 @@ details.ai-panel > summary {
 
 .ai-field {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .ai-field.wide,
@@ -91,6 +97,7 @@ details.ai-panel > summary {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg);
 }

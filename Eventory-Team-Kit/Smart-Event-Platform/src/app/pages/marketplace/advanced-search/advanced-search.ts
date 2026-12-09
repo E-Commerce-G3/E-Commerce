@@ -13,6 +13,7 @@ import { ServicesApi } from '../../../services/services-api';
 import { VenuesApi } from '../../../services/venues-api';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
 import { Reveal } from '../../saif-reveal';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import {
   MAX_RATING,
   offerLabel,
@@ -67,7 +68,7 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 // Services, venues and catering come from Lujain's services (integration 2026-12-09).
 @Component({
   selector: 'app-advanced-search',
-  imports: [RouterLink, Reveal, AiCards],
+  imports: [RouterLink, Reveal, AiCards, MoneyPipe],
   templateUrl: './advanced-search.html',
   styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', '../products-listing/products-listing.css', './advanced-search.css'],
 })
@@ -148,6 +149,11 @@ export class AdvancedSearch {
   protected readonly filters = signal<Filters>(NO_FILTERS);
   protected readonly filtersOpen = signal(false);
   protected readonly priceError = computed(() => badPriceRange(this.filters()));
+  /** Number of filters set inside the filter sheet, shown on the Filters button. */
+  protected readonly activeCount = computed(() => {
+    const f = this.filters();
+    return [f.location, f.categoryId, f.companyId, f.offer, f.minPrice !== null || f.maxPrice !== null, f.minRating].filter(Boolean).length;
+  });
   protected readonly limit = signal(PAGE);
   private readonly products = signal<Result[]>([]);
 
