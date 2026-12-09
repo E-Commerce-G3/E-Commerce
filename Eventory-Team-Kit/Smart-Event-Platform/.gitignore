@@ -59,6 +59,8 @@ service-account*.json
 /server/.env*
 !/server/.env.example
 
+.env.local
+
 # Emulator-only rules copy (firebase/prepare-emulator-rules.mjs)
 /firebase/.emulator-rules.json
 

@@ -113,6 +113,6 @@ export class PackageBuilderPage {
   }
 
   protected openServices(): void {
-    void this.router.navigate(['/company/services']);
+    void this.router.navigate(['/provider/services']);
   }
 }

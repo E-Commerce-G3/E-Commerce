@@ -16,7 +16,7 @@ import { commerceCustomerId } from './pages/commerce/cart-identity';
 import { commerceCompanyId } from './pages/commerce/company-identity';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 import { aiAAdminRoutes, aiACompanyRoutes, aiAPublicRoutes } from './pages/ai/ai-a.routes';
-import { aiBAdminRoutes, aiBCompanyRoutes, aiBPublicRoutes } from './pages/ai/ai-b.routes';
+import { aiBAdminRoutes, aiBCompanyRoutes, aiBProviderRoutes, aiBPublicRoutes } from './pages/ai/ai-b.routes';
 
 // All 59 Eventory pages (see docs/page-registry.md). Every page is lazy-loaded.
 // Keep static paths (e.g. products/compare) above parameterised ones (products/:id).
@@ -95,6 +95,7 @@ export const routes: Routes = [
       // Service pages moved to /provider (integration 2026-12-09).
       { path: 'services', redirectTo: '/provider/services' },
       { path: 'bookings', redirectTo: '/provider/bookings' },
+      { path: 'ai/package-builder', redirectTo: '/provider/ai/package-builder' },
       // AI and advanced features (brief section 8).
       ...aiACompanyRoutes,
       ...aiBCompanyRoutes,
@@ -142,6 +143,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company/company-profile-management/company-profile-management').then((m) => m.CompanyProfileManagement),
       },
+      // AI package builder (brief 12): packages are built from the provider's services.
+      ...aiBProviderRoutes,
     ],
   },
   // Delivery providers (integration 2026-12-09) · P1 Ahmad: partner requests, deliveries, earnings.

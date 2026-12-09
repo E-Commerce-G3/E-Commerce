@@ -4,7 +4,7 @@ import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LocaleSwitcher, RATES_NOTE } from '../../../shared/i18n/locale';
 import { aiAAdminRoutes, aiACompanyRoutes, aiAPublicRoutes } from '../ai-a.routes';
-import { aiBAdminRoutes, aiBCompanyRoutes, aiBPublicRoutes } from '../ai-b.routes';
+import { aiBAdminRoutes, aiBCompanyRoutes, aiBProviderRoutes, aiBPublicRoutes } from '../ai-b.routes';
 import { aiLink, type AiRoute, type AiRouteInfo } from '../ai-route-info';
 
 interface HubEntry extends AiRouteInfo {
@@ -13,7 +13,7 @@ interface HubEntry extends AiRouteInfo {
 
 const AUDIENCES: { key: AiRouteInfo['audience']; title: string; note: string }[] = [
   { key: 'customer', title: 'For customers', note: 'Plan events, find equipment and compare offers.' },
-  { key: 'company', title: 'For companies and service providers', note: 'Open from the company dashboard. Needs a company account.' },
+  { key: 'company', title: 'For companies and service providers', note: 'Open from your dashboard. Needs a company or service provider account.' },
   { key: 'admin', title: 'For admins', note: 'Needs an admin account.' },
 ];
 
@@ -65,6 +65,7 @@ export class AiHub {
     const entries: HubEntry[] = [
       ...collect('public', [...aiAPublicRoutes, ...aiBPublicRoutes]),
       ...collect('company', [...aiACompanyRoutes, ...aiBCompanyRoutes]),
+      ...collect('provider', aiBProviderRoutes),
       ...collect('admin', [...aiAAdminRoutes, ...aiBAdminRoutes]),
     ].filter((e) => e.brief.length > 0);
     entries.sort((a, b) => a.brief[0] - b.brief[0]);
@@ -72,7 +73,7 @@ export class AiHub {
   });
 }
 
-function collect(area: 'public' | 'company' | 'admin', routes: AiRoute[]): HubEntry[] {
+function collect(area: 'public' | 'company' | 'provider' | 'admin', routes: AiRoute[]): HubEntry[] {
   return routes
     .filter((r) => r.data?.ai && r.path && !r.path.includes(':'))
     .map((r) => ({ ...r.data.ai, link: aiLink(area, r.path!) }));

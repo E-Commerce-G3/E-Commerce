@@ -3,6 +3,7 @@ import { environment } from '../../src/environments/environment.ts';
 import type { Cart } from '../../src/app/models/cart.ts';
 import type { Order, OrderAddress } from '../../src/app/models/order.ts';
 import type { CatalogProduct } from '../../src/app/services/product-catalog.ts';
+import { withCustomerPrices } from '../../src/app/services/delivery-pricing.ts';
 import { buildInventory, isQuantity, type InventoryRental } from '../../src/app/services/inventory-stock.ts';
 import { buildLine } from '../../src/app/pages/commerce/cart-pricing.ts';
 import type { CheckoutState } from '../../src/app/pages/commerce/checkout-session.ts';
@@ -97,7 +98,8 @@ export async function quote(uid: string, checkout: CheckoutState) {
     rawOrders.filter(order => Array.isArray(order?.items)), rentals).map(balance => [balance.product.id, balance]));
   const lines = carts.flatMap(cart => cart.items.map(item => {
     const balance = balances.get(item.productId);
-    return buildLine(cart, item, carts, balance?.product, balance?.saleAvailable ?? null);
+    // Customers pay the company's price + the delivery partner's 15% (delivery-pricing.ts).
+    return buildLine(cart, item, carts, balance && withCustomerPrices(balance.product), balance?.saleAvailable ?? null);
   }));
   const summary = summarizePurchase(lines);
   if (!summary.valid || !matchesCheckout(checkout, lines)) {

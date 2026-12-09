@@ -5,7 +5,7 @@ import { companyNames, productCard, searchProducts, serviceCard, type Card } fro
 /** A short catalog overview so the model plans with real price levels (JOD). */
 export async function catalogOverview(): Promise<string> {
   const [products, services, venues, catering, packages] = await Promise.all([
-    data.products().catch(() => []),
+    data.customerProducts().catch(() => []),
     data.services().catch(() => []),
     data.venues().catch(() => []),
     data.catering().catch(() => []),
@@ -23,7 +23,7 @@ export async function catalogOverview(): Promise<string> {
 
 /** Finds real catalog products for a list of needed items and returns cards with quantities. */
 export async function cardsForItems(items: { keyword: string; quantity?: number; why?: string }[], limitPerItem = 1): Promise<Card[]> {
-  const [all, names] = await Promise.all([data.products(), companyNames()]);
+  const [all, names] = await Promise.all([data.customerProducts(), companyNames()]);
   const cards: Card[] = [];
   const seen = new Set<string>();
   for (const item of items.slice(0, 12)) {

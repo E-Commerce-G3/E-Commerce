@@ -13,6 +13,6 @@ export interface AiRouteInfo {
 export type AiRoute = Route & { data: { ai: AiRouteInfo } & Record<string, unknown> };
 
 /** Builds a URL for a route in one of the AI route lists. */
-export function aiLink(area: 'public' | 'company' | 'admin', path: string): string {
+export function aiLink(area: 'public' | 'company' | 'provider' | 'admin', path: string): string {
   return area === 'public' ? `/${path}` : `/${area}/${path}`;
 }

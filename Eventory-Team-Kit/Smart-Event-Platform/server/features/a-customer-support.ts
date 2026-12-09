@@ -51,7 +51,7 @@ function customerTools(customerId: string): ToolDefinition[] {
       run: async () => {
         const missing = need();
         if (missing) return missing;
-        const [rentals, products, names] = await Promise.all([data.rentals(), data.products(), companyNames()]);
+        const [rentals, products, names] = await Promise.all([data.rentals(), data.customerProducts(), companyNames()]);
         return rentals
           .filter((r: any) => String(r.customerId) === customerId)
           .map((r: any) => ({

@@ -15,6 +15,9 @@ import { OrdersApi } from '../../services/orders-api';
 import { ProductsApi } from '../../services/products-api';
 import { RentalsApi } from '../../services/rentals-api';
 import { CurrentCompany } from '../../shared/current-company';
+import { CompaniesApi } from '../../services/companies-api';
+import { todayIso } from '../../services/rental-rules';
+import { CompanyOrderUpdates } from '../company/company-manage-orders/company-order-updates';
 
 export interface PartnerWork {
   company: Company;
@@ -41,13 +44,19 @@ export function partnerSince(company: Company): string {
   return company.deliveryPartner?.respondedAt ?? company.deliveryPartner?.requestedAt ?? '';
 }
 
+/** Committed orders created since the partnership was accepted. */
 export function earningOrders(work: PartnerWork): Order[] {
-  return work.orders.filter((o) => isCommittedOrder(o));
+  return work.orders.filter((o) => isCommittedOrder(o) && (o.createdAt ?? '') >= work.since);
 }
 
+/** Earning rentals that start on or after the day the partnership was accepted. */
 export function earningRentals(work: PartnerWork): Rental[] {
-  return work.rentals.filter((r) => EARNING_RENTALS.includes(r.status));
+  return work.rentals.filter((r) => EARNING_RENTALS.includes(r.status) && (r.startDate ?? '') >= work.since.slice(0, 10));
 }
+
+/** Work still to do belongs to the current partner, however old the order or rental is. */
+const OPEN_ORDERS = ['confirmed', 'shipped'];
+const OPEN_RENTALS = ['approved', 'delivered'];
 
 /** Customer total and the provider's 15% share for one partner, summed in fils. */
 export function partnerEarnings(work: PartnerWork): { customerTotal: number; share: number } {
@@ -66,6 +75,37 @@ export class DeliveryWorkspace {
   private readonly ordersApi = inject(OrdersApi);
   private readonly rentalsApi = inject(RentalsApi);
   private readonly productsApi = inject(ProductsApi);
+  private readonly companiesApi = inject(CompaniesApi);
+  private readonly orderUpdates = inject(CompanyOrderUpdates);
+
+  /** Ship or deliver a partner's order (same checks as Manage Orders, partner access). */
+  async advanceOrder(order: Order, target: 'shipped' | 'delivered'): Promise<{ ok: boolean; message: string }> {
+    const companyId = order.items[0]?.companyId ?? '';
+    const result = await this.orderUpdates.changeAsDeliveryPartner(companyId, order.id, order.status, target);
+    return { ok: result.tone === 'success', message: result.messages.join(' ') };
+  }
+
+  /** Mark an approved partner rental as delivered today, after fresh reads of the rental and the partnership. */
+  async deliverRental(rental: Rental): Promise<{ ok: boolean; message: string }> {
+    const [provider, seller, latest] = await Promise.all([
+      this.currentCompany.company(),
+      firstValueFrom(this.companiesApi.getCompanyById(rental.companyId)),
+      firstValueFrom(this.rentalsApi.getById(rental.id)),
+    ]);
+    const partner = seller?.deliveryPartner;
+    if (!provider || partner?.providerId !== provider.id || partner.status !== 'accepted') {
+      return { ok: false, message: 'You are no longer this company’s delivery partner.' };
+    }
+    if (!latest || latest.companyId !== rental.companyId) return { ok: false, message: 'This rental is no longer available.' };
+    if (latest.status === 'delivered') return { ok: true, message: `Rental #${latest.id} is already delivered.` };
+    if (latest.status !== 'approved') {
+      return { ok: false, message: `Rental #${latest.id} is now ${latest.status}. Refresh and review it.` };
+    }
+    const saved = await firstValueFrom(this.rentalsApi.update(latest.id, { status: 'delivered', deliveryDate: todayIso() }));
+    return saved.status === 'delivered'
+      ? { ok: true, message: `Rental #${saved.id} marked as delivered.` }
+      : { ok: false, message: 'The update could not be confirmed. Refresh to check the rental.' };
+  }
 
   /** Null when the signed-in account has no single provider record. */
   async load(): Promise<DeliveryData | null> {
@@ -95,8 +135,11 @@ export class DeliveryWorkspace {
           return {
             company,
             since,
-            orders: orders.filter((o) => (o.createdAt ?? '') >= since),
-            rentals: rentals.filter((r) => r.companyId === company.id && (r.startDate ?? '') >= since.slice(0, 10)),
+            orders: orders.filter((o) => OPEN_ORDERS.includes(o.status) || (o.createdAt ?? '') >= since),
+            rentals: rentals.filter(
+              (r) => r.companyId === company.id
+                && (OPEN_RENTALS.includes(r.status) || (r.startDate ?? '') >= since.slice(0, 10)),
+            ),
             productNames: new Map(products.map((p) => [p.id, p.name])),
             ok: true,
           };
