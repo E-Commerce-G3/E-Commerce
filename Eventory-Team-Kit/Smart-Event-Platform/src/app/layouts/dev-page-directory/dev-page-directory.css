@@ -78,6 +78,7 @@ a.active {
   font-size: var(--text-xs);
 }
 
+/* Phones: dev navigation is desktop-only so it never covers the bottom bars. */
 @media (max-width: 767px) {
-  .dev-directory { inset-block-end: 80px; }
+  .dev-directory { display: none; }
 }

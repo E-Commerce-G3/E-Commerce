@@ -178,6 +178,8 @@ export class UiCategoryRail {
     .actions { display: flex; flex: none; gap: var(--space-2); }
     .spacer { block-size: 84px; }
     @media (max-width: 1023px) { :host { display: block; } }
+    /* Phones: sit on top of the public layout's 64px bottom tab bar. */
+    @media (max-width: 767px) { .bar { inset-block-end: 64px; } .spacer { block-size: 84px; } }
   `],
 })
 export class UiStickyBar {}

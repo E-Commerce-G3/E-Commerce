@@ -133,7 +133,7 @@
   }
   .brand, .actions .host-link, .actions .round-btn:not(.menu-btn), .account, .mini-pill { display: none !important; }
   .tabs-nav { display: flex !important; flex: 1; min-inline-size: 0; justify-content: flex-start; gap: var(--space-4); block-size: 64px; overflow-x: auto; }
-  .tabs-nav a { min-inline-size: 52px; gap: 4px; }
+  .tabs-nav a { flex: none; min-inline-size: 52px; gap: 4px; }
   .tabs-nav a::after { inset-block-end: 6px; }
   .actions { flex: none; }
   .search-row, .compact .search-row { order: 1; display: flex; gap: var(--space-2); padding: var(--space-3) var(--container-gutter-phone); }
@@ -145,5 +145,6 @@
   .mobile-menu { order: 3; }
   .search-scrim { display: none; }
   .site-main { padding: var(--space-5) var(--container-gutter-phone) calc(var(--space-12) + 64px); }
-  :host ::ng-deep app-ai-launcher .ai-fab { inset-block-end: calc(76px + var(--space-3)); inset-inline-end: var(--space-3); min-block-size: 36px; font-size: var(--text-xs); }
+  :host ::ng-deep app-ai-launcher .ai-fab { inset-block-end: calc(64px + var(--space-3)); inset-inline-end: var(--space-3); min-block-size: 36px; font-size: var(--text-xs); }
+
 }

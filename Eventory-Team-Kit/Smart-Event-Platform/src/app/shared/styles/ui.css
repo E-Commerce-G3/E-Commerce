@@ -567,3 +567,11 @@ html {
 .menu a, .menu button { display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; min-block-size: 44px; padding: 10px var(--space-4); border: 0; background: none; color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-align: start; text-decoration: none; cursor: pointer; }
 .menu a:hover, .menu button:hover { background: var(--surface-warm); color: var(--fg); }
 .menu hr { margin: var(--space-2) 0; }
+
+/* Pages with a mobile sticky action bar (<ui-sticky-bar>): the floating AI pill moves above it. */
+@media (max-width: 1023px) {
+  body:has(ui-sticky-bar) app-ai-launcher .btn.ai-fab.ai-fab { inset-block-end: calc(76px + var(--space-3)); }
+}
+@media (max-width: 767px) {
+  body:has(ui-sticky-bar) app-ai-launcher .btn.ai-fab.ai-fab { inset-block-end: calc(64px + 76px + var(--space-3)); }
+}
