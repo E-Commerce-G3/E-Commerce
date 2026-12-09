@@ -28,7 +28,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
       margin-block-start: calc(var(--space-2) * -1);
     }
 
-    .divider {
+    .or-divider {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
@@ -37,8 +37,8 @@ const REDIRECT_MESSAGES: Record<string, string> = {
       font-size: var(--text-sm);
     }
 
-    .divider::before,
-    .divider::after {
+    .or-divider::before,
+    .or-divider::after {
       content: '';
       block-size: 1px;
       background: var(--c-border);
