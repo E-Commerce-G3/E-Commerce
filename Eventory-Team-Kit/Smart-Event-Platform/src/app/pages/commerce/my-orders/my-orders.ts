@@ -1,4 +1,4 @@
-import { DecimalPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,11 +24,13 @@ type History =
   | { kind: 'ready'; orders: HistoryOrder[]; skipped: number }
   | { kind: 'signed-out' | 'loading' | 'error' };
 
+import { MoneyPipe } from '../../../shared/i18n/locale';
+
 @Component({
   selector: 'app-my-orders',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, MoneyPipe],
   templateUrl: './my-orders.html',
-  styleUrl: './my-orders.css',
+  styleUrls: ['../order-pages.css', './my-orders.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyOrders {

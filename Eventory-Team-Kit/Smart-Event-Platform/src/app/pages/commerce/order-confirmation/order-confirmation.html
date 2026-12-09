@@ -77,15 +77,15 @@
 
             @if (current.orders.length > 1) {
               <dl class="costs seller-costs" aria-label="Seller order totals">
-                <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+                <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | money }}</dd></div>
                 <div>
                   <dt>Delivery</dt>
-                  <dd>{{ receipt.deliveryFils === null ? 'Unavailable' : (receipt.deliveryFils / 1000 | number:'1.2-3') + ' JOD' }}</dd>
+                  <dd>{{ receipt.deliveryFils === null ? 'Unavailable' : (receipt.deliveryFils / 1000 | money) }}</dd>
                 </div>
                 @if (receipt.adjustmentFils) {
-                  <div><dt>Order adjustment</dt><dd>{{ receipt.adjustmentFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+                  <div><dt>Order adjustment</dt><dd>{{ receipt.adjustmentFils / 1000 | money }}</dd></div>
                 }
-                <div class="total"><dt>Seller total</dt><dd>{{ receipt.totalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+                <div class="total"><dt>Seller total</dt><dd>{{ receipt.totalFils / 1000 | money }}</dd></div>
               </dl>
             }
           </article>
@@ -95,21 +95,21 @@
       <aside class="panel summary" aria-labelledby="summary-heading">
         <h2 id="summary-heading">{{ current.partial || current.orders.length === 1 ? 'Order summary' : 'Checkout summary' }}</h2>
         <dl class="costs">
-          <div><dt>Subtotal</dt><dd>{{ current.totals.subtotalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+          <div><dt>Subtotal</dt><dd>{{ current.totals.subtotalFils / 1000 | money }}</dd></div>
           <div>
             <dt>{{ current.totals.adjustmentFils && current.totals.deliveryFils ? 'Known delivery fees' : 'Delivery' }}</dt>
             <dd>
               {{ current.totals.adjustmentFils && !current.totals.deliveryFils
                 ? 'Unavailable'
-                : (current.totals.deliveryFils / 1000 | number:'1.2-3') + ' JOD' }}
+                : (current.totals.deliveryFils / 1000 | money) }}
             </dd>
           </div>
           @if (current.totals.adjustmentFils) {
-            <div><dt>Order adjustment</dt><dd>{{ current.totals.adjustmentFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+            <div><dt>Order adjustment</dt><dd>{{ current.totals.adjustmentFils / 1000 | money }}</dd></div>
           }
           <div class="total">
             <dt>{{ current.partial ? 'Total shown' : cancelledCount() ? 'Recorded total' : 'Total' }}</dt>
-            <dd>{{ current.totals.totalFils / 1000 | number:'1.2-3' }} JOD</dd>
+            <dd>{{ current.totals.totalFils / 1000 | money }}</dd>
           </div>
         </dl>
         @if (cancelledCount()) {

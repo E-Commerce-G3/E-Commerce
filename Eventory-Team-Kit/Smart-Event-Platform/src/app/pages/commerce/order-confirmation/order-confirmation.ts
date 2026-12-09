@@ -1,5 +1,5 @@
 import { paymentLabel } from '../../../models/order';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -8,11 +8,13 @@ import { OrderPurchaseItems } from '../order-purchase-items';
 import { ConfirmationData, type ConfirmationState } from './confirmation-data';
 import { OrderStatusBadge } from '../../../shared/order-status-badge/order-status-badge';
 
+import { MoneyPipe } from '../../../shared/i18n/locale';
+
 @Component({
   selector: 'app-order-confirmation',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe],
   templateUrl: './order-confirmation.html',
-  styleUrl: './order-confirmation.css',
+  styleUrls: ['../order-pages.css', './order-confirmation.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderConfirmation {

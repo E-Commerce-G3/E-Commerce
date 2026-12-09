@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,11 +11,13 @@ import type { ReceiptOrder } from '../order-receipt';
 
 type DetailsState = ReceiptUnavailable | ({ kind: 'ready'; receipt: ReceiptOrder } & ReceiptDisplay);
 
+import { MoneyPipe } from '../../../shared/i18n/locale';
+
 @Component({
   selector: 'app-order-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, OrderStatusBadge, OrderPurchaseItems],
+  imports: [DatePipe, RouterLink, OrderStatusBadge, OrderPurchaseItems, MoneyPipe],
   templateUrl: './order-details.html',
-  styleUrl: './order-details.css',
+  styleUrls: ['../order-pages.css', './order-details.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderDetails {

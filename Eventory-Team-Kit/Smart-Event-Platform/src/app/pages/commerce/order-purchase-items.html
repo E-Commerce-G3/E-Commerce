@@ -10,9 +10,9 @@
       </div>
       <div class="product">
         <h3>{{ line.item.productName }}</h3>
-        <p>Qty {{ line.item.quantity }} · {{ line.item.unitPrice | number:'1.2-3' }} JOD each</p>
+        <p>Qty {{ line.item.quantity }} · {{ line.item.unitPrice | money }} each</p>
       </div>
-      <strong class="line-total">{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+      <strong class="line-total">{{ line.totalFils / 1000 | money }}</strong>
     </li>
   }
 </ul>

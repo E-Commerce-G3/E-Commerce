@@ -1,10 +1,12 @@
-import { DecimalPipe } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import type { ReceiptOrder } from './order-receipt';
 
+import { MoneyPipe } from '../../shared/i18n/locale';
+
 @Component({
   selector: 'app-order-purchase-items',
-  imports: [DecimalPipe],
+  imports: [MoneyPipe],
   templateUrl: './order-purchase-items.html',
   styleUrl: './order-purchase-items.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

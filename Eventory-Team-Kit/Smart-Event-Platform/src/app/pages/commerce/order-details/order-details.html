@@ -76,17 +76,17 @@
           </div>
         </dl>
         <dl class="costs">
-          <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+          <div><dt>Subtotal</dt><dd>{{ receipt.subtotalFils / 1000 | money }}</dd></div>
           <div>
             <dt>Delivery fee</dt>
-            <dd>{{ receipt.deliveryFils === null ? 'Unavailable' : (receipt.deliveryFils / 1000 | number:'1.2-3') + ' JOD' }}</dd>
+            <dd>{{ receipt.deliveryFils === null ? 'Unavailable' : (receipt.deliveryFils / 1000 | money) }}</dd>
           </div>
           @if (receipt.adjustmentFils) {
-            <div><dt>Order adjustment</dt><dd>{{ receipt.adjustmentFils / 1000 | number:'1.2-3' }} JOD</dd></div>
+            <div><dt>Order adjustment</dt><dd>{{ receipt.adjustmentFils / 1000 | money }}</dd></div>
           }
           <div class="total">
             <dt>{{ order.status === 'cancelled' ? 'Recorded total' : 'Total' }}</dt>
-            <dd>{{ receipt.totalFils / 1000 | number:'1.2-3' }} JOD</dd>
+            <dd>{{ receipt.totalFils / 1000 | money }}</dd>
           </div>
         </dl>
       </aside>

@@ -1,38 +1,43 @@
 <section class="shopping-cart" aria-labelledby="cart-heading">
   <header class="cart-header">
-    <h1 id="cart-heading">Shopping Cart</h1>
+    <h1 id="cart-heading">Your cart</h1>
     @if (!needsSignIn && !loadError() && !loading() && lines().length) {
-      <a class="text-action" routerLink="/products">Continue shopping <span aria-hidden="true">→</span></a>
+      <a class="link-btn" routerLink="/products">Continue shopping</a>
     }
   </header>
 
   @if (needsSignIn) {
-    <div class="state-panel">
-      <h2>Sign in to see your cart</h2>
-      <a class="btn btn-primary" routerLink="/login">Sign in</a>
-      <a class="text-action" routerLink="/products">Continue shopping</a>
+    <div class="empty-state">
+      <h2>Log in to see your cart</h2>
+      <p>Your cart is saved to your account, so it follows you on every device.</p>
+      <a class="btn btn-dark" routerLink="/login">Log in</a>
+      <a class="link-btn" routerLink="/products">Continue shopping</a>
     </div>
   } @else if (loading()) {
-    <p class="state-panel" role="status">Loading your cart…</p>
+    <div class="cart-layout" role="status" aria-label="Loading your cart">
+      <div class="stack-4"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+      <div class="skeleton sk-summary"></div>
+    </div>
   } @else if (loadError()) {
-    <div class="state-panel">
+    <div class="empty-state">
       <h2>We couldn’t load your cart</h2>
       <p role="alert">Check your connection and try again.</p>
-      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+      <button class="btn btn-dark" type="button" (click)="load()">Try again</button>
     </div>
   } @else {
     @if (actionError()) {
-      <div class="feedback" role="alert">
+      <div class="alert alert-danger feedback" role="alert">
         <p>{{ actionError() }}</p>
-        <button class="btn btn-secondary" type="button" (click)="load()">Refresh cart</button>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Refresh cart</button>
       </div>
     }
     <div class="visually-hidden" role="status">{{ notice() }}</div>
     @if (!lines().length) {
-      <div class="state-panel">
+      <div class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" /><circle cx="9" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg>
         <h2>Your cart is empty</h2>
         <p>Find equipment and supplies for your next event.</p>
-        <a class="btn btn-primary" routerLink="/products">Browse products</a>
+        <a class="btn btn-dark" routerLink="/products">Browse equipment</a>
       </div>
     } @else {
       <div class="cart-layout">
@@ -71,10 +76,10 @@
                   <div class="rental-summary">
                     <div>
                       <p>Rental estimate</p>
-                      <strong>{{ group.total | number:'1.2-3' }} JOD</strong>
+                      <strong>{{ group.total | money }}</strong>
                     </div>
                     <button
-                      class="btn btn-secondary" type="button"
+                      class="btn btn-dark" type="button"
                       [disabled]="pending() !== null || !group.available"
                       (click)="checkout(group.cart.id)"
                     >Rental checkout</button>
@@ -86,21 +91,22 @@
         </div>
 
         @if (purchaseLines().length) {
-          <aside class="summary" aria-labelledby="summary-heading">
+          <aside class="side-card summary" aria-labelledby="summary-heading">
             <h2 id="summary-heading">Order summary</h2>
-            <div class="summary-total">
-              <span>Purchase subtotal</span>
-              <strong>{{ purchaseTotal() | number:'1.2-3' }} JOD</strong>
-            </div>
-            <p>Delivery is calculated at checkout.</p>
+            <dl class="summary-list">
+              <div><dt>Items</dt><dd>{{ purchaseLines().length }}</dd></div>
+              <div><dt>Delivery</dt><dd>Included</dd></div>
+              <div class="total"><dt>Subtotal</dt><dd>{{ purchaseTotal() | money }}</dd></div>
+            </dl>
+            <p class="body-meta">Each seller's price includes delivery.</p>
             @if (!purchaseAvailable()) {
               <p class="problem">Update or remove unavailable items to continue.</p>
             }
             <button
-              class="btn btn-primary" type="button"
+              class="btn btn-primary btn-lg btn-block" type="button"
               [disabled]="pending() !== null || !purchaseAvailable()"
               (click)="checkout()"
-            >Checkout</button>
+            >Check out</button>
           </aside>
         }
       </div>
@@ -128,7 +134,7 @@
           }
         </h3>
         @if (line.totalFils !== null) {
-          <strong>{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+          <strong>{{ line.totalFils / 1000 | money }}</strong>
         }
       </div>
 
@@ -137,7 +143,7 @@
       }
       @if (line.unitPrice !== null) {
         <p class="unit-price">
-          {{ line.unitPrice | number:'1.2-3' }} JOD {{ line.cart.type === 'rent' ? 'per day' : 'each' }}
+          {{ line.unitPrice | money }} {{ line.cart.type === 'rent' ? 'per day' : 'each' }}
         </p>
       }
       @if (line.issue) {
@@ -159,7 +165,7 @@
                   [attr.aria-invalid]="quantityErrors()[line.key] ? 'true' : null"
                   [attr.aria-describedby]="quantityErrors()[line.key] ? 'quantity-error-' + line.key : null">
               </div>
-              <button class="btn btn-secondary" type="submit" [disabled]="pending() !== null">Update</button>
+              <button class="btn btn-outline btn-sm" type="submit" [disabled]="pending() !== null">Update</button>
             </form>
             @if (quantityErrors()[line.key]; as error) {
               <p class="problem" role="alert" [id]="'quantity-error-' + line.key">{{ error }}</p>
@@ -168,7 +174,7 @@
             <p class="availability">Quantity {{ line.item.quantity }}</p>
           }
         </div>
-        <button class="text-action" type="button"
+        <button class="link-btn remove" type="button"
           [attr.aria-label]="'Remove ' + (line.product?.name ?? 'unavailable product')"
           [disabled]="pending() !== null" (click)="remove(line)">Remove</button>
       </div>

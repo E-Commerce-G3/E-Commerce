@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
+import { MoneyPipe } from '../../../shared/i18n/locale';
 import { ChangeDetectionStrategy, Component, computed, inject, isDevMode, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,7 +15,7 @@ import { demoUsdPerJod, isStripeCheckoutUrl, stripeAttemptKey, stripeDisplayAmou
 
 @Component({
   selector: 'app-payment',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, MoneyPipe],
   templateUrl: './payment.html',
   styleUrl: './payment.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

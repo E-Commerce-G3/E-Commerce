@@ -1,10 +1,6 @@
 <section class="payment" aria-labelledby="payment-heading">
-  <nav class="steps" aria-label="Checkout progress">
-    <ol>
-      <li>Cart</li>
-      <li>Checkout</li>
-      <li aria-current="step">Payment</li>
-    </ol>
+  <nav class="steps breadcrumb" aria-label="Checkout progress">
+    <a routerLink="/cart">Cart</a><span aria-hidden="true">›</span><a routerLink="/checkout">Information</a><span aria-hidden="true">›</span><span aria-current="step">Payment</span>
   </nav>
 
   <header class="payment-header">
@@ -21,7 +17,7 @@
   </header>
 
   @if (stripeReference() || stripeCancelled()) {
-    <section class="panel notice" aria-labelledby="stripe-heading">
+    <section class="panel notice stripe-panel" aria-labelledby="stripe-heading">
       <h2 id="stripe-heading">Stripe Sandbox</h2>
       <p>Test payments only. No real money is charged.</p>
       @if (stripeBusy(); as status) {
@@ -95,15 +91,15 @@
         </div>
 
         @if (processing(); as status) {
-          <p class="panel" role="status">{{ status }}</p>
+          <p class="panel loading-row" role="status"><span class="spinner"></span> {{ status }}</p>
         } @else if (error()) {
-          <p class="panel feedback" role="alert">{{ error() }}</p>
+          <p class="alert alert-danger" role="alert">{{ error() }}</p>
         } @else if (recoveryOnly()) {
           <p class="panel" role="status">An earlier attempt needs review. Recover confirmed orders before starting another checkout.</p>
         }
       </div>
 
-      <section class="panel summary" aria-labelledby="summary-heading">
+      <section class="side-card summary" aria-labelledby="summary-heading">
         <h2 id="summary-heading">Order summary</h2>
         <div class="seller-list">
           @for (seller of order.sellers; track seller.companyId; let index = $index) {
@@ -128,22 +124,22 @@
                 @for (item of seller.items; track $index) {
                   <li>
                     <span>{{ item.productName }} <small>× {{ item.quantity }}</small></span>
-                    <span>{{ item.unitPrice | number:'1.2-3' }} JOD each</span>
+                    <span>{{ item.unitPrice | money }} each</span>
                   </li>
                 }
               </ul>
               <div class="cost-row">
                 <small>Delivery included</small>
-                <strong>{{ seller.total | number:'1.2-3' }} JOD</strong>
+                <strong>{{ seller.total | money }}</strong>
               </div>
             </section>
           }
         </div>
 
         <dl class="costs">
-          <div class="cost-row"><dt>Subtotal</dt><dd>{{ order.subtotal | number:'1.2-3' }} JOD</dd></div>
+          <div class="cost-row"><dt>Subtotal</dt><dd>{{ order.subtotal | money }}</dd></div>
           <div class="cost-row"><dt>Delivery</dt><dd>Included</dd></div>
-          <div class="cost-row total"><dt>Total</dt><dd>{{ order.total | number:'1.2-3' }} JOD</dd></div>
+          <div class="cost-row total"><dt>Total</dt><dd>{{ order.total | money }}</dd></div>
         </dl>
 
         <button class="pay-button" type="submit" [disabled]="!!processing()">
