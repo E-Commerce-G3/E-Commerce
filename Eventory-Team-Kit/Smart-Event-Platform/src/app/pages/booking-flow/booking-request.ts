@@ -11,11 +11,13 @@ import { BookingsApi } from '../../services/bookings-api';
 import { EventsApi } from '../../services/events-api';
 import { availableOn, isBookableDate, locationLabel, menuLabels, sameBookingSlot, upcomingDates } from './booking-rules';
 
+import { UiEmptyState, UiIcon, UiSkeletonGrid } from '../../shared/ui';
+
 @Component({
   selector: 'app-booking-request',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, UiEmptyState, UiIcon, UiSkeletonGrid],
   templateUrl: './booking-request.html',
-  styleUrl: './eventory-flow.css',
+  styleUrl: './booking-request.css',
 })
 export class BookingRequest implements OnInit {
   readonly kind = input.required<BookingType>();

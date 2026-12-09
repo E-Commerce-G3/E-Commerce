@@ -6,11 +6,13 @@ import { BookingCatalog } from '../../../services/booking-catalog';
 import { BookingsApi } from '../../../services/bookings-api';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
+import { UiEmptyState, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-my-bookings',
-  imports: [RouterLink, BookingSummary],
+  imports: [RouterLink, BookingSummary, UiEmptyState, UiSkeletonGrid],
   templateUrl: './my-bookings.html',
-  styleUrls: ['../../booking-flow/eventory-flow.css'],
+  styleUrls: ['./my-bookings.css'],
   styles: '.sk-booking { min-block-size: 140px; border-radius: var(--radius-md); } .chips { margin-block-end: var(--space-2); }',
 })
 export class MyBookings implements OnInit {

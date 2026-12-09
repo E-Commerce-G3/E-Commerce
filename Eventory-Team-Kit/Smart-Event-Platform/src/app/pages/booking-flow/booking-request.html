@@ -1,130 +1,153 @@
-<section class="flow-page" aria-labelledby="booking-heading">
-  <header class="flow-heading">
-    <div>
-      <h1 id="booking-heading">{{ title() }}</h1>
-      @if (item(); as record) {
-        <p>{{ record.name }}@if (providerName()) { · {{ providerName() }} }</p>
-      }
-    </div>
-    <a class="flow-button secondary" routerLink="/account/bookings">My bookings</a>
+<!-- Booking request (services, venues, catering) · Owner: P3 — Abdallah · Redesign v2 (Airbnb "Request to book"):
+     back link + title, the form as numbered sections divided by hairlines, and a sticky summary card
+     with the listing, its facts and the estimated total. -->
+<section class="request" aria-labelledby="booking-heading">
+  <header class="head">
+    <a class="back" [routerLink]="item() ? ['/', kind() === 'service' ? 'services' : kind() === 'venue' ? 'venues' : 'catering', item()!.id] : '/account/bookings'" aria-label="Back to the listing">
+      <ui-icon name="chevron-left" [size]="18" />
+    </a>
+    <h1 id="booking-heading">{{ title() }}</h1>
+    <a class="btn btn-outline btn-sm mine" routerLink="/account/bookings">My bookings</a>
   </header>
 
   @if (loading()) {
-    <p class="flow-message loading-row" role="status"><span class="spinner"></span> Loading booking details…</p>
+    <ui-skeleton-grid variant="row" [count]="4" />
   } @else {
     @if (error()) {
-      <p class="flow-message flow-error" role="alert">{{ error() }}</p>
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
     }
     @if (success()) {
-      <p class="flow-message flow-success" role="status">{{ success() }}</p>
+      <p class="alert alert-success" role="status">{{ success() }}</p>
     }
     @if (item(); as record) {
-      <div class="flow-grid">
-        <form class="flow-card flow-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="saving()">
-          <h2>Booking details</h2>
+      <div class="layout">
+        <form class="form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="saving()">
+          <section class="step">
+            <h2><span class="n">1</span> Your event</h2>
+            @if (kind() === 'service') {
+              <div class="field">
+                <label for="booking-event-type">Event type</label>
+                <input id="booking-event-type" formControlName="eventType" required maxlength="100" />
+              </div>
+            }
+            <div class="row">
+              <div class="field" [class.invalid]="form.controls.date.touched && form.controls.date.invalid">
+                <label for="booking-date">Date</label>
+                <select id="booking-date" formControlName="date" required aria-describedby="booking-date-help"
+                  [attr.aria-invalid]="form.controls.date.touched && form.controls.date.invalid">
+                  <option value="" disabled>{{ dates().length ? 'Choose a date' : 'No dates available' }}</option>
+                  @for (date of dates(); track date) {
+                    <option [value]="date">{{ dateLabel(date) }}</option>
+                  }
+                </select>
+                <small id="booking-date-help" class="help">
+                  {{ dates().length ? 'Dates the provider has opened for booking.' : 'The provider has no upcoming dates. Check back later.' }}
+                </small>
+              </div>
+              <div class="field" [class.invalid]="form.controls.time.touched && form.controls.time.invalid">
+                <label for="booking-time">Time</label>
+                <input id="booking-time" type="time" formControlName="time" required
+                  [attr.aria-invalid]="form.controls.time.touched && form.controls.time.invalid" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field" [class.invalid]="form.controls.guests.touched && form.controls.guests.invalid">
+                <label for="booking-guests">Guests</label>
+                <input id="booking-guests" type="number" formControlName="guests" [min]="kind() === 'catering' ? (record.minimumOrder ?? 1) : 1"
+                  [attr.max]="kind() === 'venue' ? record.capacity : null" step="1" required
+                  [attr.aria-invalid]="form.controls.guests.touched && form.controls.guests.invalid" />
+              </div>
+              @if (kind() !== 'venue') {
+                <div class="field">
+                  <label for="booking-location">{{ kind() === 'catering' ? 'Delivery location' : 'Event location' }}</label>
+                  <input id="booking-location" formControlName="location" required maxlength="180" />
+                </div>
+              }
+            </div>
+          </section>
 
-          @if (kind() === 'service') {
-            <div class="flow-field">
-              <label for="booking-event-type">Event type</label>
-              <input id="booking-event-type" formControlName="eventType" required maxlength="100" />
-            </div>
+          @if (packages().length || (kind() === 'catering' && choices().length)) {
+            <section class="step">
+              <h2><span class="n">2</span> {{ kind() === 'catering' ? 'Menu and package' : 'Package' }}</h2>
+              @if (packages().length) {
+                <div class="field">
+                  <label for="booking-package">Package (optional)</label>
+                  <select id="booking-package" formControlName="packageId">
+                    <option value="">Standard service</option>
+                    @for (option of packages(); track option.id) {
+                      <option [value]="option.id">{{ option.name }} · {{ option.price | currency:'JOD' }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (kind() === 'catering' && choices().length) {
+                <fieldset class="menu">
+                  <legend>Menu</legend>
+                  @for (option of choices(); track option) {
+                    <label class="check">
+                      <input type="checkbox" (change)="toggleMenu(option, $any($event.target).checked)" />
+                      <span>{{ option }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+            </section>
           }
 
-          <div class="flow-form-row">
-            <div class="flow-field">
-              <label for="booking-date">Date</label>
-              <select id="booking-date" formControlName="date" required aria-describedby="booking-date-help"
-                [attr.aria-invalid]="form.controls.date.touched && form.controls.date.invalid">
-                <option value="" disabled>{{ dates().length ? 'Choose a date' : 'No dates available' }}</option>
-                @for (date of dates(); track date) {
-                  <option [value]="date">{{ dateLabel(date) }}</option>
-                }
-              </select>
-              <small id="booking-date-help">
-                {{ dates().length ? 'Dates the provider has opened for booking.' : 'The provider has no upcoming dates. Check back later.' }}
-              </small>
+          <section class="step">
+            <h2><span class="n">{{ packages().length || (kind() === 'catering' && choices().length) ? 3 : 2 }}</span> Anything else</h2>
+            @if (customerEvents().length) {
+              <div class="field">
+                <label for="booking-event">Link to an event (optional)</label>
+                <select id="booking-event" formControlName="eventId">
+                  <option value="">No linked event</option>
+                  @for (event of customerEvents(); track event.id) {
+                    <option [value]="event.id">{{ event.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="field">
+              <label for="booking-notes">{{ kind() === 'service' ? 'Notes (optional)' : 'Special requirements (optional)' }}</label>
+              <textarea id="booking-notes" formControlName="notes" maxlength="500" rows="4"></textarea>
             </div>
-            <div class="flow-field">
-              <label for="booking-time">Time</label>
-              <input id="booking-time" type="time" formControlName="time" required
-                [attr.aria-invalid]="form.controls.time.touched && form.controls.time.invalid" />
-            </div>
+          </section>
+
+          <div class="submit">
+            <p class="fine"><ui-icon name="shield" [size]="18" /> You won't be charged yet. The provider accepts or declines your request.</p>
+            <button class="btn btn-primary btn-lg" type="submit" [disabled]="saving() || !!success() || !dates().length">
+              {{ saving() ? 'Submitting…' : 'Request booking' }}
+            </button>
           </div>
-          <div class="flow-field">
-            <label for="booking-guests">Guests</label>
-            <input id="booking-guests" type="number" formControlName="guests" [min]="kind() === 'catering' ? (record.minimumOrder ?? 1) : 1"
-              [attr.max]="kind() === 'venue' ? record.capacity : null" step="1" required
-              [attr.aria-invalid]="form.controls.guests.touched && form.controls.guests.invalid" />
-          </div>
-          @if (kind() !== 'venue') {
-            <div class="flow-field">
-              <label for="booking-location">{{ kind() === 'catering' ? 'Delivery location' : 'Event location' }}</label>
-              <input id="booking-location" formControlName="location" required maxlength="180" />
-            </div>
-          }
-          @if (packages().length) {
-            <div class="flow-field">
-              <label for="booking-package">Package (optional)</label>
-              <select id="booking-package" formControlName="packageId">
-                <option value="">Standard service</option>
-                @for (option of packages(); track option.id) {
-                  <option [value]="option.id">{{ option.name }} · {{ option.price | currency:'JOD' }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (kind() === 'catering' && choices().length) {
-            <div class="flow-field">
-              <fieldset>
-                <legend>Menu</legend>
-                @for (option of choices(); track option) {
-                  <label class="check-option">
-                    <input type="checkbox" (change)="toggleMenu(option, $any($event.target).checked)" />
-                    {{ option }}
-                  </label>
-                }
-              </fieldset>
-            </div>
-          }
-          @if (customerEvents().length) {
-            <div class="flow-field">
-              <label for="booking-event">Link to an event (optional)</label>
-              <select id="booking-event" formControlName="eventId">
-                <option value="">No linked event</option>
-                @for (event of customerEvents(); track event.id) {
-                  <option [value]="event.id">{{ event.name }}</option>
-                }
-              </select>
-            </div>
-          }
-          <div class="flow-field">
-            <label for="booking-notes">{{ kind() === 'service' ? 'Notes (optional)' : 'Special requirements (optional)' }}</label>
-            <textarea id="booking-notes" formControlName="notes" maxlength="500"></textarea>
-          </div>
-          <button class="flow-button" type="submit" [disabled]="saving() || !!success() || !dates().length">
-            {{ saving() ? 'Submitting…' : 'Request booking' }}
-          </button>
-          <p class="muted">You won't be charged yet. The provider accepts or declines your request.</p>
         </form>
 
-        <aside class="flow-card flow-summary" aria-labelledby="booking-summary">
-          <h2 id="booking-summary">Summary</h2>
-          <p class="summary-name">{{ record.name }}</p>
-          @if (record.description) { <p class="muted">{{ record.description }}</p> }
-          <dl class="flow-data">
-            @if (locationLabel(record.location); as location) { <div><dt>Location</dt><dd>{{ location }}</dd></div> }
-            @if (kind() === 'venue') { <div><dt>Capacity</dt><dd>{{ record.capacity }} guests</dd></div> }
-            @if (kind() === 'catering') {
-              <div><dt>Per guest</dt><dd>{{ record.pricePerPerson | currency:'JOD' }}</dd></div>
-              <div><dt>Minimum</dt><dd>{{ record.minimumOrder }} guests</dd></div>
-            }
-          </dl>
-          @if (record.terms) { <p class="muted">{{ record.terms }}</p> }
-          <div class="flow-total"><p class="muted">Estimated total</p><p class="flow-price">{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</p></div>
+        <aside class="rail" aria-labelledby="booking-summary">
+          <div class="summary">
+            <div class="listing">
+              <span class="kind-tile"><ui-icon [name]="kind() === 'venue' ? 'venues' : kind() === 'catering' ? 'catering' : 'services'" [size]="28" /></span>
+              <div>
+                <h2 id="booking-summary">{{ record.name }}</h2>
+                @if (providerName()) { <p class="muted">{{ providerName() }}</p> }
+              </div>
+            </div>
+            @if (record.description) { <p class="desc">{{ record.description }}</p> }
+            <dl class="facts">
+              @if (locationLabel(record.location); as location) { <div><dt>Location</dt><dd>{{ location }}</dd></div> }
+              @if (kind() === 'venue') { <div><dt>Capacity</dt><dd>{{ record.capacity }} guests</dd></div> }
+              @if (kind() === 'catering') {
+                <div><dt>Per guest</dt><dd>{{ record.pricePerPerson | currency:'JOD' }}</dd></div>
+                <div><dt>Minimum</dt><dd>{{ record.minimumOrder }} guests</dd></div>
+              }
+            </dl>
+            @if (record.terms) { <p class="terms">{{ record.terms }}</p> }
+            <div class="total"><span>Estimated total</span><strong>{{ (total() >= 0 ? (total() | currency:'JOD') : 'Unavailable') }}</strong></div>
+          </div>
         </aside>
       </div>
     } @else {
-      <button class="flow-button secondary" type="button" (click)="retry()">Try again</button>
+      <ui-empty-state icon="alert" title="This listing could not be loaded">
+        <button class="btn btn-dark" type="button" (click)="retry()">Try again</button>
+      </ui-empty-state>
     }
   }
 </section>

@@ -1,38 +1,34 @@
-<section class="flow-page flow-narrow" aria-labelledby="my-bookings-heading">
-  <header class="flow-heading">
+<!-- My bookings · Owner: P5 — Lujain / P3 — Abdallah · Redesign v2 (Airbnb trips): title, underline type
+     tabs with counts from the loaded list, then trip cards. -->
+<section class="trips" aria-labelledby="my-bookings-heading">
+  <header class="head">
     <div>
       <h1 id="my-bookings-heading">My bookings</h1>
-      <p>Requests for services, venues and catering, and what the providers answered.</p>
+      <p class="lead">Requests for services, venues and catering, and what the providers answered.</p>
     </div>
-    <a class="flow-button secondary" routerLink="/services">Browse services</a>
+    <a class="btn btn-outline" routerLink="/services">Browse services</a>
   </header>
   @if (loading()) {
-    <div class="flow-list" role="status" aria-label="Loading your bookings">
-      @for (i of [1, 2, 3]; track i) { <div class="skeleton sk-booking"></div> }
-    </div>
+    <ui-skeleton-grid variant="row" [count]="3" />
   } @else if (error()) {
-    <div class="empty-state" role="alert">
-      <h2>Bookings could not be loaded</h2>
-      <p>{{ error() }}</p>
-      <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
-    </div>
+    <ui-empty-state icon="alert" title="Bookings could not be loaded" [text]="error()">
+      <button class="btn btn-dark" type="button" (click)="reload()">Try again</button>
+    </ui-empty-state>
   } @else if (!rows().length) {
-    <div class="empty-state">
-      <h2>No bookings yet</h2>
-      <p>When you request a service, venue or catering, it shows up here with its status.</p>
-      <a class="btn btn-dark" routerLink="/venues">Find a venue</a>
-    </div>
+    <ui-empty-state icon="calendar" title="No bookings yet" text="When you request a service, venue or catering, it shows up here with its status.">
+      <a class="btn btn-primary" routerLink="/venues">Find a venue</a>
+    </ui-empty-state>
   } @else {
-    <div class="chips" role="group" aria-label="Booking type">
+    <nav class="tabs" role="group" aria-label="Booking type">
       @for (t of types; track t.value) {
-        <button type="button" class="chip" [attr.aria-pressed]="filter() === t.value" (click)="filter.set(t.value)">{{ t.label }}</button>
+        <button type="button" [attr.aria-pressed]="filter() === t.value" (click)="filter.set(t.value)">{{ t.label }}</button>
       }
-    </div>
-    <ul class="flow-list">
+    </nav>
+    <ul class="list">
       @for (booking of visibleRows(); track booking.id) {
         <li><app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" [showEventLink]="true" /></li>
       } @empty {
-        <li class="flow-message">No bookings of this type.</li>
+        <li class="none">No bookings of this type.</li>
       }
     </ul>
   }

@@ -1,0 +1,12 @@
+/* My bookings, redesign v2 (Airbnb trips). Tokens only. */
+:host { display: block; }
+.trips { max-inline-size: 880px; margin-inline: auto; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-block-end: var(--space-6); }
+.head h1 { margin: 0 0 var(--space-1); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.lead { margin: 0; color: var(--muted); }
+.tabs { display: flex; gap: var(--space-6); margin-block-end: var(--space-6); overflow-x: auto; border-block-end: 1px solid var(--border); scrollbar-width: none; }
+.tabs button { flex: none; padding: var(--space-3) 0; border: 0; border-block-end: 2px solid transparent; margin-block-end: -1px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-pressed='true'] { color: var(--fg); border-block-end-color: var(--fg); }
+.list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.none { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface-warm); color: var(--muted); text-align: center; }
