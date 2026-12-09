@@ -3,6 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { filterRecordsByCompanyId } from './p6-company-data-utils';
+import { VenuesApi } from './venues-api';
+import { CateringApi } from './catering-api';
+import type { Venue } from '../models/venue';
+import type { Catering } from '../models/catering';
 
 export interface P6CompanyRecord {
   id: string;
@@ -74,6 +78,8 @@ export interface P6UserProfileRecord {
 @Injectable({ providedIn: 'root' })
 export class P6CompanyDataApi {
   private readonly http = inject(HttpClient);
+  private readonly venuesApi = inject(VenuesApi);
+  private readonly cateringApi = inject(CateringApi);
 
   getProducts(): Observable<P6ProductRecord[]> {
     return this.readResource(environment.api.products, 'products');
@@ -96,6 +102,14 @@ export class P6CompanyDataApi {
 
   getPackages(): Observable<P6PackageRecord[]> {
     return this.readResource(environment.api.services, 'packages');
+  }
+
+  getVenues(): Observable<Venue[]> {
+    return this.venuesApi.list();
+  }
+
+  getCatering(): Observable<Catering[]> {
+    return this.cateringApi.list();
   }
 
   getRentals(): Observable<P6RentalRecord[]> {

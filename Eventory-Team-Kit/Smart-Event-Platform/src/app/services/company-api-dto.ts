@@ -1,4 +1,4 @@
-import type { Company, CompanyContactInfo, CompanyVisibility, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
+import type { Company, CompanyContactInfo, CompanyStatus, CompanyVisibility, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
 
 /** MockAPI stores nested company fields as JSON-encoded strings. */
 export interface CompanyApiDto {
@@ -15,7 +15,8 @@ export interface CompanyApiDto {
   gallery?: unknown;
 }
 
-export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery'> & {
+export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery' | 'status'> & {
+  status?: CompanyVisibility;
   contactInfo: string;
   gallery: string;
 };
@@ -39,12 +40,13 @@ export function companyFromApiDto(dto: CompanyApiDto): Company {
 }
 
 export function companyToApiDto(company: Company | CreateCompanyInput | UpdateCompanyInput): Partial<CompanyApiWriteDto> {
-  const { id: _generatedId, contactInfo, gallery, ...fields } = company as Company & {
+  const { id: _generatedId, contactInfo, gallery, status, ...fields } = company as Company & {
     contactInfo?: CompanyContactInfo;
     gallery?: string[];
   };
   const payload: Record<string, unknown> = { ...fields };
 
+  if (status === 'visible' || status === 'hidden') payload['status'] = status;
   if (contactInfo !== undefined) payload['contactInfo'] = JSON.stringify(readContactInfo(contactInfo));
   if (gallery !== undefined) payload['gallery'] = JSON.stringify(readGallery(gallery));
 
@@ -79,9 +81,20 @@ function readString(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function readVisibility(value: unknown): CompanyVisibility {
+function readVisibility(value: unknown): CompanyStatus {
   if (value === 'visible' || value === 'hidden') return value;
-  throw new Error('Companies API returned an unsupported company visibility status.');
+  return 'unknown';
+}
+
+export type CompanyApiErrorKind = 'not-found' | 'network' | 'server' | 'request';
+
+/** Classifies HTTP-like errors without turning failures into successful empty results. */
+export function companyApiErrorKind(error: unknown): CompanyApiErrorKind {
+  const status = isRecord(error) && typeof error['status'] === 'number' ? error['status'] : undefined;
+  if (status === 404) return 'not-found';
+  if (status === 0 || status === undefined) return 'network';
+  if (status >= 500) return 'server';
+  return 'request';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -40,6 +40,42 @@ test('uses safe empty values for missing, blank, invalid, or wrong-shaped JSON s
   }
 });
 
+test('does not fail a companies response for unsupported, missing, or null visibility status', () => {
+  const unsupported = companyFromApiDto({ ...apiCompany, status: 'pending' });
+  const missing = companyFromApiDto({ ...apiCompany, status: undefined });
+  const nullStatus = companyFromApiDto({ ...apiCompany, status: null });
+
+  assert.equal(unsupported.status, 'unknown');
+  assert.equal(missing.status, 'unknown');
+  assert.equal(nullStatus.status, 'unknown');
+});
+
+test('converts every record in a companies response even when one status is unsupported', () => {
+  const response = [apiCompany, { ...apiCompany, id: '43', status: 'pending' }];
+
+  const companies = response.map(companyFromApiDto);
+
+  assert.deepEqual(companies.map((company) => company.status), ['visible', 'unknown']);
+});
+
+test('classifies company lookup 404 separately from network and server failures', async () => {
+  const { companyApiErrorKind } = await import('./company-api-dto.ts');
+
+  assert.equal(companyApiErrorKind({ status: 404 }), 'not-found');
+  assert.equal(companyApiErrorKind({ status: 0 }), 'network');
+  assert.equal(companyApiErrorKind({ status: 503 }), 'server');
+  assert.equal(companyApiErrorKind({ status: 400 }), 'request');
+});
+
+test('does not send an unsupported status back to MockAPI', () => {
+  const payload = companyToApiDto({
+    ...companyFromApiDto(apiCompany),
+    status: 'unknown',
+  });
+
+  assert.equal('status' in payload, false);
+});
+
 test('serializes typed contact and gallery values as strings and never sends the generated id', () => {
   const payload = companyToApiDto({
     ...companyFromApiDto(apiCompany),

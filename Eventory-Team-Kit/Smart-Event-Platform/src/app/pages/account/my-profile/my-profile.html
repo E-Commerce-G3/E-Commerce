@@ -5,17 +5,14 @@
     <p>راجع معلومات التواصل المرتبطة بحسابك.</p>
   </header>
 
-  <section class="integration-note" role="status">
-    <h2>الهوية المرتبطة بالحساب غير متاحة بعد</h2>
-    <p>Users API متاح للقراءة، لكن تطبيق Angular لا يحتوي بعد على تكامل P3 الذي يوفر Firebase UID الحالي؛ لذلك لا نحمّل سجل مستخدم أو نرسل تغييرات.</p>
-  </section>
+  @if (errorMessage() && !profileLoaded()) { <section class="state-panel" role="alert"><h2>تعذر فتح الملف الشخصي</h2><p>{{ errorMessage() }}</p></section> }
 
   @if (loading()) {
     <section class="state-panel" role="status" aria-busy="true">جار تحميل الملف الشخصي…</section>
-  } @else {
+  } @else if (profileLoaded()) {
     <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" class="profile-form" novalidate>
       <h2>بيانات التواصل</h2>
-      <p class="section-description">ستُحمّل هذه الحقول وتُحفظ عبر users API بعد ربط Firebase UID وخدمة P3.</p>
+      <p class="section-description">يُحفظ الاسم والهاتف عبر UsersApi للحساب الحالي. البريد للعرض فقط حتى يعتمد P3 مزامنته مع Firebase.</p>
 
       <label class="field" for="profile-name">
         <span>الاسم <b aria-hidden="true">*</b></span>
@@ -26,13 +23,9 @@
       </label>
 
       <label class="field" for="profile-email">
-        <span>البريد الإلكتروني <b aria-hidden="true">*</b></span>
-        <input id="profile-email" name="email" [(ngModel)]="profile.email" required email type="email" autocomplete="email" />
-        @if (profileForm.controls['email']?.touched && profileForm.controls['email']?.errors?.['required']) {
-          <span class="field-error">البريد الإلكتروني مطلوب.</span>
-        } @else if (profileForm.controls['email']?.touched && profileForm.controls['email']?.errors?.['email']) {
-          <span class="field-error">أدخل بريدًا إلكترونيًا صالحًا.</span>
-        }
+        <span>البريد الإلكتروني</span>
+        <input id="profile-email" name="email" [value]="profile.email" type="email" autocomplete="email" readonly aria-describedby="email-readonly-note" />
+        <small id="email-readonly-note">تحديث البريد يحتاج مزامنته مع Firebase Authentication.</small>
       </label>
 
       <label class="field" for="profile-phone">
@@ -58,13 +51,13 @@
   <section class="password-section">
     <div>
       <h2>كلمة المرور</h2>
-      <p>تغيير كلمة المرور متاح عبر Firebase Authentication بعد ربط خدمة P3 فقط.</p>
+      <p>لم تتوفر في AuthService بعد عملية آمنة لتغيير كلمة المرور. لا تُرسل كلمات المرور إلى MockAPI.</p>
     </div>
-    <button class="secondary-button" type="button" disabled>بانتظار خدمة Firebase لدى P3</button>
+    <button class="secondary-button" type="button" disabled>بانتظار دعم P3</button>
   </section>
 
   <section class="activity-section">
-    <div><h2>نشاط الحساب</h2><p>ستظهر السجلات بعد توفر خدمات الفريق وربطها بحسابك.</p></div>
+    <div><h2>نشاط الحساب</h2><p>تُعرض الطلبات والتأجيرات والحجوزات المرتبطة بمعرّف Firebase للحساب الحالي فقط.</p></div>
     <nav aria-label="روابط نشاط الحساب">
       <a routerLink="/account/orders">المشتريات — P1</a>
       <a routerLink="/account/rentals">التأجيرات — P2</a>
@@ -72,5 +65,19 @@
       <a routerLink="/account/addresses">العناوين</a>
       <a routerLink="/account/reviews">التقييمات</a>
     </nav>
+    @if (activityLoading()) { <p role="status" aria-busy="true">جار تحميل النشاط…</p> }
+    @if (activityError()) { <p class="error-message" role="alert">{{ activityError() }}</p> }
+    @if (!activityLoading()) {
+      <div class="activity-grid">
+        <article><h3>المشتريات</h3>@if (activityStates().orders === 'error') { <p role="alert">تعذر تحميل الطلبات.</p> } @else if (orders().length) { <p>{{ orders().length }} طلب</p> } @else { <p>لا توجد مشتريات مرتبطة.</p> }</article>
+        <article><h3>التأجيرات</h3>@if (activityStates().rentals === 'error') { <p role="alert">تعذر تحميل التأجيرات.</p> } @else if (rentals().length) { <p>{{ rentals().length }} تأجير</p> } @else { <p>لا توجد تأجيرات مرتبطة.</p> }</article>
+        <article><h3>الحجوزات</h3>@if (activityStates().bookings === 'error') { <p role="alert">تعذر تحميل الحجوزات.</p> } @else if (bookings().length) { <p>{{ bookings().length }} حجز</p> } @else { <p>لا توجد حجوزات مرتبطة.</p> }</article>
+      </div>
+    }
+    @if (companies().length) {
+      <div class="company-accounts"><h3>ملفات الشركة المرتبطة بالحساب</h3>
+        @for (company of companies(); track company.id) { <a [routerLink]="['/companies', company.id]">{{ company.name }}</a> }
+      </div>
+    }
   </section>
 </main>

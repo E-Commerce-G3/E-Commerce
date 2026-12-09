@@ -3,7 +3,7 @@
     <p class="eyebrow">اكتشف مجتمع Eventory</p>
     <h1>شركات تصنع مناسبات لا تُنسى</h1>
     <p class="lead">تعرّف على منظمي المناسبات ومقدمي الخدمات المحليين.</p>
-    <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق. موارد القاعات والضيافة غير متاحة على العناوين المعطاة، والتقييم لا يُحسب قبل اعتماد targetType.</p>
+    <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق، وتُعرض فقط السجلات ذات companyId المطابق للشركة. التقييم لا يُحسب قبل اعتماد targetType.</p>
   </section>
 
   <section class="toolbar" aria-label="تصفية الشركات">
@@ -30,7 +30,7 @@
   @if (loading()) {
     <section class="empty-state" role="status" aria-busy="true">جار تحميل الشركات…</section>
   } @else if (loadError()) {
-    <section class="empty-state" role="alert"><h2>تعذر تحميل الشركات</h2><p>حاول تحديث الصفحة لاحقًا.</p></section>
+    <section class="empty-state" role="alert"><h2>تعذر تحميل الشركات</h2><p>{{ loadErrorMessage() }}</p><button type="button" class="retry-button" (click)="retryCompaniesLoad()">إعادة المحاولة</button></section>
   } @else if (filteredCompanies().length) {
     <section class="company-grid" aria-label="الشركات الظاهرة">
       @for (company of filteredCompanies(); track company.id) {
@@ -50,6 +50,8 @@
             <div class="company-metrics" aria-label="إحصاءات الشركة من APIs الفريق">
               <span>المنتجات <b>{{ productCount(company.id) }}</b></span>
               <span>الخدمات <b>{{ serviceCount(company.id) }}</b></span>
+              <span>القاعات <b>{{ venueCount(company.id) }}</b></span>
+              <span>الضيافة <b>{{ cateringCount(company.id) }}</b></span>
               <span>التقييم <b>{{ ratingSummary() }}</b></span>
             </div>
             <a class="profile-link" [routerLink]="['/companies', company.id]">اكتشف الشركة <span aria-hidden="true">←</span></a>

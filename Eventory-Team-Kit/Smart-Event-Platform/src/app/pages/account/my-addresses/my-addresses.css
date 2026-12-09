@@ -15,8 +15,15 @@
 .primary-button:disabled, .secondary-button:disabled { opacity: .55; cursor: not-allowed; }
 .empty-state, .state-panel { display: grid; justify-items: center; text-align: center; }
 .address-form-panel { display: grid; gap: var(--space-4); }
-.form-placeholder { display: grid; gap: var(--space-3); }
-.form-placeholder span { min-block-size: 48px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.field { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.field input, .field select { min-block-size: 48px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); font: inherit; }
+.field b, .contract-badge { color: var(--muted); }
+.field.full { grid-column: 1 / -1; }
+.form-actions { grid-column: 1 / -1; display: flex; justify-content: end; }
+.contract-badge { display: inline-block; margin-block-start: var(--space-2); }
+.error-message { color: var(--danger); }
+.primary-button:disabled, .secondary-button:disabled { opacity: .55; cursor: not-allowed; }
 .error-message, .danger-action { color: var(--danger); }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-4); background: rgb(0 0 0 / 42%); }
 .confirm-dialog { inline-size: min(100%, 480px); padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg); }
@@ -24,5 +31,5 @@
 .dialog-actions { justify-content: end; margin-block-start: var(--space-5); }
 .danger-button { border: 0; background: var(--danger); color: var(--bg); }
 .state-panel { color: var(--fg-2); }
-@media (max-width: 767px) { .addresses-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .contract-state { padding: var(--space-5); } }
+@media (max-width: 767px) { .addresses-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .contract-state { padding: var(--space-5); } .address-form { grid-template-columns: 1fr; } .field.full, .form-actions { grid-column: auto; } }
 @media (max-width: 767px) { .page-heading, .address-card { align-items: stretch; flex-direction: column; } .page-heading .primary-button, .card-actions button { inline-size: 100%; } .card-actions { inline-size: 100%; } .dialog-actions { justify-content: stretch; } .dialog-actions button { flex: 1; } }

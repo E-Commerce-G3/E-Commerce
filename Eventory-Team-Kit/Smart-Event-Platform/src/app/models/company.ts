@@ -1,4 +1,6 @@
 export type CompanyVisibility = 'visible' | 'hidden';
+/** Status values outside the agreed visibility contract are kept private in the UI model. */
+export type CompanyStatus = CompanyVisibility | 'unknown';
 
 export interface CompanyContactInfo {
   email: string;
@@ -16,11 +18,11 @@ export interface Company {
   description: string;
   location: string;
   contactInfo: CompanyContactInfo;
-  status: CompanyVisibility;
+  status: CompanyStatus;
   gallery: string[];
 }
 
-export type CreateCompanyInput = Omit<Company, 'id'>;
+export type CreateCompanyInput = Omit<Company, 'id' | 'status'> & { status: CompanyVisibility };
 export type UpdateCompanyInput = Partial<Omit<Company, 'id' | 'userId' | 'status'>>;
 
 export interface CompanyQuery {

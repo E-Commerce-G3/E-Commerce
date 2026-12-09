@@ -5,15 +5,84 @@
       <h1>إدارة الملف التعريفي</h1>
       <p class="lead">تعديل هذا الملف متاح لصاحب الشركة بعد التحقق من هويته.</p>
     </div>
-    <span class="demo-badge">بانتظار تكامل الدخول</span>
+    <span class="demo-badge">ملكية الحساب تُراجع عبر Firebase UID</span>
   </header>
 
-  <section class="notice" role="alert">
-    <h2>لا يمكن فتح نموذج التعديل بعد</h2>
-    <p>
-      Users API متاح للقراءة، لكن لا توجد في Angular خدمة P3 توفر Firebase UID الحالي. لذلك لن نحمّل سجلًا افتراضيًا
-      أو نسمح بتعديل شركة قبل التحقق من أن الحساب يملكها.
-    </p>
-    <p>السجلات الحالية لا تربط UIDs الموجودة بسجلات شركات P6. بعد إصلاح الربط وتوفر خدمة الهوية، سيُحمّل ملف الحساب المصرح به.</p>
-  </section>
+  @if (loading()) { <section class="notice" role="status" aria-busy="true">جار التحقق من الحساب وتحميل ملفات الشركة…</section> }
+  @else if (errorMessage() && !contextState()) { <section class="notice error-message" role="alert"><h2>تعذر تحميل ملفات الشركة</h2><p>{{ errorMessage() }}</p></section> }
+  @else if (contextState()?.kind === 'signed-out') { <section class="notice" role="alert"><h2>يلزم تسجيل الدخول</h2><p>سجّل الدخول بحساب شركة أو مزود خدمة للوصول إلى ملف مملوك لك.</p></section> }
+  @else if (contextState()?.kind === 'wrong-account') { <section class="notice" role="alert"><h2>هذا الحساب ليس حساب شركة</h2><p>تعديل ملفات الشركات متاح لحسابات الشركات ومقدمي الخدمة فقط.</p></section> }
+  @else if (companies().length === 0) { <section class="notice" role="status"><h2>لا يوجد ملف شركة مرتبط بالحساب</h2><p>لم نعثر على سجل يحمل Firebase UID الحالي. تواصل مع P3 لمراجعة خطوة التسجيل؛ لم يُحمّل سجل بديل.</p></section> }
+  @else {
+    @if (companies().length > 1) {
+      <section class="form-section company-picker">
+        <label class="field" for="company-choice">اختر الشركة التي تريد تعديلها
+          <select id="company-choice" name="companyChoice" [ngModel]="selectedCompany()?.id ?? ''" (ngModelChange)="selectCompany($event)">
+            <option value="">اختر شركة</option>
+            @for (company of companies(); track company.id) { <option [value]="company.id">{{ company.name }}</option> }
+          </select>
+        </label>
+      </section>
+    }
+
+    @if (selectedCompany(); as company) {
+      <section class="notice" role="status">
+        <h2>سجل مملوك للحساب الحالي</h2>
+        <p>تم التحقق من تطابق <code>company.userId</code> مع Firebase UID. هذا تحقق في واجهة Angular فقط؛ MockAPI لا يوفّر صلاحيات خادمية.</p>
+        <p>حالة ظهور القائمة: <strong>{{ statusLabel(company.status) }}</strong>. هذه الحالة منفصلة عن اعتماد الحساب في Firebase، ولا يمكن تغييرها من هذه الصفحة.</p>
+      </section>
+      @if (errorMessage()) { <p class="error-message" role="alert">{{ errorMessage() }}</p> }
+      @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+
+      <form #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
+        <section class="form-section">
+          <div class="section-title"><h2>معلومات الشركة</h2><p>تُحفظ حقول الملف باستخدام CompaniesApi؛ لا تُعدّل بيانات المالك أو حالة الاعتماد.</p></div>
+          <div class="form-grid">
+            <label class="field" for="company-name">اسم الشركة <b>*</b>
+              <input id="company-name" name="name" [(ngModel)]="draft.name" required maxlength="120" [disabled]="!canEdit" />
+              @if (companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid) { <span class="error">اسم الشركة مطلوب.</span> }
+            </label>
+            <label class="field" for="company-type">نوع النشاط
+              <input id="company-type" name="type" [(ngModel)]="draft.type" [disabled]="!canEdit" />
+            </label>
+            <label class="field" for="company-logo">رابط الشعار
+              <input id="company-logo" name="logo" [(ngModel)]="draft.logo" type="url" [disabled]="!canEdit" />
+            </label>
+            <label class="field" for="company-cover">رابط صورة الغلاف
+              <input id="company-cover" name="coverImage" [(ngModel)]="draft.coverImage" type="url" [disabled]="!canEdit" />
+            </label>
+            <label class="field" for="company-location">الموقع
+              <input id="company-location" name="location" [(ngModel)]="draft.location" [disabled]="!canEdit" />
+            </label>
+            <label class="field" for="company-email">البريد الإلكتروني <b>*</b>
+              <input id="company-email" name="email" [(ngModel)]="draft.email" type="email" required email [disabled]="!canEdit" />
+              @if (companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid) { <span class="error">أدخل بريدًا إلكترونيًا صالحًا.</span> }
+            </label>
+            <label class="field" for="company-phone">رقم الهاتف
+              <input id="company-phone" name="phone" [(ngModel)]="draft.phone" type="tel" pattern="^\+?[0-9]{7,15}$" [disabled]="!canEdit" />
+              @if (companyForm.controls['phone']?.touched && companyForm.controls['phone']?.invalid) { <span class="error">استخدم 7 إلى 15 رقمًا، ويمكن أن يبدأ الرقم بعلامة +.</span> }
+            </label>
+            <label class="field full" for="company-description">الوصف
+              <textarea id="company-description" name="description" [(ngModel)]="draft.description" rows="4" [disabled]="!canEdit"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-title"><h2>معرض الصور</h2><p>أضف روابط صور HTTP أو HTTPS. تُسلسل قائمة الصور إلى JSON string عند الإرسال.</p></div>
+          <div class="gallery-add">
+            <label class="field" for="gallery-url">رابط صورة جديدة
+              <input id="gallery-url" name="galleryUrl" type="url" [ngModel]="galleryUrl()" (ngModelChange)="galleryUrl.set($event)" [disabled]="!canEdit" />
+            </label>
+            <button class="button-secondary" type="button" (click)="addGalleryImage()" [disabled]="!canEdit">إضافة للرواق</button>
+          </div>
+          @if (galleryItems().length) {
+            <ul class="gallery-list">@for (image of galleryItems(); track $index) { <li><a [href]="image" target="_blank" rel="noopener noreferrer">{{ image }}</a><button class="text-button" type="button" (click)="removeGalleryImage($index)" [disabled]="!canEdit">إزالة</button></li> }</ul>
+          } @else { <p class="visibility-note">لا توجد صور في المعرض.</p> }
+        </section>
+
+        <div class="form-actions"><button class="button-primary" type="submit" [disabled]="!canEdit || companyForm.invalid">{{ saving() ? 'جار الحفظ…' : 'حفظ التغييرات' }}</button></div>
+      </form>
+    } @else if (companies().length > 1) { <section class="notice" role="status">اختر سجلًا لعرض نموذج تعديله. لن نختار شركة تلقائيًا عند تعدد السجلات.</section> }
+  }
 </main>

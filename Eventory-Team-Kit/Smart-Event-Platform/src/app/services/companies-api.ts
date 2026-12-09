@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, defer, map, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { Company, CompanyQuery, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
-import { companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
+import { companyApiErrorKind, companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
 
 /**
  * Owns all HTTP access and serialization for the P6 companies resource.
@@ -21,6 +21,7 @@ export class CompaniesApi {
 
       return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
         map((companies) => companies.map(companyFromApiDto)),
+        map((companies) => query.status ? companies.filter((company) => company.status === query.status) : companies),
       );
     });
   }
@@ -32,7 +33,7 @@ export class CompaniesApi {
       ),
     ).pipe(
       catchError((error: unknown) =>
-        error instanceof HttpErrorResponse && error.status === 404 ? of(undefined) : throwError(() => error),
+        error instanceof HttpErrorResponse && companyApiErrorKind(error) === 'not-found' ? of(undefined) : throwError(() => error),
       ),
     );
   }

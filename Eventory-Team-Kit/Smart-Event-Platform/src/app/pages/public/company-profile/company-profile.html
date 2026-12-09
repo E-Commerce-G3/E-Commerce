@@ -1,7 +1,7 @@
 @if (loading()) {
   <main class="profile-page" dir="rtl"><section class="empty-state" role="status" aria-busy="true">جار تحميل ملف الشركة…</section></main>
 } @else if (loadError()) {
-  <main class="profile-page" dir="rtl"><section class="empty-state" role="alert"><h1>تعذر تحميل ملف الشركة</h1><p>حاول مرة أخرى لاحقًا.</p></section></main>
+  <main class="profile-page" dir="rtl"><section class="empty-state" role="alert"><h1>تعذر تحميل ملف الشركة</h1><p>{{ loadErrorMessage() }}</p></section></main>
 } @else if (company(); as profile) {
   <main class="profile-page" dir="rtl">
     <div class="profile-cover"><img [src]="profile.coverImage" [alt]="'أعمال ' + profile.name" /></div>
@@ -14,7 +14,7 @@
     <p class="demo-note" role="note">بيانات الشركة من Companies API. تعرض القوائم أدناه سجلات الفريق المطابقة حرفيًا لمعرّف الشركة؛ لا تظهر السجلات ذات المالك المختلف.</p>
     <section class="profile-content">
       <article class="about card"><h2>عن الشركة</h2><p>{{ profile.description }}</p><h3>تواصل معنا</h3><a [href]="'mailto:' + profile.contactInfo.email">{{ profile.contactInfo.email }}</a><a [href]="'tel:' + profile.contactInfo.phone">{{ profile.contactInfo.phone }}</a></article>
-      <aside class="card integrations"><h2>مصادر البيانات</h2><p>سجلات المنتجات والخدمات والباقات الحالية لم تتطابق مع معرّف هذه الشركة.</p><p>واجهتا القاعات والضيافة غير متاحتين في عناوين APIs التي زُودنا بها.</p><a routerLink="/companies">العودة إلى الشركات</a></aside>
+      <aside class="card integrations"><h2>مصادر البيانات</h2><p>تُعرض السجلات المطابقة لمعرّف الشركة فقط من APIs الفريق.</p><a routerLink="/companies">العودة إلى الشركات</a></aside>
     </section>
 
     <section class="catalog-section" aria-labelledby="products-title">
@@ -49,7 +49,34 @@
           }
         </div>
       } @else { <p class="empty-state">لا توجد خدمات أو باقات مرتبطة بهذه الشركة.</p> }
-      <p class="source-note">القاعات والضيافة لم تُعرض؛ واجهتا Venues &amp; Catering غير متاحتين.</p>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="venues-title">
+      <div class="section-heading"><div><p class="eyebrow">المواقع</p><h2 id="venues-title">القاعات</h2></div><span>{{ companyVenues().length }}</span></div>
+      @if (venues() === null) { <p class="empty-state" role="status">تعذر تحميل Venues API.</p> }
+      @else if (companyVenues().length) {
+        <div class="catalog-grid">@for (venue of companyVenues(); track venue.id) {
+          <article class="catalog-card">
+            @if (venue.images[0]) { <img [src]="venue.images[0]" [alt]="venue.name" loading="lazy" /> }
+            <h3>{{ venue.name }}</h3><p>{{ venue.location }}</p><p>السعة: {{ venue.capacity }} · {{ venue.price }} JOD</p>
+            <a [routerLink]="['/venues', venue.id]">عرض القاعة</a>
+          </article>
+        }</div>
+      } @else { <p class="empty-state">لا توجد قاعات مرتبطة بهذه الشركة.</p> }
+    </section>
+
+    <section class="catalog-section" aria-labelledby="catering-title">
+      <div class="section-heading"><div><p class="eyebrow">الضيافة</p><h2 id="catering-title">خدمات الطعام والشراب</h2></div><span>{{ companyCatering().length }}</span></div>
+      @if (catering() === null) { <p class="empty-state" role="status">تعذر تحميل Catering API.</p> }
+      @else if (companyCatering().length) {
+        <div class="catalog-grid">@for (item of companyCatering(); track item.id) {
+          <article class="catalog-card">
+            @if (item.images[0]) { <img [src]="item.images[0]" [alt]="item.name" loading="lazy" /> }
+            <h3>{{ item.name }}</h3><p>{{ item.pricePerPerson }} JOD للشخص · الحد الأدنى {{ item.minimumOrder }}</p>
+            <a [routerLink]="['/catering', item.id]">عرض الخدمة</a>
+          </article>
+        }</div>
+      } @else { <p class="empty-state">لا توجد خدمات ضيافة مرتبطة بهذه الشركة.</p> }
     </section>
 
     <section class="catalog-section" aria-labelledby="reviews-title">

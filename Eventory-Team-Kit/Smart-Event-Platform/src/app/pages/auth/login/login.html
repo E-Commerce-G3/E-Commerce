@@ -1,3 +1,43 @@
-<!-- Page 36 — Login · Owner: P3 — Abdallah · Task(s): ABD-04, ABD-06 (tasks/abdallah.md) -->
-<!-- TODO(P3 Abdallah): replace this placeholder with the real page. -->
-<app-page-placeholder [assignment]="assignment" />
+<section class="auth-page" aria-labelledby="login-heading">
+  <div class="auth-card">
+    <header>
+      <h1 id="login-heading">Log in</h1>
+    </header>
+
+    @if (message() || redirectMessage(); as feedback) {
+      <p class="notice notice-error" role="alert">{{ feedback }}</p>
+    }
+
+    @if (currentUser() && !busy()) {
+      <p class="notice">Signed in as {{ currentUser()?.email }}.</p>
+      <button class="auth-primary" type="button" (click)="continueSession()">Continue</button>
+      <button class="auth-secondary" type="button" (click)="signOut()">Sign out</button>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" formControlName="email" type="email" autocomplete="email"
+            required [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+            [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'login-email-error' : null" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small id="login-email-error">Enter a valid email address.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" formControlName="password" type="password"
+            autocomplete="current-password" required
+            [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'login-password-error' : null" />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small id="login-password-error">Enter your password.</small>
+          }
+        </div>
+        <button class="auth-primary" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Logging in…' : 'Log in' }}
+        </button>
+      </form>
+      <p class="auth-switch">New to Eventory? <a routerLink="/register">Create an account</a></p>
+    }
+  </div>
+</section>

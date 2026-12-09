@@ -4,51 +4,52 @@
   </header>
 
   <section class="integration-note" role="status">
-    <h2>بيانات التطوير منفصلة عن مراجعات المستخدمين</h2>
-    <p>المعاينة أدناه محلية ومعلّمة. Reviews API من P4 متاح للقراءة لكنه فارغ حاليًا؛ لا يظهر UID الحالي ولا تُرسل تغييرات إلى API.</p>
-    <p>يلزم P3 للهوية، واعتماد قيم targetType ومدى rating من الفريق قبل إسناد التقييمات للشركات.</p>
+    <h2>مراجعات الحساب الحالي فقط</h2>
+    <p>يتم التحميل والتعديل والحذف عبر ReviewsApi بعد مطابقة <code>customerId</code> مع Firebase UID. MockAPI لا يوفّر صلاحيات خادمية؛ فحص الملكية هنا على جهة العميل.</p>
+    <p>التقييم و<code>targetType</code> للقراءة فقط إلى أن يعتمد P4 عقدهما.</p>
   </section>
 
   @if (actionError()) { <p class="error-message" role="alert">{{ actionError() }}</p> }
+  @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
   @if (loading()) {
     <section class="state-panel" role="status" aria-busy="true">جار تحميل المراجعات…</section>
   } @else if (loadError()) {
-    <section class="state-panel" role="alert"><h2>تعذر تحميل المراجعات</h2><p>تعذر الاتصال بخدمة المراجعات.</p></section>
+    <section class="state-panel" role="alert"><h2>تعذر تحميل المراجعات</h2><p>لم يتم استخدام معاينات محلية بدل بيانات الحساب.</p></section>
   } @else if (reviews().length) {
     <section class="review-list" aria-label="قائمة المراجعات">
       @for (review of reviews(); track review.id) {
         <article class="review-card">
-          <div class="review-meta"><span class="preview-badge">معاينة محلية</span><span>التقييم والجهة المستهدفة ينتظران عقد P4</span></div>
+          <div class="review-meta"><span>التقييم: {{ review.rating }}</span><span>الجهة: {{ review.targetType }} · {{ review.targetId }}</span></div>
           @if (editingId() === review.id) {
-            <label class="field" [for]="'review-content-' + review.id"><span>نص المعاينة</span>
-              <textarea [id]="'review-content-' + review.id" name="reviewContent" [ngModel]="editingContent()" (ngModelChange)="editingContent.set($event)" rows="4" required></textarea>
+            <label class="field" [for]="'review-content-' + review.id"><span>نص المراجعة</span>
+              <textarea [id]="'review-content-' + review.id" name="reviewContent" [ngModel]="editingContent()" (ngModelChange)="editingContent.set($event)" rows="4" required [disabled]="saving()"></textarea>
             </label>
             <div class="review-actions">
-              <button type="button" class="primary-button" (click)="saveEdit()">حفظ المعاينة</button>
-              <button type="button" class="text-button" (click)="cancelEdit()">إلغاء</button>
+              <button type="button" class="primary-button" (click)="saveEdit()" [disabled]="saving()">{{ saving() ? 'جار الحفظ…' : 'حفظ النص' }}</button>
+              <button type="button" class="text-button" (click)="cancelEdit()" [disabled]="saving()">إلغاء</button>
             </div>
           } @else {
-            <p class="review-text">{{ review.content }}</p>
+            <p class="review-text">{{ review.review }}</p>
             <div class="review-actions">
-              <button type="button" class="text-button" (click)="startEdit(review)">تعديل المعاينة</button>
-              <button type="button" class="text-button danger-action" (click)="requestDelete(review)">حذف المعاينة</button>
+              <button type="button" class="text-button" (click)="startEdit(review)">تعديل النص</button>
+              <button type="button" class="text-button danger-action" (click)="requestDelete(review)">حذف المراجعة</button>
             </div>
           }
         </article>
       }
     </section>
   } @else {
-    <section class="empty-state" role="status"><h2>لا توجد مراجعات للعرض</h2><p>ستظهر مراجعاتك بعد ربط P4 وتحديد مستخدم الحساب عبر P3.</p></section>
+    <section class="empty-state" role="status"><h2>لا توجد مراجعات مرتبطة بحسابك</h2><p>لم يُعد Reviews API سجلات تحمل Firebase UID الحالي.</p></section>
   }
 
   @if (deleteCandidate(); as review) {
     <section class="dialog-backdrop">
       <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-review-title" aria-describedby="delete-review-description">
-        <h2 id="delete-review-title">تأكيد حذف المعاينة</h2>
-        <p id="delete-review-description">سيُزال هذا العنصر المحلي فقط. لن يتأثر أي سجل على الخادم.</p>
+        <h2 id="delete-review-title">تأكيد حذف المراجعة</h2>
+        <p id="delete-review-description">سيُحذف سجل هذه المراجعة من Reviews API بعد التحقق من ملكيته لحسابك.</p>
         <div class="dialog-actions">
-          <button class="text-button" type="button" (click)="cancelDelete()">إلغاء</button>
-          <button class="danger-button" type="button" (click)="confirmDelete()">حذف المعاينة</button>
+          <button class="text-button" type="button" (click)="cancelDelete()" [disabled]="saving()">إلغاء</button>
+          <button class="danger-button" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'جار الحذف…' : 'حذف المراجعة' }}</button>
         </div>
       </div>
     </section>

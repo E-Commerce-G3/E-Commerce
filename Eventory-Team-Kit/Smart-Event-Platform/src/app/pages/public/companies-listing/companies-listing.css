@@ -27,5 +27,6 @@ h1 { margin: var(--space-2) 0; font-size: clamp(var(--text-2xl), 5vw, var(--text
 .company-metrics b { color: var(--fg-2); font-weight: 500; }
 .profile-link { display: flex; justify-content: space-between; align-items: center; min-block-size: 44px; margin-block-start: var(--space-2); font-weight: 700; text-decoration: none; }
 .empty-state { padding: var(--space-8); border: 1px solid var(--border-soft); border-radius: var(--radius-md); text-align: center; }
+.retry-button { min-block-size: 44px; padding-inline: var(--space-5); border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-on); font: inherit; cursor: pointer; }
 @media (max-width: 1024px) { .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .companies-page { padding: var(--space-8) var(--container-gutter-phone); } .toolbar { align-items: stretch; flex-direction: column; } .company-grid { grid-template-columns: 1fr; } }

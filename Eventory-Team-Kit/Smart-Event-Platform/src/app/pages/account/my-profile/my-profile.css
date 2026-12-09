@@ -5,11 +5,18 @@
 .profile-form, .activity-section { display: grid; gap: var(--space-4); margin-block: var(--space-5); padding: var(--space-6); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }
 .field { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 .field input { min-block-size: 48px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
+.field input[readonly] { background: var(--surface); color: var(--fg-2); }
 .form-actions { display: flex; align-items: center; gap: var(--space-4); }
 .form-actions span { color: var(--success); }
 .primary-button { min-block-size: 48px; padding-inline: var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-on); font: inherit; cursor: pointer; }
 .primary-button:disabled { opacity: .55; cursor: not-allowed; }
 .activity-section nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.activity-grid article, .company-accounts { padding: var(--space-4); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); }
+.activity-grid h3, .company-accounts h3 { margin-block: 0 var(--space-2); font-size: var(--text-base); }
+.activity-grid p { margin: 0; }
+.company-accounts { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.company-accounts h3 { flex-basis: 100%; }
 .integration-note, .password-section, .state-panel { margin-block: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface); }
 .integration-note h2, .password-section h2, .profile-form h2 { margin: 0; font-size: var(--text-lg); }
 .integration-note p, .password-section p, .section-description { margin-block: var(--space-2) 0; color: var(--fg-2); }
@@ -23,5 +30,5 @@
 .secondary-button { min-block-size: 44px; padding-inline: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); color: var(--fg-2); font: inherit; }
 .secondary-button:disabled { opacity: .7; }
 .state-panel { text-align: center; color: var(--fg-2); }
-@media (max-width: 767px) { .account-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .profile-form, .activity-section { padding: var(--space-4); } }
+@media (max-width: 767px) { .account-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .profile-form, .activity-section { padding: var(--space-4); } .activity-grid { grid-template-columns: 1fr; } }
 @media (max-width: 767px) { .profile-form { grid-template-columns: 1fr; } .password-section { align-items: stretch; flex-direction: column; } }

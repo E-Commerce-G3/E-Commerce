@@ -27,6 +27,7 @@
 .primary-button { border: 0; background: var(--accent); color: var(--accent-on); }
 .text-button { border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
 .danger-action, .error-message { color: var(--danger); }
+.success-message { padding: var(--space-3) var(--space-4); color: var(--success); }
 .error-message { padding: var(--space-3) var(--space-4); }
 .state-panel { color: var(--fg-2); text-align: center; }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-4); background: rgb(0 0 0 / 42%); }

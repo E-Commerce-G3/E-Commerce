@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { CompaniesApi } from '../../../services/companies-api';
+import { companyApiErrorKind } from '../../../services/company-api-dto';
 import {
   P6CompanyDataApi,
   type P6PackageRecord,
@@ -12,6 +13,8 @@ import {
 } from '../../../services/p6-company-data';
 import { filterRecordsByCompanyId } from '../../../services/p6-company-data-utils';
 import type { Company } from '../../../models/company';
+import type { Venue } from '../../../models/venue';
+import type { Catering } from '../../../models/catering';
 
 interface CompanyProfileLoad {
   company: Company | undefined;
@@ -19,6 +22,8 @@ interface CompanyProfileLoad {
   services: P6ServiceRecord[] | null;
   packages: P6PackageRecord[] | null;
   reviews: P6ReviewRecord[] | null;
+  venues: Venue[] | null;
+  catering: Catering[] | null;
   companyError: boolean;
 }
 
@@ -37,8 +42,11 @@ export class CompanyProfile {
   protected readonly services = signal<P6ServiceRecord[] | null>(null);
   protected readonly packages = signal<P6PackageRecord[] | null>(null);
   protected readonly reviews = signal<P6ReviewRecord[] | null>(null);
+  protected readonly venues = signal<Venue[] | null>(null);
+  protected readonly catering = signal<Catering[] | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
+  protected readonly loadErrorMessage = signal('');
   protected readonly gallery = computed(() => this.company()?.gallery ?? []);
   protected readonly companyProducts = computed(() => {
     const profile = this.company();
@@ -52,18 +60,29 @@ export class CompanyProfile {
     const profile = this.company();
     return profile ? filterRecordsByCompanyId(this.packages() ?? [], profile.id) : [];
   });
+  protected readonly companyVenues = computed(() => {
+    const profile = this.company();
+    return profile ? filterRecordsByCompanyId(this.venues() ?? [], profile.id) : [];
+  });
+  protected readonly companyCatering = computed(() => {
+    const profile = this.company();
+    return profile ? filterRecordsByCompanyId(this.catering() ?? [], profile.id) : [];
+  });
 
   constructor() {
     this.route.paramMap.pipe(
       map((params) => params.get('id')),
       switchMap((id) => {
-        if (!id) return of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, companyError: false });
+        this.loading.set(true);
+        this.loadError.set(false);
+        this.loadErrorMessage.set('');
+        if (!id) return of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, venues: null, catering: null, companyError: false });
 
         return this.companiesApi.getCompanyById(id).pipe(
           switchMap((company) => {
             const visibleCompany = company?.status === 'visible' ? company : undefined;
             if (!visibleCompany) {
-              return of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, companyError: false });
+              return of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, venues: null, catering: null, companyError: false });
             }
 
             return forkJoin({
@@ -71,9 +90,14 @@ export class CompanyProfile {
               services: this.teamDataApi.getServices().pipe(catchError(() => of(null))),
               packages: this.teamDataApi.getPackages().pipe(catchError(() => of(null))),
               reviews: this.teamDataApi.getReviews().pipe(catchError(() => of(null))),
+              venues: this.teamDataApi.getVenues().pipe(catchError(() => of(null))),
+              catering: this.teamDataApi.getCatering().pipe(catchError(() => of(null))),
             }).pipe(map((related) => ({ company: visibleCompany, ...related, companyError: false })));
           }),
-          catchError(() => of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, companyError: true })),
+          catchError((error: unknown) => {
+            this.loadErrorMessage.set(this.companiesErrorMessage(error));
+            return of<CompanyProfileLoad>({ company: undefined, products: null, services: null, packages: null, reviews: null, venues: null, catering: null, companyError: true });
+          }),
         );
       }),
       takeUntilDestroyed(),
@@ -83,6 +107,8 @@ export class CompanyProfile {
         this.services.set(data.services);
         this.packages.set(data.packages);
         this.reviews.set(data.reviews);
+        this.venues.set(data.venues);
+        this.catering.set(data.catering);
         this.loadError.set(data.companyError);
         this.loading.set(false);
     });
@@ -93,5 +119,14 @@ export class CompanyProfile {
     if (records === null) return 'تعذر تحميل المراجعات';
     if (!records.length) return 'لا توجد مراجعات مسجلة حاليًا.';
     return 'تعذر إسناد المراجعات للشركة قبل اعتماد قيم targetType.';
+  }
+
+  private companiesErrorMessage(error: unknown): string {
+    switch (companyApiErrorKind(error)) {
+      case 'network': return 'تعذر الاتصال بـ Companies API. تحقق من اتصال الشبكة ثم أعد المحاولة.';
+      case 'server': return 'Companies API يواجه خطأ في الخادم. أعد المحاولة لاحقًا.';
+      case 'not-found': return 'لم يتم العثور على الشركة (404).';
+      default: return 'تعذر تحميل ملف الشركة بسبب طلب غير صالح.';
+    }
   }
 }
