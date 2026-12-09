@@ -1,6 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, of } from 'rxjs';
+import type { Category } from '../../../models/category';
+import { CategoryService } from '../../../services/categories-api';
 import { CompaniesApi } from '../../../services/companies-api';
+import { isDeliveryCategory } from '../../../services/delivery-partners';
 import type { Company, CompanyVisibility } from '../../../models/company';
 import {
   AuthService,
@@ -38,6 +41,9 @@ interface VisibilityChangeRequest {
 const businessAccount = (account: AccountRecord | null | undefined) =>
   account?.accountType === 'company' || account?.accountType === 'serviceProvider';
 
+/** Integration 2026-12-09: companies sell and rent; providers offer one service; delivery is one of them. */
+type BusinessRole = 'company' | 'serviceProvider' | 'delivery' | 'unknown';
+
 @Component({
   selector: 'app-admin-manage-companies',
   templateUrl: './admin-manage-companies.html',
@@ -57,6 +63,8 @@ export class AdminManageCompanies {
   protected readonly search = signal('');
   protected readonly accountStatusFilter = signal('');
   protected readonly visibilityFilter = signal('');
+  protected readonly roleFilter = signal('');
+  private readonly categories = signal<Category[]>([]);
   protected readonly savingUid = signal('');
   protected readonly confirmation = signal<StatusChangeRequest | null>(null);
   protected readonly visibilityConfirmation = signal<VisibilityChangeRequest | null>(null);
@@ -68,6 +76,7 @@ export class AdminManageCompanies {
       { label: 'Pending accounts', value: rows.filter(({ account }) => account?.status === 'pending').length },
       { label: 'Active accounts', value: rows.filter(({ account }) => account?.status === 'active').length },
       { label: 'Suspended accounts', value: rows.filter(({ account }) => account?.status === 'suspended').length },
+      { label: 'Rejected applications', value: rows.filter(({ account }) => account?.status === 'rejected').length },
     ];
   });
 
@@ -79,8 +88,10 @@ export class AdminManageCompanies {
     const search = this.search().trim().toLocaleLowerCase();
     const accountStatus = this.accountStatusFilter();
     const visibility = this.visibilityFilter();
+    const role = this.roleFilter();
 
     return this.rows()
+      .filter((row) => !role || this.role(row) === role)
       .filter(({ company, account, accountState }) => {
         const searchable = [
           company?.name,
@@ -107,6 +118,7 @@ export class AdminManageCompanies {
   constructor(
     private readonly companiesApi: CompaniesApi,
     private readonly authService: AuthService,
+    private readonly categoriesApi: CategoryService,
   ) {
     void this.loadCompanies();
   }
@@ -117,10 +129,13 @@ export class AdminManageCompanies {
     this.accountListError.set('');
     this.actionError.set('');
     try {
-      const [companies, accounts] = await Promise.all([
+      const [companies, accounts, categories] = await Promise.all([
         firstValueFrom(this.companiesApi.getCompanies()),
         this.authService.listAccounts().catch(() => null),
+        // Only labels the provider category; the list still loads without it.
+        firstValueFrom(this.categoriesApi.getCategories().pipe(catchError(() => of([] as Category[])))),
       ]);
+      this.categories.set(categories);
       this.rows.set(accounts ? this.joinAccounts(companies, accounts) : await this.readEachAccount(companies));
       if (!accounts) {
         this.accountListError.set(
@@ -147,7 +162,12 @@ export class AdminManageCompanies {
     this.visibilityFilter.set((event.target as HTMLSelectElement).value);
   }
 
+  protected setRoleFilter(event: Event): void {
+    this.roleFilter.set((event.target as HTMLSelectElement).value);
+  }
+
   protected resetFilters(): void {
+    this.roleFilter.set('');
     this.search.set('');
     this.accountStatusFilter.set('');
     this.visibilityFilter.set('');
@@ -166,9 +186,25 @@ export class AdminManageCompanies {
     return row.account?.status ?? 'No RTDB account';
   }
 
+  protected role(row: CompanyAccountRow): BusinessRole {
+    if (row.account?.accountType === 'company') return 'company';
+    if (row.account?.accountType !== 'serviceProvider') return 'unknown';
+    const category = this.categories().find((c) => c.id === row.company?.categoryId);
+    return category && isDeliveryCategory(category) ? 'delivery' : 'serviceProvider';
+  }
+
   protected accountType(row: CompanyAccountRow): string {
     if (row.accountState !== 'loaded' || !row.account) return 'Unavailable';
-    return row.account.accountType === 'serviceProvider' ? 'Service provider' : row.account.accountType;
+    switch (this.role(row)) {
+      case 'company':
+        return 'Company (sell & rent)';
+      case 'delivery':
+        return 'Delivery provider';
+      default: {
+        const category = this.categories().find((c) => c.id === row.company?.categoryId);
+        return category ? `Service provider · ${category.name}` : 'Service provider';
+      }
+    }
   }
 
   protected ownerName(row: CompanyAccountRow): string {
@@ -191,9 +227,16 @@ export class AdminManageCompanies {
         return { label: 'Suspend', status: 'suspended' };
       case 'suspended':
         return { label: 'Reactivate', status: 'active' };
+      case 'rejected':
+        return { label: 'Approve', status: 'active' };
       default:
         return null;
     }
+  }
+
+  /** Only a pending application can be rejected; an approved account is suspended instead. */
+  protected canReject(row: CompanyAccountRow): boolean {
+    return businessAccount(row.account) && row.account?.status === 'pending';
   }
 
   protected isSelf(row: CompanyAccountRow): boolean {
@@ -210,12 +253,13 @@ export class AdminManageCompanies {
       : { label: 'Show listing', status: 'visible', allowed: row.account?.status === 'active' };
   }
 
-  protected requestStatusChange(row: CompanyAccountRow): void {
-    const next = this.nextAction(row);
+  protected requestStatusChange(row: CompanyAccountRow, status?: AccountStatus): void {
+    const next = status ?? this.nextAction(row)?.status;
     if (!next || row.accountState !== 'loaded' || this.isSelf(row)) return;
+    if (next === 'rejected' && !this.canReject(row)) return;
     this.actionError.set('');
     this.notice.set('');
-    this.confirmation.set({ row, nextStatus: next.status });
+    this.confirmation.set({ row, nextStatus: next });
   }
 
   protected cancelStatusChange(): void {

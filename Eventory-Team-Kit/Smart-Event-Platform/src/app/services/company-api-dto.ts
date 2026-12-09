@@ -1,4 +1,11 @@
-import type { Company, CompanyContactInfo, CompanyVisibility, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
+import type {
+  Company,
+  CompanyContactInfo,
+  CompanyVisibility,
+  CreateCompanyInput,
+  DeliveryPartnership,
+  UpdateCompanyInput,
+} from '../models/company';
 
 /** MockAPI stores nested company fields as JSON-encoded strings. */
 export interface CompanyApiDto {
@@ -13,11 +20,15 @@ export interface CompanyApiDto {
   contactInfo?: unknown;
   status?: unknown;
   gallery?: unknown;
+  categoryId?: unknown;
+  deliveryPartner?: unknown;
 }
 
-export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery'> & {
+export type CompanyApiWriteDto = Omit<Company, 'id' | 'contactInfo' | 'gallery' | 'deliveryPartner'> & {
   contactInfo: string;
   gallery: string;
+  /** JSON string like the other nested fields, or null when there is no partner. */
+  deliveryPartner: string | null;
 };
 
 export function companyFromApiDto(dto: CompanyApiDto): Company {
@@ -35,11 +46,13 @@ export function companyFromApiDto(dto: CompanyApiDto): Company {
     contactInfo: readContactInfo(dto.contactInfo),
     status,
     gallery: readGallery(dto.gallery),
+    categoryId: readString(dto.categoryId),
+    deliveryPartner: readDeliveryPartner(dto.deliveryPartner),
   };
 }
 
 export function companyToApiDto(company: Company | CreateCompanyInput | UpdateCompanyInput): Partial<CompanyApiWriteDto> {
-  const { id: _generatedId, contactInfo, gallery, ...fields } = company as Company & {
+  const { id: _generatedId, contactInfo, gallery, deliveryPartner, ...fields } = company as Company & {
     contactInfo?: CompanyContactInfo;
     gallery?: string[];
   };
@@ -47,6 +60,10 @@ export function companyToApiDto(company: Company | CreateCompanyInput | UpdateCo
 
   if (contactInfo !== undefined) payload['contactInfo'] = JSON.stringify(readContactInfo(contactInfo));
   if (gallery !== undefined) payload['gallery'] = JSON.stringify(readGallery(gallery));
+  if (deliveryPartner !== undefined) {
+    const partner = readDeliveryPartner(deliveryPartner);
+    payload['deliveryPartner'] = partner ? JSON.stringify(partner) : null;
+  }
 
   return payload as Partial<CompanyApiWriteDto>;
 }
@@ -59,6 +76,19 @@ function readContactInfo(value: unknown): CompanyContactInfo {
     email: readString(parsed['email']),
     phone: readString(parsed['phone']),
   };
+}
+
+function readDeliveryPartner(value: unknown): DeliveryPartnership | null {
+  const parsed = typeof value === 'string' ? parseJson(value) : value;
+  if (!isRecord(parsed)) return null;
+  const providerId = readString(parsed['providerId']);
+  const status = parsed['status'];
+  const requestedAt = readString(parsed['requestedAt']);
+  if (!providerId || !requestedAt || (status !== 'pending' && status !== 'accepted' && status !== 'declined')) {
+    return null;
+  }
+  const respondedAt = readString(parsed['respondedAt']);
+  return { providerId, status, requestedAt, ...(respondedAt ? { respondedAt } : {}) };
 }
 
 function readGallery(value: unknown): string[] {

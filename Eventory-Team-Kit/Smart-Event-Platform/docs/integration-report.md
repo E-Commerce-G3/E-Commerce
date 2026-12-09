@@ -1,6 +1,6 @@
 # Integration report (stabilization phase)
 
-Branch `ahmad`, 2026-12-09. Coordinator: Ahmad (P1), working in [Integration Mode](../AGENTS.md#integration-mode-stabilization-phase-coordinator-ahmad-p1). Related: [data contracts](data-contracts.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
+Branch `ahmad`, 2026-12-09. Coordinator: Ahmad (P1), working in [Full Integration Mode](../AGENTS.md#full-integration-mode-permanent-authorized-by-coordinator-ahmad-p1-2026-12-09). Related: [data contracts](data-contracts.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
 
 ## Branches inspected
 
@@ -51,6 +51,55 @@ All remote branches were fetched and compared with `ahmad`, read-only.
 | `firebase/rules.test.mjs`, `firebase/emulator.json`, `firebase/prepare-emulator-rules.mjs` (new) | Abdallah (P3) area, test-only | Emulator rules tests. `database.rules.json` itself is unchanged and matches the live rules. | Generated copy git-ignored. |
 | `scripts/audit-data.mjs`, `scripts/seed-categories.mjs` (new) | Ahmad (P1) | Read-only audit and idempotent seed (dry run by default). | Never write without `--apply`. |
 | `AGENTS.md`, `docs/*`, `tasks/ahmad.md`, `.gitignore` | shared | Integration Mode, decisions and reports. AHM-10 status. Emulator rules copy ignored. | — |
+
+## Roles, delivery partners and pricing (2026-12-09)
+
+Requested and decided by Ahmad (P1) as coordinator: request + accept partnerships, the 15% replaces the flat delivery fees, Delivery is added as a 12th service category, and products get an available-from/until window.
+
+| File | Owner | Change | Compatibility |
+|---|---|---|---|
+| `firebase/database.rules.json`, `firebase/rules.test.mjs` | Abdallah (P3) | Admins may set `status: rejected`. One emulator test added. | **Not deployed.** Run `firebase deploy --only database` (Ahmad) before Reject works on the live project; until then the write fails and the page shows its error. |
+| `src/app/services/auth.ts` | Abdallah (P3) | `AccountStatus` adds `rejected`; login and registration block it with a message. `homeForAccount` sends service providers to `/provider`. Registration passes the provider's category to the listing. | Existing methods unchanged. |
+| `src/app/services/company-registration-api.ts` | Abdallah (P3) / Amani (P6) | Optional `categoryId` and `type` (category name) for provider listings. | Companies still get `type: ''`. |
+| `src/app/pages/auth/register/*`, `auth-form.css` | Abdallah (P3) | Providers choose one service category on step 3 (required). | Customers and companies unchanged. |
+| `src/app/pages/admin/admin-manage-companies/*`, `admin-manage-users/*` | Ruaa (P7) | Reject button for pending business applications, a Rejected filter and statistic, approve-after-reject. Manage Companies adds a role filter (company / service provider / delivery provider) and shows the provider category. | Approve, suspend and reactivate unchanged. |
+| `src/app/models/company.ts`, `src/app/services/company-api-dto.ts` | Amani (P6) | Optional `categoryId` and `deliveryPartner` (JSON string in MockAPI). | `updateCompany` signature unchanged; PUT keeps fields that aren't sent, so the profile page never clears a partnership. |
+| `src/app/services/delivery-partners.ts`, `delivery-pricing.ts`, `product-availability.ts`, `delivery-pricing.test.mjs` (new) | Ahmad (P1) | Partnership reads and writes (re-read before each write), price split, availability window, tests. | — |
+| `src/app/services/products-api.ts` | Saif (P4) | Additive `listForCustomers()` and `getForCustomer()` (prices + 15%). | `list()` and `get()` unchanged. |
+| `home.ts`, `products-listing.ts`, `advanced-search.ts`, `compare-products.ts`, `wishlist.ts`, `product-details.*` | Saif (P4) | Customer prices. Home lists the newest products first. Product details show the availability dates and count a product outside them as unavailable. | — |
+| `product-form/*` | Saif (P4) | Sale price required above 0 when selling, daily price above 0 when renting, weekly optional. Shows the customer price. New Available from (required) / until (optional) dates. | Existing products get today as "from" when edited. |
+| `src/app/services/p6-company-data.ts` | Amani (P6) | Public company pages show customer prices. | — |
+| `company-dashboard-home/*`, `company-financial-reports/*`, `company-metrics.ts` | Amani (P6) | Serve `/company` and `/provider`: each shows only its own metrics and links. Sales and rental revenue are the company's share from 2026-12-09. | Same loader. |
+| `company-manage-services.ts` | Lujain (P5) | A provider with a category can choose only that category. | Providers without one keep the full list. |
+| `rental-rules.ts`, `rental-products.ts`, `rental-details.*`, `rental-checkout.*` | Ghaith (P2) | `RENTAL_DELIVERY_FEE` 5 → 0, customer prices, and the availability window in `validateRentalRequest` (optional third argument). | New error codes `beforeAvailable` and `afterAvailable`. |
+| `commerce-catalog.ts`, `cart-pricing.ts`, `checkout-pricing.ts`, `checkout.html`, `payment.html`, `product-catalog.ts` | Ahmad (P1) | Customer prices in cart and checkout, 0 JOD delivery fee, cart issue for products outside their window or switched off. | `deliveryFee` stays in the checkout session (0). |
+| `guards/account-access.ts`, `shared/session.ts`, `app.routes.ts`, `layouts/company-layout`, `provider-layout` (new), `delivery-layout` (new), `dashboard-layout.ts`, `public-layout.ts`, `dev-page-directory/page-directory.ts` | Ghaith (P2) shared UI, Ahmad (P1) | Separate guards and sidebars. Company sidebar: "Equipment & Products", Delivery partner; no services or bookings. `/company/services` and `/company/bookings` redirect to `/provider`. New icons. | AI routes stay under `/company`. |
+| `src/app/pages/company/company-delivery-partner/*`, `src/app/pages/delivery/*` (new) | Ahmad (P1) | Company: choose, withdraw or end a delivery partner. Delivery provider: dashboard, partner requests, partner companies, deliveries (read-only), earnings. | Reads Orders, Rentals, Products and Companies through their owners' services. |
+| `scripts/seed-categories.mjs` | Ahmad (P1) / Ruaa (P7) data | `['service', 'Delivery']` added. | **Applied 2026-12-09** with Ahmad's approval as coordinator: `Delivery` created as id `51`. A backup of the 18 earlier categories was saved first (`--backup`); nothing else was renamed or deleted. |
+
+### Follow-up under Full Integration Mode (2026-12-09)
+
+| File | Responsible | Change | Compatibility |
+|---|---|---|---|
+| `AGENTS.md`, `docs/ai-workflow.md`, `docs/ai-task-prompt.md`, `docs/shared-contracts.md` | shared | Permanent Full Integration Mode: ownership is responsibility, not an editing lock (decided by Ahmad). | Task files and statuses unchanged. |
+| `admin-manage-categories.ts` | Ruaa (P7) | A category used by a provider listing (`companies.categoryId`) can't be deleted or change type. The Delivery category keeps its name and type. | Same flow, one more check. |
+| `company-profile-management.*` | Amani (P6) | Service providers choose their service category (required); it saves `categoryId` and the name as `type`. Existing providers without a category can now set one. | Companies keep the free-text business type. |
+| `company-order-updates.ts` | Ahmad (P1) | Additive `changeAsDeliveryPartner()`: the seller's accepted delivery partner moves orders confirmed → shipped → delivered with the same re-read and expected-status checks. `change()` now accepts company accounts only (providers have no orders). | `change()` signature unchanged. |
+| `delivery-workspace.ts`, `delivery-deliveries.*` | Ahmad (P1) | Deliveries page: Mark shipped / Mark delivered for orders, Mark delivered for approved rentals (fresh partnership and rental reads first, sets `deliveryDate`). | Returns, confirming and cancelling stay with the seller. |
+| `ai-b.routes.ts`, `ai-route-info.ts`, `ai-hub.ts`, `package-builder.*`, `app.routes.ts` | AI (Agent B) | The AI package builder moves to `/provider/ai/package-builder` (packages are services); `/company/ai/package-builder` redirects. | AI hub links follow. |
+| `company-manage-services.*` | Lujain (P5) | Kept the uncommitted date-picker change for available dates (found in the working copy) together with the provider category restriction. | Same `availableDates` format. |
+| `src/app/pages/commerce/cart-pricing.ts` | Ahmad (P1) | **Fix:** the availability check is inline again, with type-only imports. The value imports added earlier broke the Stripe server (`ERR_MODULE_NOT_FOUND`), which loads this file through Node's type stripping. | Same behaviour in the app. |
+| `server/stripe/commerce.mts`, `server/stripe/checkout.mts` | Ahmad (P1) | **Fix:** the server quote uses customer prices (+15%), so Stripe payments match Checkout again. Orders get a real `createdAt`. | Stripe server tests 5/5. |
+| `src/app/services/orders-api.ts` | Ahmad (P1) | **Fix:** orders send `createdAt` (now). MockAPI otherwise stores a random recent date, which broke the partnership date filter and the company share from 2026-12-09. Verified that MockAPI keeps the sent value. | Older orders keep their generated date. |
+| `delivery-workspace.ts` | Ahmad (P1) | Open orders (confirmed, shipped) and rentals (approved, delivered) of a partner always show under Deliveries; earnings count only work since the partnership. | — |
+| `server/core/data.ts`, `server/core/tools.ts`, `server/features/a-*.ts`, `b-visual-search.ts` | AI (Agents A and B) | Customer-facing AI tools read `customerProducts()` (prices + 15%); the rental fee copy is 0. Pricing advisor, package builder and RFQ keep company prices. | All server modules load. |
+| `.gitignore` | shared | Kept the uncommitted `.env.local` entry (the Stripe server's secrets file). | `angular.json`'s local CLI analytics id stays uncommitted. |
+
+**Browser verification (2026-12-09).** Playwright (Edge, headless) against the app on port 4300, with Firebase Auth and RTDB on the emulator (rules from `firebase/database.rules.json`, including `rejected`) and the live MockAPI with tagged `ITG…` fixtures. 35 checks passed: registration of a delivery provider (Delivery category), a company (no category) and a photography provider; categoryId/type stored; hidden listings; pending and rejected logins blocked with their messages; admin role filter, approve, reject, approve-after-reject and show listing; role routing and guards between `/company`, `/provider` and `/delivery`; separate sidebars and dashboards; provider service form and profile limited to its category; product form price and date validation with the customer-price hint; availability dates stored; home newest first at 115 JOD; product details and rental details prices and window errors; cart, checkout ("Delivery: Included") and mock-card payment creating a 115 JOD order; company confirms; partner request and accept; partner ships and delivers the order and delivers a rental; earnings 18 JOD (15 + 3); company report 100 sales + 20 rentals; the Delivery category can't be deleted while a provider uses it. Bugs found and fixed: the `createdAt` and Stripe issues above. All fixtures were deleted afterwards (backup kept in the session scratchpad); a second scan found none.
+
+**Still open:** the live Firebase rules aren't deployed (the CLI on this machine isn't signed in). Until `firebase deploy --only database` runs, Reject fails on the live project; everything else works there.
+
+Known limits: MockAPI has no transactions, so two companies' simultaneous requests can't conflict, but a company and its provider writing the same record at once can (each write re-reads first and reports a change). Existing service providers have no `categoryId`, so they stay general providers until they re-register or an owner sets it. Delivery partners ship and deliver; the selling company still confirms, cancels and records returns.
 
 ## Remaining items and owners
 

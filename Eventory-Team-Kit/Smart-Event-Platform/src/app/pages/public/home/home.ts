@@ -107,7 +107,7 @@ export class Home {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.list(),
+      products: this.productsApi.listForCustomers(),
       // Reviews are extra information: the products still show when they fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })
@@ -116,7 +116,8 @@ export class Home {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ products, reviews }) => {
-          this.products.set(products);
+          // Newest first: MockAPI ids count up, so a product added last shows at the top.
+          this.products.set([...products].sort((a, b) => Number(b.id) - Number(a.id)));
           this.reviews.set(reviews);
           this.state.set('ready');
         },

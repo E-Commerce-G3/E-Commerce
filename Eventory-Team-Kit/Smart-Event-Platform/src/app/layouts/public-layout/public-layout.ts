@@ -69,7 +69,10 @@ export class PublicLayout {
     },
     {
       title: 'For businesses',
-      links: [{ label: 'Company dashboard', link: '/company' }],
+      links: [
+        { label: 'Company dashboard', link: '/company' },
+        { label: 'Service provider dashboard', link: '/provider' },
+      ],
     },
   ];
 

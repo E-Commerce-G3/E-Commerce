@@ -30,9 +30,14 @@
             </header>
             <div class="flow-actions">
               <a class="flow-button secondary" [routerLink]="['/events', event.id]">View details</a>
+
               <a class="flow-button secondary" routerLink="/events/create" [queryParams]="{edit: event.id}">Edit</a>
               <button class="flow-button secondary danger" type="button" (click)="selected.set(event)" [disabled]="busy()">Delete</button>
             </div>
+            <details name="event-dashboards" #dashboard (toggle)="$event">
+              <summary>Readiness dashboard</summary>
+              @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="event.id" /> }
+            </details>
           </article>
         </li>
       }

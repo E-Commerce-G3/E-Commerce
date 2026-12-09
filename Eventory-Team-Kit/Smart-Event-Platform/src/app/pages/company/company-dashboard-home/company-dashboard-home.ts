@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isValidDateRange } from '../../../utils/date-range';
 import {
   CompanyMetrics,
@@ -17,6 +17,8 @@ interface DashboardMetric {
   label: string;
   value: string | null;
   note: string;
+  /** Integration 2026-12-09: companies sell and rent; service providers offer services. */
+  for: 'company' | 'provider';
 }
 
 /** Page 41 (P6 Amani). Live figures for the signed-in company only (see company-metrics.ts). */
@@ -28,6 +30,21 @@ interface DashboardMetric {
 })
 export class CompanyDashboardHome {
   private readonly metricsSource = inject(CompanyMetrics);
+  /** Page 41 serves /company and /provider (integration 2026-12-09); links stay in the same area. */
+  protected readonly base = inject(Router).url.startsWith('/provider') ? '/provider' : '/company';
+  protected readonly audience: 'company' | 'provider' = this.base === '/provider' ? 'provider' : 'company';
+  protected readonly quickLinks = (this.audience === 'provider'
+    ? [
+        { label: 'الحجوزات', route: '/provider/bookings' },
+        { label: 'الخدمات', route: '/provider/services' },
+      ]
+    : [
+        { label: 'الطلبات', route: '/company/orders' },
+        { label: 'التأجيرات', route: '/company/rentals' },
+        { label: 'المنتجات', route: '/company/products' },
+        { label: 'المخزون', route: '/company/inventory' },
+        { label: 'شريك التوصيل', route: '/company/delivery-partner' },
+      ]);
 
   protected readonly startDate = signal('');
   protected readonly endDate = signal('');
@@ -45,19 +62,22 @@ export class CompanyDashboardHome {
     const value = <T>(source: SourceResult<T>, read: (records: T[]) => string) => (source.ok ? read(source.records) : null);
     const jod = (amount: number) => amount.toFixed(3).replace(/\.?0+$/, '') + ' JOD';
     return [
-      { label: 'إجمالي المبيعات', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'طلبات مؤكدة أو مشحونة أو مسلّمة' },
-      { label: 'إيرادات التأجير', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'تأجيرات معتمدة أو مسلّمة أو مرتجعة' },
-      { label: 'المنتجات النشطة', value: value(data.products, (p) => String(p.filter((x) => (x.availability as { available?: boolean } | null)?.available !== false).length)), note: 'من أصل منتجات الشركة' },
-      { label: 'العناصر المؤجرة حاليًا', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'تأجيرات بحالة «تم التسليم»' },
-      { label: 'الطلبات', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'كل الحالات' },
-      { label: 'الحجوزات', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'كل الحالات' },
-      { label: 'الخدمات', value: value(data.services, (s) => String(s.length)), note: 'خدمات منشورة' },
-    ];
+      { label: 'إجمالي المبيعات', value: value(data.orders, (o) => jod(salesTotal(o, period))), note: 'حصة الشركة من الطلبات المؤكدة أو المشحونة أو المسلّمة', for: 'company' as const },
+      { label: 'إيرادات التأجير', value: value(data.rentals, (r) => jod(rentalTotal(r, period))), note: 'حصة الشركة من التأجيرات المعتمدة أو المسلّمة أو المرتجعة', for: 'company' as const },
+      { label: 'المنتجات النشطة', value: value(data.products, (p) => String(p.filter((x) => (x.availability as { available?: boolean } | null)?.available !== false).length)), note: 'من أصل منتجات الشركة', for: 'company' as const },
+      { label: 'العناصر المؤجرة حاليًا', value: value(data.rentals, (r) => String(r.filter((x) => x.status === 'delivered').reduce((s, x) => s + (Number(x.quantity) || 0), 0))), note: 'تأجيرات بحالة «تم التسليم»', for: 'company' as const },
+      { label: 'الطلبات', value: value(data.orders, (o) => String(o.filter((x) => inPeriod(x.createdAt, period)).length)), note: 'كل الحالات', for: 'company' as const },
+      { label: 'إيرادات الحجوزات', value: value(data.bookings, (b) => jod(bookingTotal(b, period))), note: 'حجوزات معتمدة أو مكتملة', for: 'provider' as const },
+      { label: 'الحجوزات', value: value(data.bookings, (b) => String(b.filter((x) => inPeriod(x.date, period)).length)), note: 'كل الحالات', for: 'provider' as const },
+      { label: 'الخدمات', value: value(data.services, (s) => String(s.length)), note: 'خدمات منشورة', for: 'provider' as const },
+    ].filter((metric) => metric.for === this.audience);
   });
 
   protected readonly partialFailure = computed(() => {
     const data = this.data();
-    return !!data && [data.orders, data.rentals, data.bookings, data.products, data.services].some((s) => !s.ok);
+    if (!data) return false;
+    const sources = this.audience === 'provider' ? [data.bookings, data.services] : [data.orders, data.rentals, data.products];
+    return sources.some((s) => !s.ok);
   });
 
   protected readonly pendingWork = computed(() => {
@@ -65,10 +85,10 @@ export class CompanyDashboardHome {
     if (!data) return [];
     const count = <T>(source: SourceResult<T>, match: (record: T) => boolean) => (source.ok ? source.records.filter(match).length : null);
     return [
-      { label: 'طلبات بانتظار التأكيد', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders' },
-      { label: 'تأجيرات بانتظار الموافقة', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals' },
-      { label: 'حجوزات بانتظار الموافقة', value: count(data.bookings, (b) => b.status === 'pending'), route: '/company/bookings' },
-    ];
+      { label: 'طلبات بانتظار التأكيد', value: count(data.orders, (o) => o.status === 'pending'), route: '/company/orders', for: 'company' },
+      { label: 'تأجيرات بانتظار الموافقة', value: count(data.rentals, (r) => r.status === 'pending'), route: '/company/rentals', for: 'company' },
+      { label: 'حجوزات بانتظار الموافقة', value: count(data.bookings, (b) => b.status === 'pending'), route: '/provider/bookings', for: 'provider' },
+    ].filter((item) => item.for === this.audience);
   });
 
   protected readonly topProducts = computed(() => {

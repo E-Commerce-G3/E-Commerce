@@ -2,13 +2,13 @@
 // One shared event form (or one of the customer's own events) and seven tools, one per route,
 // so each brief feature has its own page and its own entry in the /ai hub.
 import { KeyValuePipe, TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { EventRecord } from '../../../../models/event';
 import { AiError, imageFileToDataUrl } from '../../../../services/ai-api';
-import { AiApiA, type PlannerEvent } from '../../../../services/ai-api.a';
+import { AiApiA, type PlannerEvent, type PlannerTool } from '../../../../services/ai-api.a';
 import { AiActions } from '../../../../shared/ai/ai-actions';
 import { AiCards } from '../../../../shared/ai/ai-cards';
 import { isIsoDate } from '../form-checks';
@@ -32,12 +32,19 @@ interface Slot {
   styleUrl: '../../ai-page.css',
   templateUrl: './event-planner.html',
 })
-export class EventPlannerPage {
+export class EventPlannerPage implements OnInit {
   private readonly api = inject(AiApiA);
   private readonly actions = inject(AiActions);
   private readonly eventsApi = inject(EventsApi);
+  private readonly route = inject(ActivatedRoute);
+  readonly embeddedTool = input<PlannerTool>();
+  readonly sourceEvent = input<EventRecord>();
+  readonly draft = input<PlannerEvent>();
   protected readonly tools = PLANNER_TOOLS;
-  protected readonly current = PLANNER_TOOLS.find((t) => t.tool === inject(ActivatedRoute).snapshot.data['tool']) ?? PLANNER_TOOLS[0];
+  protected get current() {
+    const tool = this.embeddedTool() ?? this.route.snapshot.data['tool'];
+    return PLANNER_TOOLS.find((entry) => entry.tool === tool) ?? PLANNER_TOOLS[0];
+  }
 
   // Shared event form
   protected event: PlannerEvent = { type: '', guests: 50 };
@@ -61,25 +68,35 @@ export class EventPlannerPage {
   protected readonly result = signal<any>(null);
   protected readonly slots = signal<Slot[]>([]);
   protected readonly saveNote = signal('');
-  protected readonly canSave = computed(() => !!this.selectedEventId && this.slots().length > 0);
+  protected readonly canSave = computed(() => this.slots().length > 0 && !!this.selectedEventId);
 
-  constructor() {
-    void this.loadMyEvents();
+  ngOnInit(): void {
+    const entry = this.sourceEvent();
+    if (entry) {
+      this.myEvents.set([entry]);
+      this.useEvent(entry.id);
+    } else if (!this.draft()) {
+      void this.loadMyEvents();
+    }
   }
 
   private async loadMyEvents(): Promise<void> {
     const uid = await this.actions.uid();
     if (!uid) return;
     try {
-      this.myEvents.set(await this.eventsApi.list(uid));
+      const events = await this.eventsApi.list(uid);
+      this.myEvents.set(events);
+      const requestedId = this.route.snapshot.queryParamMap.get('id');
+      const selected = events.find((event) => event.id === requestedId);
+      if (selected && this.selectedEventId === '') this.useEvent(selected.id);
     } catch {
       /* the form still works without the customer's events */
     }
   }
 
   protected useEvent(id: string): void {
-    this.selectedEventId = id;
     const e = this.myEvents().find((x) => x.id === id);
+    this.selectedEventId = e?.id ?? '';
     if (!e) return;
     this.event = {
       ...this.event,
@@ -133,6 +150,8 @@ export class EventPlannerPage {
 
   protected async run(form: Event): Promise<void> {
     form.preventDefault();
+    const draft = this.draft();
+    if (draft) this.event = { ...draft };
     const e = this.validate();
     this.errors.set(e);
     if (Object.keys(e).length) return;

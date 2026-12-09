@@ -6,6 +6,63 @@
   <button type="submit" class="btn btn-primary">Search</button>
 </form>
 
+<details class="ai-panel photo-search" [attr.aria-busy]="photoBusy()">
+  <summary>Search by photo <span class="ai-eyebrow">AI</span></summary>
+  <p class="muted">Saw a chair, light or stage you liked somewhere else? Choose a photo and the AI finds similar products on Eventory.</p>
+  <div class="ai-form">
+    <div class="ai-field">
+      <label for="photo-offer">I want to</label>
+      <select id="photo-offer" #photoOfferSelect (change)="photoOffer = $any(photoOfferSelect.value)">
+        <option value="">Rent or buy</option>
+        <option value="rent">Rent</option>
+        <option value="sale">Buy</option>
+      </select>
+    </div>
+    <div class="ai-field" [class.invalid]="photoError()">
+      <label for="photo">Photo of the item (PNG, JPG or WebP)</label>
+      <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" [disabled]="photoBusy()" (change)="pickPhoto($event)" />
+    </div>
+    @if (photo()) {
+      <img class="ai-photo" [src]="photo()" alt="Your photo" />
+    }
+    @if (photoBusy()) {
+      <p class="muted ai-actions" role="status">Searching for similar products. This can take about 30 seconds.</p>
+    } @else if (photo()) {
+      <div class="ai-actions">
+        <button type="button" class="btn" (click)="searchByPhoto()">Search again</button>
+      </div>
+    }
+  </div>
+  @if (photoError()) {
+    <p class="error" role="alert">{{ photoError() }}</p>
+  }
+  @if (photoBusy()) {
+    <div class="skeleton ai-wait" aria-hidden="true"></div>
+  }
+  @if (photoResult(); as r) {
+    <p class="sr-only" role="status">Found {{ r.cards.length }} similar products.</p>
+    <div class="ai-result">
+      <p class="ai-summary">We think it's: <strong>{{ r.itemType }}</strong></p>
+      <p>{{ r.description }}</p>
+      @if (r.attributes.length) {
+        <p>
+          @for (a of r.attributes; track a) {
+            <span class="badge">{{ a }}</span>
+          }
+        </p>
+      }
+      @if (r.cards.length) {
+        <app-ai-cards [cards]="r.cards" />
+      } @else {
+        <div class="empty">
+          <p>No similar products are listed on Eventory yet.</p>
+          <a class="btn" routerLink="/products">Browse all products</a>
+        </div>
+      }
+    </div>
+  }
+</details>
+
 <div class="types" role="group" aria-label="Result type">
   @for (t of types; track t.id) {
     <button

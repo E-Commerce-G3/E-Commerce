@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
+import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ function isRequirement(value: unknown): value is Requirement {
 
 @Component({
   selector: 'app-event-requirements',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, EventPlannerPage],
   templateUrl: './event-requirements.html',
   styleUrl: '../../booking-flow/eventory-flow.css',
 })

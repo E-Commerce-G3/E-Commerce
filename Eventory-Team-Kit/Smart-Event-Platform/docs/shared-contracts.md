@@ -140,7 +140,7 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 
 ## Integration phase (2026-12-09)
 
-Integration Mode, the implemented contracts and the reports: [`AGENTS.md`](../AGENTS.md#integration-mode-stabilization-phase-coordinator-ahmad-p1), [data contracts](data-contracts.md), [integration report](integration-report.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
+Full Integration Mode, the implemented contracts and the reports: [`AGENTS.md`](../AGENTS.md#full-integration-mode-permanent-authorized-by-coordinator-ahmad-p1-2026-12-09), [data contracts](data-contracts.md), [integration report](integration-report.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
 
 ## Open team decisions
 

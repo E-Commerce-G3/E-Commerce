@@ -8,6 +8,7 @@
     <p class="flow-message" role="status">Loading the event…</p>
   } @else if (available()) {
     <form class="flow-card flow-form" [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="busy()">
+
       <div class="flow-form-row">
         <div class="flow-field">
           <label for="event-name">Event name</label>
@@ -52,6 +53,16 @@
         <a class="flow-button secondary" routerLink="/events">Cancel</a>
       </div>
     </form>
+    <details class="flow-card" #feasibility (toggle)="$event">
+      <summary>Check feasibility before booking</summary>
+      @if (feasibility.open) {
+        <app-event-planner embeddedTool="feasibility" [draft]="{
+          type: form.controls.type.value, guests: form.controls.attendees.value,
+          date: form.controls.date.value, budget: form.controls.budget.value,
+          location: form.controls.location.value, needs: form.controls.description.value
+        }" />
+      }
+    </details>
   } @else {
     <button type="button" class="flow-button secondary" (click)="load()">Try again</button>
   }

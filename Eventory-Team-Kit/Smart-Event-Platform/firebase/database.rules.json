@@ -22,7 +22,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^(customer|company|serviceProvider)$/)"
         },
         "status": {
-          ".validate": "newData.isString() && (root.child('admins').child(auth.uid).val() === true ? newData.val().matches(/^(active|pending|suspended)$/) : (newData.val() === (newData.parent().child('accountType').val() === 'customer' ? 'active' : 'pending')))"
+          ".validate": "newData.isString() && (root.child('admins').child(auth.uid).val() === true ? newData.val().matches(/^(active|pending|suspended|rejected)$/) : (newData.val() === (newData.parent().child('accountType').val() === 'customer' ? 'active' : 'pending')))"
         },
         "fullName": {
           ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"

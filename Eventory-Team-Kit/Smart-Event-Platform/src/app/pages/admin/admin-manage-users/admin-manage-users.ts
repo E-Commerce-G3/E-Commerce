@@ -63,6 +63,7 @@ export class AdminManageUsers {
     { value: 'active', label: 'Active' },
     { value: 'pending', label: 'Pending' },
     { value: 'suspended', label: 'Suspended' },
+    { value: 'rejected', label: 'Rejected' },
   ] as const;
 
   protected readonly accounts = signal<ListedAccount[]>([]);
@@ -167,17 +168,25 @@ export class AdminManageUsers {
         return { label: 'Suspend', status: 'suspended' };
       case 'suspended':
         return { label: 'Reactivate', status: 'active' };
+      case 'rejected':
+        return { label: 'Approve', status: 'active' };
       default:
         return null;
     }
   }
 
-  protected requestStatusChange(account: ListedAccount): void {
-    const next = this.nextAction(account);
+  /** A pending company or service-provider application can be turned down. */
+  protected canReject(account: ListedAccount): boolean {
+    return account.status === 'pending' && account.accountType !== 'customer';
+  }
+
+  protected requestStatusChange(account: ListedAccount, status?: AccountStatus): void {
+    const next = status ?? this.nextAction(account)?.status;
     if (!next || this.isSelf(account)) return;
+    if (next === 'rejected' && !this.canReject(account)) return;
     this.actionError.set('');
     this.notice.set('');
-    this.confirmation.set({ account, nextStatus: next.status });
+    this.confirmation.set({ account, nextStatus: next });
   }
 
   protected cancelStatusChange(): void {

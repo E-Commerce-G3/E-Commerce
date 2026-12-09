@@ -60,7 +60,7 @@ export class ProductsListing {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.list(),
+      products: this.productsApi.listForCustomers(),
       // Ratings are extra information: the grid still works when reviews fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })

@@ -85,6 +85,7 @@ await check('company cannot approve itself', () => set(ref(company.db, `users/${
 await check('customer cannot change account type', () => update(ref(customer.db, `users/${customer.uid}`), { accountType: 'company' }), false);
 await check('admin approves a pending company', () => set(ref(admin.db, `users/${company.uid}/status`), 'active'), true);
 await check('admin suspends a customer', () => set(ref(admin.db, `users/${customer.uid}/status`), 'suspended'), true);
+await check('admin rejects a pending provider', () => set(ref(admin.db, `users/${company.uid}/status`), 'rejected'), true);
 await check('admin reactivates a customer', () => set(ref(admin.db, `users/${customer.uid}/status`), 'active'), true);
 await check('admin cannot write an invalid status', () => set(ref(admin.db, `users/${customer.uid}/status`), 'approved'), false);
 

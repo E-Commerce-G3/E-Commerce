@@ -24,6 +24,7 @@ import {
 import { RentalProduct, RentalProducts, canRent } from '../rental-products';
 import { RentOrBuyPanel } from './rent-or-buy-panel';
 import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
+import { availabilityLabel, availabilityWindow } from '../../../services/product-availability';
 
 // Page 11 — Rental Details. Owner: P2 — Ghaith. Task: GHA-03 in tasks/ghaith.md.
 // Brief: product name, company, rental price, start and end dates, number of days,
@@ -38,6 +39,8 @@ const ERROR_TEXT: Record<RentalRequestError, string> = {
   startInPast: "The start date can't be in the past.",
   endBeforeStart: 'The end date must be on or after the start date.',
   invalidQuantity: 'Enter a whole number, 1 or more.',
+  beforeAvailable: 'This product is not available yet on that date.',
+  afterAvailable: 'This product is no longer available on that date.',
 };
 
 const shortDate = new Intl.DateTimeFormat('en', {
@@ -91,7 +94,11 @@ export class RentalDetails {
     quantity: this.quantityText().trim() === '' ? NaN : Number(this.quantityText()),
   }));
 
-  private readonly errors = computed(() => validateRentalRequest(this.request(), this.today));
+  private readonly errors = computed(() =>
+    validateRentalRequest(this.request(), this.today, availabilityWindow(this.product())),
+  );
+  /** The product's availability window as text, e.g. "Available from 2026-12-20". */
+  protected readonly availabilityText = computed(() => availabilityLabel(availabilityWindow(this.product())));
 
   private readonly datesValid = computed(() => !this.errors().some((e) => e !== 'invalidQuantity'));
 
@@ -116,10 +123,10 @@ export class RentalDetails {
   protected readonly advisorDays = computed(() => (this.datesValid() ? rentalDays(this.startDate(), this.endDate()) || null : null));
 
   protected readonly startError = computed(() =>
-    this.fieldError('start', ['invalidStartDate', 'startInPast']),
+    this.fieldError('start', ['invalidStartDate', 'startInPast', 'beforeAvailable']),
   );
   protected readonly endError = computed(() =>
-    this.fieldError('end', ['invalidEndDate', 'endBeforeStart']),
+    this.fieldError('end', ['invalidEndDate', 'endBeforeStart', 'afterAvailable']),
   );
 
   protected readonly quantityError = computed(() => {

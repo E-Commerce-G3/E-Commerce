@@ -38,7 +38,7 @@ const feature: Feature = {
         if (!found.has(p.id)) found.set(p.id, rank);
       }
     }
-    const [all, names] = await Promise.all([data.products(), companyNames()]);
+    const [all, names] = await Promise.all([data.customerProducts(), companyNames()]);
     const byId = new Map(all.map((p: any) => [String(p.id), p]));
     const cards = [...found.entries()]
       .sort((a, b) => a[1] - b[1])

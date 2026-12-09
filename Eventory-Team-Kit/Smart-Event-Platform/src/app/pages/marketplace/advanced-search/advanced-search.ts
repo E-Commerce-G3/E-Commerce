@@ -1,8 +1,11 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { Product } from '../../../models/product';
+import { AiError, imageFileToDataUrl } from '../../../services/ai-api';
+import { AiApiB, type VisualSearchResult } from '../../../services/ai-api.b';
+import { AiCards } from '../../../shared/ai/ai-cards';
 import { Review } from '../../../models/review';
 import { CateringApi } from '../../../services/catering-api';
 import { ProductsApi } from '../../../services/products-api';
@@ -64,11 +67,53 @@ function priceOf(p: Product, offer: Filters['offer']): number {
 // Services, venues and catering come from Lujain's services (integration 2026-12-09).
 @Component({
   selector: 'app-advanced-search',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, AiCards],
   templateUrl: './advanced-search.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../products-listing/products-listing.css', './advanced-search.css'],
+  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', '../../saif-ai.css', '../products-listing/products-listing.css', './advanced-search.css'],
 })
 export class AdvancedSearch {
+  // AI Visual Product Search (brief feature 15): a photo → similar Eventory products.
+  private readonly aiB = inject(AiApiB);
+  protected readonly photo = signal('');
+  protected photoOffer: '' | 'rent' | 'sale' = '';
+  protected readonly photoBusy = signal(false);
+  protected readonly photoError = signal('');
+  protected readonly photoResult = signal<VisualSearchResult | null>(null);
+
+  protected async pickPhoto(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.photoError.set('');
+    this.photoResult.set(null);
+    try {
+      // Checks the type (PNG, JPG, WebP) and size, and scales the photo down.
+      this.photo.set(await imageFileToDataUrl(file, 1200));
+      // One step: choosing the photo starts the search.
+      await this.searchByPhoto();
+    } catch (e) {
+      this.photo.set('');
+      this.photoError.set(e instanceof AiError ? e.message : 'This photo could not be read. Try another one.');
+    }
+  }
+
+  protected async searchByPhoto(): Promise<void> {
+    if (!this.photo()) {
+      this.photoError.set('Choose a photo first.');
+      return;
+    }
+    this.photoBusy.set(true);
+    this.photoError.set('');
+    try {
+      this.photoResult.set(
+        await firstValueFrom(this.aiB.visualSearch({ image: this.photo(), offerType: this.photoOffer || undefined })),
+      );
+    } catch (e) {
+      this.photoError.set(e instanceof AiError ? e.message : 'The photo search failed. Try again.');
+    } finally {
+      this.photoBusy.set(false);
+    }
+  }
+
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -187,7 +232,7 @@ export class AdvancedSearch {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.list(),
+      products: this.productsApi.listForCustomers(),
       // Ratings are extra information: search still works when reviews fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })

@@ -1,4 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
+import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
+import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
 import { Component, computed, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,7 +18,7 @@ import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
   selector: 'app-event-details',
-  imports: [RouterLink, CurrencyPipe, BookingSummary],
+  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage],
   templateUrl: './event-details.html',
   styleUrl: '../../booking-flow/eventory-flow.css',
 })

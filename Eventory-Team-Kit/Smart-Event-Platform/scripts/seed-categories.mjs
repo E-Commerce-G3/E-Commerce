@@ -33,6 +33,8 @@ export const APPROVED = [
   ['service', 'Transportation'],
   ['service', 'Staffing & Security'],
   ['service', 'Other Services'],
+  // Integration 2026-12-09 (Ahmad, P1): delivery providers partner with companies (AGENTS.md).
+  ['service', 'Delivery'],
 ];
 
 const normalize = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();

@@ -13,6 +13,18 @@
     <p class="flow-message flow-error" role="alert">{{ error() }}</p>
     <button class="flow-button secondary" type="button" (click)="retry()">Try again</button>
   } @else if (event(); as entry) {
+    <details class="flow-card" name="event-tools" #schedule (toggle)="$event">
+      <summary>Schedule generator</summary>
+      @if (schedule.open) { <app-event-planner embeddedTool="schedule" [sourceEvent]="entry" /> }
+    </details>
+    <details class="flow-card" name="event-tools" #risks (toggle)="$event">
+      <summary>Risk planner for this event and its bookings</summary>
+      @if (risks.open) { <app-event-planner embeddedTool="risks" [sourceEvent]="entry" /> }
+    </details>
+    <details class="flow-card" name="event-tools" #dashboard (toggle)="$event">
+      <summary>Readiness dashboard</summary>
+      @if (dashboard.open) { <app-event-dashboard [embedded]="true" [requestedEventId]="entry.id" /> }
+    </details>
     <div class="flow-grid">
       <article class="flow-card">
         <h2>Event information</h2>
@@ -27,6 +39,7 @@
         <div class="flow-actions">
           <a class="flow-button" [routerLink]="['/events', entry.id, 'requirements']">Event requirements</a>
           <a class="flow-button secondary" routerLink="/events/create" [queryParams]="{edit: entry.id}">Edit event</a>
+
         </div>
       </article>
 

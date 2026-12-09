@@ -13,12 +13,19 @@
 
   @if (loading()) {
     <p class="flow-message" role="status">Loading requirements…</p>
-  } @else if (event()) {
+  } @else if (event(); as currentEvent) {
+    <details class="flow-card" #designer (toggle)="$event">
+      <summary>AI layout and equipment suggestions</summary>
+      @if (designer.open) {
+        <app-event-planner embeddedTool="designer" [sourceEvent]="currentEvent" />
+      }
+    </details>
     <div class="flow-grid">
       <section class="flow-stack" aria-labelledby="checklist-heading">
         <div class="flow-card">
           <div class="row-heading">
             <h2 id="checklist-heading">Checklist</h2>
+
             <button class="flow-button" type="button" [disabled]="!changed() || saving()" (click)="save()">
               {{ saving() ? 'Saving…' : 'Save checklist' }}
             </button>

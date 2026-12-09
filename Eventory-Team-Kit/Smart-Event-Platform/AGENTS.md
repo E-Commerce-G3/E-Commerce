@@ -16,7 +16,7 @@ Source documents in this folder:
 
 There are no separate designer and developer roles. Every member designs and codes the pages they own, so every rule here applies to everyone, human or AI agent.
 
-- Each member owns the pages and MockAPI resources in the table below. Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
+- Each member is **responsible** for the pages and MockAPI resources in the table below. Ownership defines responsibility, not exclusive editing rights (see Full Integration Mode). Use teammates' resources through their API; never create your own copy of another member's data (orders, products, etc.).
 - Build shared components (buttons, cards, booking card, status badges) once and reuse them. Don't restyle them inside a page.
 - **Shared UI owner (agreed by the team, reported by Ghaith, 2026-12-08): Ghaith (P2).** He builds and maintains the layouts (public navbar and footer, company and admin sidebars), the logo, the global UI classes in `src/app/shared/styles/ui.css` (`.btn`, `.field`, `.card`, `.side-card`, `.badge`, `.alert`) and `<app-status-badge>`. Use them in your pages; ask Ghaith for a new variant instead of restyling one inside a page.
 - To change a rule, a field name or a status value, edit this file and tell the team. Don't change it in your code only.
@@ -26,23 +26,25 @@ There are no separate designer and developer roles. Every member designs and cod
 These rules apply to every AI coding agent (Claude Code, Codex, Cursor, ...). This file is the only agent instruction file; `CLAUDE.md` just loads it.
 
 - **Tasks:** each member has one task file in `tasks/` (`ahmad.md`, `ghaith.md`, `abdallah.md`, `saif.md`, `lujain.md`, `amani.md`, `ruaa.md`); the index is `tasks/README.md`. Task IDs are permanent (`AHM-01`, `GHA-01`, `ABD-01`, `SAI-01`, `LUJ-01`, `AMA-01`, `RUA-01`, ...). Task status lives only in the member's task file.
-- **Identify the session:** the member states their name, task file and one task ID (prompt: `docs/ai-task-prompt.md`). If any is missing or the prefix doesn't match the member, ask first.
+- **Identify the session:** the member states their name, task file and one task ID (prompt: `docs/ai-task-prompt.md`). If any is missing or the prefix doesn't match the member, ask first. A session started by the coordinator (Ahmad, P1) for integration work needs no task ID.
 - **Read before coding:** this file → `tasks/README.md` → the member's task file and selected task → `docs/shared-contracts.md` → `docs/mockapi-resources.md` (data/API work) → `docs/page-registry.md` (pages/routing) → related teammates' tasks → the brief requirement → the design system (read order below) → the existing code.
-- **Ownership:** implement only the selected task. Consume teammates' resources, services and components, but don't change their implementation or contracts; report needed changes instead. Missing or conflicting documentation, and open team decisions, are reported, not invented.
+- **Scope:** implement the selected task, and make every change it needs to work end to end, in any member's files (Full Integration Mode below). Record changes to another member's files in `docs/integration-report.md` so the responsible member can review them. Missing documentation and open product decisions are asked about, not invented.
 - **Workflow:** understand → inspect (including uncommitted work) → plan → implement → verify (`npm run build`; report only results actually observed) → report → update only the selected task's status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`; agents never set `DONE`). Details: `docs/ai-workflow.md`.
 - **No commits, pushes, merges or deployments** unless the member explicitly asks.
 
-### Integration Mode (stabilization phase, coordinator: Ahmad, P1)
+### Full Integration Mode (permanent, authorized by coordinator Ahmad, P1, 2026-12-09)
 
-Normal development stays isolated by member and task (rules above). Integration Mode applies only to the integration coordinator, within the authorization the team gave for the stabilization phase. Current scope: [integration report](docs/integration-report.md).
+This policy is permanent and applies to every session and every agent. It replaces the earlier stabilization-phase Integration Mode. The goal is one complete, consistent and working Eventory system, not isolated implementations per member. Log of changes: [integration report](docs/integration-report.md).
 
-- The coordinator may fix shared configuration, cross-module wiring, data-contract compatibility and verified integration defects, including in another member's files.
-- Reuse the owner's existing services and components. Don't add duplicate services, readers or authentication paths. Prefer additive methods over changing a public interface.
-- Don't redesign completed pages. Keep the owner's language, layout and classes.
-- Record every changed file with its owner, the reason and compatibility notes in `docs/integration-report.md`. Owners review those changes.
-- Integration Mode never weakens security, deletes or rewrites shared records, changes live Firebase rules, or approves accounts automatically. Data fixes are dry runs (`scripts/audit-data.mjs`, `scripts/seed-categories.mjs`) until the owner approves them, and only after a backup.
-- A dependency outside the approved scope is documented with its owner and doesn't block other work.
-- The Firebase Emulator is for isolated tests only (`firebase/rules.test.mjs`, `docs/integration-test-report.md`). The application always uses the live `eventory-jo` project from `firebase/web-config.json`.
+- **Ownership is responsibility, not an editing lock.** Any project file may be changed when a requested change needs it: pages, shared services and components, layouts, routes, models, guards, APIs, data contracts, AI integrations, Firebase configuration and database rules. No separate approval from the responsible member is needed for changes the coordinator requested. Don't skip a required change because a file belongs to someone else.
+- **Refactor when needed** to integrate the system. Prefer reusing existing services and components over adding duplicates (one service per resource, one authentication path). Keep the responsible member's language, layout and classes unless the change requires otherwise.
+- **Uncommitted teammate work:** inspect it (`git status`, `git diff`), reconcile it with your change and keep it. Never discard, overwrite or silently skip it.
+- **Shared MockAPI data** (including categories) may be changed when a requested feature needs it: check what references the records first, save a recoverable backup (e.g. `scripts/seed-categories.mjs --backup <file>`), then apply. Never delete important data without a backup.
+- **Firebase:** `firebase/database.rules.json` may be changed and deployed (`firebase deploy --only database`) when a feature needs it, keeping the file identical to the live rules. Never weaken security unnecessarily, expose credentials, or approve accounts automatically. The Firebase Emulator is for isolated tests (`firebase/rules.test.mjs`); the app always uses the live `eventory-jo` project.
+- **Verify for real:** a build, unit tests or a push is not proof that a feature works. Run the app and test the affected workflows in the browser, then fix what fails.
+- **Record** each changed file with its responsible member, the reason and compatibility notes in `docs/integration-report.md`.
+- **Ask the coordinator only for genuine external blockers:** sign-ins (Firebase CLI, browser accounts), missing credentials, or irreversible destructive operations.
+- Commits and pushes still happen only when the coordinator or member asks for them.
 
 ### Ownership (from the PDF)
 
@@ -83,11 +85,21 @@ How the pieces connect:
 - Orders: `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`
 - Rentals: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`
 - Bookings: `pending`, `approved`, `rejected`, `completed`, `cancelled`
-- Accounts: see Firebase below (`active`, `pending`, `suspended`).
+- Accounts: see Firebase below (`active`, `pending`, `suspended`, `rejected`).
 
-**Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API. Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
+**Category types** (selected by P7, 2026-12-09): `product` and `service`. Product categories follow the equipment list in the project brief; service categories are the Eventory catalog taxonomy seeded in the Administration API, plus `Delivery` (added 2026-12-09). Keep the legacy sample category records unchanged and exclude their unrecognized types from the admin catalog.
 
 **Integration decisions (Integration Mode, 2026-12-09).** Details: [data contracts](docs/data-contracts.md).
+
+**Roles, delivery partners and pricing (decided by Ahmad, 2026-12-09).** Details: [integration report](docs/integration-report.md#roles-delivery-partners-and-pricing-2026-12-09).
+
+- **Separate roles and dashboards.** Companies (`accountType: company`) only sell and rent equipment: `/company` (products, inventory, orders, rentals, availability, delivery partner, reports, profile). Service providers (`serviceProvider`) only offer their own service: `/provider` (services, bookings, reports, profile). Delivery providers have their own dashboard at `/delivery`. Guards: `companyGuard`, `providerGuard`, `deliveryGuard`.
+- **Provider category.** A service provider chooses one service category at signup. It is stored as `companies.categoryId` (the category's MockAPI id) and its name as `companies.type`. The provider's service form offers only that category. Companies have no category.
+- **Delivery category.** The service category named `Delivery` (Administration API id `51`) marks delivery providers (`isDeliveryCategory`). Created on 2026-12-09 with `scripts/seed-categories.mjs --apply`, approved by Ahmad as coordinator, after a backup of the 18 existing categories.
+- **Delivery partnership.** A company sends a request to one delivery provider; the provider accepts or declines. Stored on the company's record as `companies.deliveryPartner` (JSON string): `{ providerId, status: pending | accepted | declined, requestedAt, respondedAt? }`. One partner at a time. Use `DeliveryPartners` (`src/app/services/delivery-partners.ts`) for every read and write.
+- **15% delivery share.** Products store the company's own (base) prices. Customers see and pay base × 1.15 for sales and rentals (`src/app/services/delivery-pricing.ts`). Customer-facing pages read products through `ProductsApi.listForCustomers()` / `getForCustomer()`; company and admin pages keep `list()` / `get()`. The flat delivery fees (3 JOD per seller order, 5 JOD per rental) are now 0. Company reports count the company's share (`companyShareOn`, from 2026-12-09); the delivery provider earns the rest from orders and rentals after the partnership was accepted.
+- **Product availability window.** `products.availability` is `{ available, availableFrom, availableUntil }` with `YYYY-MM-DD` dates (`availableUntil` optional or null). Sales need today inside the window; rentals must start on or after `availableFrom` and end on or before `availableUntil` (`src/app/services/product-availability.ts`). Older products without dates stay available.
+- **Rejecting an application.** Admins can reject a pending company or provider: RTDB `status: rejected`. A rejected account can't sign in; an admin can approve it later.
 
 - Products store a `product` category ID and services store a `service` category ID, chosen from `CategoryService` in their forms. Never store a category name in `categoryId`, and never assign a fallback category. Venues, catering and packages have no `categoryId`.
 - A category can be deleted only after a fresh read finds no product or service using it. Its type can't change while it is in use.
@@ -99,13 +111,13 @@ How the pieces connect:
 
 ### Commerce contract (AHM-01, authorized by Ahmad on 2026-12-08)
 
-- Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid.
+- Both Commerce resources include MockAPI-generated `id` and `createdAt` (ISO date-time). `customerId` is the Firebase uid. MockAPI fills a missing `createdAt` with a random recent date, so orders send the real creation time (`OrdersApi.create`, the Stripe server); older records keep their generated value.
 - A cart record has one `type` (`sale` or `rent`), non-empty `items` with `productId` and positive integer `quantity`, and a top-level `quantity` equal to the sum. One line per product. `rentalDates` is null for sales and `{ startDate, endDate }` for rentals, with valid `YYYY-MM-DD` dates and the end after the start. A rental record uses one date range for its items and hands off to Ghaith's rental flow. Purchase orders contain sale items only.
 - An order contains items from one seller. For multi-seller checkout, create one order per seller. Each line snapshots `productId`, `companyId`, `productName`, `quantity` and `unitPrice` (JOD). Filter by the nested company ID through `OrdersApi.listByCompany`; no top-level company field is needed.
 - Order `address` snapshots `{ line1, city, line2? }`. Mock Card and Cash on Delivery store only their `method`. Ahmad authorized a third test-only method, `stripeSandbox`, with verified payment metadata defined in [Stripe Sandbox](docs/stripe-sandbox.md). Create the order after verified or simulated success. `totalPrice` stays in JOD and `eventId` is a MockAPI ID or null when absent.
 - Orders start at `pending`; transitions are `pending → confirmed → shipped → delivered` or `pending/confirmed → cancelled`. Reapplying the current status is a no-op. Re-fetch before changing status. Orders are cancelled through status; deletion is for isolated API tests only.
 - Validate stock against Saif's product data before checkout. The Commerce data-access services validate record contents; they cannot reserve stock or make updates atomic.
-- **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order. Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
+- **Purchase Checkout (AHM-03, authorized by Ahmad on 2026-12-08):** Charge 3 JOD for each seller's order (0 JOD since 2026-12-09: delivery is paid through the 15% share, see "Roles, delivery partners and pricing"). Calculate line amounts in fils from the current sale price and quantity. Sum each seller's line amounts and add their delivery fee. Rental pricing, fulfillment and stock mutations follow their own tasks.
 - **Mock Payment (AHM-04, authorized by Ahmad on 2026-12-08):** Create one pending order per seller after validating the current purchase quote. The optional order `checkoutRef` links all seller orders in an attempt and permits lookup by exact customer and reference. On interrupted writes, reconcile any orders before retrying. MockAPI cannot enforce a unique reference or atomic cart and order writes.
 - Checkout copies a selected address from `users.addresses` when it has the existing `OrderAddress` fields (`line1`, `city`, optional `line2`). An optional `label` is for display only. Other or empty entries fall back to manual entry. Amani and Abdallah still own the profile address schema.
 - Use the shared `CartsApi` and `OrdersApi` services. AHM-01 registers Angular's `provideHttpClient()` once. The [Commerce data access reference](docs/mockapi-resources.md#commerce-api--p1-ahmad-apicommerce) lists service methods and handling of empty results.
@@ -176,12 +188,12 @@ Before starting, make sure each MockAPI account supports the number of projects 
 - **Realtime Database** `eventory-jo-default-rtdb` (Belgium, `europe-west1`). Rules: `firebase/database.rules.json`, deployed with `firebase deploy --only database`.
   - The file is an exact copy of the live rules, including the admin-only `users` collection read that `AuthService.listAccounts()` uses (published in the console, 2026-12-09). Keep it in sync with the console.
   - Emulator tests use a generated, git-ignored copy (`node firebase/prepare-emulator-rules.mjs`) because the emulator can't compile the email pattern's `\s`. Run `firebase/rules.test.mjs` against it. Never connect the app itself to the emulator.
-  - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
+  - `users/{uid}`: `accountType` (customer | company | serviceProvider), `status` (active | pending | suspended | rejected), `fullName`, `email`, optional `phone` and `companyName`, `createdAt` (server time). Any other field is rejected.
   - A user can create only their own record, once. Customers start `active`; companies and service providers start `pending` until an admin approves them (brief, page 37). Only admins can change `status` later.
   - `admins/{uid}: true` marks an admin. Add it in the Firebase console only.
   - `passkeys/{uid}`: reserved, unused for now (see Biometrics).
 - **Registration flow (P3):** create the Firebase account → write RTDB `users/{uid}` → create the MockAPI `users` profile with `firebaseUid`. Companies and providers then also get a hidden `companies` record (P6) with the city, description and logo from register step 3. Customers stay signed in after registering; pending companies and providers are signed out and see an "admin will review" message.
-- **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending` and `suspended` accounts with a clear message → route by `accountType` (or admin).
+- **Login flow (P3):** sign in with Firebase → read RTDB `users/{uid}` → block `pending`, `suspended` and `rejected` accounts with a clear message → route by `accountType` (or admin): companies to `/company`, service providers to `/provider` (delivery providers continue to `/delivery`).
 - Team members are project Owners in the console and can add, edit and delete users and data there. The console ignores the security rules; the app doesn't.
 - Never commit service-account keys or other secrets.
 
