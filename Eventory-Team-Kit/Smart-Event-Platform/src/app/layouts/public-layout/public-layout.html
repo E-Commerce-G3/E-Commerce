@@ -77,7 +77,7 @@
             }
             @if (session.role() !== 'guest' && session.role() !== 'loading') {
               <hr />
-              <a routerLink="/login">Device unlock</a>
+              <a routerLink="/login">Face ID and sign-in options</a>
               <button type="button" (click)="signOut()">Log out</button>
             }
           </div>
@@ -135,7 +135,7 @@
 
       @if (session.role() !== 'guest' && session.role() !== 'loading') {
         <div class="mobile-auth">
-          <a class="btn btn-outline" routerLink="/login" (click)="closeAll()">Device unlock</a>
+          <a class="btn btn-outline" routerLink="/login" (click)="closeAll()">Face ID and sign-in options</a>
           <button type="button" class="btn btn-outline" (click)="signOut()">Log out</button>
         </div>
       }

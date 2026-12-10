@@ -17,6 +17,9 @@ class FakeAuthService {
   readonly currentUser = signal<User | null>(null);
   readonly deviceLocked = signal(false);
   readonly deviceUnlockEnabled = signal(false);
+  readonly faceIdEnabled = signal(false);
+  readonly faceIdLoginAvailable = signal(false);
+  readonly faceIdSetupRequested = signal(false);
   readonly deviceUnlockAvailable = vi.fn().mockResolvedValue(false);
   readonly login = vi.fn<(email: string, password: string) => Promise<SessionAccess>>();
   readonly loginWithGoogle = vi.fn();
@@ -77,6 +80,14 @@ describe('Login page', () => {
     expect(auth.login).not.toHaveBeenCalled();
     expect(element(fixture).textContent).toContain('Enter a valid email address.');
     expect(element(fixture).textContent).toContain('Enter your password.');
+  });
+
+  it('shows the camera login option while waiting for a remembered session', async () => {
+    const { fixture } = await setup();
+    const faceLogin = [...element(fixture).querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Log in with Face ID');
+    expect(faceLogin?.disabled).toBe(true);
+    expect(element(fixture).querySelector('#login-face-hint')?.textContent).toBeTruthy();
   });
 
   it('logs in with a valid form and goes to the role home page', async () => {

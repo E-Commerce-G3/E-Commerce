@@ -4,8 +4,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, homeForAccount, type SessionAccess } from '../../../services/auth';
+import { cameraFaceIdUnavailableReason, CameraFaceIdError } from '../../../services/camera-face-id';
 import { PasskeyApi, PasskeyRequestError, type PasskeySummary } from '../../../services/passkey-api';
 import { friendlyAuthError, safeReturnUrl } from '../auth-helpers';
+import { FaceCapture } from '../face-capture';
 
 const RESET_SENT_MESSAGE = 'If an account exists for this email, we sent a reset link.';
 
@@ -18,7 +20,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
 /** Page 36 (P3 Abdallah). All Firebase work goes through AuthService. */
 @Component({
   selector: 'app-login',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, FaceCapture],
   templateUrl: './login.html',
   styleUrl: '../auth-form.css',
   styles: `
@@ -53,6 +55,16 @@ const REDIRECT_MESSAGES: Record<string, string> = {
       display: grid;
       gap: var(--space-3);
     }
+
+    .alt {
+      display: grid;
+      gap: var(--space-3);
+    }
+
+    .face-settings {
+      padding-block: var(--space-4);
+      border-block: 1px solid var(--c-border);
+    }
   `,
 })
 export class Login {
@@ -70,6 +82,11 @@ export class Login {
   protected readonly currentUser = this.auth.currentUser;
   protected readonly deviceLocked = this.auth.deviceLocked;
   protected readonly deviceUnlockEnabled = this.auth.deviceUnlockEnabled;
+  protected readonly faceIdEnabled = this.auth.faceIdEnabled;
+  protected readonly faceIdLoginAvailable = this.auth.faceIdLoginAvailable;
+  protected readonly faceIdSetupRequested = this.auth.faceIdSetupRequested;
+  protected readonly cameraIssue = cameraFaceIdUnavailableReason();
+  protected readonly faceCapture = signal<'enroll' | 'verify' | null>(null);
   protected readonly deviceAvailable = signal<boolean | null>(null);
   protected readonly deviceBusy = signal(false);
   protected readonly passkeySupported = this.passkeys.supported();
@@ -199,6 +216,7 @@ export class Login {
     try {
       const access = await this.auth.sessionAccess();
       if (access) {
+        this.auth.dismissFaceIdSetup();
         await this.goToDestination(access);
         return;
       }
@@ -211,12 +229,37 @@ export class Login {
     }
   }
 
-  protected async signOut(): Promise<void> {
+  protected async signOut(completely = false): Promise<void> {
     this.clearMessages();
     try {
-      await this.auth.logout();
+      if (completely) await this.auth.signOut();
+      else await this.auth.logout();
     } catch {
       this.errorMessage.set('Couldn’t sign out. Try again.');
+    }
+  }
+
+  protected openFaceCapture(mode: 'enroll' | 'verify'): void {
+    this.clearMessages();
+    this.faceCapture.set(mode);
+  }
+
+  protected async finishFaceCapture(access: SessionAccess | null): Promise<void> {
+    this.faceCapture.set(null);
+    if (access) {
+      await this.goToDestination(access);
+    } else {
+      this.noticeMessage.set('Face ID is on. After logging out, you can unlock this browser with your camera.');
+    }
+  }
+
+  protected removeFaceId(): void {
+    this.clearMessages();
+    try {
+      this.auth.removeFaceId();
+      this.noticeMessage.set('Face ID is off on this browser.');
+    } catch (error) {
+      this.errorMessage.set(error instanceof CameraFaceIdError ? error.message : friendlyAuthError(error));
     }
   }
 
@@ -310,6 +353,10 @@ export class Login {
   }
 
   private async goToDestination(access: SessionAccess): Promise<void> {
+    if (!this.cameraIssue && this.faceIdSetupRequested()) {
+      this.noticeMessage.set('Your account is active. You can now set up Face ID on this browser.');
+      return;
+    }
     const returnUrl = safeReturnUrl(this.query().get('returnUrl'));
     const forbidden = this.query().get('reason') === 'forbidden';
     const destination = returnUrl && !forbidden ? returnUrl : homeForAccount(access);

@@ -11,6 +11,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { CategoryService } from '../../../services/categories-api';
+import { cameraFaceIdUnavailableReason } from '../../../services/camera-face-id';
 import {
   type AccountType,
   AuthService,
@@ -25,6 +26,7 @@ import {
   safeReturnUrl,
   STRENGTH_SEGMENTS,
 } from '../auth-helpers';
+import { FaceCapture } from '../face-capture';
 
 const NAME_MIN = 2;
 const NAME_MAX = 100;
@@ -63,7 +65,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 /** Page 37 (P3 Abdallah). Steps: account type → details → company (companies and providers only). */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FaceCapture],
   templateUrl: './register.html',
   styleUrl: '../auth-form.css',
   styles: `
@@ -118,6 +120,10 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     .actions { display: flex; gap: var(--space-3); }
     .actions .button { flex: 1; }
     .done-panel { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+    .face-option { padding: var(--space-2) var(--space-4) var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--surface-warm); }
+    .face-option .field-hint { margin-inline-start: calc(1.125rem + var(--space-3)); }
+    .face-opt-in { display: flex; align-items: center; gap: var(--space-3); min-block-size: 44px; font-weight: 600; }
+    .face-opt-in input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--c-text); }
 
     @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { .choice { transition: none; } }
@@ -138,6 +144,11 @@ export class Register implements OnInit {
   protected readonly submitted = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly reviewPending = signal(false);
+  protected readonly cameraIssue = cameraFaceIdUnavailableReason();
+  protected readonly setUpFaceId = new FormControl({ value: false, disabled: !!this.cameraIssue }, { nonNullable: true });
+  protected readonly faceSetup = signal(false);
+  protected readonly faceEnrolled = signal(false);
+  protected readonly captureFace = signal(false);
   /** Signed in with Google but no Eventory account yet: no email or password fields. */
   protected readonly completingGoogle = signal(false);
 
@@ -277,13 +288,22 @@ export class Register implements OnInit {
     this.busy.set(true);
     try {
       const result = await this.sendRegistration();
-      await this.showResult(result);
+      this.showResult(result);
     } catch (error) {
       this.errorMessage.set(friendlyAuthError(error));
       this.clearPasswords();
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected faceSetupFinished(): void {
+    this.captureFace.set(false);
+    this.faceEnrolled.set(true);
+  }
+
+  protected continueAfterRegistration(): Promise<boolean> {
+    return this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')) ?? '/');
   }
 
   private sendRegistration(): Promise<RegistrationResult> {
@@ -310,6 +330,7 @@ export class Register implements OnInit {
       phone: details.phone.trim() || undefined,
       companyName: business ? company.companyName.trim() : undefined,
       companyDetails,
+      ...(this.setUpFaceId.value ? { setUpFaceId: true } : {}),
     };
     if (this.completingGoogle()) {
       return this.auth.completeRegistration(shared);
@@ -317,11 +338,12 @@ export class Register implements OnInit {
     return this.auth.register({ ...shared, email: details.email.trim(), password: details.password });
   }
 
-  private async showResult(result: RegistrationResult): Promise<void> {
+  private showResult(result: RegistrationResult): void {
     // A signed-in customer can finish a missing profile later from My Profile.
     if (result.signedIn) {
-      const returnUrl = safeReturnUrl(this.query().get('returnUrl'));
-      await this.router.navigateByUrl(returnUrl ?? '/');
+      this.clearPasswords();
+      this.faceSetup.set(true);
+      this.captureFace.set(this.setUpFaceId.value && !this.cameraIssue);
       return;
     }
     // Pending accounts are signed out, so submitting again safely retries the missing records.
