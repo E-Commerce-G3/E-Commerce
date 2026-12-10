@@ -82,15 +82,20 @@ describe('Login page', () => {
     expect(element(fixture).textContent).toContain('Enter your password.');
   });
 
-  it('shows the camera login option only once Face ID is set up on this browser', async () => {
-    const { fixture, auth } = await setup();
-    const faceLogin = () => [...element(fixture).querySelectorAll('button')]
+  it('always offers Face ID and explains setup when this browser has none', async () => {
+    const { fixture } = await setup();
+    const faceLogin = [...element(fixture).querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Log in with Face ID');
-    expect(faceLogin()).toBeUndefined();
-
-    auth.faceIdLoginAvailable.set(true);
+    expect(faceLogin).toBeTruthy();
+    if (faceLogin!.disabled) {
+      // No camera in this test browser: the reason shows under the button instead.
+      expect(element(fixture).querySelector('#login-face-hint')?.textContent).toBeTruthy();
+      return;
+    }
+    faceLogin!.click();
     await settle(fixture);
-    expect(faceLogin()).toBeTruthy();
+    expect(element(fixture).querySelector('#login-face-hint')?.textContent).toContain('Set up');
+    expect(element(fixture).querySelector('app-face-capture')).toBeNull();
   });
 
   it('logs in with a valid form and goes to the role home page', async () => {

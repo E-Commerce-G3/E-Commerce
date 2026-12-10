@@ -66,6 +66,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
     .face-login { border: 0; background: var(--brand-navy); color: var(--brand-on-navy); }
     .face-login:hover:not(:disabled) { background: color-mix(in oklab, var(--brand-navy), #fff 12%); }
     .face-login app-face-id-icon { color: var(--brand-crimson-light); }
+    .face-hint { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-warm); color: var(--c-text); font-size: var(--text-sm); line-height: 1.5; }
     .face-card {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
       padding: var(--space-4) var(--space-5); border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--surface-warm);
@@ -104,6 +105,8 @@ export class Login {
   protected readonly faceIdSetupRequested = this.auth.faceIdSetupRequested;
   protected readonly cameraIssue = cameraFaceIdUnavailableReason();
   protected readonly faceCapture = signal<'enroll' | 'verify' | null>(null);
+  /** Shown when Face ID is tried on a browser where it isn't set up yet. */
+  protected readonly faceHint = signal(false);
   protected readonly deviceAvailable = signal<boolean | null>(null);
   protected readonly deviceBusy = signal(false);
   protected readonly passkeySupported = this.passkeys.supported();

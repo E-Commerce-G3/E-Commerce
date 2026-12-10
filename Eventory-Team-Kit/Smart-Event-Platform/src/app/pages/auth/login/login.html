@@ -115,16 +115,18 @@
       <p class="or-divider">or</p>
 
       <div class="alt">
-        <!-- Face ID shows only once this browser has it set up (it unlocks a remembered session); setup lives in the
-             signed-in view below, so new visitors never see a button they can't use. -->
-        @if (faceIdLoginAvailable()) {
-          <button class="button face-login" type="button"
-            [disabled]="busy() || deviceBusy() || !!cameraIssue"
-            [attr.aria-describedby]="cameraIssue ? 'login-face-hint' : null"
-            (click)="openFaceCapture('verify')"><app-face-id-icon [size]="22" /> Log in with Face ID</button>
-          @if (cameraIssue) {
-            <p id="login-face-hint" class="field-hint">{{ cameraIssue }}</p>
-          }
+        <!-- Face ID is always offered. It unlocks a remembered session, so on a browser without it set up the
+             button explains how to turn it on instead of opening the camera. -->
+        <button class="button face-login" type="button"
+          [disabled]="busy() || deviceBusy() || !!cameraIssue"
+          [attr.aria-describedby]="cameraIssue || faceHint() ? 'login-face-hint' : null"
+          (click)="faceIdLoginAvailable() ? openFaceCapture('verify') : faceHint.set(true)"><app-face-id-icon [size]="22" /> Log in with Face ID</button>
+        @if (cameraIssue) {
+          <p id="login-face-hint" class="field-hint">{{ cameraIssue }}</p>
+        } @else if (faceHint()) {
+          <p id="login-face-hint" class="face-hint" role="status">
+            Face ID isn't set up on this browser yet. Log in with your password once, then choose <strong>Set up</strong> under Face ID.
+          </p>
         }
 
         @if (!deviceLocked() && passkeyAvailable()) {
