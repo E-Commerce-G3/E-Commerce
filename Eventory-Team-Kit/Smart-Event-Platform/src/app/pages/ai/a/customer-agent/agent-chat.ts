@@ -47,7 +47,15 @@ export const AGENT_STARTERS = [
           </div>
         }
         @for (t of turns(); track $index; let i = $index) {
-          <div class="bubble" [class.user]="t.role === 'user'"><p>{{ t.content }}</p></div>
+          <div class="bubble" [class.user]="t.role === 'user'">
+            @for (b of blocks(t.content); track $index) {
+              @if (b.items) {
+                <ul>@for (item of b.items; track $index) { <li>@for (part of item; track $index) { @if (part.bold) { <strong>{{ part.text }}</strong> } @else { {{ part.text }} } }</li> }</ul>
+              } @else {
+                <p>@for (part of b.parts!; track $index) { @if (part.bold) { <strong>{{ part.text }}</strong> } @else { {{ part.text }} } }</p>
+              }
+            }
+          </div>
           @if (t.cards?.length && !t.proposal) {
             <ul class="agent-cards">
               @for (c of t.cards!; track c.kind + c.id) {
@@ -73,17 +81,17 @@ export const AGENT_STARTERS = [
           }
           @if (t.proposal; as p) {
             <article class="proposal" [class.is-closed]="t.state !== 'open' && t.state !== 'running'" [attr.aria-label]="'Confirm: ' + p.title">
-              <p class="eyebrow">Please confirm</p>
+              <p class="proposal-eyebrow">Please confirm</p>
               <h3 class="proposal-title">{{ p.title }}</h3>
               <dl class="proposal-lines">
                 @for (l of p.lines; track l.label) {
                   <div><dt>{{ l.label }}</dt><dd>{{ l.value }}</dd></div>
                 }
                 @if (p.total !== undefined) {
-                  <div class="proposal-total"><dt>{{ p.totalLabel || 'Total' }}</dt><dd>{{ money(p.total) }}</dd></div>
+                  <div class="proposal-total"><dt>{{ p.totalLabel || 'Total' }}</dt><dd class="money">{{ money(p.total) }}</dd></div>
                 }
               </dl>
-              @if (p.note) { <p class="body-meta">{{ p.note }}</p> }
+              @if (p.note) { <p class="proposal-note">{{ p.note }}</p> }
               @switch (t.state) {
                 @case ('open') {
                   <div class="proposal-actions">
@@ -133,10 +141,14 @@ export const AGENT_STARTERS = [
     :host { display: block; min-block-size: 0; }
     .agent { display: flex; flex-direction: column; gap: var(--space-3); block-size: 100%; min-block-size: 0; }
     .agent-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); min-block-size: 0; padding-block-end: var(--space-2); }
+    .agent { container-type: inline-size; }
     .bubble { max-inline-size: 88%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); border-end-start-radius: 4px;
-      background: var(--surface); line-height: 1.5; white-space: pre-line; align-self: flex-start; }
+      background: var(--surface); line-height: 1.55; align-self: flex-start; overflow-wrap: break-word; display: grid; gap: var(--space-2); }
     .bubble.user { align-self: flex-end; border-end-start-radius: var(--radius-lg); border-end-end-radius: 4px; background: var(--fg); color: var(--bg); }
     .bubble.thinking { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
+    .bubble ul { display: grid; gap: var(--space-1); margin: 0; padding-inline-start: var(--space-5); }
+    .bubble li::marker { color: var(--accent); }
+    .bubble strong { font-weight: 600; }
     .bubble p, p, h3, dl, dd { margin: 0; }
     .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .chips .chip { max-inline-size: 100%; white-space: normal; text-align: start; }
@@ -150,17 +162,24 @@ export const AGENT_STARTERS = [
     .agent-card-title, .agent-card-price { font-weight: 600; }
     .agent-card-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
     .agent-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-1); }
-    .proposal { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
-      border: 1px solid var(--fg); border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-raised, none); }
-    .proposal.is-closed { border-color: var(--border); box-shadow: none; }
-    .proposal-title { font-size: var(--text-lg); line-height: 1.3; }
-    .proposal-lines { display: grid; gap: var(--space-2); }
-    .proposal-lines > div { display: flex; justify-content: space-between; gap: var(--space-4); }
-    .proposal-lines dt { color: var(--muted); flex: none; }
-    .proposal-lines dd { text-align: end; overflow-wrap: anywhere; }
-    .proposal-total { padding-block-start: var(--space-2); border-block-start: 1px solid var(--border); font-weight: 600; }
-    .proposal-total dt { color: var(--fg); }
+    .proposal { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5);
+      border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-card, none); }
+    .proposal:not(.is-closed) { border-color: var(--fg); }
+    .proposal.is-closed { box-shadow: none; }
+    .proposal-eyebrow { color: var(--accent); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .proposal-title { margin-block-start: calc(-1 * var(--space-2)); font-size: var(--text-lg); line-height: 1.3; overflow-wrap: break-word; }
+    .proposal-lines { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); font-size: var(--text-sm); }
+    /* Label left, value right; the value keeps whole words and is never squeezed to a sliver. */
+    .proposal-lines > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: baseline; column-gap: var(--space-4); }
+    .proposal-lines dt { color: var(--muted); }
+    .proposal-lines dd { max-inline-size: 22ch; text-align: end; overflow-wrap: break-word; font-weight: 500; }
+    .proposal-lines .money { max-inline-size: none; white-space: nowrap; }
+    .proposal-total { margin-block-start: var(--space-1); padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); }
+    .proposal-total dt { color: var(--fg); font-weight: 600; }
+    .proposal-total dd { color: var(--accent); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; }
+    .proposal-note { color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
     .proposal-actions, .outcome-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .proposal-actions .btn { flex: 1 1 auto; }
     .proposal-status { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
     .outcome { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md);
       background: var(--surface); border-inline-start: 3px solid var(--danger); }
@@ -173,7 +192,14 @@ export const AGENT_STARTERS = [
     .agent-input textarea[aria-invalid='true'] { border-color: var(--danger); }
     .agent-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-block-size: 0; }
     .agent-foot .link-btn { margin-inline-start: auto; }
-    @media (max-width: 639px) { .proposal-lines > div { flex-direction: column; gap: 0; } .proposal-lines dd { text-align: start; } }
+    /* Narrow: the panel, or a phone. Long values go under their label; money stays on the right. */
+    @container (max-width: 380px) {
+      .proposal { padding: var(--space-4); }
+      .proposal-lines { padding: var(--space-3); }
+      .proposal-lines > div:not(.proposal-total) { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+      .proposal-lines > div:not(.proposal-total) dd { max-inline-size: none; text-align: start; }
+      .bubble { max-inline-size: 94%; }
+    }
   `,
 })
 export class CustomerAgentChat {
@@ -198,6 +224,7 @@ export class CustomerAgentChat {
   protected readonly error = signal('');
   protected readonly inputError = signal('');
   protected readonly money = jod;
+  protected readonly blocks = textBlocks;
 
   constructor() {
     try {
@@ -319,4 +346,30 @@ export class CustomerAgentChat {
   private scroll(): void {
     afterNextRender(() => this.log()?.nativeElement.scrollTo({ top: 1e9, behavior: 'smooth' }), { injector: this.injector });
   }
+}
+
+type TextPart = { text: string; bold: boolean };
+type TextBlock = { parts?: TextPart[]; items?: TextPart[][] };
+
+/** Splits **bold** runs out of a line. */
+function boldParts(line: string): TextPart[] {
+  return line.split(/\*\*(.+?)\*\*/g).map((text, i) => ({ text, bold: i % 2 === 1 })).filter((p) => p.text);
+}
+
+/** A reply as paragraphs and bullet lists ("- ", "• " or "1. " lines), so the model's plain text reads cleanly. */
+export function textBlocks(text: string): TextBlock[] {
+  const blocks: TextBlock[] = [];
+  for (const raw of (text ?? '').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const bullet = /^(?:[-•*]|\d+[.)])\s+(.*)$/.exec(line);
+    const last = blocks[blocks.length - 1];
+    if (bullet) {
+      if (last?.items) last.items.push(boldParts(bullet[1]));
+      else blocks.push({ items: [boldParts(bullet[1])] });
+    } else {
+      blocks.push({ parts: boldParts(line) });
+    }
+  }
+  return blocks;
 }
