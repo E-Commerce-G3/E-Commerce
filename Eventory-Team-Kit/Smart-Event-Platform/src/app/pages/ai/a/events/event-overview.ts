@@ -24,7 +24,7 @@ interface OverviewResult {
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="All my events" description="Every event side by side, with clashes, totals and which one needs you first.">
-        <span headerMeta class="eyebrow">My events · Brief feature 27</span>
+        <span headerMeta class="eyebrow">My events</span>
       </ui-page-header>
       <app-events-nav current="ai/events/all" />
 

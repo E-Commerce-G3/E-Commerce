@@ -28,7 +28,7 @@ interface ScanResult {
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Room scanner" description="Upload a photo of your space. The AI estimates its size, how many guests fit in each seating style, what to watch out for, and the equipment to rent.">
-        <span headerMeta class="eyebrow">AI · Brief feature 2</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="run($event)" novalidate>

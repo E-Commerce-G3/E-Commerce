@@ -16,7 +16,7 @@ export const SUPPORT_STARTERS = ['Where is my rental?', 'How does early return w
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Customer support" description="Questions about buying, renting, bookings, cancellation, delivery or your orders? Ask here.">
-        <span headerMeta class="eyebrow">AI · Brief feature 14</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
       @if (!signedIn()) {<p class="body-meta">Log in to ask about your own orders, rentals and bookings.</p>}
       <app-ai-chat

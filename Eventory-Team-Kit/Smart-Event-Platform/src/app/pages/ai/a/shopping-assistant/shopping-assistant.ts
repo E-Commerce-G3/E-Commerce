@@ -18,7 +18,7 @@ export const SHOPPING_STARTERS = [
   template: `
     <div class="page stack-6">
       <ui-page-header title="Shopping assistant" description="Tell me about your event. I'll find real equipment, check stock for your dates and add it to your cart.">
-        <span headerMeta class="eyebrow">AI · Brief features 3 and 6</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
       <app-ai-chat
         class="chat"

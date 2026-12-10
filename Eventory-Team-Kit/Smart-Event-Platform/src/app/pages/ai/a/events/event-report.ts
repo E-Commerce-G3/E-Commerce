@@ -38,7 +38,7 @@ interface Report {
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Post-event report" description="After the event, enter what happened. You get attendance, cost per guest, the budget result, a score, and lessons for next time.">
-        <span headerMeta class="eyebrow">My events · Brief feature 30</span>
+        <span headerMeta class="eyebrow">My events</span>
       </ui-page-header>
       <app-events-nav current="ai/events/report" />
 

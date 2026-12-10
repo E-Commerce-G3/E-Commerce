@@ -1,10 +1,11 @@
 <div class="adv-page stack-6">
-  <ui-page-header title="Request quotes from suppliers" description="Describe what your event needs once. Every supplier you invite can send you an offer, and you compare them side by side.">
-    <span headerMeta class="eyebrow">Brief feature 22 · RFQ & vendor bidding</span>
-  </ui-page-header>
+  <ui-page-header title="Request quotes from suppliers" description="Describe what your event needs once. Every supplier you invite can send you an offer, and you compare them side by side." />
   <p><a routerLink="/rfqs" class="btn btn-ghost btn-sm">← My requests</a></p>
 
   <app-advanced-data-note />
+  @if (fromEvent()) {
+    <p class="alert alert-info" role="status">Filled in from {{ fromEvent() }}. Check the details and the item list before you send.</p>
+  }
 
   <section class="card stack-4" aria-labelledby="ai-draft">
     <h2 id="ai-draft">Start with AI (optional)</h2>
@@ -92,7 +93,7 @@
         @for (c of companies(); track c.id) {
           <label class="check">
             <input type="checkbox" [checked]="invited().has(c.id)" (change)="toggleInvite(c.id, $any($event.target).checked)" />
-            {{ c.name || 'Company ' + c.id }}
+            {{ c.name }}
           </label>
         } @empty {
           <p class="body-muted">No suppliers could be loaded. The RFQ will be open to all.</p>

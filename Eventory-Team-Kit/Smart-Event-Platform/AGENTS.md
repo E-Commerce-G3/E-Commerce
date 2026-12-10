@@ -154,6 +154,7 @@ How the pieces connect:
 | Venues & Catering | P5 Lujain | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
 | Companies | P6 Amani | `https://6b184949024dcaf4a4c13861.mockapi.io` |
 | Administration | P7 Ruaa | `https://6b1837b4130972d84bdd260d.mockapi.io` |
+| Advanced (`advanced`, one resource with `recordType` `rfq`, `contract` or `equipment-unit`) | P2 Ghaith | `https://6b15e41e4dc1db2e1e16ff52.mockapi.io/api/v1` |
 
 Auth API verification: the live `GET /users?firebaseUid=<uid>` filter returned the matching demo profile. The Angular service requires an exact match and detects duplicates.
 
@@ -171,7 +172,7 @@ Booking and event page integration (provisional until the team reviews shared fi
 - Booking forms consume Lujain’s existing routes at `/services/:id/book`, `/venues/:id/book`, and `/catering/:id/book`. The booking forms use ISO dates and check venue conflicts by day, other booking conflicts by time, pending requests, and provider approval conflicts. Configure the provider and catalog URLs through the team-owned environment keys.
 - Use `/events/create?edit=<eventId>` to open the same form in edit mode. Event budget commitments use the confirmed or approved transactions available from the configured APIs.
 
-Abdallah's Auth and Booking & Events keys share the `/auth` base URL. The published Booking & Events resource is `/booking-events`, with `recordType` set to `booking` or `event`. The current configuration covers nine MockAPI projects and sixteen resources.
+Abdallah's Auth and Booking & Events keys share the `/auth` base URL. The published Booking & Events resource is `/booking-events`, with `recordType` set to `booking` or `event`. The current configuration covers ten MockAPI projects and seventeen resources (the tenth, Advanced, keeps RFQs, contracts and equipment units in one resource told apart by `recordType`).
 
 Before starting, make sure each MockAPI account supports the number of projects assigned to it (PDF note).
 

@@ -18,7 +18,7 @@ import { ConditionCheck, type ConditionResult } from './condition-check';
   template: `
     <div class="adv-page stack-6">
       <ui-page-header title="Equipment condition checker" description="Upload a photo of an item. The AI looks for scratches, damage and wear and suggests an initial condition rating. You review it and stay responsible for the real condition before publishing or renting.">
-        <span headerMeta class="eyebrow">AI · Brief feature 11</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
       <section class="card stack-4">
         <div class="field">

@@ -13,8 +13,8 @@ import { jod, type Rfq } from '../advanced/advanced-models';
   template: `
     <div class="adv-page stack-6">
       <ui-page-header title="My quote requests" description="Ask several suppliers at once, compare their offers, negotiate and pick the best one.">
-        <span headerMeta class="eyebrow">Brief feature 22 · RFQ & vendor bidding</span>
         <a routerLink="/rfqs/new" class="btn btn-primary"><ui-icon name="plus" [size]="16" /> New request</a>
+        <a routerLink="/ai/quote-analyzer" class="btn btn-secondary"><ui-icon name="sparkles" [size]="16" /> Analyze a quote or contract</a>
       </ui-page-header>
       <app-advanced-data-note />
       @if (state() === 'loading') {

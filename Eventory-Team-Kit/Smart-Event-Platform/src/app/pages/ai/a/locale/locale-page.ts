@@ -11,7 +11,6 @@ import { CURRENCIES, LocaleService, LocaleSwitcher, MoneyPipe, RATES_NOTE } from
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Language and currency" description="Pick how Eventory talks to you and which currency prices are shown in. Your choice is remembered on this device.">
-        <span headerMeta class="eyebrow">Brief feature 31</span>
       </ui-page-header>
       <div class="card ai-result stack-3">
         <app-locale-switcher />

@@ -33,6 +33,7 @@ import {
 import { MarketplaceDirectory } from '../marketplace-directory';
 import { ProductComments } from './product-comments';
 import { ProductReviews } from './product-reviews';
+import { SupplierScoreBadge } from '../../ai/a/supplier-score/supplier-score-card';
 
 // Page 07 — Product Details. Owner: P4 — Saif. Task: SAI-04 in tasks/saif.md.
 // Buy adds the product to Ahmad's sale cart (CartsApi, AHM-01); Rent opens Ghaith's rental details.
@@ -52,6 +53,7 @@ import { ProductReviews } from './product-reviews';
     UiScroller,
     UiEmptyState,
     UiStickyBar,
+    SupplierScoreBadge,
   ],
   templateUrl: './product-details.html',
   styleUrl: './product-details.css',

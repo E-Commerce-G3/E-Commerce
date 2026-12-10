@@ -16,7 +16,7 @@ import { DEFAULT_OPTIONS, enhance, loadImage, type EnhanceOptions } from './imag
   template: `
     <div class="adv-page stack-6">
       <ui-page-header title="Product image enhancer" description="Upload an equipment photo. The AI reviews it and picks the fixes: lighting, sharpness, a clean white background and cropping. The edits run in your browser; nothing is uploaded except the photo the AI reviews.">
-        <span headerMeta class="eyebrow">AI · Brief feature 10</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <section class="card stack-4">

@@ -21,6 +21,7 @@ export class CompanyLayout extends DashboardLayout {
       links: [
         { label: 'Equipment & Products', link: '/company/products', icon: 'box' },
         { label: 'Inventory', link: '/company/inventory', icon: 'layers' },
+        { label: 'Pricing advisor', link: '/company/ai/pricing-advisor', icon: 'tag' },
       ],
     },
     {

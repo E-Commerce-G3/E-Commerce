@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
@@ -43,7 +43,7 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [MoneyPipe, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiLoadMore, UiSheet, UiSkeletonGrid],
+  imports: [MoneyPipe, RouterLink, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiLoadMore, UiSheet, UiSkeletonGrid],
   templateUrl: './products-listing.html',
   styleUrls: ['./products-listing.css'],
 })

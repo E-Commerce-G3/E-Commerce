@@ -32,7 +32,7 @@ Customer is liable for any damage at full replacement cost.`;
   template: `
     <div class="adv-page stack-6">
       <ui-page-header title="Contract & quote analyzer" description="Paste or photograph supplier quotes, rental agreements or service contracts. The AI pulls out prices and terms, spots hidden costs and risky clauses, and compares up to four offers.">
-        <span headerMeta class="eyebrow">AI · Brief feature 18</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <div class="doc-grid">

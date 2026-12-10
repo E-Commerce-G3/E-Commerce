@@ -32,7 +32,7 @@ interface DashboardResult {
     <div class="ai-page stack-6">
       @if (!embedded()) {
       <ui-page-header title="Event dashboard" description="One event at a glance: readiness, bookings, rentals, budget and what to do next.">
-        <span headerMeta class="eyebrow">My events · Brief feature 25</span>
+        <span headerMeta class="eyebrow">My events</span>
       </ui-page-header>
       <app-events-nav current="ai/events" />
       }

@@ -16,7 +16,7 @@ import { AiCards } from '../../../../shared/ai/ai-cards';
   template: `
     <div class="adv-page stack-6">
       <ui-page-header title="Search by photo" description="Saw a chair, light or stage you liked somewhere else? Upload a photo and we'll find similar items on Eventory to rent or buy.">
-        <span headerMeta class="eyebrow">AI · Brief feature 15</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
       <section class="card stack-4">
         <div class="grid-2">

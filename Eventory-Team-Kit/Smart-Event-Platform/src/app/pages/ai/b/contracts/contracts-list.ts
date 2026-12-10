@@ -1,4 +1,4 @@
-import { UiPageHeader } from '../../../../shared/ui';
+import { UiIcon, UiPageHeader } from '../../../../shared/ui';
 // Brief 24 · Digital Contracts & Rental Deposits: list for the customer (/contracts) or the
 // company (/company/contracts). Companies can also draft a contract for one of their rentals. Agent B.
 import { Component, computed, inject, signal } from '@angular/core';
@@ -14,11 +14,13 @@ import { contractFromRental } from '../advanced/contract-drafts';
 
 @Component({
   selector: 'app-contracts-list',
-  imports: [RouterLink, AdvancedDataNote, UiPageHeader],
+  imports: [RouterLink, AdvancedDataNote, UiPageHeader, UiIcon],
   template: `
     <div class="adv-page stack-6">
       <ui-page-header [title]="role === 'company' ? 'Rental contracts' : 'My contracts'" description="Rental agreements signed online, with the deposit, cancellation policy, payment terms and the equipment condition at delivery and return.">
-        <span headerMeta class="eyebrow">Brief feature 24 · Digital contracts & rental deposits</span>
+        @if (role !== 'company') {
+          <a routerLink="/ai/quote-analyzer" class="btn btn-secondary"><ui-icon name="sparkles" [size]="16" /> Analyze a quote or contract</a>
+        }
       </ui-page-header>
       <app-advanced-data-note />
       @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }

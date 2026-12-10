@@ -127,7 +127,7 @@
                 <a class="pd-company" [routerLink]="['/companies', c.id]">
                   <span class="pd-avatar lg" aria-hidden="true">{{ c.name.charAt(0) }}</span>
                   <span class="pd-company-text">
-                    <strong>{{ c.name }}</strong>
+                    <strong>{{ c.name }} <app-supplier-score-badge [companyId]="c.id" [link]="false" /></strong>
                     @if (c.location) {
                       <span class="muted">{{ c.location }}</span>
                     }
@@ -204,6 +204,9 @@
                   } @else {
                     <button type="button" class="btn btn-primary btn-lg btn-block" disabled>Rent this item</button>
                   }
+                  <a class="btn btn-ghost btn-block" routerLink="/ai/availability" [queryParams]="{ item: p.name }">
+                    <ui-icon name="sparkles" [size]="16" /> Not sure it's free on your dates? Ask AI
+                  </a>
                 } @else {
                   <button
                     type="button"

@@ -43,7 +43,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Team plan" description="List your team and their roles. The AI splits the preparation so everyone has fair, clear tasks with due dates.">
-        <span headerMeta class="eyebrow">My events · Brief feature 26</span>
+        <span headerMeta class="eyebrow">My events</span>
       </ui-page-header>
       <app-events-nav current="ai/events/team" />
 

@@ -28,7 +28,7 @@ const REFRESH_MS = 60_000;
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Alerts" description="Reminders and warnings from your own bookings, rentals and orders. This page checks again every minute.">
-        <span headerMeta class="eyebrow">My events · Brief feature 28</span>
+        <span headerMeta class="eyebrow">My events</span>
       </ui-page-header>
       <app-events-nav current="ai/events/alerts" />
 

@@ -1,7 +1,9 @@
 // Storage for the advanced features' own data (brief 22 RFQs, 23 equipment units, 24 contracts). Agent B.
-// These records belong to no teammate's resource, so they go in a new MockAPI project
-// (`environment.api.advanced`). Until Ghaith creates it, records are kept in this browser's
-// localStorage so the pages can be used and tested; the pages say so in a banner.
+// These records belong to no teammate's resource, so they live in Ghaith's "Advanced" MockAPI project
+// (`environment.api.advanced`). The free plan allows few resources, so all three kinds share one
+// resource, `/advanced`, told apart by `recordType` (`rfq`, `contract`, `equipment-unit`), like the
+// team's `/booking-events`. Pages keep using the three resource names below.
+// With no base URL, records are kept in this browser's localStorage and the pages say so in a banner.
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, defer, map, of, throwError } from 'rxjs';
@@ -19,8 +21,20 @@ const apiBase = String((environment.api as Record<string, string | undefined>)['
   .trim()
   .replace(/\/+$/, '');
 
-/** True while the new MockAPI project doesn't exist: data stays in this browser only. */
+/** True while no MockAPI base URL is set: data stays in this browser only. */
 export const ADVANCED_DATA_IS_LOCAL = !apiBase;
+
+/** The one shared MockAPI resource, and the `recordType` each page-level resource maps to. */
+const remoteUrl = `${apiBase}/advanced`;
+const RECORD_TYPES: Record<AdvancedResource, string> = {
+  rfqs: 'rfq',
+  contracts: 'contract',
+  'equipment-units': 'equipment-unit',
+};
+
+function isType(record: unknown, resource: AdvancedResource): boolean {
+  return !!record && typeof record === 'object' && (record as { recordType?: unknown }).recordType === RECORD_TYPES[resource];
+}
 
 const localKey = (resource: AdvancedResource) => `eventory.advanced.${resource}`;
 
@@ -31,13 +45,19 @@ export class AdvancedStore {
   list<T extends StoredRecord>(resource: AdvancedResource, filter: Partial<Record<keyof T, string>> = {}): Observable<T[]> {
     if (!apiBase) return defer(() => of(exactMatches(readLocal<T>(resource), filter)));
     return this.http
-      .get<T[]>(`${apiBase}/${resource}`, { params: cleanParams(filter) })
-      .pipe(emptyListOn404<T>(), map((rows) => exactMatches(Array.isArray(rows) ? rows : [], filter)));
+      .get<T[]>(remoteUrl, { params: cleanParams({ ...filter, recordType: RECORD_TYPES[resource] }) })
+      .pipe(
+        emptyListOn404<T>(),
+        // MockAPI filters by substring, so the exact record type and filter values are checked here.
+        map((rows) => exactMatches((Array.isArray(rows) ? rows : []).filter((r) => isType(r, resource)), filter)),
+      );
   }
 
   get<T extends StoredRecord>(resource: AdvancedResource, id: string): Observable<T | null> {
     if (!apiBase) return defer(() => of(readLocal<T>(resource).find((r) => r.id === id) ?? null));
-    return this.http.get<T>(`${apiBase}/${resource}/${encodeURIComponent(id)}`).pipe(
+    // The three kinds share one id sequence: an id of another kind is "not found" here.
+    return this.http.get<T>(`${remoteUrl}/${encodeURIComponent(id)}`).pipe(
+      map((record) => (isType(record, resource) ? record : null)),
       catchError((error: unknown) =>
         error instanceof HttpErrorResponse && error.status === 404 ? of(null) : throwError(() => error),
       ),
@@ -55,7 +75,7 @@ export class AdvancedStore {
         return of(saved);
       });
     }
-    return this.http.post<T>(`${apiBase}/${resource}`, record);
+    return this.http.post<T>(remoteUrl, { ...record, recordType: RECORD_TYPES[resource] });
   }
 
   update<T extends StoredRecord>(resource: AdvancedResource, id: string, changes: Partial<T>): Observable<T> {
@@ -70,7 +90,8 @@ export class AdvancedStore {
         return of(saved);
       });
     }
-    return this.http.put<T>(`${apiBase}/${resource}/${encodeURIComponent(id)}`, changes);
+    // PUT (MockAPI CORS blocks PATCH) keeps the fields that aren't sent; the record type can't change.
+    return this.http.put<T>(`${remoteUrl}/${encodeURIComponent(id)}`, { ...changes, recordType: RECORD_TYPES[resource] });
   }
 }
 

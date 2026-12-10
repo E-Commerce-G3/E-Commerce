@@ -66,6 +66,7 @@
         } @else {
           <ui-empty-state icon="photo" title="No similar products yet" text="Nothing like it is listed on Eventory yet.">
             <a class="btn btn-outline" routerLink="/products">Browse all products</a>
+            <p class="rfq-hint">Can't find it? <a routerLink="/rfqs/new">Request quotes</a> from companies</p>
           </ui-empty-state>
         }
       </div>
@@ -99,6 +100,7 @@
     } @else {
       <ui-empty-state icon="search" title="No matches" text="No services, venues or catering match your search.">
         <a class="btn btn-outline" routerLink="/services">Browse services</a>
+        <p class="rfq-hint">Can't find it? <a routerLink="/rfqs/new">Request quotes</a> from companies</p>
       </ui-empty-state>
     }
   }
@@ -250,6 +252,7 @@
       } @else {
         <ui-empty-state icon="search" title="No exact matches" text="Try changing or removing some of your filters, or search for something else.">
           <button type="button" class="btn btn-outline" (click)="reset()">Clear filters</button>
+          <p class="rfq-hint">Can't find it? <a routerLink="/rfqs/new">Request quotes</a> from companies</p>
         </ui-empty-state>
       }
     }

@@ -71,3 +71,7 @@
   .results-head { align-items: flex-start; }
   .tools { inline-size: 100%; justify-content: space-between; }
 }
+
+/* No results: point to a quote request instead (RFQ). */
+.rfq-hint { flex-basis: 100%; margin: 0; color: var(--muted); }
+.rfq-hint a { color: var(--brand-crimson); font-weight: 600; }

@@ -69,6 +69,11 @@
           <p class="about">{{ profile.description || 'This company has not added a description yet.' }}</p>
         </section>
 
+        <section class="block" aria-labelledby="score-title">
+          <h2 id="score-title">Supplier score</h2>
+          <app-supplier-score-card [companyId]="profile.id" />
+        </section>
+
         <section class="block" aria-labelledby="products-title">
           <h2 id="products-title">Products and equipment <span class="n">{{ companyProducts().length }}</span></h2>
           @if (products() === null) { <p class="alert alert-danger" role="status">The Products API could not be loaded.</p> }

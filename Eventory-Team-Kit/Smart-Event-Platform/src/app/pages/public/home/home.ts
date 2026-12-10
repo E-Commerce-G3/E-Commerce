@@ -28,6 +28,7 @@ import { PromoBanner } from '../../../shared/ads/promo-banner';
 import { QuickAdd } from '../../../shared/quick-add';
 import { CountUp, Reveal } from './home-motion';
 import { EXAMPLE_REVIEWS, ReviewMarquee, type MarqueeReview } from './review-marquee';
+import { RfqCard } from './rfq-card';
 import { SectionRidge } from './section-ridge';
 import {
   IconName,
@@ -89,6 +90,7 @@ const orEmpty = <T>(source: Observable<T[]>) => source.pipe(catchError(() => of<
     Reveal,
     CountUp,
     ReviewMarquee,
+    RfqCard,
     SectionRidge,
     UiEmptyState,
     UiIcon,

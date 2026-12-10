@@ -21,6 +21,7 @@ All base URLs live in one file: `src/environments/environment.ts` (`environment.
 | [ ] | P5 Lujain | Venues & Catering API | `venuesCatering` | `venues`, `catering` | LUJ-01 | `https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1` |
 | [x] | P6 Amani | Companies API | `companies` | `companies` | AMA-01 | `https://6b184949024dcaf4a4c13861.mockapi.io` |
 | [ ] | P7 Ruaa | Administration API | `admin` | `categories`, `contactMessages` | RUA-01 | `https://6b1837b4130972d84bdd260d.mockapi.io` |
+| [x] | P2 Ghaith | Advanced API | `advanced` | `advanced` (`recordType`: `rfq`, `contract`, `equipment-unit`) | — | `https://6b15e41e4dc1db2e1e16ff52.mockapi.io/api/v1` |
 
 AHM-10 verified HTTP 200 and JSON arrays for all sixteen collection endpoints using read-only GET requests. Four collections (`reviews`, `wishlists`, `comments`, `contactMessages`) were empty during verification.
 
@@ -455,6 +456,10 @@ Messages submitted through Contact Us.
 | `subject` | string |
 | `message` | string |
 | `date` | string — date-time (format proposed: ISO 8601) |
+
+### Advanced API — P2 Ghaith (`api.advanced`)
+
+One resource, `/advanced`, holds the records of the advanced features (brief 22 RFQs and bids, 24 rental contracts, 23 equipment units), because the free MockAPI plan allows only two resources per project. Each record has a `recordType`: `rfq`, `contract` or `equipment-unit`. The three kinds share one id sequence. `AdvancedStore` (`src/app/pages/ai/b/advanced/advanced-store.ts`) is the only client: it adds `recordType` on create and update, filters lists by it (exactly, since MockAPI matches substrings), and treats an id of another kind as not found. Field lists are the `Rfq`, `Contract` and `EquipmentUnit` interfaces in `advanced-models.ts`; nested arrays and objects (`items`, `bids`, `lines`, `deposit`, `signatures`, `conditionReports`, `history`) are stored as JSON. The schema has only `id`, so MockAPI generates no sample data.
 
 ## Shared rules
 

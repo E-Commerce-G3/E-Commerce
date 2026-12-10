@@ -19,5 +19,6 @@ export const environment = {
     venuesCatering: 'https://6b184c73024dcaf4a4c13cb2.mockapi.io/api/v1', // P5 Lujain — Venues & Catering API: venues, catering
     companies: 'https://6b184949024dcaf4a4c13861.mockapi.io', // P6 Amani — Companies API: companies
     admin: 'https://6b1837b4130972d84bdd260d.mockapi.io', // P7 Ruaa — Administration API: categories, contactMessages
+    advanced: 'https://6b15e41e4dc1db2e1e16ff52.mockapi.io/api/v1', // Ghaith — Advanced API: advanced (recordType rfq | contract | equipment-unit)
   },
 };

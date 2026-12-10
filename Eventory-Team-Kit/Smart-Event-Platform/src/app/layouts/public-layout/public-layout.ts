@@ -53,6 +53,7 @@ export class PublicLayout {
     { label: 'My orders', link: '/account/orders' },
     { label: 'My rentals', link: '/account/rentals' },
     { label: 'My bookings', link: '/account/bookings' },
+    { label: 'Quote requests', link: '/rfqs' },
     { label: 'Wishlist', link: '/wishlist' },
     { label: 'My reviews', link: '/account/reviews' },
     { label: 'Profile', link: '/account/profile' },
@@ -71,6 +72,7 @@ export class PublicLayout {
       links: [
         { label: 'Create an event', link: '/events/create' },
         { label: 'My events', link: '/events' },
+        { label: 'Request quotes', link: '/rfqs/new' },
         { label: 'Wishlist', link: '/wishlist' },
         { label: 'Cart', link: '/cart' },
       ],

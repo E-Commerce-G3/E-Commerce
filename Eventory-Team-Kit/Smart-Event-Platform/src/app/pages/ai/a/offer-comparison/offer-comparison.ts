@@ -16,7 +16,7 @@ import { dateErrors } from '../form-checks';
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Compare offers" description="Compare the same item from different companies on price, stock for your dates, rating and terms, and see which fits you best.">
-        <span headerMeta class="eyebrow">AI · Brief feature 4</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="compare($event)" novalidate>

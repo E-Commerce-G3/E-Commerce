@@ -2,6 +2,7 @@ import { UiPageHeader } from '../../../../shared/ui';
 // Brief 8: AI Availability Assistant. Agent A.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiError } from '../../../../services/ai-api';
 import { AiApiA, type AvailabilityAnswer } from '../../../../services/ai-api.a';
@@ -15,7 +16,7 @@ import { dateErrors } from '../form-checks';
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Is it available?" description="Ask in your own words. I check real stock for every day you need it, and split the order across companies if one doesn't have enough.">
-        <span headerMeta class="eyebrow">AI · Brief feature 8</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="check($event)" novalidate>
@@ -23,7 +24,7 @@ import { dateErrors } from '../form-checks';
           <label for="req">What do you need?</label>
           <textarea id="req" name="req" rows="2" maxlength="600" [(ngModel)]="request"
             placeholder="e.g. 60 chairs from 2026-12-20 to 2026-12-22"></textarea>
-          <p class="field-help">Include the item, how many and the dates. You can also fill the fields below instead.</p>
+          <p class="field-help">{{ fromItem ? 'Replace … with your dates, or fill in the date fields below.' : 'Include the item, how many and the dates. You can also fill the fields below instead.' }}</p>
           <p class="field-error">{{ errors()['request'] }}</p>
         </div>
         <div class="field" [class.invalid]="errors()['quantity']">
@@ -85,11 +86,18 @@ export class AvailabilityAssistantPage {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly answer = signal<AvailabilityAnswer | null>(null);
   protected readonly statusLabel = { available: 'Available', split: 'Available if split', partial: 'Partly available', unavailable: 'Not available' };
+  /** Opened from a product or rental page (`?item=<product name>`): the question is prefilled. */
+  protected readonly fromItem = (inject(ActivatedRoute).snapshot.queryParamMap.get('item') ?? '').trim().slice(0, 120);
+
+  constructor() {
+    if (this.fromItem) this.request = `Is ${this.fromItem} available from … to …?`;
+  }
 
   protected async check(event: Event): Promise<void> {
     event.preventDefault();
     const e: Record<string, string> = {};
     if (!this.request.trim()) e['request'] = 'Describe what you need.';
+    else if (this.request.includes('…') && !this.startDate) e['request'] = 'Replace … with your dates, or fill in the start date below.';
     if (this.quantity !== null && (!Number.isInteger(this.quantity) || this.quantity < 1)) e['quantity'] = 'Enter a whole number of at least 1.';
     if (this.startDate || this.endDate) Object.assign(e, dateErrors(this.startDate, this.endDate || this.startDate));
     this.errors.set(e);

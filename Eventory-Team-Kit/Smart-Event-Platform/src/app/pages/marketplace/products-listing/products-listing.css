@@ -46,3 +46,7 @@
   .head .segmented { inline-size: 100%; }
   .two { grid-template-columns: 1fr; }
 }
+
+/* No results: point to a quote request instead (RFQ). */
+.rfq-hint { flex-basis: 100%; margin: 0; color: var(--muted); }
+.rfq-hint a { color: var(--brand-crimson); font-weight: 600; }

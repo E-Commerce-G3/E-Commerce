@@ -25,6 +25,7 @@
     <ui-page-header [title]="'Rental #' + r.id" [description]="nextStep() || ''">
       <a headerMeta class="back" routerLink="/account/rentals"><ui-icon name="chevron-left" [size]="16" /> My rentals</a>
       <app-status-badge [status]="r.status" kind="rental" />
+      <a class="btn btn-ghost" routerLink="/ai/quote-analyzer"><ui-icon name="sparkles" [size]="16" /> Check this with AI</a>
     </ui-page-header>
 
     @if (overdue()) {

@@ -19,7 +19,7 @@ import { wholeNumber } from '../form-checks';
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Rent or buy?" description="Tell me how often you'll use the equipment. I'll work out the real cost of renting against buying and tell you which is cheaper.">
-        <span headerMeta class="eyebrow">AI · Brief feature 7</span>
+        <span headerMeta class="eyebrow">AI</span>
       </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="advise($event)" novalidate>

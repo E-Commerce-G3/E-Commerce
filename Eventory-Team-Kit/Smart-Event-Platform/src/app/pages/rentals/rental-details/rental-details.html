@@ -79,6 +79,9 @@
             [cardQuantity]="advisorQuantity()"
             [cardDays]="advisorDays()"
           />
+          <a class="btn btn-ghost" routerLink="/ai/availability" [queryParams]="{ item: p.name }">
+            <ui-icon name="sparkles" [size]="16" /> Not sure it's free on your dates? Ask AI
+          </a>
         </section>
       }
 

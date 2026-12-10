@@ -8,6 +8,7 @@
     <ui-page-header [title]="'Order #' + order.id" [description]="'Placed ' + (order.createdAt | date:'mediumDate')">
       <a headerMeta class="back" routerLink="/account/orders"><ui-icon name="chevron-left" [size]="16" /> My orders</a>
       <app-order-status-badge [status]="order.status" />
+      <a class="btn btn-ghost" routerLink="/ai/quote-analyzer"><ui-icon name="sparkles" [size]="16" /> Check this with AI</a>
     </ui-page-header>
 
     <div class="order-layout">

@@ -34,6 +34,7 @@
           <div class="ev-actions">
             <a class="btn btn-primary" [routerLink]="['/events', entry.id, 'requirements']">Event requirements</a>
             <a class="btn btn-outline" routerLink="/events/create" [queryParams]="{edit: entry.id}">Edit event</a>
+            <a class="btn btn-outline" routerLink="/rfqs/new" [queryParams]="{eventId: entry.id}">Request quotes for this event</a>
           </div>
         </section>
 

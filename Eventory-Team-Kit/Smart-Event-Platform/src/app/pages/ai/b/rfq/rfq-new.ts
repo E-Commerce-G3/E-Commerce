@@ -3,13 +3,23 @@ import { UiPageHeader } from '../../../../shared/ui';
 // and sends it to several suppliers at once. Agent B.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import type { Company } from '../../../../models/company';
 import { AiApiB } from '../../../../services/ai-api.b';
+import { DeliveryPartners } from '../../../../services/delivery-partners';
+import { CateringApi } from '../../../../services/catering-api';
+import { EventsApi } from '../../../../services/events-api';
+import { ProductsApi } from '../../../../services/products-api';
+import { ServicesApi } from '../../../../services/services-api';
+import { VenuesApi } from '../../../../services/venues-api';
+import { locationLabel } from '../../../booking-flow/booking-rules';
 import { AdvancedDataNote, AdvancedSession } from '../advanced/advanced-session';
 import { AdvancedStore } from '../advanced/advanced-store';
 import { isAmount, isIsoDate, isWholeQuantity, todayIso, type Rfq, type RfqItem } from '../advanced/advanced-models';
+
+/** A Firebase uid: letters and digits only. Seed listings use placeholders such as `firebase-demo-cedar-001`. */
+const FIREBASE_UID = /^[A-Za-z0-9]{20,128}$/;
 
 @Component({
   selector: 'app-rfq-new',
@@ -22,6 +32,13 @@ export class RfqNewPage {
   private readonly store = inject(AdvancedStore);
   private readonly session = inject(AdvancedSession);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly events = inject(EventsApi);
+  private readonly delivery = inject(DeliveryPartners);
+  private readonly productsApi = inject(ProductsApi);
+  private readonly servicesApi = inject(ServicesApi);
+  private readonly venuesApi = inject(VenuesApi);
+  private readonly cateringApi = inject(CateringApi);
 
   protected readonly today = todayIso();
   protected form = {
@@ -42,9 +59,77 @@ export class RfqNewPage {
   protected readonly error = signal('');
   protected readonly aiError = signal('');
   protected readonly errors = signal<Record<string, string>>({});
+  /** Name of the event the form was filled from (`?eventId=`), shown above the form. */
+  protected readonly fromEvent = signal('');
 
   constructor() {
-    void this.session.companies().then((list) => this.companies.set(list.filter((c) => c.status !== 'hidden')));
+    void this.loadSuppliers();
+    const eventId = this.route.snapshot.queryParamMap.get('eventId');
+    if (eventId) void this.prefillFromEvent(eventId);
+  }
+
+  /**
+   * Equipment companies and service providers customers can invite:
+   * - visible: admin approval publishes a listing and suspension hides it (customers can't read the account
+   *   status itself, which only admins can read in Firebase);
+   * - not a delivery provider (the Delivery service category): they don't quote on event items;
+   * - linked to a real sign-in account (a Firebase uid), so someone can open the request and bid;
+   * - with at least one product, service, venue or catering listing, so there is a catalog to quote from.
+   *   If no catalog could be loaded at all, this last rule is skipped rather than hiding everyone.
+   */
+  private async loadSuppliers(): Promise<void> {
+    const owners = <T extends { companyId?: string }>(list$: Observable<T[]>) =>
+      list$.pipe(catchError(() => of(null as T[] | null)));
+    const [list, deliveryId, listings] = await Promise.all([
+      this.session.companies(),
+      this.delivery.deliveryCategoryId().catch(() => null),
+      firstValueFrom(
+        forkJoin([
+          owners(this.productsApi.listForCustomers()),
+          owners(this.servicesApi.list()),
+          owners(this.venuesApi.list()),
+          owners(this.cateringApi.list()),
+        ]),
+      ).catch(() => [null, null, null, null]),
+    ]);
+    const loaded = listings.filter((rows) => rows !== null);
+    const listed = new Set(loaded.flat().map((row) => String(row?.companyId ?? '')));
+    this.companies.set(
+      list.filter(
+        (c) =>
+          c.status === 'visible' &&
+          !!c.name?.trim() &&
+          !(deliveryId && c.categoryId === deliveryId) &&
+          FIREBASE_UID.test(c.userId ?? '') &&
+          (!loaded.length || listed.has(String(c.id))),
+      ),
+    );
+  }
+
+  /** Fills the form from one of the customer's own events (Event details → Request quotes for this event). */
+  private async prefillFromEvent(eventId: string): Promise<void> {
+    try {
+      const uid = await this.session.uid();
+      const event = uid ? await this.events.findForCustomer(eventId, uid) : null;
+      if (!event) return;
+      const f = this.form;
+      f.title = (event.name ?? '').slice(0, 80);
+      f.eventType = event.type ?? '';
+      f.eventDate = isIsoDate(event.date) ? event.date : '';
+      f.location = locationLabel(event.location).slice(0, 120);
+      f.attendees = isWholeQuantity(event.attendees) ? event.attendees : null;
+      f.budget = isAmount(event.budget) ? event.budget : null;
+      const items = (event.requirements ?? []).flatMap((entry): RfqItem[] => {
+        const row = entry as { label?: unknown; quantity?: unknown; fulfilled?: unknown };
+        if (typeof row?.label !== 'string' || !row.label.trim() || row.fulfilled === true) return [];
+        const quantity = isWholeQuantity(row.quantity) ? (row.quantity as number) : 1;
+        return [{ label: row.label.trim().slice(0, 80), quantity, notes: '' }];
+      });
+      if (items.length) this.items.set(items);
+      this.fromEvent.set(event.name || 'your event');
+    } catch {
+      // Prefill is a convenience: the customer can still fill the form in by hand.
+    }
   }
 
   protected addItem(): void {

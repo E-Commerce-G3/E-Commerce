@@ -1,3 +1,4 @@
+import { SupplierScoreCard } from '../../ai/a/supplier-score/supplier-score-card';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/i18n/locale';
@@ -31,7 +32,7 @@ import { ProductReviews } from '../../marketplace/product-details/product-review
 
 @Component({
   selector: 'app-company-profile',
-  imports: [RouterLink, MoneyPipe, ProductReviews, UiEmptyState, UiIcon, UiListingCard, UiPhoto, UiPhotoMosaic, UiScroller, UiSkeletonGrid],
+  imports: [RouterLink, MoneyPipe, ProductReviews, SupplierScoreCard, UiEmptyState, UiIcon, UiListingCard, UiPhoto, UiPhotoMosaic, UiScroller, UiSkeletonGrid],
   templateUrl: './company-profile.html',
   styleUrl: './company-profile.css',
 })

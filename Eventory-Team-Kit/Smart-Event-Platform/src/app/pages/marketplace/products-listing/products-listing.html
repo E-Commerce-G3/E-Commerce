@@ -112,6 +112,7 @@
       @if (results().length === 0) {
         <ui-empty-state icon="search" title="No exact matches" text="Try changing or removing some of your filters.">
           <button type="button" class="btn btn-outline" (click)="reset()">Clear filters</button>
+          <p class="rfq-hint">Can't find it? <a routerLink="/rfqs/new">Request quotes</a> from companies</p>
         </ui-empty-state>
       } @else {
         <ul class="grid-listings">
