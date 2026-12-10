@@ -14,6 +14,7 @@ import { CategoryService } from '../../../services/categories-api';
 import {
   type AccountType,
   AuthService,
+  homeForAccount,
   type CompanyDetails,
   type RegistrationResult,
 } from '../../../services/auth';
@@ -207,6 +208,28 @@ export class Register implements OnInit {
     if (this.query().get('complete') !== 'google' || !(await this.auth.needsAccountSetup())) {
       return;
     }
+    this.prepareGoogleDetails();
+  }
+
+  protected async registerWithGoogle(): Promise<void> {
+    if (this.busy() || this.completingGoogle()) return;
+    this.busy.set(true);
+    this.errorMessage.set('');
+    try {
+      const result = await this.auth.loginWithGoogle();
+      if (result.kind === 'needsRegistration') {
+        this.prepareGoogleDetails();
+      } else if (result.kind === 'signedIn') {
+        await this.router.navigateByUrl(homeForAccount(result.access));
+      }
+    } catch (error) {
+      this.errorMessage.set(friendlyAuthError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private prepareGoogleDetails(): void {
     const user = this.auth.currentUser();
     this.completingGoogle.set(true);
     this.detailsForm.patchValue({ fullName: user?.displayName ?? '', email: user?.email ?? '' });

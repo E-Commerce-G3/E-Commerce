@@ -18,6 +18,12 @@
         </p>
       </header>
 
+      @if (step() === 1 && !completingGoogle()) {
+        <button class="button button-outline" type="button" [disabled]="busy()" (click)="registerWithGoogle()">
+          Continue with Google
+        </button>
+      }
+
       <div class="progress">
         <div class="progress-bar" aria-hidden="true">
           @for (done of progress(); track $index) {
