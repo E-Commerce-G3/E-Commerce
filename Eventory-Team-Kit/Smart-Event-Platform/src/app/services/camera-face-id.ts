@@ -21,6 +21,38 @@ export type FaceScanProgress = (message: string, progress: number) => void;
 
 export class CameraFaceIdError extends Error {}
 
+/**
+ * Opens a camera for the scan. The front camera at 640×480 is preferred; when the browser reports no device for that
+ * request (NotFoundError / OverconstrainedError, seen on some Windows browsers and when a saved camera choice no longer
+ * exists), it falls back to any camera, then to each camera the browser lists, before giving up.
+ */
+async function openCamera(): Promise<MediaStream> {
+  const media = navigator.mediaDevices;
+  const retryable = (error: unknown) => ['NotFoundError', 'OverconstrainedError'].includes((error as DOMException)?.name);
+  try {
+    return await media.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+  } catch (error) {
+    if (!retryable(error)) throw error;
+    let last = error;
+    try {
+      return await media.getUserMedia({ audio: false, video: true });
+    } catch (anyCamera) {
+      if (!retryable(anyCamera)) throw anyCamera;
+      last = anyCamera;
+    }
+    const cameras = (await media.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput' && d.deviceId);
+    for (const camera of cameras) {
+      try {
+        return await media.getUserMedia({ audio: false, video: { deviceId: { exact: camera.deviceId } } });
+      } catch (byId) {
+        if (!retryable(byId)) throw byId;
+        last = byId;
+      }
+    }
+    throw last;
+  }
+}
+
 export function cameraFaceIdUnavailableReason(): string | null {
   if (globalThis.isSecureContext !== true) return 'Open Eventory over HTTPS or localhost to use the camera.';
   if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
@@ -210,17 +242,19 @@ export class CameraFaceId {
     progress('Allow camera access to start the scan.', 0);
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-      });
+      stream = await openCamera();
     } catch (error) {
       signal.throwIfAborted();
       const name = (error as DOMException).name;
-      if (name === 'NotAllowedError') {
-        throw new CameraFaceIdError('Camera access was blocked. Allow the camera in your browser and try again.');
+      console.warn('[Face ID] camera request failed:', name, (error as DOMException).message);
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        throw new CameraFaceIdError('Camera access was blocked. Allow the camera for this site in your browser and try again.');
       }
-      if (name === 'NotFoundError') throw new CameraFaceIdError('No camera was found on this device.');
+      if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        throw new CameraFaceIdError(
+          'Your browser didn’t find a camera. Check that this browser may use your camera (its site settings for Eventory), or open Eventory in Chrome or Edge.',
+        );
+      }
       throw new CameraFaceIdError('Couldn’t start the camera. Close other apps using it and try again.');
     }
 
