@@ -38,3 +38,5 @@
   .table td.actions { flex-wrap: wrap; justify-content: flex-start; padding-block-start: var(--space-3); }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Free units for a pending request's dates (availability tracker, 2026-12-10). */
+.free-tag { display: block; inline-size: max-content; margin-block-start: var(--space-1); white-space: nowrap; }

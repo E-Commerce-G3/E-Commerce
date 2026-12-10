@@ -1,15 +1,13 @@
-<!-- Page 41 · Dashboard Home (company and provider) · Owner: P6 Amani · Rework 2026-12-09: action items, key figures, recent activity -->
-<div class="dash">
-  <ui-page-header
-    [title]="data()?.company?.name || 'Dashboard'"
-    [description]="audience === 'provider' ? 'Your booking requests and how your services are doing.' : 'Your orders, rentals and stock at a glance.'"
-  />
-
+<!-- Page 41 · Dashboard Home (company and provider) · Owner: P6 Amani · Rework 2026-12-10: navy summary banner,
+     waiting records as cards, recent activity (same layout as the delivery home) -->
+<section class="dash" [attr.aria-label]="audience === 'provider' ? 'Provider dashboard' : 'Company dashboard'">
   @if (loading()) {
-    <div class="stats" role="status" aria-busy="true" aria-label="Loading figures">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <div class="sk sk-stat"></div>
-      }
+    <div class="hm-loading" role="status" aria-busy="true">
+      <span class="sr-only">Loading your dashboard…</span>
+      <div class="sk hm-sk-hero"></div>
+      <div class="hm-cards">
+        @for (i of [1, 2, 3]; track i) { <div class="sk hm-sk-card"></div> }
+      </div>
     </div>
   } @else if (loadError()) {
     <div class="panel" role="alert">
@@ -24,61 +22,126 @@
       </ui-empty-state>
     </div>
   } @else {
+    <!-- 1. Summary banner -->
+    <header class="hm-hero">
+      <div class="hm-hero-text">
+        <p class="hm-eyebrow">{{ now | date: 'EEEE, d MMMM' }}</p>
+        <h1>{{ greeting }}, {{ data()?.company?.name }}</h1>
+        <p class="hm-hero-lead">{{ lead() }}</p>
+        <div class="hm-hero-actions">
+          <a class="btn btn-primary" [routerLink]="primaryAction().route">
+            <ui-icon [name]="audience === 'provider' ? 'party' : 'cart'" [size]="16" /> {{ primaryAction().label }}
+          </a>
+          <button class="btn btn-light" type="button" (click)="load()"><ui-icon name="clock" [size]="16" /> Refresh</button>
+        </div>
+      </div>
+      <dl class="hm-figures" [attr.aria-label]="'Key figures, ' + (period() ? period()!.start + ' to ' + period()!.end : 'all dates')">
+        @for (metric of metrics(); track metric.label) {
+          <div>
+            <dt>{{ metric.label }}</dt>
+            <dd>{{ metric.value ?? '—' }} @if (metric.unit && metric.value !== null) { <small>{{ metric.unit }}</small> }</dd>
+            <span class="hm-fig-note">{{ metric.note }}</span>
+          </div>
+        }
+      </dl>
+    </header>
+
+    <form class="period" (ngSubmit)="applyPeriod()" aria-label="Period for the figures">
+      <p class="period-label">
+        <ui-icon name="calendar" [size]="16" />
+        <span>Figures for <strong>{{ period() ? dateLabel(period()!.start) + ' – ' + dateLabel(period()!.end) : 'all dates' }}</strong></span>
+      </p>
+      <div class="period-fields">
+        <label class="pill-field" [class.invalid]="periodError()">
+          <span>From</span>
+          <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
+        </label>
+        <label class="pill-field" [class.invalid]="periodError()">
+          <span>To</span>
+          <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
+        </label>
+        <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+        @if (period()) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="clearPeriod()">All dates</button>
+        }
+      </div>
+      @if (periodError()) {
+        <p class="field-error period-error" role="alert">{{ periodError() }}</p>
+      }
+    </form>
+
     @if (partialFailure()) {
-      <p class="alert alert-warn notice" role="alert">Some figures couldn't be loaded and show as —. Refresh the page to try again.</p>
+      <p class="alert alert-warn notice" role="alert">Some figures couldn't be loaded and show as —. Refresh to try again.</p>
     }
 
-    <!-- 1. Needs your action -->
-    <section class="panel" aria-labelledby="action-title">
-      <div class="panel-head">
+    <!-- 2. Waiting for your answer -->
+    <section class="hm-section" aria-labelledby="waiting-title">
+      <div class="hm-section-head">
         <div>
-          <h2 id="action-title">Needs your action</h2>
-          @if (allClear()) {
-            <p>You're all caught up.</p>
+          <h2 id="waiting-title">Waiting for you @if (waitingCount()) { <span class="hm-count">{{ waitingCount() }}</span> }</h2>
+          <p>{{ audience === 'provider' ? 'Booking requests to approve or decline.' : 'Orders to confirm and rental requests to approve, the soonest rental first.' }}</p>
+        </div>
+        <div class="hm-section-actions">
+          @if (audience === 'provider') {
+            <a class="btn btn-ghost btn-sm" routerLink="/provider/bookings">All bookings</a>
+          } @else {
+            <a class="btn btn-ghost btn-sm" routerLink="/company/orders">Orders @if (pendingOrders()) { ({{ pendingOrders() }}) }</a>
+            <a class="btn btn-ghost btn-sm" routerLink="/company/rentals">Rentals @if (pendingRentals()) { ({{ pendingRentals() }}) }</a>
           }
         </div>
       </div>
-      <ul class="rows">
-        @for (item of actions(); track item.label) {
-          <li>
-            <a [routerLink]="item.route">{{ item.label }}</a>
-            <span class="badge" [class.badge-warn]="item.value" [class.badge-muted]="!item.value">{{ item.value ?? '—' }}</span>
-          </li>
-        }
-      </ul>
-    </section>
 
-    <!-- 2. Key figures for a period -->
-    <section class="figures" aria-labelledby="figures-title">
-      <h2 id="figures-title" class="sr-only">Key figures</h2>
-      <form class="period" (ngSubmit)="applyPeriod()" aria-label="Period">
-        <p class="period-label">
-          <ui-icon name="calendar" [size]="16" />
-          <span>Showing <strong>{{ period() ? period()!.start + ' – ' + period()!.end : 'all dates' }}</strong></span>
-        </p>
-        <div class="period-fields">
-          <label class="pill-field" [class.invalid]="periodError()">
-            <span>From</span>
-            <input id="dashboard-start" name="start" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" required />
-          </label>
-          <label class="pill-field" [class.invalid]="periodError()">
-            <span>To</span>
-            <input id="dashboard-end" name="end" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" required />
-          </label>
-          <button class="btn btn-dark btn-sm" type="submit">Apply</button>
-          @if (period()) {
-            <button class="btn btn-ghost btn-sm" type="button" (click)="clearPeriod()">All dates</button>
+      @if (shownWaiting().length) {
+        <ul class="hm-cards" aria-label="Waiting for your answer">
+          @for (card of shownWaiting(); track card.key) {
+            <li>
+              <article class="hm-card" [attr.aria-label]="card.kind + ' ' + card.reference">
+                <div class="hm-card-head">
+                  <span class="hm-kind"><ui-icon [name]="card.icon" [size]="14" /> {{ card.kind }} <span class="hm-ref">{{ card.reference }}</span></span>
+                  <span class="badge badge-warn">Waiting</span>
+                </div>
+                <h3>{{ card.title }}</h3>
+                <ul class="hm-card-meta">
+                  @for (line of card.lines; track line.text) {
+                    <li><ui-icon [name]="line.icon" [size]="16" /> <span>{{ line.text }}</span></li>
+                  }
+                </ul>
+                <div class="hm-card-foot">
+                  <span class="hm-price">{{ card.amount | number: '1.0-3' }} <small>JOD</small></span>
+                  <a class="btn btn-dark btn-sm" [routerLink]="card.route">{{ card.cta }}</a>
+                </div>
+              </article>
+            </li>
           }
+        </ul>
+        @if (waitingCount() > shownWaiting().length) {
+          <p class="muted cd-more">Showing {{ shownWaiting().length }} of {{ waitingCount() }}. Open {{ audience === 'provider' ? 'Bookings' : 'Orders or Rentals' }} for the rest.</p>
+        }
+      } @else if (waitingUnknown()) {
+        <div class="hm-empty" role="status">
+          <span class="hm-empty-icon" aria-hidden="true"><ui-icon name="alert" [size]="28" /></span>
+          <h3>Requests couldn't be checked</h3>
+          <p>Some of your {{ audience === 'provider' ? 'bookings' : 'orders or rentals' }} didn't load, so this list may be missing items.</p>
+          <button class="btn btn-outline" type="button" (click)="load()">Try again</button>
         </div>
-        @if (periodError()) {
-          <p class="field-error period-error" role="alert">{{ periodError() }}</p>
-        }
-      </form>
-      <div class="stats">
-        @for (metric of metrics(); track metric.label) {
-          <ui-stat [label]="metric.label" [value]="metric.value === null ? '—' : metric.value" [hint]="metric.note" />
-        }
-      </div>
+      } @else {
+        <div class="hm-empty">
+          <span class="hm-empty-icon" aria-hidden="true"><ui-icon name="check" [size]="28" /></span>
+          <h3>You're all caught up</h3>
+          <p>{{ audience === 'provider' ? 'New booking requests show up here for you to answer.' : 'New orders and rental requests show up here for you to answer.' }}</p>
+        </div>
+      }
+
+      @if (audience === 'company' && outOfStock().length) {
+        <aside class="hm-strip" aria-label="Out of stock">
+          <span class="hm-strip-icon" aria-hidden="true"><ui-icon name="alert" [size]="18" /></span>
+          <p>
+            <strong>{{ outOfStock().length }} {{ outOfStock().length === 1 ? 'product is' : 'products are' }} out of stock:</strong>
+            {{ outOfStock().slice(0, 3).join(', ') }}{{ outOfStock().length > 3 ? ' and ' + (outOfStock().length - 3) + ' more' : '' }}. Customers can't order them.
+          </p>
+          <a class="btn btn-outline btn-sm" routerLink="/company/inventory">Update stock</a>
+        </aside>
+      }
     </section>
 
     <!-- 3. Recent activity -->
@@ -91,13 +154,16 @@
           </div>
           @if (recentOrders().length) {
             <ul class="rows">
-              @for (order of recentOrders(); track order.id) {
+              @for (entry of recentOrders(); track entry.order.id) {
                 <li>
-                  <span>
-                    <span class="cell-title">Order #{{ order.id }}</span>
-                    <span class="cell-sub">{{ order.createdAt | date: 'mediumDate' }} · {{ order.totalPrice }} JOD</span>
+                  <span class="hm-who">
+                    <span class="hm-mark soft" aria-hidden="true"><ui-icon name="cart" [size]="16" /></span>
+                    <span>
+                      <span class="cell-title">{{ entry.title }}</span>
+                      <span class="cell-sub">Order #{{ entry.order.id }} · {{ entry.order.createdAt | date: 'd MMM' }} · {{ entry.order.totalPrice | number: '1.0-3' }} JOD</span>
+                    </span>
                   </span>
-                  <app-order-status-badge [status]="order.status" />
+                  <app-order-status-badge [status]="entry.order.status" />
                 </li>
               }
             </ul>
@@ -108,23 +174,26 @@
 
         <section class="panel" aria-labelledby="rentals-title">
           <div class="panel-head">
-            <h2 id="rentals-title">Upcoming rentals</h2>
+            <h2 id="rentals-title">Coming up</h2>
             <a class="btn btn-ghost btn-sm" routerLink="/company/rentals">All rentals</a>
           </div>
           @if (upcomingRentals().length) {
             <ul class="rows">
               @for (entry of upcomingRentals(); track entry.rental.id) {
                 <li>
-                  <span>
-                    <span class="cell-title">{{ entry.name }} × {{ entry.rental.quantity }}</span>
-                    <span class="cell-sub">{{ dateLabel(entry.rental.startDate) }} – {{ dateLabel(entry.rental.endDate) }}</span>
+                  <span class="hm-who">
+                    <span class="hm-mark soft" aria-hidden="true"><ui-icon name="calendar" [size]="16" /></span>
+                    <span>
+                      <span class="cell-title">{{ entry.name }} × {{ entry.rental.quantity }}</span>
+                      <span class="cell-sub">{{ dateLabel(entry.rental.startDate) }} – {{ dateLabel(entry.rental.endDate) }}</span>
+                    </span>
                   </span>
                   <app-status-badge [status]="entry.rental.status" kind="rental" />
                 </li>
               }
             </ul>
           } @else {
-            <p class="muted">No rentals coming up.</p>
+            <p class="muted">No approved rentals coming up.</p>
           }
         </section>
 
@@ -132,45 +201,76 @@
           <div class="panel-head">
             <div>
               <h2 id="top-title">Top products</h2>
-              <p>Units sold in the selected period.</p>
+              <p>Units sold, {{ period() ? 'in the selected period' : 'all dates' }}.</p>
             </div>
           </div>
           @if (topProducts().length) {
-            <ol class="rows">
+            <ol class="cd-top">
               @for (product of topProducts(); track product.name; let i = $index) {
                 <li>
-                  <span class="rank-name"><span class="rank">{{ i + 1 }}</span>{{ product.name }}</span>
-                  <strong class="num">{{ product.quantity }}</strong>
+                  <div class="cd-top-line">
+                    <span class="rank-name"><span class="rank">{{ i + 1 }}</span><span class="cell-title">{{ product.name }}</span></span>
+                    <strong class="num">{{ product.quantity }}</strong>
+                  </div>
+                  <div class="cd-bar" role="presentation"><span [style.inline-size.%]="product.share"></span></div>
                 </li>
               }
             </ol>
           } @else {
-            <p class="muted">No confirmed orders in this period.</p>
+            <p class="muted">No confirmed orders {{ period() ? 'in this period' : 'yet' }}.</p>
           }
         </section>
       } @else {
         <section class="panel" aria-labelledby="bookings-title">
           <div class="panel-head">
-            <h2 id="bookings-title">Upcoming bookings</h2>
+            <h2 id="bookings-title">Coming up</h2>
             <a class="btn btn-ghost btn-sm" routerLink="/provider/bookings">All bookings</a>
           </div>
           @if (upcomingBookings().length) {
             <ul class="rows">
-              @for (booking of upcomingBookings(); track booking.id) {
+              @for (entry of upcomingBookings(); track entry.booking.id) {
                 <li>
-                  <span>
-                    <span class="cell-title">{{ dateLabel(booking.date) }}{{ booking.time ? ' · ' + booking.time : '' }}</span>
-                    <span class="cell-sub">{{ booking.guests }} {{ booking.guests === 1 ? 'guest' : 'guests' }} · {{ booking.price }} JOD</span>
+                  <span class="hm-who">
+                    <span class="hm-mark soft" aria-hidden="true"><ui-icon name="party" [size]="16" /></span>
+                    <span>
+                      <span class="cell-title">{{ entry.name }}</span>
+                      <span class="cell-sub">{{ dateLabel(entry.booking.date) }}{{ entry.booking.time ? ' · ' + entry.booking.time : '' }} · {{ entry.booking.guests }} {{ entry.booking.guests === 1 ? 'guest' : 'guests' }}</span>
+                    </span>
                   </span>
-                  <app-status-badge [status]="booking.status" kind="booking" />
+                  <span class="num hm-money">{{ entry.booking.price | number: '1.0-3' }} JOD</span>
                 </li>
               }
             </ul>
           } @else {
-            <p class="muted">No bookings coming up.</p>
+            <p class="muted">No approved bookings coming up.</p>
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="services-title">
+          <div class="panel-head">
+            <h2 id="services-title">Your services</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/provider/services">Manage</a>
+          </div>
+          @if (services().length) {
+            <ul class="rows">
+              @for (entry of services(); track entry.service.id) {
+                <li>
+                  <span class="hm-who">
+                    <span class="hm-mark" aria-hidden="true">{{ entry.service.name.charAt(0) }}</span>
+                    <span>
+                      <span class="cell-title">{{ entry.service.name }}</span>
+                      <span class="cell-sub">{{ entry.bookings }} {{ entry.bookings === 1 ? 'booking' : 'bookings' }}</span>
+                    </span>
+                  </span>
+                  <span class="num hm-money">{{ entry.service.price | number: '1.0-3' }} JOD</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">You haven't published a service yet.</p>
           }
         </section>
       }
     </div>
   }
-</div>
+</section>

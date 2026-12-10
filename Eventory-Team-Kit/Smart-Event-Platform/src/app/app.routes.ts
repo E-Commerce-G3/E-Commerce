@@ -585,6 +585,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/account/my-reviews/my-reviews').then((m) => m.MyReviews),
       },
+      // AI customer agent (Agent B, 2026-12-10): acts for the customer after they confirm.
+      {
+        path: 'ai/agent',
+        title: 'Eventory Agent · Eventory',
+        data: { ai: { brief: [6, 14], title: 'Eventory agent', summary: 'Book, rent, add to cart, create an event or cancel a booking in plain words; it asks for anything missing and acts only after you confirm.', audience: 'customer' } },
+        loadComponent: () =>
+          import('./pages/ai/a/customer-agent/customer-agent').then((m) => m.CustomerAgentPage),
+      },
       // AI and advanced features (brief section 8): Agent A and Agent B route files.
       ...aiAPublicRoutes,
       ...aiBPublicRoutes,

@@ -14,12 +14,8 @@ const EVENT_COMPONENTS: Record<string, AiRoute['loadComponent']> = {
 };
 
 export const aiAPublicRoutes: AiRoute[] = [
-  {
-    path: 'ai',
-    title: 'AI tools · Eventory',
-    data: { ai: { brief: [], title: 'AI tools', summary: 'Every AI and advanced feature in one place.', audience: 'customer' } },
-    loadComponent: () => import('./ai-hub/ai-hub').then((m) => m.AiHub),
-  },
+  // The AI tools hub page was removed (Ghaith, 2026-12-10); old /ai links go to the home page.
+  { path: 'ai', pathMatch: 'full', redirectTo: '/', data: { ai: { brief: [], title: '', summary: '', audience: 'customer' } } },
   {
     path: 'ai/shopping-assistant',
     title: 'AI Shopping Assistant · Eventory',

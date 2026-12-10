@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
@@ -80,6 +81,9 @@ export class ProductsListing {
   });
 
   constructor() {
+    // A link can open the page on one category (?category=34, used by the home page's category tiles).
+    const category = inject(ActivatedRoute).snapshot.queryParamMap.get('category');
+    if (category) this.filters.update((f) => ({ ...f, categoryId: category }));
     this.load();
   }
 
@@ -146,7 +150,7 @@ export class ProductsListing {
 }
 
 /** Picks a line icon for an equipment category from its name (display only). */
-function categoryIcon(name: string): IconName {
+export function categoryIcon(name: string): IconName {
   const n = name.toLowerCase();
   if (/chair|furniture|table|seat/.test(n)) return 'chair';
   if (/sound|audio|speaker|music|dj/.test(n)) return 'speaker';

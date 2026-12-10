@@ -75,7 +75,14 @@
                         <span class="badge badge-danger late-tag">Overdue</span>
                       }
                     </td>
-                    <td data-label="Qty" class="num">{{ r.quantity }}</td>
+                    <td data-label="Qty" class="num">
+                      {{ r.quantity }}
+                      @if (freeFor(r); as stock) {
+                        <span class="badge free-tag" [class.badge-success]="stock.enough" [class.badge-danger]="!stock.enough">
+                          {{ stock.enough ? stock.free + ' free' : (stock.free ? 'Only ' + stock.free + ' free' : 'None free') }}
+                        </span>
+                      }
+                    </td>
                     <td data-label="Total" class="num">{{ money(r.totalPrice) }}</td>
                     <td data-label="Status">
                       @if (r.delivery) {

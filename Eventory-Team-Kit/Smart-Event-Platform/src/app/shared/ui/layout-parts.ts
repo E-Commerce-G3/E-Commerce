@@ -36,7 +36,7 @@ import { IconName, UiIcon } from './icon';
     .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-block-end: var(--space-5); }
     h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; }
     p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-sm); }
-    .action { display: inline-flex; flex: none; align-items: center; gap: 2px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .action { display: inline-flex; flex: none; align-items: center; gap: 2px; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   `],
 })
 export class UiSection {
@@ -135,14 +135,15 @@ export interface RailItem {
     .rail { display: flex; gap: var(--space-8); overflow-x: auto; scrollbar-width: none; }
     .rail::-webkit-scrollbar { display: none; }
     .item {
-      display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px;
+      display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; min-inline-size: 44px;
       padding: var(--space-3) 0 10px; border: 0; border-block-end: 2px solid transparent; background: none;
       color: var(--muted); font: inherit; font-size: var(--text-xs); font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer;
       transition: color var(--motion-fast), border-color var(--motion-fast);
     }
     .item:hover { color: var(--fg); border-block-end-color: var(--border); }
     .item.active { color: var(--fg); border-block-end-color: var(--fg); }
-    .item:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+    /* Inset: the scrolling rail would clip an outer ring. */
+    .item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--fg); border-radius: var(--radius-sm); }
     .item ui-icon { opacity: 0.85; }
     .item.active ui-icon { opacity: 1; }
   `],

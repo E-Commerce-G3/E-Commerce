@@ -12,9 +12,6 @@
       @for (item of mainLinks; track item.link) {
         <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
       }
-      <a routerLink="/ai" routerLinkActive="active" ariaCurrentWhenActive="page" class="ai-link">
-        <ui-icon name="sparkles" [size]="14" /> AI planner
-      </a>
     </nav>
 
     <div class="actions">
@@ -104,7 +101,6 @@
         @for (item of mainLinks; track item.link) {
           <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }} <ui-icon name="chevron-right" [size]="16" /></a>
         }
-        <a routerLink="/ai" routerLinkActive="active">AI planner <ui-icon name="chevron-right" [size]="16" /></a>
         <a routerLink="/search" routerLinkActive="active">Advanced search <ui-icon name="chevron-right" [size]="16" /></a>
       </nav>
 

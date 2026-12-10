@@ -16,6 +16,17 @@
       <ol class="breadcrumb"><li><a routerLink="/companies">Companies</a></li><li aria-current="page">{{ profile.name }}</li></ol>
     </nav>
 
+    @if (preview()) {
+      <p class="alert alert-warn preview-note" role="status">
+        <ui-icon name="alert" [size]="16" />
+        @if (preview() === 'owner') {
+          Only you can see this page. Your listing is hidden, so customers can't find it yet. It's published when an admin approves your account.
+        } @else {
+          This listing is hidden from customers. Show it from <a routerLink="/admin/companies">Manage companies</a>.
+        }
+      </p>
+    }
+
     <div class="layout">
       <aside class="host">
         <div class="host-card">

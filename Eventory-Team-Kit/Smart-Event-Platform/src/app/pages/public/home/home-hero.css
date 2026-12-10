@@ -7,7 +7,7 @@
   position: relative;
   display: grid; place-items: center;
   min-block-size: min(780px, 92vh);
-  margin-inline: calc(50% - 50vw);
+  margin-inline: calc(50% - 50vw / var(--ui-zoom, 1));
   margin-block-start: calc(-1 * (var(--header-h) + var(--main-pad-top)));
   padding: calc(var(--header-h) + var(--space-12)) var(--container-gutter-desktop) 120px;
   background: var(--brand-navy) url('/images/hero.jpg') center / cover no-repeat;

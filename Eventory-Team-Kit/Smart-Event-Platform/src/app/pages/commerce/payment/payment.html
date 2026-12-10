@@ -50,38 +50,90 @@
       <div class="details">
         <fieldset class="panel methods" [disabled]="!!processing() || !!currentAttempt">
           <legend>Payment method</legend>
-          <label class="method" [class.selected]="method() === 'mockCard'">
-            <input type="radio" name="method" value="mockCard" [checked]="method() === 'mockCard'"
-              (change)="method.set('mockCard')">
-            <ui-icon name="tag" [size]="24" /><span><strong>Mock card</strong><small>Simulate a card payment.</small></span>
-          </label>
-          <label class="method" [class.selected]="method() === 'cashOnDelivery'">
-            <input type="radio" name="method" value="cashOnDelivery" [checked]="method() === 'cashOnDelivery'"
-              (change)="method.set('cashOnDelivery')">
-            <ui-icon name="truck" [size]="24" /><span><strong>Cash on delivery</strong><small>Place a mock order for payment on delivery.</small></span>
-          </label>
-          @if (stripeEnabled() && !currentAttempt) {
+          @if (!stripeChecked()) {
+            <p class="method method-loading" role="status"><ui-icon name="shield" [size]="24" /><span><strong>Card payment</strong><small>Connecting to Stripe…</small></span></p>
+          } @else if (stripeEnabled() && (!currentAttempt || method() === 'stripeSandbox')) {
             <label class="method" [class.selected]="method() === 'stripeSandbox'">
               <input type="radio" name="method" value="stripeSandbox" [checked]="method() === 'stripeSandbox'"
                 (change)="method.set('stripeSandbox')">
-              <ui-icon name="shield" [size]="24" /><span><strong>Stripe Sandbox</strong><small>Pay with a test card on Stripe.</small></span>
+              <ui-icon name="shield" [size]="24" /><span><strong>Card (Stripe)</strong><small>Visa, Mastercard and Amex. Stripe test mode.</small></span>
+            </label>
+            @if (method() === 'stripeSandbox' && !currentAttempt) {
+              <div class="card-drop" role="group" aria-labelledby="card-heading">
+                <div class="card-head">
+                  <h2 id="card-heading">Card details</h2>
+                  <button type="button" class="back-link" (click)="fillTestCard()">Use test card</button>
+                </div>
+                <div class="card-form">
+                  <div class="field field-wide">
+                    <label for="card-number">Card number</label>
+                    <div class="card-number">
+                      <input #num id="card-number" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234"
+                        [value]="cardNumber()" (input)="typeCardNumber(num)"
+                        [attr.aria-invalid]="cardShowErrors() && cardErrors().number ? 'true' : null"
+                        [attr.aria-describedby]="cardShowErrors() && cardErrors().number ? 'card-number-error' : null">
+                      @if (cardBrand(); as brand) { <span class="card-brand">{{ brand }}</span> }
+                    </div>
+                    @if (cardShowErrors() && cardErrors().number; as e) { <small class="field-error" id="card-number-error">{{ e }}</small> }
+                  </div>
+                  <div class="field">
+                    <label for="card-expiry">Expiry date</label>
+                    <input #exp id="card-expiry" inputmode="numeric" autocomplete="off" placeholder="MM / YY"
+                      [value]="cardExpiry()" (input)="typeCardExpiry(exp)"
+                      [attr.aria-invalid]="cardShowErrors() && cardErrors().expiry ? 'true' : null"
+                      [attr.aria-describedby]="cardShowErrors() && cardErrors().expiry ? 'card-expiry-error' : null">
+                    @if (cardShowErrors() && cardErrors().expiry; as e) { <small class="field-error" id="card-expiry-error">{{ e }}</small> }
+                  </div>
+                  <div class="field">
+                    <label for="card-cvc">Security code</label>
+                    <input #cvc id="card-cvc" inputmode="numeric" autocomplete="off" placeholder="CVC"
+                      [value]="cardCvc()" (input)="typeCardCvc(cvc)"
+                      [attr.aria-invalid]="cardShowErrors() && cardErrors().cvc ? 'true' : null"
+                      [attr.aria-describedby]="cardShowErrors() && cardErrors().cvc ? 'card-cvc-error' : null">
+                    @if (cardShowErrors() && cardErrors().cvc; as e) { <small class="field-error" id="card-cvc-error">{{ e }}</small> }
+                  </div>
+                  <div class="field field-wide">
+                    <label for="card-name">Name on card</label>
+                    <input #nm id="card-name" autocomplete="off" placeholder="Full name" [value]="cardName()"
+                      (input)="cardName.set(nm.value)"
+                      [attr.aria-invalid]="cardShowErrors() && cardErrors().name ? 'true' : null"
+                      [attr.aria-describedby]="cardShowErrors() && cardErrors().name ? 'card-name-error' : null">
+                    @if (cardShowErrors() && cardErrors().name; as e) { <small class="field-error" id="card-name-error">{{ e }}</small> }
+                  </div>
+                </div>
+                <p class="card-note"><ui-icon name="shield" [size]="14" /> Test mode: don't enter a real card. Nothing typed here is sent or saved.</p>
+              </div>
+            }
+          }
+          @if (stripeChecked() && (!stripeEnabled() || method() === 'mockCard')) {
+            <label class="method" [class.selected]="method() === 'mockCard'">
+              <input type="radio" name="method" value="mockCard" [checked]="method() === 'mockCard'"
+                (change)="method.set('mockCard')">
+              <ui-icon name="tag" [size]="24" /><span><strong>Mock card</strong><small>Stripe is offline here, so this simulates a card payment.</small></span>
             </label>
           }
+          <label class="method" [class.selected]="method() === 'cashOnDelivery'">
+            <input type="radio" name="method" value="cashOnDelivery" [checked]="method() === 'cashOnDelivery'"
+              (change)="method.set('cashOnDelivery')">
+            <ui-icon name="truck" [size]="24" /><span><strong>Cash on delivery</strong><small>Pay the delivery partner when your order arrives.</small></span>
+          </label>
         </fieldset>
 
         <div class="panel notice">
           @if (method() === 'stripeSandbox') {
-            <h2>Sandbox total</h2>
+            <h2>Card payment by Stripe</h2>
             <p>{{ order.total | number:'1.2-3' }} JOD
-              @if (stripePreview().paymentCurrency === 'USD') { · {{ stripeDisplayAmount(stripePreview()) | number:'1.2-2' }} USD }
+              @if (stripePreview().paymentCurrency === 'USD') { · {{ stripeDisplayAmount(stripePreview()) | number:'1.2-2' }} USD (demo rate 1 JOD = {{ rate }} USD) }
             </p>
-            @if (stripePreview().paymentCurrency === 'USD') { <p>Demo rate 1 JOD = {{ rate }} USD.</p> }
-            <p>Use a Stripe test card. No real money is charged.</p>
+            <p>Your order is placed only after Stripe confirms the payment. No real money is charged.</p>
+          } @else if (method() === 'cashOnDelivery') {
+            <h2>Cash on delivery</h2>
+            <p>No payment now. You pay when the order is delivered.</p>
           } @else {
             <h2>Mock checkout</h2>
             <p>No money is charged. You don’t need to enter card or banking details.</p>
           }
-          @if (showSimulator && !currentAttempt && method() !== 'stripeSandbox') {
+          @if (showSimulator && !currentAttempt && method() === 'mockCard') {
             <label class="simulator">
               <input #simulate type="checkbox" [checked]="simulateFailure()" [disabled]="!!processing()"
                 (change)="simulateFailure.set(simulate.checked)">
@@ -143,7 +195,7 @@
         </dl>
         <app-currency-note />
 
-        <button class="btn btn-primary btn-lg btn-block" type="submit" [disabled]="!!processing()">
+        <button class="btn btn-primary btn-lg btn-block" type="submit" [disabled]="!!processing() || !stripeChecked()">
           {{ processing() ? 'Processing…' : actionLabel() }}
         </button>
       </section>
@@ -151,7 +203,7 @@
 
     <ui-sticky-bar>
       <span barInfo><strong>{{ order.total | money }}</strong> total</span>
-      <button class="btn btn-primary" type="submit" form="payment-form" [disabled]="!!processing()">{{ processing() ? 'Processing…' : actionLabel() }}</button>
+      <button class="btn btn-primary" type="submit" form="payment-form" [disabled]="!!processing() || !stripeChecked()">{{ processing() ? 'Processing…' : actionLabel() }}</button>
     </ui-sticky-bar>
   } @else {
     <ui-empty-state icon="cart" title="Checkout is required" text="Review your cart and delivery details before placing an order.">

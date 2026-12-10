@@ -60,7 +60,7 @@
   color: var(--brand-on-navy-muted);
   padding: 72px var(--container-gutter-desktop) 0;
 }
-.site-footer :focus-visible { box-shadow: 0 0 0 2px var(--brand-on-navy); }
+.site-footer :focus-visible { outline-color: var(--brand-on-navy); }
 .footer-inner { max-inline-size: 1280px; margin-inline: auto; }
 .footer-cols { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: var(--space-8); padding-block-end: var(--space-12); }
 .footer-col h2 {

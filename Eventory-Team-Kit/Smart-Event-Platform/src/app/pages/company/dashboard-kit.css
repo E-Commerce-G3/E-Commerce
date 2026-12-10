@@ -1,0 +1,93 @@
+/* Shared dashboard home kit (2026-12-10): navy summary banner with figures, section heads, card grids,
+   empty state and loading blocks. Used by the company, provider, delivery and admin homes and the
+   delivery pages. Load after ./dashboard.css. Tokens and logical properties only, so it mirrors in RTL. */
+/* Summary banner: navy card with the page's main figures (dashboard, earnings). */
+.hm-hero {
+  display: grid; gap: var(--space-6); padding: var(--space-8); border-radius: var(--radius-lg);
+  background: var(--brand-navy); color: var(--brand-on-navy); box-shadow: var(--elev-card);
+}
+.hm-hero-text { display: grid; gap: var(--space-2); align-content: start; }
+.hm-eyebrow { margin: 0; color: var(--brand-crimson-light); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.08em; }
+.hm-hero h1 { margin: 0; color: var(--brand-on-navy); font-family: var(--font-display); font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.hm-hero-lead { margin: 0; color: var(--brand-on-navy-muted); font-size: var(--text-base); max-inline-size: 56ch; }
+.hm-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-2); }
+.hm-hero .btn-light {
+  border: 1px solid color-mix(in oklab, var(--brand-on-navy), transparent 60%); background: transparent; color: var(--brand-on-navy);
+}
+.hm-hero .btn-light:hover { border-color: var(--brand-crimson-light); color: var(--brand-crimson-light); }
+.hm-hero :focus-visible { outline-color: var(--brand-on-navy); }
+.hm-figures { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.hm-figures div {
+  display: grid; gap: 2px; padding: var(--space-4); border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--brand-on-navy), transparent 92%);
+}
+.hm-figures dt { color: var(--brand-on-navy-muted); font-size: var(--text-xs); }
+.hm-figures dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.hm-figures dd small { font-size: var(--text-sm); font-weight: 600; color: var(--brand-on-navy-muted); }
+.hm-figures .hm-fig-note { color: var(--brand-on-navy-muted); font-size: var(--text-xs); }
+@media (min-width: 1100px) {
+  .hm-hero { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr); align-items: center; }
+}
+@media (max-width: 639px) { .hm-hero { padding: var(--space-6); } }
+
+/* Section heading above a card grid */
+.hm-section { display: grid; gap: var(--space-4); }
+.hm-section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.hm-section-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; }
+.hm-section-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
+.hm-count { display: inline-grid; place-items: center; min-inline-size: 24px; block-size: 24px; margin-inline-start: var(--space-2); padding-inline: 6px;
+  border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-on); font-size: var(--text-xs); font-weight: 700; vertical-align: middle; }
+
+/* Card grids */
+.hm-cards { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); margin: 0; padding: 0; list-style: none; }
+
+/* Calm empty state inside a white card */
+.hm-empty { display: grid; justify-items: center; gap: var(--space-3); padding: 40px var(--space-6); border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-card); text-align: center; }
+.hm-empty-icon { display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 50%; background: var(--surface-warm); color: var(--fg); }
+.hm-empty h3 { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+.hm-empty p { margin: 0; color: var(--muted); max-inline-size: 46ch; }
+.hm-empty .btn { margin-block-start: var(--space-2); }
+
+/* Loading */
+.hm-loading { display: grid; gap: var(--space-6); }
+.hm-sk-hero { block-size: 220px; border-radius: var(--radius-lg); }
+.hm-sk-card { block-size: 300px; border-radius: var(--radius-lg); }
+
+
+/* A name with an initial or icon mark, and an amount at the end of a row */
+.hm-who { display: inline-flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
+.hm-who > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
+.hm-mark {
+  display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: var(--radius-md);
+  background: var(--brand-navy); color: var(--brand-on-navy); font-family: var(--font-display); font-weight: 700; text-transform: uppercase;
+}
+.hm-mark.soft { background: var(--surface-warm); color: var(--fg); }
+.hm-money { flex: none; font-weight: 600; white-space: nowrap; }
+
+/* Waiting card: one record that needs the user's answer (company, provider and admin homes) */
+.hm-card {
+  display: flex; flex-direction: column; gap: var(--space-3); block-size: 100%; padding: var(--space-5);
+  border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-card); border-block-start: 4px solid var(--accent);
+}
+.hm-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.hm-kind { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--surface-warm); color: var(--fg); font-size: var(--text-xs); font-weight: 600; }
+.hm-ref { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.hm-card h3 { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.hm-card-meta { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; color: var(--fg-2); font-size: var(--text-sm); }
+.hm-card-meta li { display: flex; align-items: flex-start; gap: var(--space-2); overflow-wrap: anywhere; }
+.hm-card-meta ui-icon { flex: none; margin-block-start: 2px; color: var(--muted); }
+.hm-card-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  margin-block-start: auto; padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-soft);
+}
+.hm-price { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hm-price small { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.hm-section-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Quiet strip for a secondary warning under a section */
+.hm-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-card); border-inline-start: 4px solid var(--warn);
+}
+.hm-strip p { flex: 1 1 260px; margin: 0; color: var(--fg-2); }
+.hm-strip-icon { display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: 50%; background: var(--surface-warm); color: var(--fg); }

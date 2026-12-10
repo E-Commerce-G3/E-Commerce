@@ -1,0 +1,4 @@
+/* Delivery dashboard (rework 2026-12-10). Shared delivery styles are in ../delivery.css; the cards are
+   delivery-job-card.ts and delivery-partner-card.ts. Tokens and logical properties only. */
+.dd-stages { border-block-end: 0; }
+.dd-more { justify-self: center; }

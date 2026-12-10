@@ -77,8 +77,8 @@
 /* ---- Page header as a banner (MasterPiece "breadcrumb section") ------------ */
 /* Full-bleed light band with a centred title; a page's own headerMeta line stays above it. */
 :is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header {
-  margin-inline: calc(50% - 50vw);
-  padding: var(--space-12) calc(50vw - 50%);
+  margin-inline: calc(50% - 50vw / var(--ui-zoom, 1));
+  padding: var(--space-12) calc(50vw / var(--ui-zoom, 1) - 50%);
   margin-block: calc(-1 * var(--space-8)) var(--space-8);
   background: var(--brand-band);
   text-align: center;
@@ -127,3 +127,15 @@
 .dashboard-main .tab:is([aria-selected='true'], [aria-current='page'], .active) { color: var(--accent); }
 .dashboard-main .tab:is([aria-selected='true'], [aria-current='page'], .active)::after { background: var(--accent); }
 .dashboard-main .table th { font-family: var(--font-display); font-weight: 600; color: var(--fg); }
+
+/* ---- Wide screens and TVs (2026-12-10) ------------------------------------- */
+/* Header, page content and footer share one width (--container-max, ui.css), so their edges line up.
+   Content wider than it (the 1760px listing and home hosts) is capped by the main column's padding;
+   narrower pages (checkout, about) stay centred inside it. Full-bleed bands are unaffected. */
+@media (min-width: 1024px) {
+  app-public-layout .site-header .header-row { max-inline-size: calc(var(--container-max) + 2 * var(--container-gutter-desktop)); }
+  app-public-layout .site-footer .footer-inner { max-inline-size: var(--container-max); }
+  app-public-layout .site-main.site-main { padding-inline: max(var(--container-gutter-desktop), calc((100% - var(--container-max)) / 2)); }
+}
+/* The floating AI button sets its own shadow, which hid the .btn focus ring. */
+app-public-layout app-ai-launcher .ai-fab:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }

@@ -25,6 +25,7 @@ import { availabilityLabel, availabilityWindow, isSwitchedOn } from '../../../se
 import { InventoryApi } from '../../../services/inventory-api';
 import { rentalAvailability, type InventoryBalance } from '../../../services/inventory-stock';
 import { RentOrBuyPanel } from './rent-or-buy-panel';
+import { AvailabilityTracker } from '../availability-tracker';
 import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 
 // Page 11 — Rental Details. Owner: P2 — Ghaith. Task: GHA-03 in tasks/ghaith.md.
@@ -54,7 +55,7 @@ import { Highlight, UiEmptyState, UiHighlights, UiIcon, UiPhotoMosaic, UiReserve
 
 @Component({
   selector: 'app-rental-details',
-  imports: [RouterLink, CurrencyNote, RentOrBuyPanel, UiEmptyState, UiHighlights, UiIcon, UiPhotoMosaic, UiReserveCard, UiSkeletonGrid, UiStickyBar],
+  imports: [RouterLink, AvailabilityTracker, CurrencyNote, RentOrBuyPanel, UiEmptyState, UiHighlights, UiIcon, UiPhotoMosaic, UiReserveCard, UiSkeletonGrid, UiStickyBar],
   templateUrl: './rental-details.html',
   styleUrl: './rental-details.css',
 })
@@ -180,6 +181,30 @@ export class RentalDetails {
       quantity <= available
     );
   });
+
+  /** Availability tracker (2026-12-10): first and last day the product can be rented. */
+  protected readonly trackerFrom = computed(() => {
+    const from = availabilityWindow(this.product()).from;
+    return from && from > this.today ? from : this.today;
+  });
+  protected readonly trackerUntil = computed(() => availabilityWindow(this.product()).until);
+  protected readonly trackerQuantity = computed(() => {
+    const quantity = this.request().quantity;
+    return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+  });
+
+  /** A day picked in the tracker: the start date first, then the end date. */
+  protected pickDay(date: string): void {
+    const start = this.startDate();
+    if (!start || this.endDate() || date < start) {
+      this.startDate.set(date);
+      this.endDate.set('');
+      this.touch('start');
+    } else {
+      this.endDate.set(date);
+      this.touch('end');
+    }
+  }
 
   /** Periods already holding stock (approved or delivered), from today on. */
   protected readonly bookedPeriods = computed(() =>

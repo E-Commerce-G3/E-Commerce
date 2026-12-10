@@ -37,12 +37,64 @@ export class Payment {
   private readonly stripeKey = stripeAttemptKey(this.customerId);
   protected readonly stripeReference = signal(this.initialStripeReference());
   protected readonly stripeEnabled = signal(false);
+  /** True once the Stripe server was asked; until then the card option shows as loading. */
+  protected readonly stripeChecked = signal(false);
   protected readonly stripeBusy = signal('');
   protected readonly stripeUrl = signal('');
   protected readonly stripeReadyTotal = signal<ReturnType<typeof stripeQuote> | null>(null);
   protected readonly rate = demoUsdPerJod;
   protected readonly stripeDisplayAmount = stripeDisplayAmount;
   protected readonly stripeCancelled = signal(false);
+
+  /*
+   * Card fields under "Card (Stripe)" (front end only). The values stay in these signals and are never sent,
+   * saved or logged: the test payment itself runs on Stripe's checkout page. They only have to look valid.
+   */
+  protected readonly cardNumber = signal('');
+  protected readonly cardExpiry = signal('');
+  protected readonly cardCvc = signal('');
+  protected readonly cardName = signal('');
+  protected readonly cardShowErrors = signal(false);
+  protected readonly cardBrand = computed(() => cardBrandOf(this.cardNumber()));
+  protected readonly cardErrors = computed(() => {
+    const digits = this.cardNumber().replace(/\D/g, '');
+    const [mm, yy] = this.cardExpiry().split('/').map((part) => Number(part.trim()));
+    const now = new Date();
+    const expired = !mm || mm > 12 || yy === undefined || Number.isNaN(yy)
+      || 2000 + yy < now.getFullYear() || (2000 + yy === now.getFullYear() && mm < now.getMonth() + 1);
+    return {
+      number: digits.length < 13 || !luhn(digits) ? 'Enter a valid card number.' : '',
+      expiry: expired ? 'Enter a future date as MM / YY.' : '',
+      cvc: /^\d{3,4}$/.test(this.cardCvc()) ? '' : 'Enter the 3 or 4 digit code.',
+      name: this.cardName().trim().length < 2 ? 'Enter the name on the card.' : '',
+    };
+  });
+  protected readonly cardValid = computed(() => Object.values(this.cardErrors()).every((e) => !e));
+
+  protected typeCardNumber(input: HTMLInputElement): void {
+    this.cardNumber.set(input.value.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '));
+    input.value = this.cardNumber();
+  }
+
+  protected typeCardExpiry(input: HTMLInputElement): void {
+    const digits = input.value.replace(/\D/g, '').slice(0, 4);
+    this.cardExpiry.set(digits.length > 2 ? `${digits.slice(0, 2)} / ${digits.slice(2)}` : digits);
+    input.value = this.cardExpiry();
+  }
+
+  protected typeCardCvc(input: HTMLInputElement): void {
+    this.cardCvc.set(input.value.replace(/\D/g, '').slice(0, 4));
+    input.value = this.cardCvc();
+  }
+
+  /** Fills Stripe's public test card (4242…), which always succeeds in test mode. */
+  protected fillTestCard(): void {
+    const year = (new Date().getFullYear() + 2) % 100;
+    this.cardNumber.set('4242 4242 4242 4242');
+    this.cardExpiry.set(`12 / ${String(year).padStart(2, '0')}`);
+    this.cardCvc.set('123');
+    if (!this.cardName().trim()) this.cardName.set('Test Customer');
+  }
 
   protected readonly attempt = signal(this.customerId ? readAttempt(this.customerId) : null);
   protected readonly summary = computed(() => this.attempt() ?? this.checkout.read(this.customerId));
@@ -72,7 +124,7 @@ export class Payment {
     if (this.ordersPlaced()) return 'Retry cart update';
     if (this.recoveryOnly()) return 'Recover checkout';
     if (this.guest) return 'Sign in to place order';
-    if (this.method() === 'stripeSandbox') return 'Continue to Stripe Sandbox';
+    if (this.method() === 'stripeSandbox') return 'Pay by card with Stripe';
     if (this.attempt() || this.error()) return 'Try again';
     return 'Place order';
   });
@@ -81,6 +133,9 @@ export class Payment {
     if (this.stripeReference()) void this.checkStripe();
     void this.stripe.enabled().then(enabled => {
       this.stripeEnabled.set(enabled);
+      this.stripeChecked.set(true);
+      // Card payments go through Stripe whenever it runs; the mock card is only the offline fallback.
+      if (enabled && !this.attempt() && this.method() === 'mockCard') this.method.set('stripeSandbox');
       // Back from sign-in after "Place order" as a guest: place the order with the chosen method.
       const resume = this.guest ? null : this.guestCart.takeResume();
       if (resume && (resume !== 'stripeSandbox' || enabled)) {
@@ -95,6 +150,14 @@ export class Payment {
 
     this.error.set('');
     const method = this.method();
+    if (!this.stripeChecked()) return;
+    // With Stripe running, a card is never "paid" without it (a mock-card attempt already in progress may finish).
+    if (method === 'mockCard' && this.stripeEnabled() && !this.attempt()) { this.method.set('stripeSandbox'); return; }
+    if (method === 'stripeSandbox' && !this.attempt() && !this.cardValid()) {
+      this.cardShowErrors.set(true);
+      requestAnimationFrame(() => (document.querySelector('.card-form [aria-invalid="true"]') as HTMLElement | null)?.focus());
+      return;
+    }
     if (this.guest) {
       if (method === 'stripeSandbox' && !this.stripeEnabled()) return;
       this.guestCart.rememberPayment(method);
@@ -207,4 +270,23 @@ export class Payment {
       this.stripeBusy.set('');
     }
   }
+}
+
+/** Luhn check, so a mistyped card number is caught on the page. */
+function luhn(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+function cardBrandOf(number: string): string {
+  const d = number.replace(/\D/g, '');
+  if (/^4/.test(d)) return 'VISA';
+  if (/^(5[1-5]|2[2-7])/.test(d)) return 'Mastercard';
+  if (/^3[47]/.test(d)) return 'AMEX';
+  return '';
 }

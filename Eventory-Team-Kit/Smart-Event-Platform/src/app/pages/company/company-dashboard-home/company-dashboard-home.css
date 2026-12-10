@@ -1,6 +1,14 @@
-/* Page 41 · Dashboard home. Layout, panels, stats and period bar from ../dashboard.css. */
+/* Page 41 · Dashboard home (rework 2026-12-10). Panels and the period bar from ../dashboard.css; the banner,
+   cards and empty state from ../dashboard-kit.css. Tokens and logical properties only. */
 .muted { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.figures { display: grid; gap: var(--space-4); }
 .rows li > span { min-inline-size: 0; overflow-wrap: anywhere; }
-.rank-name { display: inline-flex; align-items: center; gap: var(--space-3); }
+.cd-more { justify-self: center; }
+
+/* Top products: rank, name and a bar against the best seller */
+.cd-top { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.cd-top li { display: grid; gap: var(--space-2); }
+.cd-top-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.rank-name { display: inline-flex; align-items: center; gap: var(--space-3); min-inline-size: 0; overflow-wrap: anywhere; }
 .rank { display: grid; place-items: center; flex: none; inline-size: 28px; block-size: 28px; border-radius: var(--radius-pill); background: var(--surface-warm); font-size: var(--text-xs); font-weight: 700; }
+.cd-bar { block-size: 6px; margin-inline-start: 40px; border-radius: var(--radius-pill); background: var(--surface-warm); overflow: hidden; }
+.cd-bar span { display: block; block-size: 100%; border-radius: inherit; background: var(--accent); }

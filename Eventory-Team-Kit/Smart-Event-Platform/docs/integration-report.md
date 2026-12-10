@@ -771,3 +771,23 @@ Tested in the browser at `localhost:4320` with three accounts signed in at once 
 The delivery profile's category list is deliberate: choosing a category moves the account to that dashboard.
 
 Open front-end items: the order and rental pages for the deleted junk products (order #19, rentals #15 and #17) were not checked.
+
+## Dashboard homes and delivery area rework, rental availability tracker, hidden company profiles (2026-12-10, Ghaith)
+
+| Files | Responsible | Change | Notes |
+|---|---|---|---|
+| New `pages/company/dashboard-kit.css` | Ghaith | One shared kit for every dashboard home: navy summary banner with up to four figures, section heads with a count, card grid, waiting-record card, warning strip, empty state, loading blocks (`hm-*` classes) | Loaded after `company/dashboard.css`. Tokens and logical properties only, so it mirrors in RTL |
+| New `pages/delivery/delivery-job-card.ts`, `delivery-partner-card.ts`; `delivery-workspace.ts` (`rowsOf`, `DeliveryRow`, `DELIVERY_STEPS`, `partnerStats`, `doneAt`) | Ahmad | Two cards for the delivery area. Job card: five-step progress bar, pick-up and drop-off, customer contact, your fee, the next step as one button. Partner card: company, contact, active / delivered / earned | Steps still go through `DeliveryWorkflow.handle` and `DeliveryPartners.respond` |
+| `delivery-dashboard/*` | Ahmad | Banner (greeting, what needs you, four figures), partner requests as cards, the next four deliveries as job cards with stage counts, partners and recently delivered | Reject on the dashboard opens the Deliveries page with that delivery's confirmation (`?stage=…&reject=order-12`) |
+| `delivery-deliveries/*` | Ahmad | Job cards instead of the seven-column table; stage tabs with counts (To deliver, On the way, Done, All) kept in the link; reject confirmation sheet | |
+| `delivery-requests/*`, `delivery-partner-companies/*`, `delivery-earnings/*` | Ahmad | Requests: partner cards, what accepting means, a confirmation before declining, declined requests muted. Partners: cards with figures, busiest first, link to the profile. Earnings: banner (total, this month, last month, paid deliveries, average), by partner company with bars, statement of every paid delivery | |
+| `layouts/delivery-layout/delivery-layout.ts` | Ahmad | Sidebar item "Delivery requests" renamed "Deliveries" (it was easy to confuse with Partner requests) | |
+| `company-dashboard-home/*` (company and provider) | Amani | Same layout as the delivery home: banner with greeting, what is waiting and four figures for the chosen period (period bar right under it); the pending orders, rental requests or bookings as cards named by item; out-of-stock strip; latest orders, approved rentals coming up, top products with bars (company) or approved bookings coming up and your services (provider) | Cards link to the existing Orders / Rentals / Bookings pages, which keep the approve and decline steps. No new requests |
+| `admin-dashboard-home/*` | Ruaa | Banner with the four activity figures and what needs review; attention cards with counts; recent activity named by item with status badges; catalog summary with icons; contact messages; AI feature 27 link kept | Same data sources; a Refresh button reloads them |
+| `services/inventory-stock.ts` (`dailyRentalAvailability`), new `pages/rentals/availability-tracker.ts`, `rental-details.*` | Ahmad, Ghaith | Availability tracker on the rental page: units left on each day, two weeks at a time; clicking a day picks the start and then the end date | Same rule as `rentalAvailability` (approved and delivered rentals and committed sales hold stock; pending requests don't). Stock is counted per unit, as decided |
+| `company-manage-rentals.*` | Ghaith | Each pending request shows "N free" / "Only N free" / "None free" for its dates | A hint only; Approve still runs `InventoryApi.validateRental` |
+| `company-profile.*` | Amani | A hidden listing shows to its owner and to admins with a note; everyone else still gets "Company not found" | Approving an account already publishes its listing (`AuthService.updateAccountStatus`) |
+
+Data: company 38 (Company10) was approved before approval published listings, so its listing stayed hidden. Set to `visible` with PUT (backup of the record taken first). Its `location` is stored as `"21"`, which the profile shows as "Based in 21".
+
+Checked: `ng build` (development) and `npm test` (45 passing). Delivery pages checked in the browser as a delivery account at desktop and phone width and in RTL, with sample deliveries loaded in memory only. The company, provider and admin homes still need a check signed in as those accounts.

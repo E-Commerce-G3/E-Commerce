@@ -35,6 +35,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Large monitors and TVs (2026-12-10): the whole interface scales up so type, spacing and controls
+   read from a distance. 2560×1440 lays out like ~1860×1050 and 3840×2160 like 1920×1080, so the
+   smallest 32px control becomes 44+ device pixels. Both width and height must match, so an
+   ultrawide 3440×1440 or 3840×1080 screen is not zoomed. CSS zoom does not adjust vw/vh/dvh:
+   rules that size to the screen divide by --ui-zoom, e.g. calc(100dvh / var(--ui-zoom, 1)). */
+:root { --ui-zoom: 1; }
+@media (min-width: 2400px) and (min-height: 1200px) { :root { --ui-zoom: 1.375; } }
+@media (min-width: 3400px) and (min-height: 1800px) { :root { --ui-zoom: 2; } }
+html { zoom: var(--ui-zoom); }
+
 body {
   margin: 0;
   background: var(--bg);
@@ -89,9 +99,12 @@ textarea {
   background: color-mix(in oklab, var(--accent), transparent 80%);
 }
 
+/* Default keyboard/remote focus ring: a 2px outline with a gap (2026-12-10; was a box-shadow ring,
+   which cards and buttons with their own shadow replaced, and which scroll containers clipped).
+   Components with their own ring set outline: none and keep it. */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 

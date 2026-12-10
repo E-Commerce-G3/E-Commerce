@@ -1,28 +1,28 @@
 // Floating "Ask Eventory AI" button on every public page; opens the shopping assistant (brief 6)
 // in a side panel. Part of the shared UI (PublicLayout).
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { from, switchMap } from 'rxjs';
 import { AiApiA } from '../../services/ai-api.a';
 import type { AiChatTurn } from '../../services/ai-api';
 import { AiActions } from './ai-actions';
 import { AiChat } from './ai-chat';
+import { CustomerAgentChat } from '../../pages/ai/a/customer-agent/agent-chat';
 
 @Component({
   selector: 'app-ai-launcher',
-  imports: [AiChat, RouterLink],
+  imports: [AiChat, CustomerAgentChat],
   host: { '(document:keydown.escape)': 'open.set(false)' },
   template: `
     @if (open()) {
       <aside class="ai-panel" role="dialog" aria-modal="false" aria-labelledby="ai-panel-title">
         <header class="ai-panel-head">
           <h2 id="ai-panel-title">Eventory AI</h2>
-          <a class="link-btn" routerLink="/ai" (click)="open.set(false)">All AI tools</a>
           <button type="button" class="btn-icon" aria-label="Close the AI assistant" (click)="open.set(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         </header>
         <div class="ai-tabs" role="tablist" aria-label="Assistant">
           <button type="button" role="tab" [attr.aria-selected]="mode() === 'shop'" (click)="mode.set('shop')">Shopping</button>
           <button type="button" role="tab" [attr.aria-selected]="mode() === 'support'" (click)="mode.set('support')">Support</button>
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'agent'" (click)="mode.set('agent')">Agent</button>
         </div>
         @if (mode() === 'shop') {
           <app-ai-chat
@@ -34,6 +34,8 @@ import { AiChat } from './ai-chat';
             [compact]="true"
             [send]="send"
           />
+        } @else if (mode() === 'agent') {
+          @defer { <app-customer-agent-chat class="ai-panel-chat" [compact]="true" /> } @loading { <p class="body-muted" role="status">Loading the agent…</p> }
         } @else {
           <app-ai-chat
             class="ai-panel-chat"
@@ -61,7 +63,7 @@ import { AiChat } from './ai-chat';
     .ai-fab { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 40;
       min-block-size: 48px; padding-inline: var(--space-5); box-shadow: var(--elev-raised); border-radius: var(--radius-pill); }
     .ai-panel { position: fixed; inset-inline-end: var(--space-4); inset-block-end: calc(var(--space-4) + 56px); z-index: 40;
-      inline-size: min(420px, calc(100vw - 2 * var(--space-4))); block-size: min(640px, calc(100vh - 140px));
+      inline-size: min(420px, calc(100vw / var(--ui-zoom, 1) - 2 * var(--space-4))); block-size: min(640px, calc(100vh / var(--ui-zoom, 1) - 140px));
       display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
       background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elev-raised); }
     .ai-panel-head { display: flex; align-items: center; gap: var(--space-3); }
@@ -87,7 +89,7 @@ export class AiLauncher {
   private readonly api = inject(AiApiA);
   private readonly actions = inject(AiActions);
   protected readonly open = signal(false);
-  protected readonly mode = signal<'shop' | 'support'>('shop');
+  protected readonly mode = signal<'shop' | 'support' | 'agent'>('shop');
   protected readonly starters = ['Equip a conference for 150 people', 'Cheapest chairs to rent'];
   protected readonly supportStarters = ['Where is my rental?', 'How does early return work?'];
   protected readonly send = (messages: AiChatTurn[]) => this.api.shoppingAssistant(messages);

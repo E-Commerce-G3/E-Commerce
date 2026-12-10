@@ -10,7 +10,7 @@
   --gap: 16px;
   display: grid;
   grid-template-columns: calc(var(--rail) + 2 * var(--gap)) minmax(0, 1fr);
-  min-block-size: 100vh;
+  min-block-size: calc(100vh / var(--ui-zoom, 1));
   background: var(--brand-band);
   transition: grid-template-columns 180ms ease;
 }
@@ -36,7 +36,7 @@ svg {
   display: flex;
   flex-direction: column;
   inline-size: var(--panel);
-  block-size: calc(100vh - 2 * var(--gap));
+  block-size: calc(100vh / var(--ui-zoom, 1) - 2 * var(--gap));
   margin: var(--gap);
   padding: 16px;
   overflow: hidden;

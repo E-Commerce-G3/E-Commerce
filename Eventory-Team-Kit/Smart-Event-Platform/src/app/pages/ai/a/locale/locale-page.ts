@@ -26,7 +26,6 @@ import { CURRENCIES, LocaleService, LocaleSwitcher, MoneyPipe, RATES_NOTE } from
         </table>
         <p class="ai-form-actions">
           <a class="btn btn-primary btn-sm" routerLink="/ai/shopping-assistant">Shop with these prices</a>
-          <a class="btn btn-secondary btn-sm" routerLink="/ai">All AI tools</a>
         </p>
       </div>
     </div>

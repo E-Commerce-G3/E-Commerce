@@ -1,49 +1,57 @@
-/* Page 51 · Admin dashboard · Eventory theme rework (2026-12-09). Base layout from
-   ../../company/dashboard.css and ../admin-page.css. Tokens and logical properties only. */
-.block-title { margin: 0 0 var(--space-4); font-size: var(--text-lg); font-weight: 600; }
+/* Page 51 · Admin dashboard (rework 2026-12-10). Base layout from ../../company/dashboard.css, banner and
+   section heads from ../../company/dashboard-kit.css. Tokens and logical properties only. */
+.rows li > span { min-inline-size: 0; overflow-wrap: anywhere; }
 
-/* Needs attention: four linked rows; the count turns crimson when something waits. */
-.attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+/* Needs attention: four linked cards; the count turns crimson when something waits. */
+.attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
 .attention-item {
-  display: flex; align-items: center; gap: var(--space-3); block-size: 100%; padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card);
+  display: flex; flex-direction: column; gap: var(--space-1); block-size: 100%; padding: var(--space-5);
+  border-radius: var(--radius-lg); background: var(--bg); box-shadow: var(--elev-card); border-block-start: 4px solid var(--border-soft);
   color: var(--fg); text-decoration: none; transition: box-shadow var(--motion-base) var(--ease-standard);
 }
+.attention-item.has-items { border-block-start-color: var(--accent); }
 .attention-item:hover { box-shadow: var(--elev-card-hover); color: var(--fg); }
 .attention-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.attention-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-2); }
 .attention-icon {
   display: grid; flex: none; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%;
-  background: color-mix(in oklab, var(--accent), transparent 90%); color: var(--accent);
+  background: var(--surface-warm); color: var(--fg);
 }
-.attention-copy { display: grid; flex: 1; min-inline-size: 0; }
+.has-items .attention-icon { background: color-mix(in oklab, var(--accent), transparent 90%); color: var(--accent); }
+.attention-value { font-family: var(--font-display); font-size: var(--text-3xl, 32px); font-weight: 700; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.has-items .attention-value { color: var(--accent); }
 .attention-label { font-weight: 600; }
 .attention-hint { color: var(--muted); font-size: var(--text-xs); }
-.attention-value { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; color: var(--muted); }
-.has-items .attention-value { color: var(--accent); }
+.attention-cta { display: inline-flex; align-items: center; gap: 4px; margin-block-start: auto; padding-block-start: var(--space-3); font-size: var(--text-sm); font-weight: 600; }
+.has-items .attention-cta { color: var(--accent); }
 
 /* Activity on the left, the at-a-glance list and the events link on the right. */
 .dash-columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .side { display: grid; gap: var(--space-6); }
 
-.activity-list { margin: 0; padding: 0; list-style: none; }
-.activity-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-block-end: 1px solid var(--border-soft); }
-.activity-list li:last-child { border-block-end: 0; }
-.activity-text { display: grid; flex: 1 1 180px; min-inline-size: 0; }
-
 .glance { margin: 0; padding: 0; list-style: none; }
 .glance a {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  min-block-size: 44px; border-block-end: 1px solid var(--border-soft); color: var(--fg); text-decoration: none;
+  min-block-size: 48px; border-block-end: 1px solid var(--border-soft); color: var(--fg); text-decoration: none;
 }
 .glance li:last-child a { border-block-end: 0; }
 .glance a:hover { color: var(--accent); }
 .glance strong { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.glance-icon { display: grid; place-items: center; flex: none; inline-size: 30px; block-size: 30px; border-radius: var(--radius-md); background: var(--surface-warm); color: var(--fg); }
 
 .events-link { display: flex; align-items: center; gap: var(--space-3); color: var(--fg); text-decoration: none; }
 .events-link > span:nth-child(2) { display: grid; flex: 1; }
 .events-link:hover { box-shadow: var(--elev-card-hover); color: var(--fg); }
-.chevron { color: var(--muted); }
+.chevron { color: currentColor; }
 .chevron:dir(rtl) { transform: scaleX(-1); }
+
+/* Contact messages */
+.messages { margin: 0; padding: 0; list-style: none; }
+.messages li { display: flex; align-items: flex-start; gap: var(--space-3); padding-block: var(--space-4); border-block-end: 1px solid var(--border-soft); }
+.messages li:last-child { border-block-end: 0; }
+.message-body { display: grid; flex: 1; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.message-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.message-body p { margin: var(--space-1) 0 0; color: var(--fg-2); }
 
 @media (max-width: 1023px) {
   .dash-columns { grid-template-columns: minmax(0, 1fr); }

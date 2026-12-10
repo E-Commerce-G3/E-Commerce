@@ -1,7 +1,8 @@
-<!-- Delivery partner requests · Owner: P1 Ahmad · Integration 2026-12-09 · Eventory theme -->
+<!-- Delivery partner requests · Owner: P1 Ahmad · Integration 2026-12-09 · Rework 2026-12-10: partner cards
+     (delivery-partner-card.ts), accept inline, decline after a confirmation -->
 <section class="dash" aria-label="Partner requests">
-  <ui-page-header title="Partner requests" description="Companies that want to assign their deliveries to you.">
-    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
+  <ui-page-header title="Partner requests" description="Companies that want you to deliver their orders and rentals.">
+    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading' || !!savingId()" (click)="load()">
       <ui-icon name="clock" [size]="16" /> Refresh
     </button>
   </ui-page-header>
@@ -15,71 +16,85 @@
 
   @switch (state()) {
     @case ('loading') {
-      <div class="panel" aria-busy="true">
+      <div class="hm-cards" role="status" aria-busy="true">
         <span class="sr-only">Loading requests…</span>
-        <ui-skeleton-grid variant="row" [count]="3" />
+        @for (i of [1, 2]; track i) { <div class="sk hm-sk-card"></div> }
       </div>
     }
     @case ('no-provider') {
       <div class="panel">
-        <ui-empty-state icon="truck" title="Provider profile unavailable" text="This page needs one provider profile linked to your account." />
+        <ui-empty-state icon="truck" title="Delivery profile unavailable" text="This page needs one delivery profile linked to your account." />
       </div>
     }
     @case ('error') {
       <div class="panel" role="alert">
-        <ui-empty-state icon="alert" title="We couldn't load requests." text="Check your connection and try again.">
+        <ui-empty-state icon="alert" title="We couldn't load requests" text="Check your connection and try again.">
           <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
         </ui-empty-state>
       </div>
     }
     @case ('ready') {
-      <section class="panel" aria-labelledby="waiting-title">
-        <div class="panel-head">
-          <h2 id="waiting-title">Waiting for your answer</h2>
-          <span class="badge badge-muted">{{ data()!.requests.length }}</span>
+      <aside class="dr-terms" aria-label="What accepting means">
+        <span class="dr-terms-icon" aria-hidden="true"><ui-icon name="info" [size]="18" /></span>
+        <p>
+          When you accept, the company's orders and rentals are sent to you to deliver. You earn
+          <strong>{{ percent }}%</strong> of each one, paid on top of the company's price.
+        </p>
+      </aside>
+
+      <section class="hm-section" aria-labelledby="waiting-title">
+        <div class="hm-section-head">
+          <h2 id="waiting-title">Waiting for your answer @if (data()!.requests.length) { <span class="hm-count">{{ data()!.requests.length }}</span> }</h2>
         </div>
-        @if (!data()!.requests.length) {
-          <p class="muted" role="status"><ui-icon name="check" [size]="16" /> No requests right now. New partner requests from companies appear here.</p>
-        } @else {
-          <ul class="queue">
+        @if (data()!.requests.length) {
+          <ul class="hm-cards">
             @for (company of data()!.requests; track company.id) {
               <li>
-                <span class="avatar" aria-hidden="true">{{ company.name.charAt(0) }}</span>
-                <div class="queue-text">
-                  <h3>{{ company.name }}</h3>
-                  <p class="cell-sub">
-                    {{ company.location || 'Location not provided' }} · Requested
-                    {{ partnershipWith(company, data()!.provider.id)?.requestedAt | date: 'mediumDate' }}
-                  </p>
-                </div>
-                <div class="row-actions">
-                  <button class="btn btn-outline btn-sm" type="button" [disabled]="!!savingId()" (click)="respond(company, false)">
-                    Reject
-                  </button>
-                  <button class="btn btn-dark btn-sm" type="button" [disabled]="!!savingId()" (click)="respond(company, true)">
-                    {{ savingId() === company.id ? 'Saving…' : 'Accept' }}
-                  </button>
-                </div>
+                <app-delivery-partner [company]="company" [note]="'Asked on ' + (requestedAt(company) | date: 'd MMM y')">
+                  <ng-container cardActions>
+                    <button class="btn btn-ghost" type="button" [disabled]="!!savingId()" (click)="declining.set(company)">Decline</button>
+                    <button class="btn btn-primary" type="button" [disabled]="!!savingId()" [attr.aria-busy]="savingId() === company.id" (click)="respond(company, true)">
+                      {{ savingId() === company.id ? 'Saving…' : 'Accept partner' }}
+                    </button>
+                  </ng-container>
+                </app-delivery-partner>
               </li>
             }
           </ul>
+        } @else {
+          <div class="hm-empty">
+            <span class="hm-empty-icon" aria-hidden="true"><ui-icon name="check" [size]="28" /></span>
+            <h3>No requests right now</h3>
+            <p>When a company asks you to deliver for it, the request shows up here.</p>
+          </div>
         }
       </section>
 
       @if (data()!.declined.length) {
-        <section class="panel" aria-labelledby="declined-title">
-          <div class="panel-head"><h2 id="declined-title">Rejected requests</h2></div>
-          <ul class="queue">
+        <section class="hm-section" aria-labelledby="declined-title">
+          <div class="hm-section-head">
+            <div>
+              <h2 id="declined-title">Declined</h2>
+              <p>Requests you turned down. The company can ask again.</p>
+            </div>
+          </div>
+          <ul class="hm-cards">
             @for (company of data()!.declined; track company.id) {
-              <li>
-                <span class="avatar soft" aria-hidden="true">{{ company.name.charAt(0) }}</span>
-                <div class="queue-text"><h3>{{ company.name }}</h3></div>
-                <span class="cell-sub">Rejected {{ partnershipWith(company, data()!.provider.id)?.respondedAt | date: 'mediumDate' }}</span>
-              </li>
+              <li><app-delivery-partner [company]="company" [muted]="true" [showAbout]="false" [note]="'Declined ' + (respondedAt(company) | date: 'd MMM y')" /></li>
             }
           </ul>
         </section>
       }
+
+      <ui-sheet [open]="!!declining()" title="Decline this partner request?" (closed)="declining.set(null)">
+        @if (declining(); as company) {
+          <p>{{ company.name }} won't be able to send you deliveries. They can ask another delivery provider.</p>
+          <div class="form-actions">
+            <button class="btn btn-ghost" type="button" (click)="declining.set(null)">Keep request</button>
+            <button class="btn btn-danger" type="button" (click)="respond(company, false)">Decline request</button>
+          </div>
+        }
+      </ui-sheet>
     }
   }
 </section>

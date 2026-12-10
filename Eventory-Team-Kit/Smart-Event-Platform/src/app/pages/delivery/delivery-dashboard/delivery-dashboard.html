@@ -1,16 +1,12 @@
-<!-- Delivery dashboard · Owner: P1 Ahmad · Rework 2026-12-09: action items, key figures, next deliveries -->
+<!-- Delivery dashboard · Owner: P1 Ahmad · Rework 2026-12-10: summary banner with the four key figures,
+     partner requests answered inline, next jobs as job cards, partners and recent deliveries. -->
 <section class="dash" aria-label="Delivery dashboard">
-  <ui-page-header [title]="data()?.provider?.name || 'Dashboard'" description="Partner requests and the deliveries waiting for you.">
-    <button class="btn btn-outline" type="button" [disabled]="state() === 'loading'" (click)="load()">
-      <ui-icon name="clock" [size]="16" /> Refresh
-    </button>
-  </ui-page-header>
-
   @switch (state()) {
     @case ('loading') {
-      <div class="stats" aria-busy="true">
+      <div class="hm-loading" role="status" aria-busy="true">
         <span class="sr-only">Loading your dashboard…</span>
-        @for (i of [1, 2, 3]; track i) { <div class="sk sk-stat"></div> }
+        <div class="sk hm-sk-hero"></div>
+        <div class="hm-cards">@for (i of [1, 2]; track i) { <div class="sk hm-sk-card"></div> }</div>
       </div>
     }
     @case ('no-provider') {
@@ -28,44 +24,161 @@
       </div>
     }
     @case ('ready') {
-      <section class="panel" aria-labelledby="action-title">
-        <div class="panel-head"><h2 id="action-title">Needs your action</h2></div>
-        <ul class="rows">
-          @for (item of actions(); track item.label) {
-            <li>
-              <a [routerLink]="item.route">{{ item.label }}</a>
-              <span class="badge" [class.badge-warn]="item.value" [class.badge-muted]="!item.value">{{ item.value }}</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section class="stats" aria-label="Key figures">
-        <ui-stat label="Partner companies" icon="companies" [value]="'' + data()!.partners.length" />
-        <ui-stat label="Your earnings" icon="chart" [value]="(earnings() | number: '1.0-3') + ' JOD'" [hint]="'The ' + percent + '% delivery fee on completed deliveries'" />
-      </section>
-
-      <section class="panel" aria-labelledby="next-title">
-        <div class="panel-head">
-          <h2 id="next-title">Next deliveries</h2>
-          <a class="btn btn-ghost btn-sm" routerLink="/delivery/deliveries">All deliveries</a>
+      <!-- 1. Summary banner -->
+      <header class="hm-hero">
+        <div class="hm-hero-text">
+          <p class="hm-eyebrow">{{ today | date: 'EEEE, d MMMM' }}</p>
+          <h1>{{ greeting }}, {{ data()!.provider.name }}</h1>
+          <p class="hm-hero-lead">{{ lead() }}</p>
+          <div class="hm-hero-actions">
+            <a class="btn btn-primary" routerLink="/delivery/deliveries"><ui-icon name="truck" [size]="16" /> Open deliveries</a>
+            <button class="btn btn-light" type="button" [disabled]="!!busyKey()" (click)="load()"><ui-icon name="clock" [size]="16" /> Refresh</button>
+          </div>
         </div>
-        @if (nextDeliveries().length) {
-          <ul class="rows">
-            @for (row of nextDeliveries(); track row.key) {
+        <dl class="hm-figures">
+          @for (f of figures(); track f.label) {
+            <div>
+              <dt>{{ f.label }}</dt>
+              <dd>{{ f.value }} @if (f.unit) { <small>{{ f.unit }}</small> }</dd>
+              <span class="hm-fig-note">{{ f.note }}</span>
+            </div>
+          }
+        </dl>
+      </header>
+
+      @if (notice(); as n) {
+        <p class="alert notice" [class.alert-success]="n.ok" [class.alert-danger]="!n.ok" role="status">{{ n.message }}</p>
+      }
+
+      <!-- 2. Partner requests, answered here -->
+      @if (requests().length) {
+        <section class="hm-section" aria-labelledby="requests-title">
+          <div class="hm-section-head">
+            <div>
+              <h2 id="requests-title">Partner requests <span class="hm-count">{{ requests().length }}</span></h2>
+              <p>These companies want you to deliver their orders and rentals. You earn {{ percent }}% of each one.</p>
+            </div>
+            @if (requests().length > shownRequests().length) {
+              <a class="btn btn-ghost btn-sm" routerLink="/delivery/requests">All {{ requests().length }} requests</a>
+            }
+          </div>
+          <ul class="hm-cards">
+            @for (company of shownRequests(); track company.id) {
               <li>
-                <span>
-                  <span class="cell-title">{{ row.reference }} · {{ row.company }}</span>
-                  <span class="cell-sub">{{ row.items }}</span>
-                </span>
-                <app-status-badge kind="delivery" [status]="row.delivery.status" />
+                <app-delivery-partner [company]="company" [note]="'Asked on ' + (requestedOn(company) | date: 'd MMM y')">
+                  <ng-container cardActions>
+                    <button type="button" class="btn btn-ghost" [disabled]="!!busyKey()" (click)="declining.set(company)">Decline</button>
+                    <button type="button" class="btn btn-primary" [disabled]="!!busyKey()" [attr.aria-busy]="busyKey() === 'partner-' + company.id" (click)="respond(company, true)">
+                      {{ busyKey() === 'partner-' + company.id ? 'Saving…' : 'Accept partner' }}
+                    </button>
+                  </ng-container>
+                </app-delivery-partner>
               </li>
             }
           </ul>
+        </section>
+      }
+
+      <!-- 3. Your deliveries -->
+      <section class="hm-section" aria-labelledby="jobs-title">
+        <div class="hm-section-head">
+          <div>
+            <h2 id="jobs-title">Your deliveries</h2>
+            <p>Oldest first. Take the next step right on the card.</p>
+          </div>
+          <nav class="tabs dd-stages" aria-label="Deliveries by stage">
+            @for (s of stages(); track s.value) {
+              <a class="tab" routerLink="/delivery/deliveries" [queryParams]="{ stage: s.value }">{{ s.label }} <span class="count">{{ s.count }}</span></a>
+            }
+          </nav>
+        </div>
+        @if (nextJobs().length) {
+          <ul class="hm-cards">
+            @for (row of nextJobs(); track row.key) {
+              <li>
+                <app-delivery-job [row]="row" [busy]="busyKey() === row.key" [locked]="!!busyKey()" (act)="step(row, $event)" />
+              </li>
+            }
+          </ul>
+          @if (moreJobs()) {
+            <a class="btn btn-outline dd-more" routerLink="/delivery/deliveries">{{ moreJobs() }} more {{ moreJobs() === 1 ? 'delivery' : 'deliveries' }}</a>
+          }
         } @else {
-          <p class="muted">Nothing to deliver right now.</p>
+          <div class="hm-empty">
+            <span class="hm-empty-icon" aria-hidden="true"><ui-icon name="truck" [size]="28" /></span>
+            <h3>You're all caught up</h3>
+            <p>
+              @if (data()!.partners.length) {
+                New deliveries from your partner companies will show up here with their next step.
+              } @else if (requests().length) {
+                Accept a partner request above to start receiving deliveries.
+              } @else {
+                Once a company makes you its delivery partner, its orders and rentals show up here.
+              }
+            </p>
+          </div>
         }
       </section>
+
+      <!-- 4. Partners and recent deliveries -->
+      <div class="panels">
+        <section class="panel" aria-labelledby="partners-title">
+          <div class="panel-head">
+            <h2 id="partners-title">Your partners</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/delivery/partners">All partners</a>
+          </div>
+          @if (partners().length) {
+            <ul class="rows">
+              @for (p of partners(); track p.company.id) {
+                <li>
+                  <span class="hm-who">
+                    <span class="hm-mark" aria-hidden="true">{{ p.company.name.charAt(0) }}</span>
+                    <span>
+                      <span class="cell-title">{{ p.company.name }}</span>
+                      <span class="cell-sub">{{ p.open }} active · {{ p.done }} delivered</span>
+                    </span>
+                  </span>
+                  <span class="num hm-money">{{ p.earned | number: '1.0-3' }} JOD</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No partners yet.</p>
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="recent-title">
+          <div class="panel-head">
+            <h2 id="recent-title">Recently delivered</h2>
+            <a class="btn btn-ghost btn-sm" routerLink="/delivery/earnings">Earnings</a>
+          </div>
+          @if (recent().length) {
+            <ul class="rows">
+              @for (row of recent(); track row.key) {
+                <li>
+                  <span>
+                    <span class="cell-title">{{ row.items }}</span>
+                    <span class="cell-sub">{{ row.reference }} · {{ row.company }} · {{ doneAt(row) | date: 'd MMM' }}</span>
+                  </span>
+                  <span class="num hm-money">+{{ row.delivery.fee | number: '1.0-3' }} JOD</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">Finished deliveries and what you earned on each show up here.</p>
+          }
+        </section>
+      </div>
+
+      <ui-sheet [open]="!!declining()" title="Decline this partner request?" (closed)="declining.set(null)">
+        @if (declining(); as company) {
+          <p>{{ company.name }} won't be able to send you deliveries. They can ask another delivery provider.</p>
+          <div class="form-actions">
+            <button class="btn btn-ghost" type="button" (click)="declining.set(null)">Keep request</button>
+            <button class="btn btn-danger" type="button" (click)="respond(company, false)">Decline request</button>
+          </div>
+        }
+      </ui-sheet>
     }
   }
 </section>

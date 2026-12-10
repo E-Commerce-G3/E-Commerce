@@ -1,3 +1,21 @@
-/* Delivery earnings. Layout from ../../company/dashboard.css and ../delivery.css. */
-td strong, td small { display: block; }
-td small { margin-block-start: 2px; font-size: var(--text-xs); }
+/* Delivery earnings (rework 2026-12-10). Banner, cards and empty state from ../delivery.css.
+   Tokens and logical properties only. */
+.de-loading { display: grid; gap: var(--space-6); }
+.de-grid { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .de-grid { grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr); } }
+
+.de-companies { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+.de-companies li { display: grid; gap: var(--space-2); }
+.de-company-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.de-amount { font-weight: 600; }
+.de-bar { block-size: 8px; border-radius: var(--radius-pill); background: var(--surface-warm); overflow: hidden; }
+.de-bar span { display: block; block-size: 100%; border-radius: inherit; background: var(--accent); }
+
+.de-statement { margin: 0; padding: 0 var(--space-6); list-style: none; }
+.de-statement li { display: flex; align-items: center; gap: var(--space-3); min-block-size: 64px; border-block-end: 1px solid var(--border-soft); }
+.de-statement li:last-child { border-block-end: 0; }
+.de-icon { display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: var(--radius-md); background: var(--surface-warm); }
+.de-what { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.de-fee { flex: none; font-weight: 600; color: var(--success); }
+.de-pager { padding: var(--space-4) var(--space-6) var(--space-5); }
+@media (max-width: 639px) { .de-statement { padding-inline: var(--space-5); } }

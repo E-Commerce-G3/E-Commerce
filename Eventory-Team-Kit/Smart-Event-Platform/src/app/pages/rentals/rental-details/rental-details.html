@@ -82,6 +82,22 @@
         </section>
       }
 
+      @if (rentable() && balance(); as stock) {
+        <section class="detail-section" aria-labelledby="tracker-title">
+          <h2 id="tracker-title">Availability</h2>
+          <p class="body-muted">{{ p.quantity }} in stock. Pick a day to set your dates; fully booked days can't be chosen.</p>
+          <app-availability-tracker
+            [balance]="stock"
+            [from]="trackerFrom()"
+            [until]="trackerUntil()"
+            [startDate]="startDate()"
+            [endDate]="endDate()"
+            [quantity]="trackerQuantity()"
+            (pick)="pickDay($event)"
+          />
+        </section>
+      }
+
       @if (bookedPeriods().length) {
         <section class="detail-section" aria-labelledby="booked-title">
           <h2 id="booked-title">Already booked</h2>

@@ -26,7 +26,7 @@ export class DeliveryLayout extends DashboardLayout {
     {
       title: 'Work',
       links: [
-        { label: 'Delivery requests', link: '/delivery/deliveries', icon: 'truck' },
+        { label: 'Deliveries', link: '/delivery/deliveries', icon: 'truck' },
         { label: 'Earnings', link: '/delivery/earnings', icon: 'wallet' },
       ],
     },

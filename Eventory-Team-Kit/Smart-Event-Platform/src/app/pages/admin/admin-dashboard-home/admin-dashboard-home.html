@@ -1,48 +1,72 @@
-<!-- Page 51 · Admin Dashboard · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
-<div class="dash">
-  <ui-page-header title="Dashboard" description="What needs your review today, and how the marketplace is doing." />
+<!-- Page 51 · Admin Dashboard · Owner: P7 Ruaa · Rework 2026-12-10: navy summary banner, attention cards,
+     activity named by item (same layout as the delivery home) -->
+<section class="dash" aria-label="Admin dashboard">
+  <!-- 1. Summary banner -->
+  <header class="hm-hero">
+    <div class="hm-hero-text">
+      <p class="hm-eyebrow">{{ now | date: 'EEEE, d MMMM' }}</p>
+      <h1>{{ greeting }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+      <p class="hm-hero-lead">{{ lead() }}</p>
+      <div class="hm-hero-actions">
+        <a class="btn btn-primary" [routerLink]="primaryAction().link"><ui-icon name="building" [size]="16" /> {{ primaryAction().label }}</a>
+        <button class="btn btn-light" type="button" (click)="load()"><ui-icon name="clock" [size]="16" /> Refresh</button>
+      </div>
+    </div>
+    <dl class="hm-figures" aria-label="Marketplace activity">
+      @for (f of figures(); track f.label) {
+        <div>
+          <dt>{{ f.label }}</dt>
+          <dd>
+            @if (isNumber(f.value)) {
+              {{ f.money ? (f.value | number: '1.0-2') : f.value }} @if (f.unit) { <small>{{ f.unit }}</small> }
+            } @else {
+              {{ show(f.value) }}
+            }
+          </dd>
+          <span class="hm-fig-note">{{ f.note }}</span>
+        </div>
+      }
+    </dl>
+  </header>
 
   @if (anyFailed()) {
-    <div class="alert alert-warn" role="status">
-      <p>Some figures couldn't be loaded and show a dash. Reopen the page to try again.</p>
-    </div>
+    <p class="alert alert-warn notice" role="status">Some figures couldn't be loaded and show a dash. Refresh to try again.</p>
   }
 
-  <!-- 1. Needs attention -->
-  <section aria-labelledby="attention-title">
-    <h2 id="attention-title" class="block-title">Needs attention</h2>
+  <!-- 2. Needs attention -->
+  <section class="hm-section" aria-labelledby="attention-title">
+    <div class="hm-section-head">
+      <div>
+        <h2 id="attention-title">Needs attention @if (attentionTotal()) { <span class="hm-count">{{ attentionTotal() }}</span> }</h2>
+        <p>Applications need your decision. The rest are waiting on sellers and providers.</p>
+      </div>
+    </div>
     <ul class="attention">
       @for (item of attention(); track item.label) {
         <li>
           <a class="attention-item" [routerLink]="item.link" [class.has-items]="isNumber(item.value) && item.value > 0">
-            <span class="attention-icon" aria-hidden="true"><ui-icon [name]="item.icon" [size]="20" /></span>
-            <span class="attention-copy">
-              <span class="attention-label">{{ item.label }}</span>
-              <span class="attention-hint">{{ item.hint }}</span>
+            <span class="attention-top">
+              <span class="attention-icon" aria-hidden="true"><ui-icon [name]="item.icon" [size]="20" /></span>
+              <span class="attention-value">{{ show(item.value) }}</span>
             </span>
-            <span class="attention-value">
-              @if (item.value === null) { … } @else if (isNumber(item.value)) { {{ item.value }} } @else { — }
-            </span>
+            <span class="attention-label">{{ item.label }}</span>
+            <span class="attention-hint">{{ item.hint }}</span>
+            <span class="attention-cta">{{ item.cta }} <ui-icon class="chevron" name="chevron-right" [size]="14" /></span>
           </a>
         </li>
       }
     </ul>
   </section>
 
-  <!-- 2. Activity KPIs -->
-  <section class="stats" aria-label="Marketplace activity">
-    <ui-stat label="Purchase sales" icon="chart" [value]="isNumber(sales()) ? (sales() | number: '1.0-2') + ' JOD' : sales() === null ? '…' : '—'" hint="Confirmed, shipped, delivered and completed orders" />
-    <ui-stat label="Orders" icon="cart" [value]="isNumber(orders()) ? orders()! : orders() === null ? '…' : '—'" />
-    <ui-stat label="Rentals" icon="calendar" [value]="isNumber(rentals()) ? rentals()! : rentals() === null ? '…' : '—'" />
-    <ui-stat label="Bookings" icon="party" [value]="isNumber(bookings()) ? bookings()! : bookings() === null ? '…' : '—'" />
-  </section>
-
   <div class="dash-columns">
     <!-- 3. Recent activity -->
     <section class="panel" aria-labelledby="activity-title">
       <div class="panel-head">
-        <h2 id="activity-title">Recent activity</h2>
-        <a class="btn btn-sm btn-outline" routerLink="/admin/orders-rentals">View all</a>
+        <div>
+          <h2 id="activity-title">Recent activity</h2>
+          <p>The newest orders and rentals across the marketplace.</p>
+        </div>
+        <a class="btn btn-sm btn-ghost" routerLink="/admin/orders-rentals">View all</a>
       </div>
       @if (activity().state === 'loading') {
         <div aria-busy="true">
@@ -54,14 +78,24 @@
       } @else if (activity().entries.length === 0) {
         <ui-empty-state icon="clock" title="No activity yet" text="New orders and rentals appear here." />
       } @else {
-        <ul class="activity-list">
+        <ul class="rows">
           @for (entry of activity().entries; track entry.key) {
             <li>
-              <span class="activity-text">
-                <strong>{{ entry.label }}</strong>
-                <span class="cell-sub">{{ entry.detail }}</span>
+              <span class="hm-who">
+                <span class="hm-mark soft" aria-hidden="true"><ui-icon [name]="entry.kind === 'order' ? 'cart' : 'calendar'" [size]="16" /></span>
+                <span>
+                  <span class="cell-title">{{ entry.title }}</span>
+                  <span class="cell-sub">
+                    {{ entry.reference }} · {{ entry.amount | number: '1.0-3' }} JOD ·
+                    <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'd MMM, HH:mm' }}</time>
+                  </span>
+                </span>
               </span>
-              <time class="cell-sub" [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
+              @if (entry.kind === 'order') {
+                <app-order-status-badge [status]="$any(entry.status)" />
+              } @else {
+                <app-status-badge [status]="entry.status" kind="rental" />
+              }
             </li>
           }
         </ul>
@@ -76,8 +110,8 @@
           @for (row of catalog(); track row.label) {
             <li>
               <a [routerLink]="row.link">
-                <span>{{ row.label }}</span>
-                <strong>@if (row.value === null) { … } @else if (isNumber(row.value)) { {{ row.value }} } @else { — }</strong>
+                <span class="hm-who"><span class="glance-icon" aria-hidden="true"><ui-icon [name]="row.icon" [size]="16" /></span> {{ row.label }}</span>
+                <strong>{{ show(row.value) }}</strong>
               </a>
             </li>
           }
@@ -98,25 +132,33 @@
 
   <!-- Contact messages (brief 3.4, from the integrate branch): the latest messages sent from the Contact Us page. -->
   <section class="panel" aria-labelledby="messages-title">
-    <div class="panel-head"><h2 id="messages-title">Contact messages</h2></div>
+    <div class="panel-head">
+      <div>
+        <h2 id="messages-title">Contact messages</h2>
+        <p>The latest messages from the Contact us page.</p>
+      </div>
+    </div>
     @switch (messages().state) {
       @case ('loading') {
         <div aria-busy="true"><span class="sr-only">Loading messages…</span><ui-skeleton-grid variant="row" [count]="3" /></div>
       }
-      @case ('error') { <p class="cell-sub" role="alert">Messages couldn't be loaded. Reopen the page to try again.</p> }
+      @case ('error') { <p class="cell-sub" role="alert">Messages couldn't be loaded. Refresh to try again.</p> }
       @default {
         @if (messages().entries.length === 0) {
           <ui-empty-state icon="message" title="No messages yet" text="Messages sent from the Contact us page appear here." />
         } @else {
-          <ul class="activity-list">
+          <ul class="messages">
             @for (message of messages().entries; track message.id) {
               <li>
-                <span class="activity-text">
-                  <strong>{{ message.subject }}</strong>
+                <span class="hm-mark" aria-hidden="true">{{ (message.name || '?').charAt(0) }}</span>
+                <div class="message-body">
+                  <div class="message-head">
+                    <strong>{{ message.subject }}</strong>
+                    @if (message.date) { <time class="cell-sub" [attr.datetime]="message.date">{{ message.date | date: 'd MMM, HH:mm' }}</time> }
+                  </div>
                   <span class="cell-sub">{{ message.name }} · <a [href]="'mailto:' + message.email">{{ message.email }}</a></span>
-                  <span>{{ message.message }}</span>
-                </span>
-                @if (message.date) { <time class="cell-sub" [attr.datetime]="message.date">{{ message.date | date: 'medium' }}</time> }
+                  <p>{{ message.message }}</p>
+                </div>
               </li>
             }
           </ul>
@@ -124,4 +166,4 @@
       }
     }
   </section>
-</div>
+</section>

@@ -49,3 +49,4 @@
   .host-card { padding: var(--space-6) var(--space-4); }
   .mark { inline-size: 80px; block-size: 80px; }
 }
+.preview-note { display: flex; align-items: flex-start; gap: var(--space-2); margin-block-end: var(--space-6); }

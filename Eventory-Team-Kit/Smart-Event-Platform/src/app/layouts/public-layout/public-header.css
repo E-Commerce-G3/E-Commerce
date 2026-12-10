@@ -25,7 +25,7 @@
 }
 .site-header.over-hero { background: transparent; box-shadow: none; }
 /* Focus on navy: a white ring (the global ring is navy and would vanish). */
-.site-header :focus-visible { box-shadow: 0 0 0 2px var(--brand-on-navy); border-radius: var(--radius-sm); }
+.site-header :focus-visible { outline-color: var(--brand-on-navy); border-radius: var(--radius-sm); }
 
 .header-row {
   display: grid;

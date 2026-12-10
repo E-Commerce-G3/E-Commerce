@@ -11,6 +11,7 @@ import { withCustomerPrices, DELIVERY_PRICING_SINCE } from '../../../services/de
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { InventoryApi } from '../../../services/inventory-api';
+import { rentalAvailability, type InventoryBalance } from '../../../services/inventory-stock';
 import { UsersApi } from '../../../services/users-api';
 import {
   earlyReturnTotalPrice,
@@ -71,6 +72,8 @@ export class CompanyManageRentals {
   private readonly rentals = signal<Rental[]>([]);
   /** Saif's products by id. Empty when the Products API can't be reached. */
   private readonly products = signal<Record<string, RentalProduct>>({});
+  /** Stock balances by product id, for the free-units line on pending requests (2026-12-10). */
+  private readonly balances = signal<Map<string, InventoryBalance>>(new Map());
   protected readonly filter = signal<Filter>('pending');
   protected readonly expandedId = signal<string | null>(null);
   protected readonly busyId = signal<string | null>(null);
@@ -120,6 +123,25 @@ export class CompanyManageRentals {
     this.load();
   }
 
+  /**
+   * Units free for a pending request's dates, with approved and delivered rentals and committed
+   * sales counted (the same rule Approve checks). Null while loading or when stock can't be read.
+   */
+  protected freeFor(r: Rental): { free: number; enough: boolean } | null {
+    if (r.status !== 'pending') return null;
+    const balance = this.balances().get(r.productId);
+    const free = balance ? rentalAvailability(balance, { startDate: r.startDate, endDate: r.endDate }) : null;
+    return free === null ? null : { free, enough: free >= r.quantity };
+  }
+
+  private loadBalances(products: RentalProduct[]): void {
+    if (!products.length) return;
+    this.inventory.readForProducts(products).subscribe({
+      next: (balances) => this.balances.set(balances),
+      error: () => this.balances.set(new Map()),
+    });
+  }
+
   protected load(): void {
     this.state.set('loading');
     // The signed-in company's id (`companies.userId` = Firebase uid, see rental-companies.ts).
@@ -144,6 +166,7 @@ export class CompanyManageRentals {
           this.rentals.set(result.rentals);
           this.state.set('ready');
           void this.loadCustomerNames(result.rentals);
+          this.loadBalances(Object.values(result.products));
         },
         error: () => this.state.set('error'),
       });

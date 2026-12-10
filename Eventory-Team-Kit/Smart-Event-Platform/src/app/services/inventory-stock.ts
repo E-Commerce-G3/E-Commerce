@@ -176,6 +176,24 @@ export function rentalAvailability(balance: InventoryBalance, dates: RentalDates
   return Math.max(0, balance.baseline - balance.committed - peak(balance.holds, start, end + 1));
 }
 
+/**
+ * Units free for a one-day rental on each of `days` days from `fromDate` (availability tracker,
+ * 2026-12-10). Same rule as `rentalAvailability`; a day is null when it is before today or the
+ * stock can't be verified.
+ */
+export function dailyRentalAvailability(
+  balance: InventoryBalance,
+  fromDate: string,
+  days: number,
+): { date: string; free: number | null }[] {
+  const start = stockDay(fromDate);
+  if (!Number.isFinite(start)) return [];
+  return Array.from({ length: Math.max(0, Math.floor(days)) }, (_, i) => {
+    const date = new Date((start + i) * oneDay).toISOString().slice(0, 10);
+    return { date, free: rentalAvailability(balance, { startDate: date, endDate: date }) };
+  });
+}
+
 // Sweep concurrent reservations; end dates are exclusive and share a boundary with later starts.
 function peak(periods: readonly Period[], start: number, end = Infinity): number {
   const boundaries = new Map<number, number>();

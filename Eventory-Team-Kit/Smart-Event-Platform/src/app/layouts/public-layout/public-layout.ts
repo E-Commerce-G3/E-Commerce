@@ -62,7 +62,6 @@ export class PublicLayout {
       links: [
         ...this.mainLinks.map(({ label, link }) => ({ label, link })),
         { label: 'Advanced search', link: '/search' },
-        { label: 'AI planner', link: '/ai' },
       ],
     },
     {
