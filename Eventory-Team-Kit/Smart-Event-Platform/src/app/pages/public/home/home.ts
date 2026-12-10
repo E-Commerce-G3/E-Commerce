@@ -24,6 +24,11 @@ import {
 import { MarketplaceDirectory, categoriesOfType, visibleCompanies } from '../../marketplace/marketplace-directory';
 import { categoryIcon } from '../../marketplace/products-listing/products-listing';
 import { MoneyPipe } from '../../../shared/i18n/locale';
+import { PromoBanner } from '../../../shared/ads/promo-banner';
+import { QuickAdd } from '../../../shared/quick-add';
+import { CountUp, Reveal } from './home-motion';
+import { EXAMPLE_REVIEWS, ReviewMarquee, type MarqueeReview } from './review-marquee';
+import { SectionRidge } from './section-ridge';
 import {
   IconName,
   UiEmptyState,
@@ -36,13 +41,19 @@ import {
 
 const HOT = 3;
 const BEST_SELLERS = 8;
-const RENTALS = 4;
-const NEW_ARRIVALS = 4;
+const RENTALS = 8;
+const NEW_ARRIVALS = 8;
 const SERVICES = 4;
 const COMPANIES = 8;
 const REVIEWS = 3;
 const SOLD = ['confirmed', 'shipped', 'delivered', 'completed'];
 const RENTED = ['approved', 'delivered', 'returned', 'returnedEarly'];
+
+/** Test data holds reviews like "wwww": keep text that reads like a sentence. */
+function looksReal(text: string): boolean {
+  const t = text.trim();
+  return t.length >= 12 && /\s/.test(t) && /[aeiou]/i.test(t);
+}
 
 /** One product per category in turn (keeping each category's order), so a grid shows variety. */
 function acrossCategories(products: Product[]): Product[] {
@@ -73,6 +84,12 @@ const orEmpty = <T>(source: Observable<T[]>) => source.pipe(catchError(() => of<
   imports: [
     RouterLink,
     MoneyPipe,
+    PromoBanner,
+    QuickAdd,
+    Reveal,
+    CountUp,
+    ReviewMarquee,
+    SectionRidge,
     UiEmptyState,
     UiIcon,
     UiListingCard,
@@ -81,7 +98,7 @@ const orEmpty = <T>(source: Observable<T[]>) => source.pipe(catchError(() => of<
     UiSkeletonGrid,
   ],
   templateUrl: './home.html',
-  styleUrls: ['./home-hero.css', './home.css', './home-sections.css'],
+  styleUrls: ['./home-hero.css', './home.css', './home-sections.css', './home-hot.css', './home-motion.css'],
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);
@@ -112,6 +129,8 @@ export class Home {
   ];
 
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
+  /** Collection tabs (Olipop-style chips): one product row instead of three grids in a row. */
+  protected readonly tab = signal<'best' | 'rent' | 'new'>('best');
   private readonly products = signal<Product[]>([]);
   private readonly reviews = signal<Review[]>([]);
   private readonly orders = signal<Order[]>([]);
@@ -266,12 +285,54 @@ export class Home {
       .map((r) => ({ ...r, product: this.products().find((p) => p.id === r.targetId) }))
       .filter((r) => {
         const key = `${r.targetId}|${r.review.trim().toLowerCase()}`;
-        if (!r.product || !r.review.trim() || seen.has(key)) return false;
+        if (!r.product || !looksReal(r.review) || seen.has(key)) return false;
         seen.add(key);
         return true;
       })
       .slice(0, REVIEWS);
   });
+
+  /** Tabs that have products, in order. */
+  protected readonly tabs = computed(() =>
+    [
+      { id: 'best' as const, label: this.hasSales() ? 'Best sellers' : 'Featured', count: this.bestSellers().length },
+      { id: 'rent' as const, label: 'Popular rentals', count: this.popularRentals().length },
+      { id: 'new' as const, label: 'New arrivals', count: this.newArrivals().length },
+    ].filter((t) => t.count > 0),
+  );
+
+  /**
+   * The review strip: real reviews first. While there are fewer than REVIEWS usable ones, clearly labelled example
+   * reviews (EXAMPLE_REVIEWS, demo copy) fill it, each attached to a real product picked from the loaded catalog.
+   * Examples are display-only: never saved, never counted in any rating.
+   */
+  protected readonly marquee = computed<MarqueeReview[]>(() => {
+    const real: MarqueeReview[] = this.latestReviews().map((r) => ({
+      key: 'r' + r.id, text: r.review.trim(), rating: Math.max(0, Math.min(MAX_RATING, Math.round(Number(r.rating) || 0))), author: 'Customer',
+      productId: r.targetId, productName: r.product!.name, example: false,
+    }));
+    if (real.length >= REVIEWS) return real;
+    const pool = acrossCategories(this.products().filter((p) => p.images?.length));
+    if (!pool.length) return real;
+    const examples = EXAMPLE_REVIEWS.map((e, i) => {
+      const p = pool[i % pool.length];
+      return { key: 'e' + i, text: e.text, rating: e.rating, author: e.author, productId: p.id, productName: p.name, example: true };
+    });
+    return [...real, ...examples];
+  });
+
+  /** Arrow keys, Home and End move between the collection tabs (WAI-ARIA tabs pattern). */
+  protected onTabKey(event: KeyboardEvent): void {
+    const ids = this.tabs().map((t) => t.id);
+    const i = ids.indexOf(this.tab());
+    const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key as 'ArrowRight' | 'ArrowLeft'];
+    const next = step ? (i + step + ids.length) % ids.length : event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    this.tab.set(ids[next]);
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus();
+  }
 
   constructor() {
     this.load();

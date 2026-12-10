@@ -1,0 +1,51 @@
+/* Page 01 — Home motion and collection tabs (2026-12-10). Kept out of home-sections.css for the style budget.
+   Everything here is off under prefers-reduced-motion. Tokens only. */
+
+/* Hero: the photo settles in from a slow zoom, then the copy rises line by line. */
+:host .hero { isolation: isolate; overflow: hidden; background-image: none; }
+.hero-photo {
+  position: absolute; inset: 0; z-index: -1;
+  background: var(--brand-navy) url('/images/hero.jpg') center / cover no-repeat;
+  animation: hero-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes hero-settle { from { transform: scale(1.14); filter: saturate(0.6); } to { transform: none; filter: none; } }
+.hero-inner > * { animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.hero-inner > :nth-child(1) { animation-delay: 0.15s; }
+.hero-inner > :nth-child(2) { animation-delay: 0.27s; }
+.hero-inner > :nth-child(3) { animation-delay: 0.39s; }
+.hero-inner > :nth-child(4) { animation-delay: 0.51s; }
+.hero-inner > :nth-child(5) { animation-delay: 0.63s; }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(32px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); } }
+.features { animation: hero-rise 0.9s 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* Scroll reveal (home-motion.ts adds .rv only to blocks that start below the fold). */
+.rv { opacity: 0; transform: translateY(40px); }
+.rv.rv-in { opacity: 1; transform: none; transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.rv :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li { opacity: 0; transform: translateY(24px); }
+.rv.rv-in :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li {
+  opacity: 1; transform: none;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rv-in :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li:nth-child(2) { transition-delay: 70ms; }
+.rv-in :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li:nth-child(3) { transition-delay: 140ms; }
+.rv-in :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li:nth-child(4) { transition-delay: 210ms; }
+.rv-in :is(.grid-listings, .categories, .explore, .steps, .companies, .hot-list) > li:nth-child(n + 5) { transition-delay: 280ms; }
+
+/* Collection tabs: pill chips, the active one navy. */
+.tabs-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-6); }
+.tab-chip {
+  min-block-size: 44px; padding-inline: var(--space-5); border: 1.5px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--bg); color: var(--fg); font: 600 var(--text-sm) / 1 var(--font-display); cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.tab-chip:hover { border-color: var(--brand-navy); }
+.tab-chip[aria-selected='true'] { border-color: var(--brand-navy); background: var(--brand-navy); color: var(--brand-on-navy); }
+.tab-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* Switching tabs: the new cards rise in one after another. */
+.tab-panel .grid-listings > li { animation: card-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo, .hero-inner > *, .features, .tab-panel .grid-listings > li { animation: none; }
+  .tab-chip { transition: none; }
+}

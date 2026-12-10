@@ -1,0 +1,49 @@
+/* Announcement bar above the public header. Crimson strip, white text; messages roll upwards.
+   Tokens and logical properties only. */
+:host { display: block; position: relative; z-index: 31; }
+
+.bar {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-block-size: 40px; padding-inline: var(--space-4) var(--space-2);
+  background: linear-gradient(90deg, var(--brand-crimson-active, var(--brand-crimson)), var(--brand-crimson), var(--brand-crimson-active, var(--brand-crimson)));
+  background-size: 200% 100%;
+  animation: bar-sheen 12s ease-in-out infinite alternate;
+  color: var(--brand-on-navy);
+  font-size: var(--text-sm);
+}
+@keyframes bar-sheen { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+
+/* Every message sits in the same cell; the active one rolls in from below, the last one rolls out. */
+.track { flex: 1; display: grid; overflow: hidden; min-inline-size: 0; block-size: 40px; }
+.msg {
+  grid-area: 1 / 1; align-self: center; justify-self: center;
+  display: flex; align-items: center; gap: var(--space-2); max-inline-size: 100%;
+  margin: 0; white-space: nowrap;
+  opacity: 0; transform: translateY(100%);
+}
+.msg.active { opacity: 1; transform: none; transition: opacity 450ms ease, transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.msg.leaving { opacity: 0; transform: translateY(-100%); transition: opacity 450ms ease, transform 450ms cubic-bezier(0.4, 0, 0.6, 1); }
+.msg-icon { flex: none; opacity: 0.85; }
+.msg-text { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.msg-link {
+  flex: none; display: inline-flex; align-items: center; min-block-size: 32px;
+  color: var(--brand-on-navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+.msg-link:hover { text-decoration-thickness: 2px; }
+
+.close {
+  flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--brand-on-navy); cursor: pointer;
+}
+.close:hover { background: color-mix(in oklab, var(--brand-on-navy), transparent 82%); }
+.bar :focus-visible { outline: 2px solid var(--brand-on-navy); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .msg-icon { display: none; }
+  .msg { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; }
+  .msg, .msg.active, .msg.leaving { transform: none; transition: opacity 200ms linear; }
+}

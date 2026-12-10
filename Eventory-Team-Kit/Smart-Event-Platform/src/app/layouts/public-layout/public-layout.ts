@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AiLauncher } from '../../shared/ai/ai-launcher';
+import { AnnouncementBar } from '../../shared/ads/announcement-bar';
+import { LoginReminder } from '../../shared/ads/login-reminder';
 import { Logo } from '../../shared/logo/logo';
 import { LocaleSwitcher } from '../../shared/i18n/locale';
 import { Session } from '../../shared/session';
@@ -24,7 +26,7 @@ interface CategoryLink extends NavLink {
 // Login/Register; customers get their account links; companies and admins get their dashboard.
 @Component({
   selector: 'app-public-layout',
-  imports: [AiLauncher, LocaleSwitcher, Logo, RouterLink, RouterLinkActive, RouterOutlet, UiIcon],
+  imports: [AiLauncher, AnnouncementBar, LocaleSwitcher, LoginReminder, Logo, RouterLink, RouterLinkActive, RouterOutlet, UiIcon],
   templateUrl: './public-layout.html',
   styleUrls: ['./public-header.css', './public-search.css', './public-layout-footer.css'],
   host: {

@@ -6,6 +6,37 @@
 .block { display: block; margin-block-start: var(--space-16, 64px); }
 .products { margin: 0; padding: 0; list-style: none; }
 
+/* Wavy section edges (Bridgeway, 2026-12-10; section-ridge.ts). The numbers and the closing call to action become
+   full-bleed navy bands so the ridges meet a solid colour; :host raises them over home-sections.css. */
+:host .numbers,
+:host .cta {
+  position: relative;
+  margin-inline: calc(50% - 50vw / var(--ui-zoom, 1));
+  border-radius: 0;
+  padding-inline: max(var(--space-6), calc((100vw / var(--ui-zoom, 1) - 1180px) / 2));
+  --ridge-h: 42vh;
+}
+:host .numbers { padding-block: clamp(140px, 26vh, 240px); }
+.numbers app-section-ridge[data-edge='bottom'] { --ridge-h: 30vh; }
+:host .cta {
+  /* Runs on into the navy footer: cancels the home and .site-main bottom padding (public-header.css). The card lines
+     up with the footer's 1280px column grid, and the footer's own top padding separates the two. */
+  display: block; margin-block-end: calc(-1 * (var(--space-8) + 64px));
+  padding: clamp(48px, 8vh, 88px) max(var(--container-gutter-desktop), calc((100vw / var(--ui-zoom, 1) - 1280px) / 2)) var(--space-4);
+  background: var(--brand-navy);
+}
+.cta-card {
+  position: relative; z-index: 2; display: grid; gap: var(--space-6); align-items: center;
+  padding: clamp(32px, 5vw, 56px) clamp(24px, 5vw, 64px);
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--brand-crimson), transparent 45%), transparent 55%),
+    color-mix(in oklab, var(--brand-navy), #fff 6%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 1024px) { .cta-card { grid-template-columns: minmax(0, 1fr) auto; } }
+.hero app-section-ridge { --ridge-h: 60vh; }
+
 /* The rest of the event: three photo cards with the title under the photo. */
 .explore { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .tile {
@@ -25,6 +56,7 @@
 
 @media (max-width: 1023px) { .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
+  :host .cta { margin-block-end: calc(-1 * (var(--space-8) + var(--space-12) + 64px)); padding-inline: var(--container-gutter-phone); }
   .block { margin-block-start: var(--space-10, 40px); }
   .explore { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   /* Phone: photo beside the text, so three tiles fit about one screen. */

@@ -3,6 +3,8 @@
      services, venues and catering, new arrivals, how it works, companies, reviews, AI planner and a closing
      call to action. Real data only. -->
 <section class="hero" aria-labelledby="hero-title">
+  <!-- Slow settle-in zoom on the photo (home-motion.css). -->
+  <span class="hero-photo" aria-hidden="true"></span>
   <div class="hero-inner">
     <p class="hero-eyebrow">Plan · Rent · Celebrate</p>
     <h1 id="hero-title">Everything your event needs, in one place</h1>
@@ -17,6 +19,8 @@
       }
     </ul>
   </div>
+  <!-- Wavy edge (Bridgeway): the page colour rises over the photo as you scroll. -->
+  <app-section-ridge edge="bottom" tone="page" [seed]="2" />
 </section>
 
 <!-- Features strip: only claims the platform keeps. -->
@@ -34,7 +38,7 @@
 
 @switch (state()) {
   @case ('loading') {
-    <ui-section class="block" title="Best sellers">
+    <ui-section class="block" title="Shop the collection">
       <ui-skeleton-grid [count]="4" />
     </ui-section>
     <ui-section class="block" title="Shop by category">
@@ -42,7 +46,7 @@
     </ui-section>
   }
   @case ('error') {
-    <ui-section class="block" title="Best sellers">
+    <ui-section class="block" title="Shop the collection">
       <ui-empty-state icon="alert" title="Products could not be loaded" text="Check your connection and try again.">
         <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
       </ui-empty-state>
@@ -51,7 +55,7 @@
   @default {
     <!-- 0. Hot right now: three products, never repeated further down -->
     @if (hot().length) {
-      <section class="block hot" aria-labelledby="hot-title">
+      <section class="block hot" reveal aria-labelledby="hot-title">
         <div class="hot-head">
           <p class="hot-eyebrow"><ui-icon name="star" [size]="16" /> Hot right now</p>
           <h2 id="hot-title">{{ hotIsDemand() ? 'Selling fast this week' : 'Standout picks for your event' }}</h2>
@@ -92,40 +96,100 @@
       </section>
     }
 
-    <!-- 1. Best sellers -->
+    <!-- 1. Shop the collection: Best sellers, Popular rentals and New arrivals behind tabs (Olipop-style chips),
+         one product row instead of three grids. Cards carry Quick add (sale) or Choose dates (rent-only). -->
     <ui-section
       class="block"
-      [title]="hasSales() ? 'Best sellers' : 'Featured equipment'"
-      [subtitle]="hasSales() ? 'The equipment customers buy most, ranked by units sold.' : 'Picks from our companies. Best sellers show here once orders come in.'"
+      reveal
+      title="Shop the collection"
+      [subtitle]="tab() === 'best' ? (hasSales() ? 'The equipment customers buy most, ranked by units sold.' : 'Picks from our companies. Best sellers show here once orders come in.') : tab() === 'rent' ? 'Rent for exactly your event days. Stock is checked for your dates.' : 'Just added by companies on Eventory.'"
       actionLabel="Show all"
       [actionLink]="['/products']"
     >
-      @if (bestSellers().length) {
-        <ol class="grid-listings products ranked">
-          @for (b of bestSellers(); track b.product.id) {
-            <li>
-              @if (b.sold) { <span class="rank-flag" [class.top]="b.rank <= 3" aria-hidden="true">#{{ b.rank }}</span> }
-              <ui-listing-card
-                [link]="['/products', b.product.id]"
-                [image]="b.product.images?.[0]"
-                [title]="b.product.name"
-                [subtitle]="conditionOf(b.product)"
-                [meta]="b.sold ? b.sold + ' sold' : ''"
-                [badge]="offerLabel(b.product.offerType)"
-                [price]="priceOf(b.product) | money"
-                [priceSuffix]="b.product.offerType === 'rent' ? '/ day' : ''"
-              />
-            </li>
+      @if (tabs().length) {
+        <div class="tabs-bar" role="tablist" aria-label="Collections" (keydown)="onTabKey($event)">
+          @for (t of tabs(); track t.id) {
+            <button type="button" role="tab" class="tab-chip" [id]="'tab-' + t.id" [attr.aria-selected]="tab() === t.id"
+              [attr.aria-controls]="tab() === t.id ? 'panel-' + t.id : null" [tabIndex]="tab() === t.id ? 0 : -1" (click)="tab.set(t.id)">
+              {{ t.label }}
+            </button>
           }
-        </ol>
+        </div>
+        <div class="tab-panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+          @switch (tab()) {
+            @case ('best') {
+              <ol class="grid-listings products ranked">
+                @for (b of bestSellers(); track b.product.id; let i = $index) {
+                  <li [style.--i]="i">
+                    @if (b.sold) { <span class="rank-flag" [class.top]="b.rank <= 3" aria-hidden="true">#{{ b.rank }}</span> }
+                    <ui-listing-card
+                      [link]="['/products', b.product.id]"
+                      [image]="b.product.images?.[0]"
+                      [title]="b.product.name"
+                      [subtitle]="conditionOf(b.product)"
+                      [meta]="b.sold ? b.sold + ' sold' : ''"
+                      [badge]="offerLabel(b.product.offerType)"
+                      [price]="priceOf(b.product) | money"
+                      [priceSuffix]="b.product.offerType === 'rent' ? '/ day' : ''"
+                    >
+                      <app-quick-add cardAction [productId]="b.product.id" [name]="b.product.name" [offerType]="b.product.offerType" />
+                    </ui-listing-card>
+                  </li>
+                }
+              </ol>
+            }
+            @case ('rent') {
+              <ul class="grid-listings products">
+                @for (r of popularRentals(); track r.product.id; let i = $index) {
+                  <li [style.--i]="i">
+                    <ui-listing-card
+                      [link]="['/rentals/details', r.product.id]"
+                      [image]="r.product.images?.[0]"
+                      [title]="r.product.name"
+                      [subtitle]="conditionOf(r.product)"
+                      [meta]="r.rented ? 'Rented ' + r.rented + (r.rented === 1 ? ' time' : ' times') : ''"
+                      badge="Rent"
+                      [price]="r.product.dailyRentalPrice | money"
+                      priceSuffix="/ day"
+                    >
+                      <app-quick-add cardAction [productId]="r.product.id" [name]="r.product.name" offerType="rent" />
+                    </ui-listing-card>
+                  </li>
+                }
+              </ul>
+            }
+            @case ('new') {
+              <ul class="grid-listings products">
+                @for (p of newArrivals(); track p.id; let i = $index) {
+                  <li [style.--i]="i">
+                    <ui-listing-card
+                      [link]="['/products', p.id]"
+                      [image]="p.images?.[0]"
+                      [title]="p.name"
+                      [subtitle]="conditionOf(p)"
+                      [badge]="'New · ' + offerLabel(p.offerType)"
+                      [price]="priceOf(p) | money"
+                      [priceSuffix]="p.offerType === 'rent' ? '/ day' : ''"
+                    >
+                      <app-quick-add cardAction [productId]="p.id" [name]="p.name" [offerType]="p.offerType" />
+                    </ui-listing-card>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
       } @else {
         <ui-empty-state icon="box" title="No equipment yet" text="Products from companies will appear here." />
       }
     </ui-section>
 
+    <!-- Site ad: animated campaign banner (campaigns in src/app/shared/ads/ads.ts). -->
+    <app-promo-banner class="block" />
+
     <!-- 2. Shop by category -->
     @if (categories().length) {
-      <ui-section class="block" title="Shop by category" subtitle="Everything for the setup, the sound and the look of your event.">
+      <ui-section class="block" reveal title="Shop by category" subtitle="Everything for the setup, the sound and the look of your event.">
         <ul class="categories">
           @for (c of categories(); track c.id) {
             <li>
@@ -140,36 +204,17 @@
       </ui-section>
     }
 
-    <!-- 3. Popular rentals -->
-    @if (popularRentals().length) {
-      <ui-section class="block" title="Popular rentals" subtitle="Rent for exactly your event days. Stock is checked for your dates." actionLabel="Show all" [actionLink]="['/products']">
-        <ul class="grid-listings products">
-          @for (r of popularRentals(); track r.product.id) {
-            <li>
-              <ui-listing-card
-                [link]="['/rentals/details', r.product.id]"
-                [image]="r.product.images?.[0]"
-                [title]="r.product.name"
-                [subtitle]="conditionOf(r.product)"
-                [meta]="r.rented ? 'Rented ' + r.rented + (r.rented === 1 ? ' time' : ' times') : ''"
-                badge="Rent"
-                [price]="r.product.dailyRentalPrice | money"
-                priceSuffix="/ day"
-              />
-            </li>
-          }
-        </ul>
-      </ui-section>
-    }
-
     <!-- 4. Marketplace numbers -->
     @if (numbers().length) {
       <section class="numbers" aria-label="Eventory in numbers">
+        <!-- Wavy edges (Bridgeway): navy rises into the page above, then the page rises back over the band. -->
+        <app-section-ridge tone="navy" [seed]="9.3" />
+        <app-section-ridge edge="bottom" tone="page" [seed]="16.6" />
         <dl>
           @for (n of numbers(); track n.label) {
             <div>
               <ui-icon [name]="n.icon" [size]="24" />
-              <dd>{{ n.value }}</dd>
+              <dd [countUp]="n.value"></dd>
               <dt>{{ n.label }}</dt>
             </div>
           }
@@ -179,7 +224,7 @@
 
     <!-- 5. Services -->
     @if (topServices().length) {
-      <ui-section class="block" title="Book event services" subtitle="Planners, photographers, DJs, florists and more, ready for your date." actionLabel="All services" [actionLink]="['/services']">
+      <ui-section class="block" reveal title="Book event services" subtitle="Planners, photographers, DJs, florists and more, ready for your date." actionLabel="All services" [actionLink]="['/services']">
         <ul class="grid-listings products">
           @for (s of topServices(); track s.id) {
             <li>
@@ -198,7 +243,7 @@
     }
 
     <!-- 6. Venues, services and catering -->
-    <ui-section class="block" title="Plan the rest of your event" subtitle="Venues, services and catering in the same place.">
+    <ui-section class="block" reveal title="Plan the rest of your event" subtitle="Venues, services and catering in the same place.">
       <ul class="explore">
         @for (s of explore(); track s.title) {
           <li>
@@ -215,29 +260,8 @@
       </ul>
     </ui-section>
 
-    <!-- 7. New arrivals -->
-    @if (newArrivals().length) {
-      <ui-section class="block" title="New arrivals" subtitle="Just added by companies on Eventory." actionLabel="Show all" [actionLink]="['/products']">
-        <ul class="grid-listings products">
-          @for (p of newArrivals(); track p.id) {
-            <li>
-              <ui-listing-card
-                [link]="['/products', p.id]"
-                [image]="p.images?.[0]"
-                [title]="p.name"
-                [subtitle]="conditionOf(p)"
-                [badge]="'New · ' + offerLabel(p.offerType)"
-                [price]="priceOf(p) | money"
-                [priceSuffix]="p.offerType === 'rent' ? '/ day' : ''"
-              />
-            </li>
-          }
-        </ul>
-      </ui-section>
-    }
-
     <!-- 8. How it works -->
-    <ui-section class="block" title="How it works" subtitle="From the first search to the last chair collected.">
+    <ui-section class="block" reveal title="How it works" subtitle="From the first search to the last chair collected.">
       <ol class="steps">
         @for (step of steps; track step.title; let i = $index) {
           <li>
@@ -252,7 +276,7 @@
 
     <!-- 9. Companies -->
     @if (companies().length) {
-      <ui-section class="block" title="Featured companies" subtitle="Businesses that sell, rent and serve on Eventory." actionLabel="Show all" [actionLink]="['/companies']">
+      <ui-section class="block" reveal title="Featured companies" subtitle="Businesses that sell, rent and serve on Eventory." actionLabel="Show all" [actionLink]="['/companies']">
         <ul class="companies">
           @for (c of companies(); track c.company.id) {
             <li>
@@ -270,21 +294,15 @@
       </ui-section>
     }
 
-    <!-- 10. Reviews -->
-    @if (latestReviews().length >= 2) {
-      <ui-section class="block" title="What customers say">
-        <ul class="reviews">
-          @for (r of latestReviews(); track r.id) {
-            <li class="review">
-              <p class="review-rating">
-                <span aria-hidden="true">{{ stars(r.rating) }}</span>
-                <span class="sr-only">{{ r.rating }} out of {{ maxRating }}</span>
-              </p>
-              <p class="review-text">“{{ r.review }}”</p>
-              <a class="review-product" [routerLink]="['/products', r.targetId]">{{ r.product!.name }}</a>
-            </li>
-          }
-        </ul>
+    <!-- 10. Reviews: a drifting two-row strip. Labelled example reviews fill it until customers post their own. -->
+    @if (marquee().length) {
+      <ui-section
+        class="block"
+        reveal
+        title="What customers say"
+        [subtitle]="marquee()[marquee().length - 1].example ? 'Example reviews are shown until customers post their own.' : 'Reviews from customers who bought or rented on Eventory.'"
+      >
+        <app-review-marquee [reviews]="marquee()" />
       </ui-section>
     }
   }
@@ -292,6 +310,10 @@
 
 <!-- 11. Closing call to action -->
 <section class="cta" aria-labelledby="cta-title">
+  <!-- Wavy edge (Bridgeway): the navy closing band rises into the page and runs on into the footer. -->
+  <app-section-ridge tone="navy" [seed]="23.9" />
+  <!-- A lighter navy card with a crimson glow, aligned to the footer columns below it. -->
+  <div class="cta-card">
   <div class="cta-copy">
     <p class="cta-eyebrow"><ui-icon name="sparkles" [size]="16" /> Eventory AI</p>
     <h2 id="cta-title">Tell us about your event. We'll plan the rest.</h2>
@@ -299,6 +321,7 @@
   </div>
   <div class="cta-actions">
     <a class="btn btn-primary btn-lg" routerLink="/events/create"><ui-icon name="calendar" [size]="18" /> Create an event</a>
-    <a class="btn btn-lg cta-ghost" routerLink="/register">List your business</a>
+    <a class="btn btn-lg cta-ghost" routerLink="/services">Explore services</a>
+  </div>
   </div>
 </section>

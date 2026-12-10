@@ -46,9 +46,12 @@ import { UiPhoto } from './photo';
         }
       </div>
     </a>
+    <!-- Optional card action (e.g. app-quick-add with the cardAction attribute): outside the link, laid over the photo. -->
+    <div class="action"><ng-content select="[cardAction]" /></div>
   `,
   styles: [`
-    :host { display: block; min-inline-size: 0; }
+    :host { position: relative; display: block; min-inline-size: 0; container-type: inline-size; --pad-x: 0px; }
+    :host-context(app-public-layout) { --pad-x: var(--space-3); }
     /* Public theme (2026-12-09): a white card with a soft shadow when the page defines --elev-card. */
     .card-link {
       display: flex; flex-direction: column; gap: var(--space-3); block-size: 100%;
@@ -61,8 +64,24 @@ import { UiPhoto } from './photo';
     .card-link:hover .title { color: var(--accent); }
     .card-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .media { position: relative; }
-    .media ui-photo { transition: transform var(--motion-base) var(--ease-standard); }
-    .card-link:hover .media ui-photo { transform: scale(1.015); }
+    .media { overflow: hidden; border-radius: var(--radius-md); }
+    .media ui-photo { transition: transform 0.6s var(--ease-standard); }
+    .card-link:hover .media ui-photo, :host(:hover) .media ui-photo { transform: scale(1.05); }
+    /* Card action: hidden until the card is hovered or focused, always shown on touch screens. Placed at the
+       foot of the 4:3 photo: top padding + photo height (card width minus padding, times 3/4) - button - gap. */
+    .action:empty { display: none; }
+    .action {
+      position: absolute; z-index: 2; inset-inline: calc(var(--pad-x) + var(--space-3));
+      inset-block-start: calc(var(--pad-x) + (100cqi - 2 * var(--pad-x)) * 0.75 - 44px - var(--space-3));
+      opacity: 0; transform: translateY(10px);
+      transition: opacity var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-standard);
+    }
+    :host(:hover) .action, .action:focus-within { opacity: 1; transform: none; }
+    @container (max-width: 230px) {
+      .action { inset-inline: calc(var(--pad-x) + var(--space-2)); inset-block-start: calc(var(--pad-x) + (100cqi - 2 * var(--pad-x)) * 0.75 - 36px - var(--space-2)); }
+    }
+    @media (hover: none) { .action { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .action, .media ui-photo { transition: none; } :host(:hover) .media ui-photo, .card-link:hover .media ui-photo { transform: none; } }
     .badge {
       position: absolute; inset-block-start: var(--space-3); inset-inline-start: var(--space-3);
       padding: 4px 10px; border-radius: var(--radius-pill);

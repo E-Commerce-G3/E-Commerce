@@ -58,7 +58,8 @@
 .site-footer {
   background: var(--brand-navy);
   color: var(--brand-on-navy-muted);
-  padding: 72px var(--container-gutter-desktop) 0;
+  /* Bottom room so the fixed "Ask Eventory AI" button never covers the legal bar or the currency switcher. */
+  padding: 72px var(--container-gutter-desktop) 64px;
 }
 .site-footer :focus-visible { outline-color: var(--brand-on-navy); }
 .footer-inner { max-inline-size: 1280px; margin-inline: auto; }
@@ -91,8 +92,11 @@
   .footer-about { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
-  .site-footer { padding: var(--space-8) var(--container-gutter-phone) 72px; }
-  .footer-cols { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block-end: 0; }
-  .footer-col { padding-block: var(--space-6); border-block-end: 1px solid rgba(255, 255, 255, 0.12); }
+  .site-footer { padding: var(--space-8) var(--container-gutter-phone) 136px; }
+  /* Phone: the about block on top, then the link columns two by two instead of one long list. */
+  .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-5); padding-block-end: var(--space-6); }
+  .footer-about { padding-block-end: var(--space-6); border-block-end: 1px solid rgba(255, 255, 255, 0.12); }
+  .footer-col h2 { margin-block-end: var(--space-4); }
+  .footer-col li a { display: inline-flex; align-items: center; min-block-size: 32px; }
   .footer-bar { flex-direction: column-reverse; align-items: flex-start; border-block-start: 0; }
 }

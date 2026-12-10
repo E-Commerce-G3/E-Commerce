@@ -99,7 +99,8 @@
   min-block-size: 40px; padding-inline: var(--space-4);
   border-radius: var(--radius-pill); font-size: var(--text-sm);
   background: var(--brand-navy); color: var(--brand-on-navy);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  /* A light ring keeps the navy pill visible over the navy footer. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
 @media (max-width: 1279px) {

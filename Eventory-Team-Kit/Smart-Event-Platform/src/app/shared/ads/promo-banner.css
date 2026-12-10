@@ -1,0 +1,160 @@
+/* Animated campaign banner (home page ad). Eventory theme: navy scrim, crimson accent, Poppins.
+   Tokens and logical properties only, so it works in RTL. */
+:host { display: block; }
+
+.promo {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg, 20px);
+  background: var(--brand-navy);
+  color: var(--brand-on-navy);
+  box-shadow: var(--elev-card);
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+/* Every slide sits in the same grid cell; only the active one is visible. */
+.slides { display: grid; }
+.slide {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-block-size: clamp(380px, 34vw, 480px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 700ms var(--ease-standard, ease), visibility 0s linear 700ms;
+}
+.slide.active { opacity: 1; visibility: visible; transition: opacity 700ms var(--ease-standard, ease); z-index: 1; }
+
+/* Photo: a slow zoom while the slide is on screen. */
+.slide-photo {
+  position: absolute; inset: 0; z-index: -1;
+  inline-size: 100%; block-size: 100%; object-fit: cover;
+  transform: scale(1.12);
+  transition: transform calc(var(--promo-duration) + 1200ms) linear;
+  user-select: none;
+}
+.slide.active .slide-photo { transform: scale(1); }
+/* A slide that left snaps its photo back once it has faded out, ready for next time. */
+.slide:not(.active) .slide-photo { transition: transform 0s linear 700ms; }
+
+/* Navy scrim from the text side, so the copy always has contrast. */
+.slide::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--brand-navy), transparent 8%) 0%,
+    color-mix(in oklab, var(--brand-navy), transparent 30%) 42%,
+    color-mix(in oklab, var(--brand-navy), transparent 85%) 78%,
+    transparent 100%
+  );
+}
+.slide:dir(rtl)::before { transform: scaleX(-1); }
+
+.slide-copy {
+  position: relative; z-index: 1;
+  display: grid; justify-items: start; gap: var(--space-4);
+  max-inline-size: 560px;
+  padding: var(--space-12, 48px) var(--space-12, 48px) calc(var(--space-12, 48px) + 40px);
+}
+
+/* Copy comes in line by line each time its slide becomes active. */
+.slide-copy > * {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity 250ms var(--ease-standard, ease), transform 250ms var(--ease-standard, ease);
+}
+.slide.active .slide-copy > * {
+  opacity: 1; transform: none;
+  transition: opacity 600ms var(--ease-standard, ease), transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.slide.active .slide-copy > :nth-child(1) { transition-delay: 250ms; }
+.slide.active .slide-copy > :nth-child(2) { transition-delay: 350ms; }
+.slide.active .slide-copy > :nth-child(3) { transition-delay: 450ms; }
+.slide.active .slide-copy > :nth-child(4) { transition-delay: 560ms; }
+
+.slide-tag {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  margin: 0; padding: 6px 14px;
+  border: 1px solid color-mix(in oklab, var(--brand-crimson-light), transparent 40%);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--brand-navy), transparent 40%);
+  color: var(--brand-crimson-light);
+  font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.04em;
+}
+.slide-title {
+  margin: 0;
+  color: var(--brand-on-navy);
+  font-family: var(--font-display); font-size: clamp(28px, 3.4vw, 44px); font-weight: 700; line-height: 1.15;
+}
+.slide-text { margin: 0; max-inline-size: 44ch; color: var(--brand-on-navy-muted); font-size: var(--text-lg); line-height: 1.55; }
+.slide-cta { margin-block-start: var(--space-2); gap: var(--space-2); }
+.slide-cta ui-icon { transition: transform var(--motion-base, 200ms) var(--ease-standard, ease); }
+.slide-cta:hover ui-icon:dir(ltr) { transform: translateX(4px); }
+.slide-cta ui-icon:dir(rtl) { transform: scaleX(-1); }
+.slide-cta:hover ui-icon:dir(rtl) { transform: scaleX(-1) translateX(4px); }
+
+/* Controls: progress dots on one side, pause and arrows on the other. */
+.controls {
+  position: absolute; z-index: 2; inset-inline: 0; inset-block-end: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-4) var(--space-12, 48px) var(--space-5);
+}
+.dots { display: flex; gap: var(--space-2); }
+.dot {
+  position: relative; display: grid; align-items: center;
+  inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.dot::before, .dot-fill {
+  content: ''; grid-area: 1 / 1; block-size: 4px; border-radius: var(--radius-pill);
+}
+.dot::before { background: color-mix(in oklab, var(--brand-on-navy), transparent 65%); }
+.dot-fill { inline-size: 0; background: var(--brand-crimson-light); }
+.dot:hover::before { background: color-mix(in oklab, var(--brand-on-navy), transparent 40%); }
+
+/* The progress bar is the timer: when its animation ends the banner moves on. */
+.dot.active .dot-fill { animation: promo-progress var(--promo-duration) linear forwards; }
+:host(.is-paused) .dot.active .dot-fill { animation-play-state: paused; }
+@keyframes promo-progress { from { inline-size: 0; } to { inline-size: 100%; } }
+
+.arrows { display: flex; gap: var(--space-2); }
+.ctrl {
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
+  border: 1px solid color-mix(in oklab, var(--brand-on-navy), transparent 60%); border-radius: 50%;
+  background: color-mix(in oklab, var(--brand-navy), transparent 45%);
+  color: var(--brand-on-navy); cursor: pointer;
+  transition: background var(--motion-fast, 150ms), border-color var(--motion-fast, 150ms);
+}
+.ctrl:hover { background: var(--brand-crimson); border-color: var(--brand-crimson); }
+.ctrl ui-icon:dir(rtl) { transform: scaleX(-1); }
+.promo :focus-visible { outline: none; box-shadow: 0 0 0 2px var(--brand-navy), 0 0 0 4px var(--brand-on-navy); }
+
+@media (max-width: 767px) {
+  .promo { border-radius: var(--radius-md); }
+  .slide { align-items: end; min-block-size: 460px; }
+  /* Phone: the scrim comes up from the bottom, under the text. */
+  .slide::before, .slide:dir(rtl)::before {
+    transform: none;
+    background: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--brand-navy), transparent 5%) 0%,
+      color-mix(in oklab, var(--brand-navy), transparent 25%) 50%,
+      color-mix(in oklab, var(--brand-navy), transparent 80%) 100%
+    );
+  }
+  .slide-copy { gap: var(--space-3); padding: var(--space-6) var(--space-5) calc(var(--space-5) + 56px); }
+  .slide-text { font-size: var(--text-base); }
+  .slide-cta { inline-size: 100%; justify-content: center; }
+  .controls { padding: var(--space-2) var(--space-4) var(--space-3); }
+  .dot { inline-size: 32px; }
+  .arrows .ctrl:not(:first-child) { display: none; }
+}
+
+/* Reduced motion: no zoom, no sliding copy, no autoplay (the progress bar stays empty). */
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.active { transition: none; }
+  .slide-photo, .slide.active .slide-photo { transform: none; transition: none; }
+  .slide-copy > *, .slide.active .slide-copy > * { opacity: 1; transform: none; transition: none; }
+  .dot.active .dot-fill { animation: none; inline-size: 100%; }
+  .slide-cta ui-icon, .ctrl { transition: none; }
+}
