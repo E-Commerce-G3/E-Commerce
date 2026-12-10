@@ -82,12 +82,15 @@ describe('Login page', () => {
     expect(element(fixture).textContent).toContain('Enter your password.');
   });
 
-  it('shows the camera login option while waiting for a remembered session', async () => {
-    const { fixture } = await setup();
-    const faceLogin = [...element(fixture).querySelectorAll('button')]
+  it('shows the camera login option only once Face ID is set up on this browser', async () => {
+    const { fixture, auth } = await setup();
+    const faceLogin = () => [...element(fixture).querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Log in with Face ID');
-    expect(faceLogin?.disabled).toBe(true);
-    expect(element(fixture).querySelector('#login-face-hint')?.textContent).toBeTruthy();
+    expect(faceLogin()).toBeUndefined();
+
+    auth.faceIdLoginAvailable.set(true);
+    await settle(fixture);
+    expect(faceLogin()).toBeTruthy();
   });
 
   it('logs in with a valid form and goes to the role home page', async () => {

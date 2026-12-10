@@ -8,6 +8,7 @@ import { cameraFaceIdUnavailableReason, CameraFaceIdError } from '../../../servi
 import { PasskeyApi, PasskeyRequestError, type PasskeySummary } from '../../../services/passkey-api';
 import { friendlyAuthError, safeReturnUrl } from '../auth-helpers';
 import { FaceCapture } from '../face-capture';
+import { FaceIdIcon } from '../face-id-icon';
 
 const RESET_SENT_MESSAGE = 'If an account exists for this email, we sent a reset link.';
 
@@ -20,7 +21,7 @@ const REDIRECT_MESSAGES: Record<string, string> = {
 /** Page 36 (P3 Abdallah). All Firebase work goes through AuthService. */
 @Component({
   selector: 'app-login',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, FaceCapture],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, FaceCapture, FaceIdIcon],
   templateUrl: './login.html',
   styleUrl: '../auth-form.css',
   styles: `
@@ -61,9 +62,25 @@ const REDIRECT_MESSAGES: Record<string, string> = {
       gap: var(--space-3);
     }
 
-    .face-settings {
-      padding-block: var(--space-4);
-      border-block: 1px solid var(--c-border);
+    /* Face ID (Eventory theme): a navy button on the login form, a settings card when signed in. */
+    .face-login { border: 0; background: var(--brand-navy); color: var(--brand-on-navy); }
+    .face-login:hover:not(:disabled) { background: color-mix(in oklab, var(--brand-navy), #fff 12%); }
+    .face-login app-face-id-icon { color: var(--brand-crimson-light); }
+    .face-card {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
+      padding: var(--space-4) var(--space-5); border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--surface-warm);
+    }
+    .face-badge { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--brand-navy); color: var(--brand-crimson-light); }
+    .face-copy { display: grid; gap: 2px; }
+    .face-copy h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-display); font-size: var(--text-base); font-weight: 600; }
+    .face-copy p { margin: 0; color: var(--c-muted); font-size: var(--text-sm); line-height: 1.5; }
+    .face-state { padding: 2px 10px; border-radius: var(--radius-pill); background: var(--bg); color: var(--c-muted); font-size: var(--text-xs); font-weight: 600; }
+    .face-card.on .face-state { background: color-mix(in oklab, var(--success), transparent 85%); color: var(--success); }
+    .face-setup { inline-size: auto; min-block-size: 40px; padding-inline: var(--space-5); border-radius: var(--radius-pill); }
+    @media (max-width: 480px) {
+      .face-card { grid-template-columns: auto minmax(0, 1fr); }
+      .face-card > button { grid-column: 1 / -1; }
+      .face-setup { inline-size: 100%; }
     }
   `,
 })

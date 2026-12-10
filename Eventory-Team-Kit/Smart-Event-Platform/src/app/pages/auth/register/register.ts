@@ -27,6 +27,7 @@ import {
   STRENGTH_SEGMENTS,
 } from '../auth-helpers';
 import { FaceCapture } from '../face-capture';
+import { FaceIdIcon } from '../face-id-icon';
 
 const NAME_MIN = 2;
 const NAME_MAX = 100;
@@ -65,7 +66,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 /** Page 37 (P3 Abdallah). Steps: account type → details → company (companies and providers only). */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, FaceCapture],
+  imports: [ReactiveFormsModule, RouterLink, FaceCapture, FaceIdIcon],
   templateUrl: './register.html',
   styleUrl: '../auth-form.css',
   styles: `
@@ -119,11 +120,21 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
     .actions { display: flex; gap: var(--space-3); }
     .actions .button { flex: 1; }
-    .done-panel { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
-    .face-option { padding: var(--space-2) var(--space-4) var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--surface-warm); }
-    .face-option .field-hint { margin-inline-start: calc(1.125rem + var(--space-3)); }
-    .face-opt-in { display: flex; align-items: center; gap: var(--space-3); min-block-size: 44px; font-weight: 600; }
-    .face-opt-in input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--c-text); }
+    /* Face ID (Eventory theme): a navy badge on the final step, and the opt-in as a card. */
+    .done-panel { display: grid; justify-items: center; gap: var(--space-3); max-inline-size: 26rem; margin-inline: auto; text-align: center; }
+    .done-panel .auth-subtitle { margin: 0 0 var(--space-2); }
+    .face-badge {
+      display: grid; place-items: center; inline-size: 72px; block-size: 72px; margin-block-end: var(--space-2);
+      border-radius: 50%; background: var(--brand-navy); color: var(--brand-crimson-light);
+      box-shadow: 0 0 0 8px color-mix(in oklab, var(--brand-navy), transparent 90%);
+    }
+    .face-badge.on { color: #5dd27a; }
+    .face-option { padding: var(--space-3) var(--space-4); border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--surface-warm); transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease); }
+    .face-option:has(input:checked) { border-color: var(--brand-navy); background: color-mix(in oklab, var(--brand-navy), transparent 94%); }
+    .face-option .field-hint { margin: var(--space-1) 0 0; padding-inline-start: calc(1.125rem + 22px + 2 * var(--space-3)); }
+    .face-opt-in { display: flex; align-items: center; gap: var(--space-3); min-block-size: 44px; font-weight: 600; cursor: pointer; }
+    .face-opt-in input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--brand-navy); }
+    .face-opt-in app-face-id-icon { color: var(--brand-navy); }
 
     @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { .choice { transition: none; } }

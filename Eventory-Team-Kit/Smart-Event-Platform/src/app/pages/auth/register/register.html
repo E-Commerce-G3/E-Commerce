@@ -9,7 +9,9 @@
       </div>
     } @else if (faceSetup()) {
       <div class="done-panel">
+        <span class="face-badge" [class.on]="faceEnrolled()"><app-face-id-icon [size]="30" /></span>
         <h1 id="register-heading">Your account is ready</h1>
+        <p class="auth-subtitle">{{ faceEnrolled() ? 'One last thing is done too.' : 'One optional step: unlock Eventory with your face next time.' }}</p>
         @if (faceEnrolled()) {
           <p class="banner banner-success" role="status">Face ID is on. After logging out, you can unlock this browser with your camera.</p>
           <button class="button button-primary" type="button" (click)="continueAfterRegistration()">Continue to Eventory</button>
@@ -196,6 +198,7 @@
           <div class="face-option">
             <label class="face-opt-in">
               <input type="checkbox" [formControl]="setUpFaceId" aria-describedby="register-face-hint" />
+              <app-face-id-icon [size]="22" />
               Set up Face ID on this browser
             </label>
             <div id="register-face-hint" class="field-hint">

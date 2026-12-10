@@ -37,17 +37,21 @@
           <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="signOut(true)">Sign out completely</button>
         }
       </div>
-      <section class="session-actions face-settings" aria-label="Camera Face ID">
-        @if (faceIdEnabled()) {
-          <p class="field-hint">Face ID is on for this browser.</p>
-          <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="removeFaceId()">Remove Face ID</button>
-        } @else {
-          <button class="button button-outline" type="button" [disabled]="deviceBusy() || !!cameraIssue"
-            [attr.aria-describedby]="cameraIssue ? 'login-face-camera-hint' : null"
-            (click)="openFaceCapture('enroll')">Set up Face ID</button>
-          @if (cameraIssue) {
+      <section class="face-card" [class.on]="faceIdEnabled()" aria-labelledby="face-card-title">
+        <span class="face-badge"><app-face-id-icon [size]="24" /></span>
+        <div class="face-copy">
+          <h2 id="face-card-title">Face ID <span class="face-state">{{ faceIdEnabled() ? 'On' : 'Off' }}</span></h2>
+          <p>{{ faceIdEnabled() ? 'After you log out, unlock Eventory on this browser with your camera.' : 'Use your camera to unlock Eventory on this browser after you log out.' }}</p>
+          @if (cameraIssue && !faceIdEnabled()) {
             <p id="login-face-camera-hint" class="field-hint">{{ cameraIssue }}</p>
           }
+        </div>
+        @if (faceIdEnabled()) {
+          <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="removeFaceId()">Remove Face ID</button>
+        } @else {
+          <button class="button button-outline face-setup" type="button" [disabled]="deviceBusy() || !!cameraIssue"
+            [attr.aria-describedby]="cameraIssue ? 'login-face-camera-hint' : null"
+            (click)="openFaceCapture('enroll')">Set up</button>
         }
       </section>
       @if (passkeyAvailable()) {
@@ -111,12 +115,16 @@
       <p class="or-divider">or</p>
 
       <div class="alt">
-        <button class="button button-outline" type="button"
-          [disabled]="busy() || deviceBusy() || !!cameraIssue || !faceIdLoginAvailable()"
-          [attr.aria-describedby]="cameraIssue || !faceIdLoginAvailable() ? 'login-face-hint' : null"
-          (click)="openFaceCapture('verify')">Log in with Face ID</button>
-        @if (cameraIssue || !faceIdLoginAvailable()) {
-          <p id="login-face-hint" class="field-hint">{{ cameraIssue || 'Set up Face ID after signing in, then use Log out to lock this browser.' }}</p>
+        <!-- Face ID shows only once this browser has it set up (it unlocks a remembered session); setup lives in the
+             signed-in view below, so new visitors never see a button they can't use. -->
+        @if (faceIdLoginAvailable()) {
+          <button class="button face-login" type="button"
+            [disabled]="busy() || deviceBusy() || !!cameraIssue"
+            [attr.aria-describedby]="cameraIssue ? 'login-face-hint' : null"
+            (click)="openFaceCapture('verify')"><app-face-id-icon [size]="22" /> Log in with Face ID</button>
+          @if (cameraIssue) {
+            <p id="login-face-hint" class="field-hint">{{ cameraIssue }}</p>
+          }
         }
 
         @if (!deviceLocked() && passkeyAvailable()) {
