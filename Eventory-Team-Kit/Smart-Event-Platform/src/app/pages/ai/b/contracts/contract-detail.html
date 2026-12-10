@@ -3,22 +3,19 @@
   <div class="no-print"><app-advanced-data-note /></div>
 
   @switch (state()) {
-    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('loading') { <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p> }
     @case ('missing') { <p class="alert alert-danger" role="alert">This contract doesn't exist or isn't yours.</p> }
     @case ('error') { <p class="alert alert-danger" role="alert">The contract could not be loaded. Refresh to try again.</p> }
     @case ('ready') {
       @if (contract(); as c) {
-        <header class="row spread">
-          <div class="stack-2">
-            <p class="eyebrow">Rental contract #{{ c.id }} · {{ statusLabel[c.status] }}</p>
-            <h1>{{ c.title }}</h1>
-            <p class="body-meta">Supplier: {{ companyName() }} · {{ c.startDate }} → {{ c.endDate }}
-              @if (c.rentalId) { · rental #{{ c.rentalId }} }
-              @if (c.rfqId) { · from quote request #{{ c.rfqId }} }
-            </p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm no-print" (click)="print()">Print or save as PDF</button>
-        </header>
+        <ui-page-header [title]="c.title">
+          <span headerMeta class="eyebrow">Rental contract #{{ c.id }} · {{ statusLabel[c.status] }}</span>
+          <button type="button" class="btn btn-outline btn-sm no-print" (click)="print()"><ui-icon name="download" [size]="16" /> Print or save as PDF</button>
+        </ui-page-header>
+        <p class="body-meta">Supplier: {{ companyName() }} · {{ c.startDate }} → {{ c.endDate }}
+          @if (c.rentalId) { · rental #{{ c.rentalId }} }
+          @if (c.rfqId) { · from quote request #{{ c.rfqId }} }
+        </p>
 
         @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
         @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
@@ -122,7 +119,7 @@
               <div class="field"><label for="notes">Notes</label><textarea id="notes" rows="3" maxlength="1000" name="notes" [(ngModel)]="report.notes" placeholder="Visible scratches, missing parts, cleanliness…"></textarea></div>
               @if (c.status === 'signed') {
                 @if (c.deposit.amount > 0 && c.deposit.status !== 'held') { <p class="alert alert-info">Waiting for the customer to pay the deposit before delivery.</p> }
-                <div><button type="button" class="btn btn-primary" (click)="recordDelivery()" [disabled]="!!busy() || (c.deposit.amount > 0 && c.deposit.status !== 'held')">Record delivery</button></div>
+                <div><button type="button" class="btn btn-dark" (click)="recordDelivery()" [disabled]="!!busy() || (c.deposit.amount > 0 && c.deposit.status !== 'held')">Record delivery</button></div>
               } @else {
                 <fieldset class="stack-3">
                   <legend>Deductions from the deposit</legend>
@@ -136,7 +133,7 @@
                   <div><button type="button" class="btn btn-secondary btn-sm" (click)="addDeduction()">Add a deduction</button></div>
                   <p class="body-meta">Refund to the customer: {{ jod((c.deposit.status === 'held' ? c.deposit.amount : 0) - deductionTotal()) }}</p>
                 </fieldset>
-                <div><button type="button" class="btn btn-primary" (click)="recordReturn()" [disabled]="!!busy()">Record return and settle the deposit</button></div>
+                <div><button type="button" class="btn btn-dark" (click)="recordReturn()" [disabled]="!!busy()">Record return and settle the deposit</button></div>
               }
             </div>
           }

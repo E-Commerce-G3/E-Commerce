@@ -1,16 +1,16 @@
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager } from '../../../shared/ui';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import type { Booking } from '../../../models/booking';
 import { AuthService } from '../../../services/auth';
 import { BookingCatalog } from '../../../services/booking-catalog';
 import { BookingsApi } from '../../../services/bookings-api';
-import { sameBookingSlot } from '../../booking-flow/booking-rules';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
   selector: 'app-company-manage-bookings',
-  imports: [BookingSummary],
+  imports: [BookingSummary, UiPageHeader, UiIcon, UiEmptyState, UiPager],
   templateUrl: './company-manage-bookings.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../dashboard.css', './company-manage-bookings.css'],
 })
 export class CompanyManageBookings implements OnInit {
   private readonly auth = inject(AuthService);
@@ -20,6 +20,13 @@ export class CompanyManageBookings implements OnInit {
 
   protected readonly rows = signal<Booking[]>([]);
   protected readonly names = signal<Record<string, string>>({});
+  /** Rework 2026-12-09: requests waiting for an answer first, the rest below. */
+  protected readonly waiting = computed(() => this.rows().filter((b) => b.status === 'pending'));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedWaiting = pagedList(this.waiting, 10);
+  protected readonly others = computed(() => this.rows().filter((b) => b.status !== 'pending'));
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedOthers = pagedList(this.others, 10);
   protected readonly loading = signal(true);
   protected readonly busyId = signal<string | null>(null);
   protected readonly error = signal('');
@@ -54,7 +61,7 @@ export class CompanyManageBookings implements OnInit {
     }
   }
 
-  protected async changeStatus(booking: Booking, status: 'approved' | 'rejected'): Promise<void> {
+  protected async changeStatus(booking: Booking, status: 'approved' | 'rejected' | 'completed' | 'cancelled'): Promise<void> {
     if (this.busyId() || booking.providerId !== this.providerId || !this.providerId) {
       return;
     }
@@ -71,17 +78,10 @@ export class CompanyManageBookings implements OnInit {
         throw new Error('This booking is not part of your company.');
       }
       const current = await this.bookings.find(booking.id);
-      if (!current || current.providerId !== provider.id || current.status !== 'pending') {
+      if (!current || current.providerId !== provider.id || current.status !== booking.status) {
         throw new Error('This request has already changed. Reload your booking requests.');
       }
 
-      if (status === 'approved') {
-        const nearby = await this.bookings.list({ itemId: current.itemId, providerId: provider.id });
-        if (nearby.some((other) => other.id !== current.id && ['approved', 'completed'].includes(other.status) &&
-          sameBookingSlot(current, other))) {
-          throw new Error('You already approved a request for this slot.');
-        }
-      }
       const updated = await this.bookings.updateStatus(current.id, status);
       this.rows.update((rows) => rows.map((row) => row.id === updated.id ? updated : row));
       this.changed.set(`Booking #${updated.id} ${status}.`);

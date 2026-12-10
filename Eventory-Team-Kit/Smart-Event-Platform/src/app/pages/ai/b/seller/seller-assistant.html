@@ -1,9 +1,7 @@
 <div class="adv-page stack-6">
-  <header class="stack-2">
-    <p class="eyebrow">AI · Brief feature 9</p>
-    <h1>Seller assistant</h1>
-    <p class="lead">Upload a photo of a new product. The AI drafts the listing: name, description, category, keywords, visible specifications and a starting price based on similar products. You review everything before publishing.</p>
-  </header>
+  <ui-page-header title="Seller assistant" description="Upload a photo of a new product. The AI drafts the listing: name, description, category, keywords, visible specifications and a starting price based on similar products. You review everything before publishing.">
+    <span headerMeta class="eyebrow">AI · Brief feature 9</span>
+  </ui-page-header>
 
   <section class="card stack-4">
     <h2>1. Photo</h2>
@@ -16,7 +14,7 @@
       <label for="notes">Anything the photo doesn't show (optional)</label>
       <input id="notes" maxlength="500" [(ngModel)]="notes" placeholder="e.g. Sold in sets of 10, aluminium frame, 45 cm seat height" />
     </div>
-    <div><button type="button" class="btn btn-primary" (click)="run()" [disabled]="!!busy() || !photo()">{{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Draft the listing' }}</button></div>
+    <div><button type="button" class="btn" [class.btn-primary]="!draft()" [class.btn-dark]="!!draft()" (click)="run()" [disabled]="!!busy() || !photo()">{{ busy() === 'ai' ? 'Working… (up to 30 s)' : 'Draft the listing' }}</button></div>
     @if (error() && !draft()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
   </section>
 
@@ -33,6 +31,23 @@
             @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
           </select>
           <p class="field-error">{{ errors()['categoryId'] }}</p>
+        </div>
+        <div class="field" [class.invalid]="errors()['deliveryProviderId']">
+          <label for="seller-delivery-provider">Delivery provider</label>
+          <select id="seller-delivery-provider" name="deliveryProviderId" [(ngModel)]="form.deliveryProviderId" required>
+            <option value="">Choose a provider</option>
+            @for (provider of deliveryPartners() ?? []; track provider.id) {
+              <option [value]="provider.id">{{ provider.name }}</option>
+            }
+          </select>
+          @if (availablePartnersError()) {
+            <button type="button" class="btn btn-secondary" (click)="loadPartners()">Reload delivery partners</button>
+          } @else if (deliveryPartners()?.length === 0) {
+            <p class="field-error">An approved delivery partner is required to publish this product.</p>
+            <a routerLink="/company/delivery-partner">Find delivery providers</a>
+          } @else if (errors()['deliveryProviderId']) {
+            <p class="field-error">{{ errors()['deliveryProviderId'] }}</p>
+          }
         </div>
         <div class="field">
           <label for="ot">Offer</label>
@@ -80,7 +95,7 @@
       }
       @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
       <div class="row">
-        <button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish product' }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!!busy() || !deliveryPartners()?.length">{{ busy() === 'publish' ? 'Publishing…' : 'Publish product' }}</button>
         <a routerLink="/company/products" class="btn btn-ghost">Manage products</a>
       </div>
     </form>

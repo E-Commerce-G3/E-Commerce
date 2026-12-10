@@ -75,8 +75,9 @@ export interface P6UserProfileRecord {
 export class P6CompanyDataApi {
   private readonly http = inject(HttpClient);
 
+  /** Products at their listed prices; checkout adds the 15% delivery fee, as on every other page. */
   getProducts(): Observable<P6ProductRecord[]> {
-    return this.readResource(environment.api.products, 'products');
+    return this.readResource<P6ProductRecord>(environment.api.products, 'products');
   }
 
   getReviews(): Observable<P6ReviewRecord[]> {

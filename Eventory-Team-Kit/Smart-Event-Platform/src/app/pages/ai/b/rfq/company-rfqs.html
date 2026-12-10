@@ -1,15 +1,15 @@
 <div class="adv-page stack-6">
-  <header class="stack-2">
-    <p class="eyebrow">Brief feature 22 · RFQ & vendor bidding</p>
-    <h1>Quote requests</h1>
-    <p class="lead">Customers describe their event once and invite suppliers to bid. Send a competitive offer, and answer their questions here.</p>
-  </header>
+  @if (!embedded()) {
+    <ui-page-header title="Quote requests" description="Customers describe their event once and invite suppliers to bid. Send a competitive offer, and answer their questions here.">
+      <span headerMeta class="eyebrow">Brief feature 22 · RFQ & vendor bidding</span>
+    </ui-page-header>
+  }
   <app-advanced-data-note />
 
   @switch (state()) {
-    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('loading') { <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p> }
     @case ('noCompany') { <p class="alert alert-danger" role="alert">No company profile is linked to this account, so you can't send offers.</p> }
-    @case ('error') { <p class="alert alert-danger" role="alert">Quote requests could not be loaded. <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Try again</button></p> }
+    @case ('error') { <p class="alert alert-danger" role="alert">Quote requests could not be loaded. <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button></p> }
     @case ('ready') {
       <div class="split">
         <ul class="list" aria-label="Quote requests">
@@ -35,7 +35,7 @@
             @if (myBid(); as bid) {
               @if (bid.status === 'accepted') {
                 <p class="alert alert-success">The customer accepted your offer of {{ jod(bid.total) }}.
-                  @if (r.contractId) { <a class="btn btn-primary btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
+                  @if (r.contractId) { <a class="btn btn-dark btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
                 </p>
               } @else if (bid.status === 'rejected') {
                 <p class="alert alert-info">The customer chose another offer.</p>
@@ -82,6 +82,13 @@
                 <div class="field"><label for="terms">Terms (delivery, setup, cancellation)</label><textarea id="terms" rows="3" maxlength="1000" name="terms" [(ngModel)]="form.terms"></textarea></div>
                 <div class="field"><label for="note">Message to the customer (optional)</label><textarea id="note" rows="2" maxlength="600" name="note" [(ngModel)]="form.message"></textarea></div>
                 <p><strong>Total: {{ jod(total()) }}</strong> @if (total() > r.budget) { <span class="badge badge-warn">Above the customer's budget</span> }</p>
+                <div class="row">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="checkDraft()" [disabled]="!!busy()">Check my offer with AI</button>
+                  <span class="body-meta">Spots unclear terms and hidden costs before the customer does.</span>
+                </div>
+                @if (draftDoc().length) {
+                  <app-quote-insight #draftInsight [offers]="draftDoc()" [context]="r.title + ', ' + r.attendees + ' guests, customer budget ' + r.budget + ' JOD, event on ' + r.eventDate" heading="AI check of your offer" />
+                }
                 @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
                 @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
                 <div class="row">

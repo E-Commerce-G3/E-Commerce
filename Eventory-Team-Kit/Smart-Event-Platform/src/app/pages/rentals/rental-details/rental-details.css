@@ -1,185 +1,45 @@
-/* Page 11 — Rental Details (GHA-03). Page layout only: buttons, fields, cards, alerts and the
-   sticky .side-card come from the shared src/app/shared/styles/ui.css. Logical properties for RTL. */
+/* Page 11 — Rental Details (GHA-03), redesign v2 (Airbnb listing). .detail-layout / .detail-section
+   from ui.css; reserve card from ui-reserve-card. Tokens only. */
+:host { display: block; max-inline-size: 1280px; margin-inline: auto; }
+p { margin: 0; }
+.breadcrumb { margin-block-end: var(--space-3); }
+.title-row { margin-block-end: var(--space-5); }
+.title-row h1 { margin: 0 0 var(--space-2); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.subline { font-size: var(--text-sm); }
+.subline a { color: var(--fg); font-weight: 600; }
+.cap { text-transform: capitalize; }
+.mosaic { display: block; margin-block-end: var(--space-12); }
+.detail-section h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); font-weight: 600; }
 
-:host {
-  display: block;
-  max-inline-size: var(--container-max);
-  margin-inline: auto;
-}
+.host { display: flex; align-items: center; gap: var(--space-4); }
+.host h2 { margin: 0 0 2px; }
+.host-avatar { display: grid; flex: none; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: var(--text-xl); font-weight: 700; text-transform: uppercase; }
+.lead { color: var(--fg-2); line-height: 1.6; white-space: pre-line; }
 
-h1 {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 500;
-  line-height: var(--leading-tight);
-}
+.terms, .booked { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.terms li { display: flex; align-items: flex-start; gap: var(--space-3); color: var(--fg-2); }
+.terms ui-icon { flex: none; margin-block-start: 2px; }
+.booked li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.booked .range { flex: 1; font-weight: 600; }
 
-h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
+.form { display: grid; gap: var(--space-4); }
+.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--meta); border-radius: var(--radius-md); }
+.dates .field { gap: 0; margin: 0; padding: var(--space-2) var(--space-3); }
+.dates .field + .field { border-inline-start: 1px solid var(--meta); }
+.dates .field label { font-size: 10px; font-weight: 700; }
+.dates .field input:not([type='checkbox']) { min-block-size: 32px; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: var(--text-sm); }
+.dates .field:focus-within { outline: 2px solid var(--fg); outline-offset: -1px; border-radius: var(--radius-md); }
+.dates .field.invalid { background: color-mix(in oklab, var(--danger), transparent 95%); }
+.field-error:empty { display: none; }
 
-p {
-  margin: 0;
-}
+.summary { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
+.summary div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.summary dt { color: var(--fg-2); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.summary dd { margin: 0; white-space: nowrap; }
+.summary .total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-base); font-weight: 700; }
+.summary .total dt { color: var(--fg); text-decoration: none; }
 
-/* ─── Layout: details + sticky rental card ─────────────────────────── */
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
-  gap: var(--space-12);
-  align-items: start;
-}
-
-.info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.photo {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  overflow: hidden;
-}
-
-.photo img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-6);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.facts dt {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.facts dd {
-  margin: 0;
-  font-weight: 500;
-}
-
-.terms,
-.booked {
-  margin: 0;
-  padding-inline-start: var(--space-5);
-  color: var(--fg-2);
-}
-
-.terms li + li,
-.booked li + li {
-  margin-block-start: var(--space-2);
-}
-
-.booked li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-
-
-/* ─── Rental side card (shared .side-card) ─────────────────────────── */
-.price-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.price-line h2 {
-  font-size: var(--text-xl);
-  font-weight: 500;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.dates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--border-soft);
-  font-size: var(--text-sm);
-}
-
-.summary div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.summary dt {
-  color: var(--fg-2);
-}
-
-.summary dd {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.summary .total {
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--border-soft);
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-
-.summary .total dt {
-  color: var(--fg);
-}
-
-/* ─── States ───────────────────────────────────────────────────────── */
-.state {
-  max-inline-size: 560px;
-  margin-inline: auto;
-}
-
-.state.card {
-  align-items: flex-start;
-}
-
-/* ─── Responsive: 1 column below 1024px ────────────────────────────── */
-@media (max-width: 1023px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
-  }
-}
-
-@media (max-width: 639px) {
-  h1 {
-    font-size: var(--text-xl);
-  }
-
-  .dates {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 767px) {
+  .title-row h1 { font-size: var(--text-xl); }
+  .mosaic { margin-block-end: var(--space-6); }
 }

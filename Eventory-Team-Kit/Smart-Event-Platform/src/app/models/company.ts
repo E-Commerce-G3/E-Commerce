@@ -1,5 +1,17 @@
 export type CompanyVisibility = 'visible' | 'hidden';
 
+export type DeliveryPartnershipStatus = 'pending' | 'approved' | 'rejected';
+
+export interface DeliveryPartnership {
+  /** The delivery provider's `companies` id. */
+  providerId: string;
+  status: DeliveryPartnershipStatus;
+  /** ISO date-time. */
+  requestedAt: string;
+  /** ISO date-time of the provider's decision. */
+  respondedAt?: string;
+}
+
 export interface CompanyContactInfo {
   email: string;
   phone: string;
@@ -18,6 +30,10 @@ export interface Company {
   contactInfo: CompanyContactInfo;
   status: CompanyVisibility;
   gallery: string[];
+  /** Service providers only: their service category id (`categories`, type `service`). */
+  categoryId?: string;
+  /** Companies (sellers) only. Each provider appears at most once. */
+  deliveryPartnerships?: DeliveryPartnership[];
 }
 
 export type CreateCompanyInput = Omit<Company, 'id'>;

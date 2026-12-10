@@ -1,92 +1,37 @@
-.layout {
-  display: grid;
-  gap: var(--space-8);
-  align-items: start;
-  margin-block-start: var(--space-6);
-}
+/* Page 03 — Contact, redesign v2 (Airbnb help centre). AI panel classes from saif-ai.css. Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1200px; margin-inline: auto; }
+.hero { margin: var(--space-6) auto var(--space-10, 40px); text-align: center; }
+.hero h1 { margin: 0 0 var(--space-2); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 700; letter-spacing: var(--tracking-display); }
+.hero .lead { margin: 0; color: var(--muted); font-size: var(--text-lg); }
 
-form,
-label {
-  display: grid;
-  gap: var(--space-2);
-}
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.way { display: grid; gap: var(--space-5); margin: 0; padding: var(--space-8); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+.way-head { display: flex; align-items: flex-start; gap: var(--space-4); }
+.way-icon { display: grid; flex: none; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--surface-warm); }
+.way h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-xl); font-weight: 600; }
+.way .muted { margin: 0; font-size: var(--text-sm); }
+.contact-form .btn { justify-self: start; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 
-form {
-  gap: var(--space-5);
-  padding: var(--space-6);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-}
+.faq-block { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--space-12); margin-block: var(--space-16, 64px) var(--space-8); padding-block-start: var(--space-12); border-block-start: 1px solid var(--border); }
+.faq-side h2 { margin: 0 0 var(--space-6); font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em; }
+.details { padding: var(--space-5); border-radius: var(--radius-md); background: var(--surface-warm); }
+.details h3 { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 600; }
+.details p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.faqs { border-block-start: 1px solid var(--border); }
+details { border-block-end: 1px solid var(--border); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-block-size: 64px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary ui-icon { flex: none; transition: transform var(--motion-base) var(--ease-standard); }
+details[open] summary ui-icon { transform: rotate(180deg); }
+summary:hover { text-decoration: underline; }
+details p { margin: 0 0 var(--space-5); color: var(--muted); }
 
-label {
-  font-size: var(--text-sm);
-  font-weight: 500;
+@media (max-width: 1023px) {
+  .ways, .faq-block { grid-template-columns: minmax(0, 1fr); }
+  .faq-block { gap: var(--space-6); }
 }
-
-form .btn {
-  justify-self: start;
-}
-
-.sent {
-  color: color-mix(in srgb, var(--success) 65%, var(--fg));
-}
-
-details {
-  margin-block-end: var(--space-3);
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  padding-block: var(--space-4);
-  font-weight: 500;
-  list-style: none;
-  cursor: pointer;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-summary::after {
-  content: '+';
-  font-size: var(--text-xl);
-  font-weight: 300;
-  line-height: 1;
-  transition: rotate 300ms var(--ease-standard);
-}
-
-details[open] summary::after {
-  rotate: 45deg;
-}
-
-details p {
-  margin: 0;
-  padding-block-end: var(--space-4);
-  color: var(--fg-2);
-}
-
-details[open] p,
-.sent {
-  animation: rise 500ms var(--ease-standard) both;
-}
-
-@media (min-width: 768px) {
-  .layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  }
-}
-
-.side {
-  display: block;
-  inline-size: 100%;
-  block-size: 220px;
-  margin-block-end: var(--space-6);
-  border-radius: var(--radius-lg);
-  object-fit: cover;
+@media (max-width: 639px) {
+  .way { padding: var(--space-5); }
+  .two { grid-template-columns: minmax(0, 1fr); }
 }

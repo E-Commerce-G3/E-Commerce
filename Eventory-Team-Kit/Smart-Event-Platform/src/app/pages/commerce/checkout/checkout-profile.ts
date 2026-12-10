@@ -22,16 +22,18 @@ export class CheckoutProfile {
   }
 }
 
-function normalizeAddresses(value: unknown): SavedAddress[] {
+export function normalizeAddresses(value: unknown): SavedAddress[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) return [];
     const address = entry as Record<string, unknown>;
-    const line1 = text(address['line1']);
+    if (address['kind'] === 'event') return [];
+    const line1 = text(address['addressLine1']) || text(address['line1']);
     const city = text(address['city']);
     if (!line1 || !city) return [];
 
-    return [{ line1, city, line2: text(address['line2']) || undefined, label: text(address['label']) || undefined }];
+    const line2 = text(address['addressLine2']) || text(address['line2']);
+    return [{ line1, city, line2: line2 || undefined, label: text(address['label']) || undefined }];
   });
 }
 

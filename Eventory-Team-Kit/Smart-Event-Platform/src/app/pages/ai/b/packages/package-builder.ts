@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 12 · AI Package Builder (company). The company gives the event type and attendee count;
 // AI proposes a package from its own products and services with an initial total. The company edits
 // items and prices, then publishes it through Lujain's PackagesApi. Agent B.
@@ -12,7 +13,7 @@ import { isAmount, isWholeQuantity, jod, roundJod } from '../advanced/advanced-m
 
 @Component({
   selector: 'app-package-builder',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiPageHeader],
   templateUrl: './package-builder.html',
   styleUrl: '../advanced/advanced.css',
 })
@@ -113,6 +114,6 @@ export class PackageBuilderPage {
   }
 
   protected openServices(): void {
-    void this.router.navigate(['/company/services']);
+    void this.router.navigate(['/provider/services']);
   }
 }

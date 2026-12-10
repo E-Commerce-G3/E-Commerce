@@ -1,0 +1,129 @@
+/*
+ * Eventory theme (2026-12-09), for every page: public, login/register and the four dashboards. Inspired by the team's earlier MasterPiece storefront:
+ * navy header and footer, a crimson accent, Poppins headings and buttons, Open Sans body,
+ * pill buttons, section titles with an accent underline bar and soft-shadow cards.
+ *
+ * Everything here is scoped to the layout host elements, so the AI widgets and dialogs outside a
+ * layout keep the base tokens. Rules under .site-main are public only; rules under
+ * .dashboard-main are dashboards only. The values come from design-system/tokens.css (--brand-*).
+ * Loaded globally through angular.json "styles" (after styles.css) to stay out of the
+ * component style budget.
+ */
+
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) {
+  --accent: var(--brand-crimson);
+  --accent-hover: var(--brand-crimson-hover);
+  --accent-active: var(--brand-crimson-active);
+  --accent-on: var(--brand-on-navy);
+  --fg: var(--brand-navy);
+  --fg-2: var(--brand-navy-2);
+  --font-display: Poppins, "Open Sans", -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Open Sans", -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --elev-card: 0 0 20px rgba(5, 25, 34, 0.08);
+  --elev-card-hover: 0 8px 28px rgba(5, 25, 34, 0.14);
+  display: block;
+  font-family: var(--font-body);
+  color: var(--fg);
+}
+
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) ::selection { background: color-mix(in oklab, var(--brand-crimson), transparent 75%); }
+
+/* Links: navy, crimson on hover. */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) a:hover { color: var(--accent); }
+
+/* ---- Buttons: Poppins, pill ------------------------------------------------ */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn {
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 500;
+  padding-inline: 24px;
+}
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-sm { padding-inline: 16px; }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-primary:hover,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-dark:hover { box-shadow: 0 6px 16px color-mix(in oklab, var(--brand-crimson), transparent 70%); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-dark { background: var(--brand-navy); color: var(--brand-on-navy); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-dark:hover { background: var(--brand-crimson); color: var(--brand-on-navy); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-outline:hover,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .chip[aria-pressed='true'],
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .chip.active { background: var(--accent); border-color: var(--accent); color: var(--brand-on-navy); }
+
+/* ---- Section titles: one accented word, then a short bar ------------------- */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .ui-section h2,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-title {
+  position: relative;
+  padding-block-end: var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .ui-section h2::after,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-title::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 48px;
+  block-size: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-title.center { text-align: center; }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-title.center::after { inset-inline-start: calc(50% - 24px); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-title em,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .mp-accent { font-style: normal; color: var(--accent); }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .ui-section .action { color: var(--accent); }
+
+/* ---- Page header as a banner (MasterPiece "breadcrumb section") ------------ */
+/* Full-bleed light band with a centred title; a page's own headerMeta line stays above it. */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header {
+  margin-inline: calc(50% - 50vw);
+  padding: var(--space-12) calc(50vw - 50%);
+  margin-block: calc(-1 * var(--space-8)) var(--space-8);
+  background: var(--brand-band);
+  text-align: center;
+  justify-items: center;
+}
+
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header .row { flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header .text { display: grid; justify-items: center; }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header p { max-inline-size: 60ch; }
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .ui-page-header .actions { justify-content: center; }
+
+/* ---- Cards: white, soft shadow ---------------------------------------------- */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .card,
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .site-main .side-card {
+  border-color: transparent;
+  box-shadow: var(--elev-card);
+}
+
+/* ---- Badges in the accent ---------------------------------------------------- */
+:is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .badge-accent { background: var(--accent); color: var(--brand-on-navy); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) .btn { transition: none; }
+}
+
+/* ---- Dashboards: same theme, denser ---------------------------------------- */
+/* Page title: Poppins, left aligned, no banner. */
+.dashboard-main .ui-page-header h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: 0; color: var(--fg); }
+.dashboard-main :is(h2, h3) { font-family: var(--font-display); letter-spacing: 0; }
+/* Panels, stat tiles and table cards: white with the soft shadow instead of a hairline. */
+.dashboard-main :is(.panel, .card, .side-card, .ui-stat, .stat) {
+  border-color: transparent;
+  background: var(--bg);
+  box-shadow: var(--elev-card);
+}
+.dashboard-main :is(.ui-stat .value, .stat .stat-value) { font-family: var(--font-display); letter-spacing: 0; }
+.dashboard-main .ui-stat .icon { background: color-mix(in oklab, var(--accent), transparent 90%); color: var(--accent); }
+/* Tabs and chips: crimson for the active one. */
+.dashboard-main .tab:is([aria-selected='true'], [aria-current='page'], .active) { color: var(--accent); }
+.dashboard-main .tab:is([aria-selected='true'], [aria-current='page'], .active)::after { background: var(--accent); }
+.dashboard-main .table th { font-family: var(--font-display); font-weight: 600; color: var(--fg); }

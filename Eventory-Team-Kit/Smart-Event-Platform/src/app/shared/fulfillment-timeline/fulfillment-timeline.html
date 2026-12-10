@@ -1,0 +1,25 @@
+@if (message(); as terminal) {
+  <p class="alert alert-info" role="status">{{ terminal }}</p>
+} @else if (current() >= 0) {
+  <ol class="timeline" [attr.aria-label]="kind() === 'booking' ? 'Booking progress' : 'Delivery progress'">
+    @for (step of steps(); track step.id) {
+      <li [class.reached]="$index <= current()" [attr.aria-current]="$index === current() ? 'step' : null">
+        <span class="marker" aria-hidden="true">{{ $index < current() ? '✓' : '' }}</span>
+        <span>
+          {{ step.id === 'returned' && status() === 'returnedEarly' ? 'Equipment returned early' : step.label }}
+          @if (step.id === 'shipped' && dispatchedAt(); as time) {
+            <time [attr.datetime]="time">{{ time | date:'MMM d, h:mm a':'+0300' }}</time>
+          } @else if (step.id === 'delivered' && deliveredOn(); as date) {
+            <time [attr.datetime]="date">{{ date | date:'MMM d' }}</time>
+          } @else if (step.id === 'received' && receivedAt(); as time) {
+            <time [attr.datetime]="time">{{ time | date:'MMM d, h:mm a':'+0300' }}</time>
+          } @else if (step.id === 'returned' && returnedOn(); as date) {
+            <time [attr.datetime]="date">{{ date | date:'MMM d' }}</time>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="body-meta">Tracking status is unavailable.</p>
+}

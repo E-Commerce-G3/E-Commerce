@@ -1,100 +1,127 @@
-<main class="dashboard-page">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard</p>
+<!-- Page 51 · Admin Dashboard · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<div class="dash">
+  <ui-page-header title="Dashboard" description="What needs your review today, and how the marketplace is doing." />
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Platform overview</p>
-      <h1 id="dashboard-title">Admin Dashboard</h1>
-      <p class="page-description">A live snapshot of the data currently connected to Eventory.</p>
+  @if (anyFailed()) {
+    <div class="alert alert-warn" role="status">
+      <p>Some figures couldn't be loaded and show a dash. Reopen the page to try again.</p>
     </div>
-    <span class="connection-badge">Partial data</span>
-  </header>
+  }
 
-  <section class="section" aria-labelledby="statistics-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Platform statistics</h2>
-        <p>Counts are read from the teams’ APIs. Unavailable data is shown separately from zero.</p>
-      </div>
-    </div>
-
-    <div class="stats-grid">
-      <article class="stat-card category-card" aria-label="Category API record count">
-        <div class="stat-card-top">
-          <span class="metric-icon" aria-hidden="true">CA</span>
-          @if (categoriesLoading()) {
-            <span class="status-pill status-unavailable">Checking API</span>
-          } @else if (categoryError()) {
-            <span class="status-pill status-unavailable">Unavailable</span>
-          } @else {
-            <span class="status-pill status-connected">API connected</span>
-          }
-        </div>
-        <h3>Category API records</h3>
-        @if (categoriesLoading()) {
-          <p class="metric-value metric-loading" role="status">Loading…</p>
-          <p class="metric-caption">Reading the Administration API</p>
-        } @else if (categoryError()) {
-          <p class="metric-value metric-error">Unavailable</p>
-          <p class="metric-caption" role="alert">{{ categoryError() }}</p>
-          <button class="text-button" type="button" (click)="loadCategories()">Retry</button>
-        } @else if (categoryCount() === 0) {
-          <p class="metric-value">0</p>
-          <p class="metric-caption">No records currently returned by the API.</p>
-        } @else {
-          <p class="metric-value">{{ categoryCount() }}</p>
-          <p class="metric-caption">Raw records returned by the API.</p>
-        }
-        <p class="data-note">These records are not verified business categories; the current API data may be random.</p>
-      </article>
-
-      @for (stat of unavailableStats; track stat.label) {
-        <article class="stat-card unavailable-card">
-          <div class="stat-card-top">
-            <span class="metric-icon metric-icon-muted" aria-hidden="true">{{ stat.initials }}</span>
-            <span class="status-pill status-unavailable">Not available</span>
-          </div>
-          <h3>{{ stat.label }}</h3>
-          <p class="metric-value metric-unavailable" aria-label="Not available">—</p>
-          <p class="metric-caption">{{ stat.source }}</p>
-          <p class="data-note">{{ stat.reason }}</p>
-        </article>
-      }
-    </div>
-  </section>
-
-  <section class="lower-grid">
-    <article class="panel activity-panel" aria-labelledby="activity-title">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Latest updates</p>
-          <h2 id="activity-title">Recent activity</h2>
-        </div>
-        <span class="status-pill status-unavailable">Not available</span>
-      </div>
-      <div class="empty-state" role="status">
-        <span class="empty-icon" aria-hidden="true">…</span>
-        <h3>Activity feed is not connected yet</h3>
-        <p>Owner APIs are configured, but their data services are not integrated here. Company approvals also require the Firebase RTDB service.</p>
-      </div>
-    </article>
-
-    <nav class="panel quick-panel" aria-labelledby="quick-links-title">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h2 id="quick-links-title">Quick links</h2>
-        </div>
-      </div>
-      <div class="quick-links">
-        @for (link of quickLinks; track link.route) {
-          <a class="quick-link" [routerLink]="link.route">
-            <span class="quick-icon" aria-hidden="true">{{ link.initials }}</span>
-            <span>{{ link.label }}</span>
-            <span class="link-arrow" aria-hidden="true">→</span>
+  <!-- 1. Needs attention -->
+  <section aria-labelledby="attention-title">
+    <h2 id="attention-title" class="block-title">Needs attention</h2>
+    <ul class="attention">
+      @for (item of attention(); track item.label) {
+        <li>
+          <a class="attention-item" [routerLink]="item.link" [class.has-items]="isNumber(item.value) && item.value > 0">
+            <span class="attention-icon" aria-hidden="true"><ui-icon [name]="item.icon" [size]="20" /></span>
+            <span class="attention-copy">
+              <span class="attention-label">{{ item.label }}</span>
+              <span class="attention-hint">{{ item.hint }}</span>
+            </span>
+            <span class="attention-value">
+              @if (item.value === null) { … } @else if (isNumber(item.value)) { {{ item.value }} } @else { — }
+            </span>
           </a>
-        }
-      </div>
-    </nav>
+        </li>
+      }
+    </ul>
   </section>
-</main>
+
+  <!-- 2. Activity KPIs -->
+  <section class="stats" aria-label="Marketplace activity">
+    <ui-stat label="Purchase sales" icon="chart" [value]="isNumber(sales()) ? (sales() | number: '1.0-2') + ' JOD' : sales() === null ? '…' : '—'" hint="Confirmed, shipped, delivered and completed orders" />
+    <ui-stat label="Orders" icon="cart" [value]="isNumber(orders()) ? orders()! : orders() === null ? '…' : '—'" />
+    <ui-stat label="Rentals" icon="calendar" [value]="isNumber(rentals()) ? rentals()! : rentals() === null ? '…' : '—'" />
+    <ui-stat label="Bookings" icon="party" [value]="isNumber(bookings()) ? bookings()! : bookings() === null ? '…' : '—'" />
+  </section>
+
+  <div class="dash-columns">
+    <!-- 3. Recent activity -->
+    <section class="panel" aria-labelledby="activity-title">
+      <div class="panel-head">
+        <h2 id="activity-title">Recent activity</h2>
+        <a class="btn btn-sm btn-outline" routerLink="/admin/orders-rentals">View all</a>
+      </div>
+      @if (activity().state === 'loading') {
+        <div aria-busy="true">
+          <span class="sr-only">Loading recent orders and rentals…</span>
+          <ui-skeleton-grid variant="row" [count]="4" />
+        </div>
+      } @else if (activity().state === 'error') {
+        <p class="cell-sub">Recent orders and rentals couldn't be loaded.</p>
+      } @else if (activity().entries.length === 0) {
+        <ui-empty-state icon="clock" title="No activity yet" text="New orders and rentals appear here." />
+      } @else {
+        <ul class="activity-list">
+          @for (entry of activity().entries; track entry.key) {
+            <li>
+              <span class="activity-text">
+                <strong>{{ entry.label }}</strong>
+                <span class="cell-sub">{{ entry.detail }}</span>
+              </span>
+              <time class="cell-sub" [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'medium' }}</time>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="side">
+      <!-- 4. Catalog at a glance -->
+      <section class="panel" aria-labelledby="catalog-title">
+        <div class="panel-head"><h2 id="catalog-title">Marketplace at a glance</h2></div>
+        <ul class="glance">
+          @for (row of catalog(); track row.label) {
+            <li>
+              <a [routerLink]="row.link">
+                <span>{{ row.label }}</span>
+                <strong>@if (row.value === null) { … } @else if (isNumber(row.value)) { {{ row.value }} } @else { — }</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- AI feature 27 entry point (Ruaa): the organizer view of the admin's own events. -->
+      <a class="panel events-link" routerLink="/ai/events/all">
+        <span class="attention-icon" aria-hidden="true"><ui-icon name="sparkles" [size]="20" /></span>
+        <span>
+          <strong>Your events overview</strong>
+          <span class="cell-sub">Compare your own events: clashes, budgets and what needs you first.</span>
+        </span>
+        <ui-icon class="chevron" name="chevron-right" [size]="16" />
+      </a>
+    </div>
+  </div>
+
+  <!-- Contact messages (brief 3.4, from the integrate branch): the latest messages sent from the Contact Us page. -->
+  <section class="panel" aria-labelledby="messages-title">
+    <div class="panel-head"><h2 id="messages-title">Contact messages</h2></div>
+    @switch (messages().state) {
+      @case ('loading') {
+        <div aria-busy="true"><span class="sr-only">Loading messages…</span><ui-skeleton-grid variant="row" [count]="3" /></div>
+      }
+      @case ('error') { <p class="cell-sub" role="alert">Messages couldn't be loaded. Reopen the page to try again.</p> }
+      @default {
+        @if (messages().entries.length === 0) {
+          <ui-empty-state icon="message" title="No messages yet" text="Messages sent from the Contact us page appear here." />
+        } @else {
+          <ul class="activity-list">
+            @for (message of messages().entries; track message.id) {
+              <li>
+                <span class="activity-text">
+                  <strong>{{ message.subject }}</strong>
+                  <span class="cell-sub">{{ message.name }} · <a [href]="'mailto:' + message.email">{{ message.email }}</a></span>
+                  <span>{{ message.message }}</span>
+                </span>
+                @if (message.date) { <time class="cell-sub" [attr.datetime]="message.date">{{ message.date | date: 'medium' }}</time> }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+</div>

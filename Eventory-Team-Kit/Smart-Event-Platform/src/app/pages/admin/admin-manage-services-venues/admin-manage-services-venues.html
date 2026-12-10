@@ -1,123 +1,152 @@
-<section class="catalog-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Services &amp; venues</p>
+<!-- Page 55 · Admin Manage Services & Venues · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash catalog-page" aria-label="Services, venues and catering">
+  <ui-page-header title="Services & venues" description="Every service, venue and catering offer from providers on the marketplace." />
+  @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Catalog administration</p>
-      <h1 id="page-title">Manage Services &amp; Venues</h1>
-      <p class="page-description">Review listed services, venues, and catering offers.</p>
+  <section class="panel flush" aria-labelledby="listings-title">
+    <div class="panel-head">
+      <h2 id="listings-title">Listings</h2>
+      <span class="badge badge-muted">{{ visibleRecords().length }} shown</span>
     </div>
-    <span class="page-status">Catalog sources unavailable</span>
-  </header>
 
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Lujain’s catalog services are not integrated</h2>
-      <p>
-        The Services and Venues &amp; Catering API URLs are configured, but their owner models and
-        services are not integrated in this branch. Each listing type is shown separately; no listings
-        or counts are simulated.
-      </p>
-    </div>
-  </div>
-
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Catalog overview</h2>
-        <p>Counts will be calculated independently from each connected listing resource.</p>
-      </div>
-    </div>
-    <div class="stats-grid">
+    <nav class="tabs type-tabs" aria-label="Listing type">
       @for (type of listingTypes; track type.key) {
-        <article class="stat-card">
-          <div class="stat-card-top">
-            <span class="status-badge">Not available</span>
-          </div>
-          <h3>Total {{ type.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">{{ type.resource }} data service is not integrated.</p>
-        </article>
+        <button class="tab" type="button" [class.active]="activeType() === type.key" [attr.aria-pressed]="activeType() === type.key" (click)="selectType(type.key)">{{ type.label }} <span class="count">{{ count(type.key) }}</span></button>
       }
-    </div>
-    <p class="visibility-note">
-      Visible and hidden totals are omitted because the shared contracts do not define listing visibility for these resources.
-    </p>
-  </section>
+    </nav>
 
-  <section class="catalog-panel" aria-labelledby="listings-title">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Marketplace catalog</p>
-        <h2 id="listings-title">Listings</h2>
-      </div>
-      <span class="status-badge">{{ activeListing().label }} unavailable</span>
-    </div>
-
-    <div class="tabs" role="group" aria-label="Listing type">
-      @for (type of listingTypes; track type.key) {
-        <button
-          class="tab"
-          type="button"
-          [attr.aria-pressed]="activeType() === type.key"
-          (click)="selectType(type.key)"
-        >
-          {{ type.label }}
-        </button>
+    <div class="filters" role="group" aria-label="Filter listings">
+      <label class="search">
+        <span class="sr-only">Search {{ activeListing().label.toLowerCase() }}</span>
+        <ui-icon name="search" [size]="16" />
+        <input type="search" placeholder="Search by name" [value]="search()" (input)="search.set($any($event.target).value)" />
+      </label>
+      @if (activeType() === 'services') {
+        <label class="pill"><span>Category</span>
+          <select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+            <option value="">All categories</option>
+            @for (category of categoryOptions(); track category) { <option [value]="category">{{ categoryName(category) }}</option> }
+          </select>
+        </label>
       }
+      <label class="pill"><span>Provider</span>
+        <select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
+          <option value="">All providers</option>
+          @for (provider of providerOptions(); track provider) { <option [value]="provider">{{ providerName(provider) }}</option> }
+        </select>
+      </label>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
     </div>
 
-    <div class="listing-content" aria-live="polite">
-      <p class="listing-description">{{ activeListing().description }}</p>
-
-      <fieldset class="filters" disabled aria-describedby="unavailable-note">
-        <label class="search-field">
-          <span>Search {{ activeListing().label.toLowerCase() }}</span>
-          <input type="search" placeholder="Search by listing name" />
-        </label>
-        <label>
-          <span>Category</span>
-          <select><option value="">All categories</option></select>
-        </label>
-        <label>
-          <span>Provider</span>
-          <select><option value="">All providers</option></select>
-        </label>
-        <label>
-          <span>Listing status</span>
-          <select><option value="">Status contract unavailable</option></select>
-        </label>
-        <button class="button button-secondary" type="button">Reset filters</button>
-      </fieldset>
-
-      <div class="table-scroll">
-        <table>
-          <caption>{{ activeListing().label }} listing information and actions</caption>
-          <thead>
-            <tr>
-              @for (column of activeListing().columns; track column) {
-                <th scope="col">{{ column }}</th>
+    <div aria-live="polite">
+      @if (state(activeType()) === 'loading') {
+        <div class="table-state" aria-busy="true">
+          <span class="sr-only">Loading {{ activeListing().label.toLowerCase() }}…</span>
+          <ui-skeleton-grid variant="row" [count]="4" />
+        </div>
+      } @else if (state(activeType()) === 'error') {
+        <div class="table-state" role="alert">
+          <ui-empty-state icon="alert" title="Couldn’t load this listing type.">
+            <button class="btn btn-dark" type="button" (click)="load(activeType())">Retry</button>
+          </ui-empty-state>
+        </div>
+      } @else if (state(activeType()) === 'unavailable') {
+        <div class="table-state" role="status">
+          <ui-empty-state icon="info" title="These listings aren’t available right now." />
+        </div>
+      } @else if (visibleRecords().length === 0) {
+        <div class="table-state">
+          <ui-empty-state icon="filter" [title]="'No ' + activeListing().label.toLowerCase() + ' match these filters'">
+            <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+          </ui-empty-state>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">{{ activeListing().label }} with provider, price and size</caption>
+            <thead>
+              <tr><th scope="col">Listing</th><th scope="col">Provider</th><th scope="col">{{ activeType() === 'services' ? 'Category' : activeType() === 'venues' ? 'Location' : 'Menu' }}</th><th scope="col">Price</th>@if (activeType() !== 'services') {<th scope="col" class="num">{{ activeType() === 'venues' ? 'Capacity' : 'Minimum order' }}</th>}<th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              @for (item of pagedRecords.items(); track item.id) {
+                <tr>
+                  <td><strong>{{ item.name }}</strong></td>
+                  <td>{{ providerName(item.companyId) }}</td>
+                  <td>{{ contextValue(item) }}</td>
+                  <td>{{ primaryValue(item) }}</td>
+                  @if (activeType() !== 'services') { <td class="num">{{ dimensionValue(item) }}</td> }
+                  <td><div class="row-actions">
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="showDetails(item)">Details</button>
+                    <button class="btn btn-outline btn-sm" type="button" [attr.aria-label]="'Edit ' + item.name" (click)="openAction('edit', item)">Edit</button>
+                    <button class="btn btn-danger btn-sm" type="button" [attr.aria-label]="'Delete ' + item.name" (click)="openAction('delete', item)">Delete</button>
+                  </div></td>
+                </tr>
               }
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td [attr.colspan]="activeListing().columns.length">
-                <div class="table-unavailable" role="status">
-                  <strong>{{ activeListing().label }} cannot be loaded yet</strong>
-                  <span>This is an unavailable data source, not an empty listing collection.</span>
-                  <span>Details and moderation actions require the owner’s models, services, and approved visibility contract.</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="panel-footnote">
-        Provider names need Amani’s companies service. Category options are withheld until the team approves category records. No prices, capacity, booking availability, or listing visibility are changed here.
-      </p>
+            </tbody>
+          </table>
+        </div>
+        <ui-pager [list]="pagedRecords" label="Listing pages" />
+      }
     </div>
   </section>
+
+  <ui-sheet [open]="!!selectedListing()" [title]="selectedListing()?.name ?? ''" (closed)="closeDetails()">
+    @if (selectedListing(); as item) {
+      <div class="dialog-body">
+        <dl class="detail-list">
+          @for (line of detailLines(item); track line) {
+            <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div>
+          }
+        </dl>
+      </div>
+    }
+  </ui-sheet>
+
+  <!-- Edit and delete listings: the save and booking-check logic is the integrate branch's. -->
+  <ui-sheet [open]="!!action()" [title]="action() ? (action()!.mode === 'edit' ? 'Edit ' + action()!.item.name : 'Delete ' + action()!.item.name + '?') : ''" (closed)="closeAction()">
+    @if (action(); as current) {
+      <form class="dialog-body" (ngSubmit)="current.mode === 'edit' ? saveListing() : deleteListing()">
+        @if (current.mode === 'edit') {
+          <div class="field">
+            <label for="listing-name">Listing name</label>
+            <input id="listing-name" name="listingName" [(ngModel)]="draft.name" required [disabled]="busy()" />
+          </div>
+          <div class="field">
+            <label for="listing-price">{{ current.type === 'catering' ? 'Price per person (JOD)' : 'Price (JOD)' }}</label>
+            <input id="listing-price" name="listingPrice" type="number" min="0" step="any" [(ngModel)]="draft.price" required [disabled]="busy()" />
+          </div>
+          @if (current.type !== 'services') {
+            <div class="field">
+              <label for="listing-size">{{ current.type === 'venues' ? 'Capacity' : 'Minimum order' }}</label>
+              <input id="listing-size" name="listingSize" type="number" min="1" step="1" [(ngModel)]="draft.size" required [disabled]="busy()" />
+            </div>
+          }
+          @if (canEditLocation(current.item)) {
+            <div class="field">
+              <label for="listing-location">Location</label>
+              <input id="listing-location" name="listingLocation" [(ngModel)]="draft.location" [disabled]="busy()" />
+            </div>
+          }
+          @if (current.type !== 'catering') {
+            <div class="field">
+              <label for="listing-description">Description</label>
+              <textarea id="listing-description" name="listingDescription" rows="3" [(ngModel)]="draft.description" [disabled]="busy()"></textarea>
+            </div>
+          }
+        } @else {
+          <p>This permanently deletes the listing from Eventory. Listings with a booking can't be deleted.</p>
+        }
+        @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
+        @if (busy()) { <p role="status">{{ current.mode === 'edit' ? 'Saving changes…' : 'Checking bookings and deleting…' }}</p> }
+        <div class="dialog-actions">
+          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="closeAction()">{{ deletionBlocked() ? 'Close' : 'Cancel' }}</button>
+          @if (!deletionBlocked()) {
+            <button class="btn" [class.btn-primary]="current.mode === 'edit'" [class.btn-danger]="current.mode === 'delete'" type="submit" [disabled]="busy()">
+              {{ current.mode === 'edit' ? 'Save changes' : 'Delete listing' }}
+            </button>
+          }
+        </div>
+      </form>
+    }
+  </ui-sheet>
 </section>

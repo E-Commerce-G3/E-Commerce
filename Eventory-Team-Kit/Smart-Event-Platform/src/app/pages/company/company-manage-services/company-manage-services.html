@@ -1,12 +1,19 @@
-<main class="manager">
-  <header>
-    <h1>Manage services</h1>
-    <p>Maintain your services, venues, catering offers, and packages.</p>
-  </header>
+<!-- Manage Services (provider) · Owner: P5 Lujain · Rework 2026-12-09 -->
+<div class="dash">
+  <ui-page-header title="Services" description="Maintain your services, venues, catering offers and packages.">
+    @if (editable()) {
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="open()">
+        <ui-icon name="plus" [size]="16" /> Add listing
+      </button>
+    }
+  </ui-page-header>
+
   <nav class="tabs" aria-label="Listing type">
     @for (tab of tabs; track tab.id) {
       <button
         type="button"
+        class="tab"
+        [class.active]="kind() === tab.id"
         [attr.aria-pressed]="kind() === tab.id"
         [disabled]="saving()"
         (click)="choose(tab.id)"
@@ -15,171 +22,72 @@
       </button>
     }
   </nav>
+
   @if (!editable()) {
-    <p role="status">
-      @if (loading()) {
-        Loading your listings…
-      } @else {
-        No company profile is linked to this account yet, so listings can't be managed.
-      }
-    </p>
+    @if (loading()) {
+      <div class="panel" aria-busy="true">
+        <span class="sr-only">Loading your listings…</span>
+        <ui-skeleton-grid variant="row" [count]="3" />
+      </div>
+    } @else {
+      <div class="panel" role="status">
+        <ui-empty-state icon="building" title="No company profile linked" text="No company profile is linked to this account yet, so listings can't be managed." />
+      </div>
+    }
   } @else {
     @if (api().isDemo) {
-      <p class="demo">Demo workspace · Changes are saved in this browser only.</p>
+      <p class="alert alert-info notice">Demo workspace · Changes are saved in this browser only.</p>
     }
     @if (message()) {
-      <p role="status">{{ message() }}</p>
+      <p class="alert alert-success notice" role="status">{{ message() }}</p>
     }
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+    @if (error() && !editing() && !pendingDelete()) {
+      <p class="alert alert-danger notice" role="alert">{{ error() }}</p>
     }
-    @if (editing()) {
-      <form class="panel" #form="ngForm" (ngSubmit)="save(form)" novalidate>
-        <h2>{{ editingId ? 'Edit listing' : 'Add listing' }}</h2>
-        <fieldset [disabled]="saving()">
-          <label>Name <input name="name" [(ngModel)]="draft.name" required /></label>
-          <label
-            >{{ kind() === 'catering' ? 'Price per guest (JOD)' : 'Price (JOD)' }}
-            <input
-              type="number"
-              name="price"
-              [(ngModel)]="draft.price"
-              min="0"
-              step="0.01"
-              required
-            />
-          </label>
-          @if (kind() === 'services' || kind() === 'venues') {
-            <label>Location <input name="location" [(ngModel)]="draft.location" /></label>
-          }
-          @if (kind() === 'services') {
-            <label>Demo category <input name="category" [(ngModel)]="draft.category" /></label>
-          }
-          @if (kind() !== 'catering') {
-            <label class="wide"
-              >Description <textarea name="description" [(ngModel)]="draft.description"></textarea>
-            </label>
-          }
-          @if (kind() !== 'packages') {
-            <label
-              >Photo URLs, one per line
-              <textarea name="images" [(ngModel)]="draft.images"></textarea>
-            </label>
-            <label
-              >Available dates, one per line
-              <textarea name="dates" placeholder="YYYY-MM-DD" [(ngModel)]="draft.dates"></textarea>
-            </label>
-          }
-          @if (kind() === 'venues' || kind() === 'catering') {
-            <label
-              >{{ kind() === 'venues' ? 'Capacity' : 'Minimum guest count' }}
-              <input
-                type="number"
-                name="capacity"
-                [(ngModel)]="draft.capacity"
-                min="1"
-                step="1"
-                required
-              />
-            </label>
-          }
-          @if (kind() === 'venues') {
-            <label
-              >Event types, one per line
-              <textarea name="eventTypes" [(ngModel)]="draft.eventTypes"></textarea>
-            </label>
-            <label
-              >Amenities, one per line
-              <textarea name="amenities" [(ngModel)]="draft.amenities"></textarea>
-            </label>
-            <label
-              >Services, one per line
-              <textarea name="services" [(ngModel)]="draft.services"></textarea>
-            </label>
-            <label
-              >Equipment, one per line
-              <textarea name="equipment" [(ngModel)]="draft.equipment"></textarea>
-            </label>
-            <label class="wide"
-              >Booking terms <textarea name="terms" [(ngModel)]="draft.terms"></textarea>
-            </label>
-          }
-          @if (kind() === 'catering') {
-            <label class="wide"
-              >Menu items, one per line <textarea name="menu" [(ngModel)]="draft.menu"></textarea>
-            </label>
-          }
-          @if (kind() === 'packages') {
-            <label class="wide"
-              >Package items, one per line
-              <textarea name="items" [(ngModel)]="draft.items" required></textarea>
-            </label>
-          }
-        </fieldset>
-        <div class="actions">
-          <button class="primary" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save listing' }}
-          </button>
-          <button type="button" [disabled]="saving()" (click)="close()">Cancel</button>
-        </div>
-      </form>
-    } @else {
-      @if (pendingDelete(); as entry) {
-        <section class="panel" aria-label="Confirm deletion">
-          <p>
-            Delete <strong>{{ entry.name }}</strong> from this demo catalog?
-          </p>
-          <div class="actions">
-            <button type="button" [disabled]="saving()" (click)="remove(entry)">
-              Confirm deletion
-            </button>
-            <button
-              type="button"
-              [disabled]="saving()"
-              (click)="pendingDelete.set(null); error.set('')"
-            >
-              Cancel
-            </button>
+
+    @if (kind() === 'packages') {
+      <section class="panel" aria-labelledby="package-builder-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="package-builder-title">Build a package with AI</h2>
+            <p>Draft a package from your listings, then review the items and price before publishing.</p>
           </div>
-        </section>
-      }
-      <div class="actions">
-        <button class="primary" type="button" [disabled]="saving()" (click)="open()">
-          Add listing
-        </button>
+          <a class="btn btn-dark btn-sm" routerLink="/provider/ai/package-builder"><ui-icon name="sparkles" [size]="16" /> Build a package</a>
+        </div>
+      </section>
+    }
+
+    @if (loading()) {
+      <div class="panel" aria-busy="true">
+        <span class="sr-only">Loading listings…</span>
+        <ui-skeleton-grid variant="row" [count]="3" />
       </div>
-      @if (loading()) {
-        <p role="status">Loading listings…</p>
-      } @else if (loadError()) {
-        <p class="error" role="alert">Listings could not be loaded.</p>
-        <button type="button" (click)="load()">Try again</button>
-      } @else if (rows().length) {
-        <div class="table">
-          <table>
+    } @else if (loadError()) {
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="Listings could not be loaded" text="Check your connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
+      </div>
+    } @else if (rows().length) {
+      <section class="panel flush" aria-label="Listings">
+        <div class="table-wrap">
+          <table class="table">
             <thead>
               <tr>
                 <th scope="col">Listing</th>
-                <th scope="col">Price (JOD)</th>
-                <th scope="col">Actions</th>
+                <th scope="col" class="num">Price (JOD)</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              @for (entry of rows(); track entry.id) {
+              @for (entry of pagedServices.items(); track entry.id) {
                 <tr>
-                  <th scope="row">{{ entry.name }}</th>
-                  <td>{{ price(entry) }}</td>
+                  <th scope="row" class="cell-title">{{ entry.name }}</th>
+                  <td class="num">{{ price(entry) }}</td>
                   <td>
-                    <div class="actions">
-                      <button type="button" [disabled]="saving()" (click)="open(entry)">
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        [disabled]="saving()"
-                        (click)="pendingDelete.set(entry); error.set('')"
-                      >
-                        Delete
-                      </button>
+                    <div class="row-actions">
+                      <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="open(entry)">Edit</button>
+                      <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="pendingDelete.set(entry); error.set('')">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -187,9 +95,177 @@
             </tbody>
           </table>
         </div>
-      } @else {
-        <p>No listings yet.</p>
-      }
+        <ui-pager [list]="pagedServices" label="Service pages" />
+      </section>
+    } @else {
+      <div class="panel">
+        <ui-empty-state icon="services" title="No listings yet" text="Add your first listing so customers can find and book it.">
+          <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="open()">Add listing</button>
+        </ui-empty-state>
+      </div>
     }
+
+    <!-- Add / edit listing -->
+    <ui-sheet [open]="editing()" [title]="(editingId ? 'Edit ' : 'Add ') + formNoun()" size="lg" (closed)="!saving() && close()">
+      @if (editing()) {
+        <form class="listing-form" #form="ngForm" (ngSubmit)="save(form)" novalidate>
+          <fieldset class="form-grid" [disabled]="saving()">
+            <div class="field">
+              <label for="listing-name">Name</label>
+              <input id="listing-name" name="name" [(ngModel)]="draft.name" required />
+            </div>
+            <div class="field">
+              <label for="listing-price">{{ kind() === 'catering' ? 'Price per guest (JOD)' : 'Price (JOD)' }}</label>
+              <input
+                id="listing-price"
+                type="number"
+                name="price"
+                [(ngModel)]="draft.price"
+                min="0"
+                step="0.01"
+                required
+              />
+            </div>
+            @if (kind() !== 'packages') {
+              <div class="field">
+                <label for="listing-location">{{ kind() === 'services' ? 'Covered locations (comma-separated)' : kind() === 'catering' ? 'Delivery areas (comma-separated)' : 'Location' }}</label>
+                <input id="listing-location" name="location" [(ngModel)]="draft.location" [placeholder]="kind() === 'catering' ? 'e.g. Amman, Zarqa, Irbid' : ''" />
+              </div>
+            }
+            @if (kind() === 'services') {
+              <div class="field">
+                <label for="listing-category">Category</label>
+                <select id="listing-category" name="category" [(ngModel)]="draft.category" required>
+                  <option value="" disabled>Choose a service category</option>
+                  @for (category of serviceCategories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+                @if (categoriesFailed()) {
+                  <span class="field-error" role="alert">Categories could not be loaded.</span>
+                }
+              </div>
+            }
+            @if (kind() !== 'catering') {
+              <div class="field span-all">
+                <label for="listing-description">Description</label>
+                <textarea id="listing-description" name="description" [(ngModel)]="draft.description"></textarea>
+              </div>
+            }
+            @if (kind() === 'services') {
+              <div class="field span-all">
+                <label for="listing-scope">Service scope (what is included)</label>
+                <textarea id="listing-scope" name="scope" [(ngModel)]="draft.scope"></textarea>
+              </div>
+            }
+            @if (kind() !== 'packages') {
+              <div class="field">
+                <label for="listing-images">Photo URLs, one per line</label>
+                <textarea id="listing-images" name="images" [(ngModel)]="draft.images"></textarea>
+              </div>
+              <div class="field availability" [class.invalid]="dateError()">
+                <label for="listing-available-date">Available dates</label>
+                <div class="date-picker">
+                  <input
+                    #dateInput
+                    id="listing-available-date"
+                    type="date"
+                    [attr.aria-invalid]="dateError() ? 'true' : null"
+                    [attr.aria-describedby]="dateError() ? 'listing-date-error' : null"
+                    (input)="dateError.set('')"
+                  />
+                  <button class="btn btn-outline" type="button" (click)="addDate()">Add date</button>
+                </div>
+                @if (dateError()) {
+                  <p class="field-error" id="listing-date-error" role="alert">{{ dateError() }}</p>
+                }
+                @if (draft.dates.length) {
+                  <ul class="chips date-list" aria-label="Selected dates">
+                    @for (date of draft.dates; track date) {
+                      @let displayDate = validDate(date) ? (date | date: 'd MMM y') : date;
+                      <li class="chip">
+                        <span>{{ displayDate }}</span>
+                        <button class="chip-remove" type="button" [attr.aria-label]="'Remove ' + displayDate" (click)="removeDate(date)">×</button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+            @if (kind() === 'venues' || kind() === 'catering') {
+              <div class="field">
+                <label for="listing-capacity">{{ kind() === 'venues' ? 'Capacity' : 'Minimum guest count' }}</label>
+                <input
+                  id="listing-capacity"
+                  type="number"
+                  name="capacity"
+                  [(ngModel)]="draft.capacity"
+                  min="1"
+                  step="1"
+                  required
+                />
+              </div>
+            }
+            @if (kind() === 'venues') {
+              <div class="field">
+                <label for="listing-event-types">Event types, one per line</label>
+                <textarea id="listing-event-types" name="eventTypes" [(ngModel)]="draft.eventTypes"></textarea>
+              </div>
+              <div class="field">
+                <label for="listing-amenities">Amenities, one per line</label>
+                <textarea id="listing-amenities" name="amenities" [(ngModel)]="draft.amenities"></textarea>
+              </div>
+              <div class="field">
+                <label for="listing-services">Services, one per line</label>
+                <textarea id="listing-services" name="services" [(ngModel)]="draft.services"></textarea>
+              </div>
+              <div class="field">
+                <label for="listing-equipment">Equipment, one per line</label>
+                <textarea id="listing-equipment" name="equipment" [(ngModel)]="draft.equipment"></textarea>
+              </div>
+              <div class="field span-all">
+                <label for="listing-terms">Booking terms</label>
+                <textarea id="listing-terms" name="terms" [(ngModel)]="draft.terms"></textarea>
+              </div>
+            }
+            @if (kind() === 'catering') {
+              <div class="field span-all">
+                <label for="listing-menu">Menu items, one per line</label>
+                <textarea id="listing-menu" name="menu" [(ngModel)]="draft.menu"></textarea>
+              </div>
+            }
+            @if (kind() === 'packages') {
+              <div class="field span-all">
+                <label for="listing-items">Package items, one per line</label>
+                <textarea id="listing-items" name="items" [(ngModel)]="draft.items" required></textarea>
+              </div>
+            }
+          </fieldset>
+          @if (error()) {
+            <p class="alert alert-danger" role="alert">{{ error() }}</p>
+          }
+          <div class="form-actions sheet-actions">
+            <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save listing' }}
+            </button>
+          </div>
+        </form>
+      }
+    </ui-sheet>
+
+    <!-- Delete confirmation -->
+    <ui-sheet [open]="!!pendingDelete()" title="Delete listing" (closed)="saving() || pendingDelete.set(null); saving() || error.set('')">
+      @if (pendingDelete(); as entry) {
+        <p>Delete <strong>{{ entry.name }}</strong>{{ api().isDemo ? ' from this demo catalog' : '' }}? Customers won't be able to book it anymore.</p>
+        @if (error()) {
+          <p class="alert alert-danger" role="alert">{{ error() }}</p>
+        }
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="pendingDelete.set(null); error.set('')">Cancel</button>
+          <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="remove(entry)">Confirm deletion</button>
+        </div>
+      }
+    </ui-sheet>
   }
-</main>
+</div>

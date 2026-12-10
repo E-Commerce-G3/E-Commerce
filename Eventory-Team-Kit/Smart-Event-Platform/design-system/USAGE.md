@@ -1,4 +1,4 @@
-# Meta (Store) Usage
+# Airbnb Usage
 
 Design System 2.0 package guide for OpenDesign agents and reviewers.
 
@@ -12,10 +12,10 @@ Design System 2.0 package guide for OpenDesign agents and reviewers.
 
 ## Design Highlights
 
-- Photography-first retail design where products are the visual heroes, not UI
-- Binary surface strategy: pure white for information, deep dark for immersive product moments
-- Pill-shaped CTAs in saturated blue create unmistakable action points
-- Optimistic VF typeface with OpenType ss01/ss02 features brings geometric warmth
+- Rausch coral-pink (`#ff385c`) as a single-accent brand color, used only for primary CTAs and the search button
+- Full-bleed photography at 4:3 / 16:9 with gentle corner rounding (14–20px) as the primary visual vocabulary
+- 3D rendered category icons paired with typographic tabs — the one place the system allows illustration
+- Circular `50%` icon buttons (back arrow, share, favorite, carousel arrows) scattered throughout
 
 ## Do
 

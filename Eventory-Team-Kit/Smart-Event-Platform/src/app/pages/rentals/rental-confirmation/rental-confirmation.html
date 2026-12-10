@@ -1,81 +1,88 @@
-<!-- Page 13 — Rental Confirmation · Owner: P2 — Ghaith · Task: GHA-05 (tasks/ghaith.md) -->
+<!-- Page 13 — Rental Confirmation · Owner: P2 — Ghaith · Task: GHA-05 (tasks/ghaith.md) · Redesign v2 (Airbnb
+     "request sent"): centred check, title and number; trip details with icons beside a receipt card; actions. -->
 @switch (state()) {
   @case ('loading') {
-    <p class="state" role="status">Loading your rental…</p>
+    <ui-skeleton-grid variant="row" [count]="3" />
   }
   @case ('error') {
-    <section class="card state" role="alert">
-      <h1>We couldn't load this rental</h1>
-      <p class="body-muted">Check your connection and try again.</p>
-      <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
-    </section>
+    <h1 class="sr-only">Rental confirmation</h1>
+    <ui-empty-state icon="alert" title="We couldn't load this rental" text="Check your connection and try again.">
+      <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
+    </ui-empty-state>
   }
   @case ('notFound') {
-    <section class="card state">
-      <h1>Rental not found</h1>
-      <p class="body-muted">We couldn't find a rental with this number.</p>
-      <a class="btn btn-primary" routerLink="/account/rentals">Go to My Rentals</a>
-    </section>
+    <h1 class="sr-only">Rental not found</h1>
+    <ui-empty-state icon="search" title="Rental not found" text="We couldn't find a rental with this number.">
+      <a class="btn btn-dark" routerLink="/account/rentals">Go to My Rentals</a>
+    </ui-empty-state>
   }
   @case ('ready') {
     @let r = rental()!;
-    <section class="card confirm" aria-labelledby="confirm-title">
-      <header class="head">
-        <span class="check" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        </span>
-        <div class="stack-2">
-          <h1 id="confirm-title">{{ r.status === 'pending' ? 'Rental request sent' : 'Your rental' }}</h1>
-          <p class="body-muted">Rental number <strong class="number">#{{ r.id }}</strong></p>
-        </div>
-        <app-status-badge class="badge-slot" [status]="r.status" kind="rental" />
+    <section class="confirm" aria-labelledby="confirm-title">
+      <header class="hero">
+        <span class="check" aria-hidden="true"><ui-icon name="check" [size]="32" /></span>
+        <h1 id="confirm-title">{{ r.status === 'pending' ? 'Rental request sent' : 'Your rental' }}</h1>
+        <p class="body-muted">Rental number <strong class="number">#{{ r.id }}</strong></p>
+        <app-status-badge [status]="r.status" kind="rental" />
       </header>
 
-      @if (nextStep()) {
-        <p class="next">{{ nextStep() }}</p>
-      }
+      <div class="grid">
+        <div class="trip">
+          @if (nextStep()) {
+            <p class="next"><ui-icon name="info" [size]="18" /> {{ nextStep() }}</p>
+          }
+          <dl class="details">
+            <div>
+              <ui-icon name="box" [size]="22" />
+              <dt>Equipment</dt>
+              <dd>{{ r.productName || product()?.name || 'Rented equipment' }} <span class="body-meta">× {{ r.quantity }}</span></dd>
+            </div>
+            <div>
+              <ui-icon name="building" [size]="22" />
+              <dt>Company</dt>
+              <dd>{{ companyName() }}</dd>
+            </div>
+            <div>
+              <ui-icon name="calendar" [size]="22" />
+              <dt>Rental period</dt>
+              <dd>
+                {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
+                <span class="body-meta">({{ days() }} {{ days() === 1 ? 'day' : 'days' }})</span>
+              </dd>
+            </div>
+          </dl>
+          @if (!product()) {
+            <p class="body-meta sample-note">The product name appears when the Products API can be reached.</p>
+          }
+        </div>
 
-      <dl class="details">
-        <div>
-          <dt>Equipment</dt>
-          <dd>{{ product()?.name ?? 'Product ' + r.productId }} <span class="body-meta">× {{ r.quantity }}</span></dd>
-        </div>
-        <div>
-          <dt>Company</dt>
-          <dd>{{ companyName() }}</dd>
-        </div>
-        <div>
-          <dt>Rental period</dt>
-          <dd>
-            {{ dateLabel(r.startDate) }} – {{ dateLabel(r.endDate) }}
-            <span class="body-meta">({{ days() }} {{ days() === 1 ? 'day' : 'days' }})</span>
-          </dd>
-        </div>
-      </dl>
-
-      <dl class="summary" aria-label="Cost">
-        <div>
-          <dt>Rental and delivery</dt>
-          <dd>{{ money(r.totalPrice) }}</dd>
-        </div>
-        <div>
-          <dt>Deposit <span class="body-meta">(refundable)</span></dt>
-          <dd>{{ money(r.deposit) }}</dd>
-        </div>
-        <div class="total">
-          <dt>Total</dt>
-          <dd>{{ money(r.totalPrice + r.deposit) }}</dd>
-        </div>
-      </dl>
-
-      <div class="actions">
-        <a class="btn btn-primary" routerLink="/account/rentals">Go to My Rentals</a>
-        <a class="btn btn-secondary" [routerLink]="['/account/rentals', r.id]">View rental details</a>
+        <aside class="receipt">
+          <h2>Price details</h2>
+          <dl class="summary" aria-label="Cost">
+            <div>
+              <dt>{{ r.delivery ? 'Rental subtotal' : 'Rental and delivery' }}</dt>
+              <dd>{{ money(r.totalPrice - (r.delivery?.fee ?? 0)) }}</dd>
+            </div>
+            @if (r.delivery) {
+              <div><dt>Delivery (15%)</dt><dd>{{ money(r.delivery.fee) }}</dd></div>
+            }
+            <div>
+              <dt>Deposit <span class="body-meta">(refundable)</span></dt>
+              <dd>{{ money(r.deposit) }}</dd>
+            </div>
+            <div class="total">
+              <dt>Total</dt>
+              <dd>{{ money(r.totalPrice + r.deposit) }}</dd>
+            </div>
+          </dl>
+          <app-currency-note />
+        </aside>
       </div>
 
-      @if (!product()) {
-        <p class="body-meta sample-note">The product name appears when the Products API can be reached.</p>
-      }
+      <div class="actions">
+        <a class="btn btn-dark btn-lg" routerLink="/account/rentals">Go to My Rentals</a>
+        <a class="btn btn-outline btn-lg" [routerLink]="['/account/rentals', r.id]">View rental details</a>
+      </div>
     </section>
   }
 }

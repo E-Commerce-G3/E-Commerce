@@ -1,28 +1,30 @@
-<section class="flow-page flow-narrow" aria-labelledby="my-bookings-heading">
-  <header class="flow-heading">
-    <h1 id="my-bookings-heading">My bookings</h1>
-    <a class="flow-button secondary" routerLink="/services">Browse services</a>
-  </header>
+<!-- My bookings (page 19) · Owner: P3 — Abdallah (P5 Lujain's listings) · Rework 2026-12-09: page header, type tabs
+     with counts, booking cards with status. -->
+<section class="acc acc-wide" aria-label="My bookings">
+  <ui-page-header title="My bookings" description="Your requests for services, venues and catering, and what the providers answered." />
   @if (loading()) {
-    <p class="flow-message" role="status">Loading your bookings…</p>
+    <ui-skeleton-grid variant="row" [count]="3" />
   } @else if (error()) {
-    <p class="flow-message flow-error" role="alert">{{ error() }}</p>
-    <button class="flow-button secondary" type="button" (click)="reload()">Try again</button>
+    <ui-empty-state icon="alert" title="Bookings could not be loaded" [text]="error()">
+      <button class="btn btn-dark" type="button" (click)="reload()">Try again</button>
+    </ui-empty-state>
   } @else if (!rows().length) {
-    <p class="flow-message">You haven’t requested any bookings yet.</p>
+    <ui-empty-state icon="calendar" title="No bookings yet" text="When you request a service, venue or catering, it shows up here with its status.">
+      <a class="btn btn-primary" routerLink="/venues">Find a venue</a>
+    </ui-empty-state>
   } @else {
-    <div class="flow-field">
-      <label for="booking-type-filter">Booking type</label>
-      <select id="booking-type-filter" [value]="filter()" (change)="filter.set($any($event.target).value)">
-        <option value="">All types</option><option value="service">Service</option>
-        <option value="venue">Venue</option><option value="catering">Catering</option>
-      </select>
-    </div>
-    <ul class="flow-list">
+    <nav class="tabs" aria-label="Booking type">
+      @for (t of types; track t.value) {
+        <button type="button" class="tab" [class.active]="filter() === t.value" [attr.aria-pressed]="filter() === t.value" (click)="filter.set(t.value)">
+          {{ t.label }} <span class="count">{{ counts()[t.value] }}</span>
+        </button>
+      }
+    </nav>
+    <ul class="acc-list">
       @for (booking of visibleRows(); track booking.id) {
         <li><app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''" [showEventLink]="true" /></li>
       } @empty {
-        <li class="flow-message">No bookings of this type.</li>
+        <li><ui-empty-state icon="calendar" title="No bookings of this type" /></li>
       }
     </ul>
   }

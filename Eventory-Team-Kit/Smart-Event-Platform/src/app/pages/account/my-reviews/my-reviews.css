@@ -1,38 +1,11 @@
-.reviews-page { max-inline-size: 900px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-desktop) var(--space-12); }
-.reviews-page header h1 { margin: 0; font-size: var(--text-2xl); }
-.reviews-page header > p:last-child { color: var(--fg-2); }
-.eyebrow { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
-.demo-note { margin-block: var(--space-5); padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg-2); }
-.review-list { display: grid; gap: var(--space-4); }
-.review-card { padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); }
-.review-meta, .review-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
-.review-meta { color: var(--muted); font-size: var(--text-sm); }
-.review-text { margin-block: var(--space-4); }
-.field { display: grid; gap: var(--space-2); margin-block: var(--space-4); font-size: var(--text-sm); }
-.field textarea { min-block-size: 100px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
-.primary-button, .text-button { min-block-size: 44px; padding-inline: var(--space-4); border-radius: var(--radius-pill); font: inherit; cursor: pointer; }
-.primary-button { border: 0; background: var(--accent); color: var(--accent-on); }
-.text-button { border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
-.danger-action { color: var(--danger); }
-.empty-state { padding: var(--space-8); border: 1px solid var(--border-soft); border-radius: var(--radius-md); text-align: center; }
-.page-heading h1 { margin-block: 0; font-size: var(--text-2xl); }
-.integration-note, .state-panel { margin-block: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface); }
-.integration-note h2 { margin-block: 0; font-size: var(--text-lg); }
-.integration-note p { margin-block-end: 0; color: var(--fg-2); }
-.review-card { display: grid; gap: var(--space-3); }
-.preview-badge { display: inline-flex; min-block-size: 32px; align-items: center; padding-inline: var(--space-3); border-radius: var(--radius-pill); background: var(--surface); color: var(--fg); font-weight: 700; }
-.review-meta > span:last-child { text-align: end; }
-.review-actions { justify-content: start; flex-wrap: wrap; }
-.primary-button, .text-button, .danger-button { min-block-size: 44px; padding-inline: var(--space-4); border-radius: var(--radius-pill); font: inherit; cursor: pointer; }
-.primary-button { border: 0; background: var(--accent); color: var(--accent-on); }
-.text-button { border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
-.danger-action, .error-message { color: var(--danger); }
-.error-message { padding: var(--space-3) var(--space-4); }
-.state-panel { color: var(--fg-2); text-align: center; }
-.dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-4); background: rgb(0 0 0 / 42%); }
-.confirm-dialog { inline-size: min(100%, 480px); padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg); }
-.confirm-dialog h2 { margin-block-start: 0; font-size: var(--text-lg); }
-.dialog-actions { display: flex; justify-content: end; gap: var(--space-3); margin-block-start: var(--space-5); }
-.danger-button { border: 0; background: var(--danger); color: var(--bg); }
-@media (max-width: 767px) { .reviews-page { padding: var(--space-6) var(--container-gutter-phone) var(--space-8); } .review-card { padding: var(--space-4); } .review-meta { align-items: start; flex-direction: column; } }
-@media (max-width: 767px) { .review-actions button, .dialog-actions button { flex: 1; } .dialog-actions { justify-content: stretch; } }
+/* Page 40 · My reviews. Shared classes from ui.css and ../account.css. */
+.review-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.review { gap: var(--space-3); padding: var(--space-5); }
+.review-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.stars { color: var(--fg); letter-spacing: 0.08em; }
+.review-text { flex: 1; margin: 0; color: var(--fg-2); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.spacer { flex: 1; }
+.open-link { color: var(--fg); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; }
+.edit-body { display: grid; gap: var(--space-4); }
+.edit-body > p { margin: 0; justify-self: start; }

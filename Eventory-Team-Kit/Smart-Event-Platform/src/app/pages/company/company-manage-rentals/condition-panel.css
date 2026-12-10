@@ -1,0 +1,9 @@
+/* Page 43 · #11 Condition Checker inside its sheet (redesign v2). */
+.condition { display: grid; gap: var(--space-4); min-inline-size: 0; }
+.condition-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.condition-title:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.confirmed { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.confirmed h4 { margin: 0; font-size: var(--text-base); font-weight: 700; }
+.confirmed p { margin: 0; }
+.confirmed ul { margin: 0; padding-inline-start: var(--space-5); }
+.confirmed .form-actions { justify-content: flex-start; }

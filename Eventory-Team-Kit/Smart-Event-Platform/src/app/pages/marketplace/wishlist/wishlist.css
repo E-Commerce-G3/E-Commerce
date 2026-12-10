@@ -1,56 +1,24 @@
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  margin-block-start: var(--space-6);
-  padding: 0;
-  list-style: none;
-}
+/* Page 09 — Wishlist. Page header from UiPageHeader. Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1760px; margin-inline: auto; }
 
-.photo {
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
+.group + .group { margin-block-start: var(--space-12); }
+.group h2 { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-5); font-size: var(--text-xl); font-weight: 600; text-transform: capitalize; }
+.group h2 span { color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
 
-.no-photo {
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
+.saved { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.media { position: relative; margin-block-end: var(--space-2); }
+.heart {
+  position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2);
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--accent-on); cursor: pointer;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+  transition: transform var(--motion-fast) var(--ease-standard);
 }
-
-.body {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  padding: var(--space-5);
-}
-
-.body h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-.body p {
-  margin: 0;
-}
-
-.body .btn {
-  margin-block-start: var(--space-3);
-}
-
-@media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
+.heart ::ng-deep svg { fill: var(--accent); }
+.heart:hover { transform: scale(1.08); }
+.heart:active { transform: scale(0.92); }
+.heart:disabled { opacity: 0.6; cursor: default; }
+.title { margin: 0; overflow: hidden; font-size: var(--text-base); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.title a { color: var(--fg); text-decoration: none; }
+.title a:hover { text-decoration: underline; }
+.note { margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }

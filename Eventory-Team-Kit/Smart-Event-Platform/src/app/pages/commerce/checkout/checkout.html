@@ -1,27 +1,26 @@
+<!-- Page 31 — Checkout · Owner: P1 — Ahmad · Redesign v2 (Shopify checkout): steps bar, numbered information
+     sections on a white column and the order summary on a soft side pane (sticky), mobile total bar. -->
 <section class="checkout" aria-labelledby="checkout-heading">
-  <header class="checkout-header">
-    <h1 id="checkout-heading">Checkout</h1>
-    <a class="back-link" routerLink="/cart" [queryParams]="testParams">
-      <span aria-hidden="true">←</span> Back to cart
-    </a>
+  <header class="head">
+    <ui-steps [steps]="['Cart', 'Information', 'Payment']" [current]="1" />
+    <div class="head-row">
+      <h1 id="checkout-heading">Checkout</h1>
+      <a class="back" routerLink="/cart"><ui-icon name="chevron-left" [size]="16" /> Back to cart</a>
+    </div>
+    @if (guest) {
+      <p class="guest-note">Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }">Log in</a> to use your saved details, or continue as a guest. You’ll sign in when you place the order.</p>
+    }
   </header>
 
-  @if (needsSignIn) {
-    <div class="panel state">
-      <h2>Sign in to check out</h2>
-      <a class="btn btn-primary" routerLink="/login">Sign in</a>
-    </div>
-  } @else if (loading()) {
-    <p class="panel state" role="status">Loading checkout…</p>
+  @if (loading()) {
+    <ui-skeleton-grid variant="row" [count]="4" />
   } @else if (loadError()) {
-    <div class="panel state">
-      <h2>We couldn’t load checkout</h2>
-      <p role="alert">Check your connection and try again.</p>
-      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
-    </div>
+    <ui-empty-state icon="alert" title="We couldn’t load checkout" text="Check your connection and try again.">
+      <button class="btn btn-dark" type="button" (click)="load()">Try again</button>
+    </ui-empty-state>
   } @else {
     @if (needsReview) {
-      <div class="panel feedback" role="status">
+      <div class="alert alert-warn feedback" role="status">
         @if (completedOrders.length) {
           <p>Orders already placed: {{ completedOrders.join(', ') }}.</p>
         }
@@ -29,34 +28,32 @@
       </div>
     }
     @if (message()) {
-      <p class="panel feedback" role="alert">{{ message() }}</p>
-    } @else if (submitted() && (contact.invalid || (selectedAddress() === 'manual' && delivery.invalid))) {
-      <p class="panel feedback" role="alert">Check the highlighted contact and delivery details.</p>
+      <p class="alert alert-danger feedback" role="alert">{{ message() }}</p>
+    } @else if (submitted() && (contact.invalid || delivery.invalid)) {
+      <p class="alert alert-danger feedback" role="alert">Check the highlighted contact and delivery details.</p>
     }
     @if (!lines().length) {
-      <div class="panel state">
-        <h2>Your purchase cart is empty</h2>
-        <p>Choose products to buy before checking out.</p>
-        <a class="btn btn-primary" routerLink="/products">Browse products</a>
-      </div>
+      <ui-empty-state icon="cart" title="Your purchase cart is empty" text="Choose products to buy before checking out.">
+        <a class="btn btn-primary" routerLink="/products">Browse equipment</a>
+      </ui-empty-state>
     } @else {
-      <form class="checkout-layout" novalidate (submit)="$event.preventDefault(); continueToPayment()">
-        <fieldset class="checkout-details" [disabled]="continuing()">
-          <section class="panel details" aria-labelledby="contact-heading">
-            <h2 id="contact-heading">Customer information</h2>
+      <form id="checkout-form" class="layout" novalidate (submit)="$event.preventDefault(); continueToPayment()">
+        <fieldset class="steps" [disabled]="continuing()">
+          <section class="step" aria-labelledby="contact-heading">
+            <h2 id="contact-heading"><span class="n">1</span> Customer information</h2>
             <div class="fields">
               @for (field of contactFields; track field.autocomplete; let index = $index) {
                 <ng-container *ngTemplateOutlet="inputField; context: { $implicit: field, id: 'contact-' + index }" />
               }
             </div>
           </section>
-          <section class="panel details" aria-labelledby="delivery-heading">
-            <h2 id="delivery-heading">Delivery address</h2>
+          <section class="step" aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading"><span class="n">2</span> Delivery address</h2>
             @if (savedAddresses().length) {
               <div class="field">
                 <label for="saved-address">Saved address</label>
                 <select #addressSelect id="saved-address" [value]="selectedAddress()"
-                  (change)="selectedAddress.set(addressSelect.value)">
+                  (change)="useAddress(addressSelect.value)">
                   @for (address of savedAddresses(); track $index) {
                     <option [value]="$index">{{ address.label ? address.label + ' · ' : '' }}{{ address.line1 }}, {{ address.city }}</option>
                   }
@@ -64,36 +61,29 @@
                 </select>
               </div>
             }
-            @if (selectedAddress() === 'manual') {
-              <div class="fields">
-                @for (field of deliveryFields; track field.autocomplete; let index = $index) {
-                  <ng-container *ngTemplateOutlet="inputField; context: { $implicit: field, id: 'delivery-' + index }" />
-                }
-              </div>
-            } @else if (savedAddresses()[+selectedAddress()]; as address) {
-              <p class="address-preview">{{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}, {{ address.city }}</p>
-            }
+            <app-delivery-address-fields [address]="delivery" />
           </section>
+          <button class="btn btn-primary btn-lg go" type="submit" [disabled]="continuing() || !summary().valid">
+            {{ continuing() ? 'Checking availability…' : 'Continue to payment' }}
+          </button>
         </fieldset>
 
-        <section class="panel summary" aria-labelledby="summary-heading">
-          <h2 id="summary-heading">Order summary</h2>
-          <ul class="checkout-items">
+        <aside class="pane" aria-labelledby="summary-heading">
+          <div class="pane-inner">
+            <h2 id="summary-heading">Order summary</h2>
+            <ul class="items">
             @for (line of lines(); track line.key) {
               <li>
-                <div class="thumbnail">
-                  @if (line.product?.images?.[0]; as image) {
-                    @if (!failedImages().has(image)) {
-                      <img [src]="image" alt="" (error)="markImageUnavailable(image)">
-                    }
-                  }
-                </div>
+                <span class="thumb">
+                  <ui-photo [src]="line.product?.images?.[0]" [label]="line.product?.name ?? ''" ratio="1/1" />
+                  <span class="qty-badge">{{ line.item.quantity }}</span>
+                </span>
                 <div class="line-detail">
                   <h3>{{ line.product?.name ?? 'Unavailable product' }}</h3>
                   @if (line.product?.companyId; as seller) {
                     <p>{{ sellerNames().get(seller) || 'Seller #' + seller }}</p>
                   }
-                  <p>Qty {{ line.item.quantity }} @if (line.unitPrice !== null) { · {{ line.unitPrice | number:'1.2-3' }} JOD each }</p>
+                  <p>Qty {{ line.item.quantity }} @if (line.unitPrice !== null) { · {{ line.unitPrice | money }} each }</p>
                   @if (line.issue) {
                     <p class="error">{{ line.issue }}</p>
                   } @else if (!line.product?.companyId?.trim() || !line.product?.name?.trim()) {
@@ -101,28 +91,29 @@
                   }
                 </div>
                 @if (line.totalFils !== null && line.product?.companyId?.trim() && line.product?.name?.trim()) {
-                  <strong>{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
+                  <strong>{{ line.totalFils / 1000 | money }}</strong>
                 }
               </li>
             }
-          </ul>
-
-          <dl class="costs">
-            <div><dt>Subtotal</dt><dd>{{ summary().subtotal | number:'1.2-3' }} JOD</dd></div>
-            <div><dt>Delivery</dt><dd>{{ summary().deliveryFee | number:'1.2-3' }} JOD</dd></div>
-            <div class="total"><dt>Total</dt><dd>{{ summary().total | number:'1.2-3' }} JOD</dd></div>
-          </dl>
-          @if (summary().sellers.length > 1) {
-            <p class="hint">Delivery is charged once per seller.</p>
-          }
-          @if (!summary().valid) {
-            <p class="error">Return to your cart to resolve unavailable items.</p>
-          }
-          <button class="btn btn-primary" type="submit" [disabled]="continuing() || !summary().valid">
-            {{ continuing() ? 'Checking availability…' : 'Continue to Payment' }}
-          </button>
-        </section>
+            </ul>
+            <dl class="summary-list">
+              <div><dt>Subtotal</dt><dd>{{ summary().subtotal | money }}</dd></div>
+              <div><dt>Delivery (15%)</dt><dd>{{ summary().deliveryFee | money }}</dd></div>
+              <div class="total"><dt>Total</dt><dd>{{ summary().total | money }}</dd></div>
+            </dl>
+            <p class="body-meta">Each seller's delivery partner charges 15% of that seller's items.</p>
+            <app-currency-note />
+            @if (!summary().valid) {
+              <p class="error">Return to your cart to resolve unavailable items.</p>
+            }
+          </div>
+        </aside>
       </form>
+
+      <ui-sticky-bar>
+        <span barInfo><strong>{{ summary().total | money }}</strong> total</span>
+        <button class="btn btn-primary" type="submit" form="checkout-form" [disabled]="continuing() || !summary().valid">{{ continuing() ? 'Checking…' : 'Continue' }}</button>
+      </ui-sticky-bar>
     }
   }
 </section>
@@ -136,7 +127,7 @@
       [attr.aria-invalid]="invalid ? 'true' : null"
       [attr.aria-describedby]="invalid ? id + '-error' : null">
     @if (invalid) {
-      <p [id]="id + '-error'" class="error">{{ field.message }}</p>
+      <p [id]="id + '-error'" class="field-error">{{ field.message }}</p>
     }
   </div>
 </ng-template>

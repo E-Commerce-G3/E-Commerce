@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 15 · AI Visual Product Search (customer). Upload a photo of a chair, light or stage seen
 // elsewhere; AI identifies it and shows similar products with companies, prices and rent/buy
 // actions (shared AI cards). Agent B.
@@ -11,14 +12,12 @@ import { AiCards } from '../../../../shared/ai/ai-cards';
 
 @Component({
   selector: 'app-visual-search',
-  imports: [FormsModule, RouterLink, AiCards],
+  imports: [FormsModule, RouterLink, AiCards, UiPageHeader],
   template: `
     <div class="adv-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 15</p>
-        <h1>Search by photo</h1>
-        <p class="lead">Saw a chair, light or stage you liked somewhere else? Upload a photo and we'll find similar items on Eventory to rent or buy.</p>
-      </header>
+      <ui-page-header title="Search by photo" description="Saw a chair, light or stage you liked somewhere else? Upload a photo and we'll find similar items on Eventory to rent or buy.">
+        <span headerMeta class="eyebrow">AI · Brief feature 15</span>
+      </ui-page-header>
       <section class="card stack-4">
         <div class="grid-2">
           <div class="field">
@@ -51,7 +50,7 @@ import { AiCards } from '../../../../shared/ai/ai-cards';
             <div class="card stack-2">
               <p>No similar products are listed on Eventory yet.</p>
               <div class="row">
-                <a routerLink="/rfqs/new" class="btn btn-primary btn-sm">Ask suppliers for a quote</a>
+                <a routerLink="/rfqs/new" class="btn btn-dark btn-sm">Ask suppliers for a quote</a>
                 <a routerLink="/products" class="btn btn-secondary btn-sm">Browse all products</a>
               </div>
             </div>

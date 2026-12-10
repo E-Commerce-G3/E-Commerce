@@ -1,177 +1,200 @@
-<section class="shopping-cart" aria-labelledby="cart-heading">
-  <header class="cart-header">
-    <h1 id="cart-heading">Shopping Cart</h1>
-    @if (!needsSignIn && !loadError() && !loading() && lines().length) {
-      <a class="text-action" routerLink="/products">Continue shopping <span aria-hidden="true">→</span></a>
+<!-- Page 30 · Shopping Cart · Owner: P1 Ahmad · AHM-02 · Redesign v2 (Shopify cart on Airbnb tokens) -->
+<section class="page cart" aria-labelledby="cart-heading">
+  <header class="cart-head">
+    <div>
+      <h1 id="cart-heading">Your cart</h1>
+      @if (!loadError() && !loading() && lines().length) {
+        <p class="muted">{{ lines().length }} {{ lines().length === 1 ? 'item' : 'items' }}</p>
+      }
+    </div>
+    @if (!loadError() && !loading() && lines().length) {
+      <a class="cart-continue" routerLink="/products">Continue shopping <ui-icon name="arrow-right" [size]="16" /></a>
     }
   </header>
 
-  @if (needsSignIn) {
-    <div class="state-panel">
-      <h2>Sign in to see your cart</h2>
-      <a class="btn btn-primary" routerLink="/login">Sign in</a>
-      <a class="text-action" routerLink="/products">Continue shopping</a>
+  @if (loading()) {
+    <div class="cart-layout">
+      <ui-skeleton-grid variant="row" [count]="3" />
+      <div class="sk-summary" aria-hidden="true"></div>
     </div>
-  } @else if (loading()) {
-    <p class="state-panel" role="status">Loading your cart…</p>
   } @else if (loadError()) {
-    <div class="state-panel">
-      <h2>We couldn’t load your cart</h2>
-      <p role="alert">Check your connection and try again.</p>
-      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
+    <div role="alert">
+      <ui-empty-state icon="alert" title="We couldn’t load your cart" text="Check your connection and try again.">
+        <button class="btn btn-dark" type="button" (click)="load()">Try again</button>
+      </ui-empty-state>
     </div>
   } @else {
     @if (actionError()) {
-      <div class="feedback" role="alert">
+      <div class="alert alert-danger cart-alert" role="alert">
         <p>{{ actionError() }}</p>
-        <button class="btn btn-secondary" type="button" (click)="load()">Refresh cart</button>
+        <button class="btn btn-outline btn-sm" type="button" (click)="load()">Refresh cart</button>
       </div>
     }
-    <div class="visually-hidden" role="status">{{ notice() }}</div>
+    <div class="sr-only" role="status">{{ notice() }}</div>
+
     @if (!lines().length) {
-      <div class="state-panel">
-        <h2>Your cart is empty</h2>
-        <p>Find equipment and supplies for your next event.</p>
-        <a class="btn btn-primary" routerLink="/products">Browse products</a>
-      </div>
+      <ui-empty-state icon="cart" title="Your cart is empty" text="Find equipment and supplies for your next event.">
+        <a class="btn btn-primary" routerLink="/products">Browse equipment</a>
+      </ui-empty-state>
     } @else {
-      <div class="cart-layout">
-        <div class="cart-selections">
+      <div class="cart-layout" [class.single]="!purchaseLines().length">
+        <div class="cart-main">
+          <!-- Purchases, one block per seller -->
           @if (purchaseLines().length) {
-            <section aria-labelledby="purchase-heading">
+            <section class="cart-block" aria-labelledby="purchase-heading">
               <h2 id="purchase-heading">Purchases</h2>
-              <ul class="cart-items">
-                @for (line of purchaseLines(); track line.key) {
-                  <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line }" /></li>
-                }
-              </ul>
+              @for (group of purchaseGroups(); track group.companyId) {
+                <div class="seller">
+                  <p class="seller-head">
+                    <ui-icon name="building" [size]="16" />
+                    <span>Sold by <strong>{{ group.name }}</strong></span>
+                  </p>
+                  <ul class="lines">
+                    @for (line of group.lines; track line.key) {
+                      <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line, showSeller: false }" /></li>
+                    }
+                  </ul>
+                </div>
+              }
             </section>
           }
 
+          <!-- Rentals, one block per date range, each with its own checkout -->
           @if (rentalGroups().length) {
-            <section aria-labelledby="rental-heading">
+            <section class="cart-block" aria-labelledby="rental-heading">
               <h2 id="rental-heading">Rentals</h2>
               @for (group of rentalGroups(); track group.cart.id) {
-                <section class="rental-group" aria-label="Rental selection">
+                <div class="seller rental" role="group" aria-label="Rental selection">
                   @if (group.cart.rentalDates && group.days !== null) {
-                    <div class="rental-period">
+                    <p class="seller-head">
+                      <ui-icon name="calendar" [size]="16" />
                       <span>
                         <time [attr.datetime]="group.cart.rentalDates.startDate">{{ group.cart.rentalDates.startDate + 'T00:00:00Z' | date:'d MMM y':'UTC' }}</time>
-                        <span aria-hidden="true"> – </span><span class="visually-hidden"> to </span>
+                        <span aria-hidden="true"> – </span><span class="sr-only"> to </span>
                         <time [attr.datetime]="group.cart.rentalDates.endDate">{{ group.cart.rentalDates.endDate + 'T00:00:00Z' | date:'d MMM y':'UTC' }}</time>
                       </span>
-                      <strong>{{ group.days }} {{ group.days === 1 ? 'day' : 'days' }}</strong>
-                    </div>
+                      <strong class="days">{{ group.days }} {{ group.days === 1 ? 'day' : 'days' }}</strong>
+                    </p>
                   }
-                  <ul class="cart-items">
+                  <ul class="lines">
                     @for (line of group.lines; track line.key) {
-                      <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line }" /></li>
+                      <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: line, showSeller: true }" /></li>
                     }
                   </ul>
-                  <div class="rental-summary">
+                  <div class="rental-foot">
                     <div>
-                      <p>Rental estimate</p>
-                      <strong>{{ group.total | number:'1.2-3' }} JOD</strong>
+                      <p class="muted">Rental estimate</p>
+                      <strong>{{ group.total | money }}</strong>
                     </div>
                     <button
-                      class="btn btn-secondary" type="button"
+                      class="btn btn-dark" type="button"
                       [disabled]="pending() !== null || !group.available"
                       (click)="checkout(group.cart.id)"
                     >Rental checkout</button>
                   </div>
-                </section>
+                </div>
               }
             </section>
           }
         </div>
 
+        <!-- Order summary (purchases) -->
         @if (purchaseLines().length) {
-          <aside class="summary" aria-labelledby="summary-heading">
+          <aside class="cart-summary" aria-labelledby="summary-heading">
             <h2 id="summary-heading">Order summary</h2>
-            <div class="summary-total">
-              <span>Purchase subtotal</span>
-              <strong>{{ purchaseTotal() | number:'1.2-3' }} JOD</strong>
-            </div>
-            <p>Delivery is calculated at checkout.</p>
+            <dl class="sum">
+              <div><dt>Subtotal · {{ purchaseUnits() }} {{ purchaseUnits() === 1 ? 'unit' : 'units' }}</dt><dd>{{ purchaseTotal() | money }}</dd></div>
+              <div><dt>Delivery (15%)</dt><dd>At checkout</dd></div>
+              <div class="total"><dt>Items total</dt><dd>{{ purchaseTotal() | money }}</dd></div>
+            </dl>
+            <app-currency-note />
             @if (!purchaseAvailable()) {
-              <p class="problem">Update or remove unavailable items to continue.</p>
+              <p class="problem" role="alert">Update or remove unavailable items to continue.</p>
             }
+            <button
+              class="btn btn-primary btn-lg btn-block" type="button"
+              [disabled]="pending() !== null || !purchaseAvailable()"
+              (click)="checkout()"
+            >Check out</button>
+            <p class="trust"><ui-icon name="shield" [size]="16" /> Each seller's delivery partner adds 15% at checkout. Payments are test only.</p>
+          </aside>
+
+          <ui-sticky-bar>
+            <p barInfo class="bar-total"><span class="muted">Total</span> <strong>{{ purchaseTotal() | money }}</strong></p>
             <button
               class="btn btn-primary" type="button"
               [disabled]="pending() !== null || !purchaseAvailable()"
               (click)="checkout()"
-            >Checkout</button>
-          </aside>
+            >Check out</button>
+          </ui-sticky-bar>
         }
       </div>
     }
+
+    <!-- #3 Equipment Recommendation and #6 Shopping Assistant, collapsed until asked. One instance
+         for the empty and the filled cart, so the conversation survives the first add. -->
+    <app-cart-ai-panel class="cart-ai" [class.empty]="!lines().length" [lines]="aiLines()" [guest]="guest" (added)="aiAdded()" />
   }
 </section>
 
-<ng-template #itemRow let-line>
-  <article class="cart-card">
-    <div class="product-photo">
-      @if (line.product?.images?.[0]; as image) {
-        @if (!failedImages().has(image)) {
-          <img [src]="image" alt="" (error)="markImageUnavailable(image)">
-        }
-      }
-    </div>
+<ng-template #itemRow let-line let-showSeller="showSeller">
+  <article class="line" [class.has-issue]="!!line.issue">
+    <a class="line-photo" [routerLink]="line.product ? ['/products', line.product.id] : null" [attr.aria-hidden]="true" tabindex="-1">
+      <ui-photo [src]="line.product?.images?.[0] ?? null" [label]="line.product?.name ?? '?'" ratio="1/1" />
+    </a>
 
-    <div class="item-detail">
-      <div class="item-heading">
-        <h3>
-          @if (line.product; as product) {
-            <a [routerLink]="['/products', product.id]">{{ product.name }}</a>
-          } @else {
-            Unavailable product
-          }
-        </h3>
-        @if (line.totalFils !== null) {
-          <strong>{{ line.totalFils / 1000 | number:'1.2-3' }} JOD</strong>
-        }
-      </div>
-
-      @if (line.product?.companyId; as seller) {
-        <p class="unit-price">{{ sellerNames().get(seller) || 'Seller #' + seller }}</p>
-      }
-      @if (line.unitPrice !== null) {
-        <p class="unit-price">
-          {{ line.unitPrice | number:'1.2-3' }} JOD {{ line.cart.type === 'rent' ? 'per day' : 'each' }}
-        </p>
-      }
-      @if (line.issue) {
-        <p class="problem">{{ line.issue }}</p>
-      } @else {
-        <p class="availability">{{ line.stock }} available</p>
-      }
-
-      <div class="item-actions">
-        <div>
-          @if (line.unitPrice !== null && line.days !== null && line.stock > 0) {
-            <form class="quantity-form" novalidate
-              (submit)="$event.preventDefault(); updateQuantity(line, quantityInput)">
-              <div class="field" [class.invalid]="quantityErrors()[line.key]">
-                <label [for]="'quantity-' + line.key">Quantity</label>
-                <input #quantityInput
-                  [id]="'quantity-' + line.key" type="number" inputmode="numeric" min="1" step="1"
-                  [max]="line.stock" [value]="line.item.quantity" [disabled]="pending() !== null"
-                  [attr.aria-invalid]="quantityErrors()[line.key] ? 'true' : null"
-                  [attr.aria-describedby]="quantityErrors()[line.key] ? 'quantity-error-' + line.key : null">
-              </div>
-              <button class="btn btn-secondary" type="submit" [disabled]="pending() !== null">Update</button>
-            </form>
-            @if (quantityErrors()[line.key]; as error) {
-              <p class="problem" role="alert" [id]="'quantity-error-' + line.key">{{ error }}</p>
+    <div class="line-body">
+      <div class="line-top">
+        <div class="line-info">
+          <h3>
+            @if (line.product; as product) {
+              <a [routerLink]="['/products', product.id]">{{ product.name }}</a>
+            } @else {
+              Unavailable product
             }
+          </h3>
+          @if (showSeller && line.product?.companyId; as seller) {
+            <p class="muted">{{ sellerNames().get(seller) || 'Eventory partner' }}</p>
+          }
+          @if (line.unitPrice !== null) {
+            <p class="muted">{{ line.unitPrice | money }} {{ line.cart.type === 'rent' ? 'per day' : 'each' }}</p>
+          }
+          @if (line.issue) {
+            <p class="problem"><ui-icon name="alert" [size]="14" /> {{ line.issue }}</p>
           } @else {
-            <p class="availability">Quantity {{ line.item.quantity }}</p>
+            <p class="stock">{{ line.stock }} available</p>
           }
         </div>
-        <button class="text-action" type="button"
-          [attr.aria-label]="'Remove ' + (line.product?.name ?? 'unavailable product')"
-          [disabled]="pending() !== null" (click)="remove(line)">Remove</button>
+        @if (line.totalFils !== null) {
+          <strong class="line-total">{{ line.totalFils / 1000 | money }}</strong>
+        }
       </div>
+
+      <div class="line-actions">
+        @if (line.unitPrice !== null && line.days !== null && line.stock > 0) {
+          <form class="qty-form" novalidate
+            (submit)="$event.preventDefault(); updateQuantity(line, quantityInput)">
+            <label [for]="'quantity-' + line.key">Qty</label>
+            <input #quantityInput
+              [class.invalid]="quantityErrors()[line.key]"
+              [id]="'quantity-' + line.key" type="number" inputmode="numeric" min="1" step="1"
+              [max]="line.stock" [value]="line.item.quantity" [disabled]="pending() !== null"
+              [attr.aria-invalid]="quantityErrors()[line.key] ? 'true' : null"
+              [attr.aria-describedby]="quantityErrors()[line.key] ? 'quantity-error-' + line.key : null">
+            <button class="btn btn-outline btn-sm" type="submit" [disabled]="pending() !== null">Update</button>
+          </form>
+        } @else {
+          <p class="muted">Quantity {{ line.item.quantity }}</p>
+        }
+        <button class="line-remove" type="button"
+          [attr.aria-label]="'Remove ' + (line.product?.name ?? 'unavailable product')"
+          [disabled]="pending() !== null" (click)="remove(line)">
+          <ui-icon name="trash" [size]="16" /><span>Remove</span>
+        </button>
+      </div>
+      @if (quantityErrors()[line.key]; as error) {
+        <p class="problem" role="alert" [id]="'quantity-error-' + line.key">{{ error }}</p>
+      }
     </div>
   </article>
 </ng-template>

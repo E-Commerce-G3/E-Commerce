@@ -4,7 +4,8 @@ import * as data from './data.ts';
 import type { ToolDefinition } from './llm.ts';
 
 // ---- Rental rules: same values as src/app/services/rental-rules.ts (GHA-02, Ghaith) ----
-export const RENTAL_DELIVERY_FEE = 5;
+// Integration 2026-12-09: delivery is paid through the 15% in customer prices, so the fee is 0.
+export const RENTAL_DELIVERY_FEE = 0;
 export const RENTAL_DEPOSIT_RATE = 0.2;
 const BLOCKING_STATUSES = ['approved', 'delivered'];
 const DAY_MS = 86_400_000;
@@ -159,7 +160,7 @@ function matches(text: string, query: string): number {
 }
 
 export async function searchProducts(args: { query?: string; offer_type?: string; max_sale_price?: number; max_daily_price?: number; limit?: number }) {
-  const [all, names, cats] = await Promise.all([data.products(), companyNames(), data.categories().catch(() => [])]);
+  const [all, names, cats] = await Promise.all([data.customerProducts(), companyNames(), data.categories().catch(() => [])]);
   const catName = new Map(cats.map((c: any) => [String(c.id), String(c.name ?? '')]));
   const query = String(args.query ?? '');
   return all
@@ -289,7 +290,7 @@ export async function cardsFromToolResults(
       checked.set(String(args.product_id), { quantity, startDate: args.start_date, endDate: args.end_date });
     }
   }
-  const [allProducts, names] = await Promise.all([data.products(), companyNames()]);
+  const [allProducts, names] = await Promise.all([data.customerProducts(), companyNames()]);
   const productById = new Map(allProducts.map((p: any) => [String(p.id), p]));
   const seen = new Set<string>();
   const cards: Card[] = [];

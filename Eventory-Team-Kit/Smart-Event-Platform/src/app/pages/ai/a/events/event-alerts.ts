@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 28: Real-Time Notifications & Alerts. Agent A.
 // Reminders and warnings computed from the customer's own records (no model), refreshed every minute
 // while the page is open. "Mark as read" is remembered in this browser.
@@ -22,15 +23,13 @@ const REFRESH_MS = 60_000;
 
 @Component({
   selector: 'app-event-alerts',
-  imports: [RouterLink, EventsNav],
+  imports: [RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 28</p>
-        <h1>Alerts</h1>
-        <p class="lead">Reminders and warnings from your own bookings, rentals and orders. This page checks again every minute.</p>
-      </header>
+      <ui-page-header title="Alerts" description="Reminders and warnings from your own bookings, rentals and orders. This page checks again every minute.">
+        <span headerMeta class="eyebrow">My events · Brief feature 28</span>
+      </ui-page-header>
       <app-events-nav current="ai/events/alerts" />
 
       @if (signedIn() === false) {
@@ -42,7 +41,7 @@ const REFRESH_MS = 60_000;
         <div class="ai-form-actions">
           <div class="ai-tabs" role="tablist" aria-label="Filter alerts">
             @for (f of filters; track f) {
-              <button class="btn btn-secondary btn-sm" type="button" role="tab" [attr.aria-selected]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
+              <button type="button" role="tab" [attr.aria-selected]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
             }
           </div>
           <button class="btn btn-secondary btn-sm" type="button" (click)="load()" [disabled]="busy()">Check now</button>
@@ -59,7 +58,7 @@ const REFRESH_MS = 60_000;
               <h2>{{ a.title }}</h2>
               <p>{{ a.detail }}</p>
               <p class="ai-form-actions">
-                <a class="btn btn-primary btn-sm" [routerLink]="a.link" (click)="markRead(a)">Open</a>
+                <a class="btn btn-dark btn-sm" [routerLink]="a.link" (click)="markRead(a)">Open</a>
                 @if (!isRead(a)) {<button class="btn btn-secondary btn-sm" type="button" (click)="markRead(a)">Mark as read</button>}
               </p>
             </li>
@@ -147,6 +146,6 @@ export class EventAlertsPage {
   }
 
   protected color(level: Alert['level']) {
-    return level === 'urgent' ? 'var(--danger)' : level === 'warning' ? 'var(--warning, #c58a00)' : 'var(--accent)';
+    return level === 'urgent' ? 'var(--danger)' : level === 'warning' ? 'var(--warn)' : 'var(--fg)';
   }
 }

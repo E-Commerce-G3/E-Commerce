@@ -1,11 +1,14 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
+import { CurrencyNote, MoneyPipe } from '../../../shared/i18n/locale';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { type AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
-import type { OrderAddress } from '../../../models/order';
-import { cartTestParams, getCartTestUid } from '../cart-identity';
+import { deliveryStreet, readDeliveryAddress } from '../../../models/delivery';
+import { createDeliveryAddressForm, DeliveryAddressFields } from '../../../shared/delivery-address-fields';
+import { AuthService } from '../../../services/auth';
+import { requireCustomerSession } from '../cart-identity';
 import type { CartLine } from '../cart-pricing';
 import { CheckoutSession } from '../checkout-session';
 import { CommerceCatalog } from '../commerce-catalog';
@@ -13,10 +16,13 @@ import { CommerceSellers } from '../commerce-sellers';
 import { purchaseQuote, summarizePurchase } from './checkout-pricing';
 import { readAttempt } from '../payment/payment-attempt';
 import { CheckoutProfile, type SavedAddress } from './checkout-profile';
+import { GuestCart } from '../guest-cart';
+
+import { UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiSteps, UiStickyBar } from '../../../shared/ui';
 
 @Component({
   selector: 'app-checkout',
-  imports: [DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, MoneyPipe, CurrencyNote, UiEmptyState, UiIcon, UiPhoto, UiSkeletonGrid, UiSteps, UiStickyBar, DeliveryAddressFields],
   templateUrl: './checkout.html',
   styleUrl: './checkout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,14 +36,16 @@ export class Checkout {
   private readonly session = inject(CheckoutSession);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly formBuilder = inject(FormBuilder).nonNullable;
-  private readonly customerId = getCartTestUid(this.route.snapshot.queryParamMap.get('cartTestUid'));
+  private readonly auth = inject(AuthService);
+  private readonly guestCart = inject(GuestCart);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly customerId = this.route.snapshot.data['customerId'] as string;
 
-  protected readonly testParams = cartTestParams(this.customerId);
   protected readonly completedOrders = this.route.snapshot.queryParamMap.getAll('completedOrders');
   protected readonly needsReview = this.route.snapshot.queryParamMap.get('review') === 'payment';
-  protected readonly needsSignIn = !this.customerId;
-  protected readonly loading = signal(!!this.customerId);
+  /** Guest checkout: signed-out shoppers fill in their details; sign-in comes at "Place order". */
+  protected readonly guest = !this.customerId;
+  protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
   protected readonly continuing = signal(false);
   protected readonly message = signal('');
@@ -53,16 +61,12 @@ export class Checkout {
   protected readonly failedImages = signal(new Set<string>());
   protected readonly summary = computed(() => summarizePurchase(this.lines()));
 
-  protected readonly contact = this.formBuilder.group({
+  protected readonly contact = this.formBuilder.nonNullable.group({
     fullName: ['', validName],
     email: ['', [Validators.required, Validators.email]],
     phone: ['', validPhone],
   });
-  protected readonly delivery = this.formBuilder.group({
-    line1: ['', requiredText],
-    city: ['', requiredText],
-    line2: '',
-  });
+  protected readonly delivery = createDeliveryAddressForm(this.formBuilder);
 
   protected readonly contactFields = [
     { label: 'Full name', control: this.contact.controls.fullName, type: 'text', autocomplete: 'name', message: 'Enter your full name.' },
@@ -70,17 +74,11 @@ export class Checkout {
     { label: 'Phone', control: this.contact.controls.phone, type: 'tel', autocomplete: 'tel', message: 'Enter a valid phone number (7–15 digits).' },
   ];
 
-  protected readonly deliveryFields = [
-    { label: 'Street address', control: this.delivery.controls.line1, type: 'text', autocomplete: 'shipping address-line1', message: 'Enter your street address.' },
-    { label: 'City', control: this.delivery.controls.city, type: 'text', autocomplete: 'shipping address-level2', message: 'Enter your city.' },
-    { label: 'Apartment, unit or floor (optional)', control: this.delivery.controls.line2, type: 'text', autocomplete: 'shipping address-line2', message: '' },
-  ];
-
   ngOnInit(): void {
     this.session.clear();
-    if (readAttempt(this.customerId)) {
-      void this.router.navigate(['/payment'], { queryParams: this.testParams, replaceUrl: true });
-    } else if (this.customerId) {
+    if (this.customerId && readAttempt(this.customerId)) {
+      void this.router.navigate(['/payment'], { replaceUrl: true });
+    } else {
       void this.load();
     }
   }
@@ -90,13 +88,13 @@ export class Checkout {
     this.loadError.set(false);
     this.message.set('');
     try {
-      const lines = await this.catalog.readPurchase(this.customerId);
+      const lines = await this.readLines();
       this.lines.set(lines);
-      if (lines.length) {
+      if (lines.length && !this.guest) {
         const { addresses, ...contact } = await this.profiles.find(this.customerId);
         this.contact.setValue(contact);
         this.savedAddresses.set(addresses);
-        this.selectedAddress.set(addresses.length ? '0' : 'manual');
+        this.useAddress(addresses.length ? '0' : 'manual');
       }
     } catch {
       this.loadError.set(true);
@@ -115,16 +113,18 @@ export class Checkout {
     this.message.set('');
     this.session.clear();
 
-    const address = this.getDeliveryAddress();
-    if (this.contact.invalid || !address) {
+    const deliveryAddress = readDeliveryAddress(this.delivery.getRawValue());
+    if (this.contact.invalid || this.delivery.invalid || !deliveryAddress) {
+      this.delivery.markAllAsTouched();
       this.focusInvalidField();
       return;
     }
 
     this.continuing.set(true);
     try {
+      if (!this.guest) await requireCustomerSession(this.auth, this.customerId);
       const previous = purchaseQuote(this.lines());
-      const fresh = await this.catalog.readPurchase(this.customerId);
+      const fresh = await this.readLines();
       if (this.destroyRef.destroyed) return;
       this.lines.set(fresh);
       const summary = this.summary();
@@ -145,14 +145,15 @@ export class Checkout {
           email: contact.email,
           phone: normalizePhone(contact.phone),
         },
-        address,
+        address: { line1: deliveryStreet(deliveryAddress), city: deliveryAddress.city, line2: deliveryAddress.instructions },
+        deliveryAddress,
         sellers: summary.sellers,
         cartItems: fresh.map(line => ({ ...line.item, cartId: line.cart.id })),
         subtotal: summary.subtotal,
         deliveryFee: summary.deliveryFee,
         total: summary.total,
       });
-      if (!(await this.router.navigate(['/payment'], { queryParams: this.testParams }))) {
+      if (!(await this.router.navigate(['/payment']))) {
         this.session.clear();
         this.message.set('We couldn’t open payment. Try again.');
       }
@@ -164,27 +165,25 @@ export class Checkout {
     }
   }
 
+  private readLines(): Promise<CartLine[]> {
+    return this.guest ? this.catalog.linesFor(this.guestCart.carts()) : this.catalog.readPurchase(this.customerId);
+  }
+
+  protected useAddress(selection: string): void {
+    this.selectedAddress.set(selection);
+    const saved = this.savedAddresses()[Number(selection)];
+    this.delivery.reset({
+      street: saved?.line1 ?? '', city: saved?.city ?? '', instructions: saved?.line2 ?? '',
+    });
+  }
+
   private focusInvalidField(): void {
-    const contactIndex = this.contactFields.findIndex(field => field.control.invalid);
-    const deliveryIndex = this.deliveryFields.findIndex(field => field.control.invalid);
-    const inputId = contactIndex >= 0 ? `contact-${contactIndex}` : `delivery-${deliveryIndex}`;
-    this.host.nativeElement.querySelector<HTMLInputElement>(`#${inputId}`)?.focus();
+    const index = this.contactFields.findIndex(field => field.control.invalid);
+    const selector = index >= 0 ? `#contact-${index}` : 'app-delivery-address-fields input[aria-invalid="true"]';
+    const field = this.host.nativeElement.querySelector<HTMLInputElement>(selector);
+    if (field) field.focus();
+    else queueMicrotask(() => this.host.nativeElement.querySelector<HTMLInputElement>(selector)?.focus());
   }
-
-  private getDeliveryAddress(): OrderAddress | null {
-    const selection = this.selectedAddress();
-    if (selection !== 'manual') {
-      const saved = this.savedAddresses()[Number(selection)];
-      return saved ? { line1: saved.line1, city: saved.city, line2: saved.line2 } : null;
-    }
-    if (this.delivery.invalid) return null;
-    const address = this.delivery.getRawValue();
-    return { line1: address.line1.trim(), city: address.city.trim(), line2: address.line2.trim() || undefined };
-  }
-}
-
-function requiredText(control: AbstractControl) {
-  return control.value.trim() ? null : { required: true };
 }
 
 function validName(control: AbstractControl) {

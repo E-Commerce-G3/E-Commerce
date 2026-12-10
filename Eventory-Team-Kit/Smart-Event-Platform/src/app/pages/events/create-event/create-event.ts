@@ -1,4 +1,6 @@
+import { UiEmptyState, UiIcon, UiPageHeader } from '../../../shared/ui';
 import { Component, inject, type OnInit, signal } from '@angular/core';
+import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth';
@@ -8,9 +10,9 @@ import { isBookableDate, locationLabel, todayInJordan } from '../../booking-flow
 
 @Component({
   selector: 'app-create-event',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, EventPlannerPage, UiPageHeader, UiIcon, UiEmptyState],
   templateUrl: './create-event.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './create-event.css'],
 })
 export class CreateEvent implements OnInit {
   private readonly auth = inject(AuthService);

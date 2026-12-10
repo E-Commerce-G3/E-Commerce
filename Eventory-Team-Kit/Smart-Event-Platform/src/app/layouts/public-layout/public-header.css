@@ -1,0 +1,130 @@
+/* Public header, public theme (2026-12-09, inspired by MasterPiece): a navy bar with the logo,
+   centred text links (crimson-light when active) and round icon actions. On the home page it is
+   transparent over the hero until the page scrolls. Tokens only (design-system/tokens.css). */
+:host {
+  --header-h: 84px;
+  --main-pad-top: var(--space-8);
+  display: flex; flex-direction: column; min-block-size: 100%;
+}
+
+.skip-link {
+  position: absolute; z-index: 70;
+  inset-inline-start: var(--space-4); inset-block-start: -100px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg); color: var(--brand-navy); text-decoration: none;
+}
+.skip-link:focus { inset-block-start: var(--space-2); }
+
+.site-header {
+  position: sticky; inset-block-start: 0; z-index: 30;
+  background: var(--brand-navy);
+  color: var(--brand-on-navy);
+  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.18);
+  transition: background-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
+}
+.site-header.over-hero { background: transparent; box-shadow: none; }
+/* Focus on navy: a white ring (the global ring is navy and would vanish). */
+.site-header :focus-visible { box-shadow: 0 0 0 2px var(--brand-on-navy); border-radius: var(--radius-sm); }
+
+.header-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  block-size: var(--header-h);
+  inline-size: 100%;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--container-gutter-desktop);
+}
+
+.brand {
+  display: inline-flex; justify-self: start; text-decoration: none;
+  --logo-size: 30px; --logo-color: var(--brand-on-navy); --logo-ring: var(--brand-crimson-light);
+}
+
+/* Centred text links, Poppins. */
+.main-nav { display: flex; align-items: center; gap: var(--space-2); }
+.main-nav a {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-block-size: 44px; padding-inline: var(--space-3);
+  color: var(--brand-on-navy); font-family: var(--font-display); font-size: 15px; font-weight: 600;
+  text-decoration: none; white-space: nowrap;
+  transition: color var(--motion-fast) var(--ease-standard);
+}
+.main-nav a:hover, .main-nav a.active { color: var(--brand-crimson-light); }
+.main-nav .ai-link { margin-inline-start: var(--space-2); padding-inline: var(--space-4); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-pill); }
+.main-nav .ai-link:hover, .main-nav .ai-link.active { border-color: var(--brand-crimson-light); }
+
+/* Right-side actions. */
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); justify-self: end; }
+.icon-btn {
+  display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--brand-on-navy); cursor: pointer;
+  text-decoration: none; transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+.icon-btn:hover, .icon-btn.active { color: var(--brand-crimson-light); background: rgba(255, 255, 255, 0.08); }
+
+.account { position: relative; margin-inline-start: var(--space-2); }
+.account-pill {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-block-size: 44px; padding: 4px;
+  border: 0; border-radius: var(--radius-pill);
+  background: var(--brand-crimson); color: var(--brand-on-navy); cursor: pointer;
+  font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600;
+  transition: background-color var(--motion-base) var(--ease-standard);
+}
+.account-pill:hover, .account-pill[aria-expanded='true'] { background: var(--brand-crimson-hover); }
+.account-label { padding-inline-end: var(--space-3); white-space: nowrap; }
+.avatar {
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16); color: var(--brand-on-navy); font-size: var(--text-sm); font-weight: 700;
+}
+.avatar.signed-in { background: var(--bg); color: var(--brand-crimson); }
+/* The menu itself is light (shared .menu), so it uses the page colours. */
+.account-menu { inset-inline-end: 0; inset-block-start: calc(100% + var(--space-2)); min-inline-size: 260px; color: var(--fg); }
+.account-menu .strong { font-weight: 600; }
+.account-menu a.active { background: var(--surface-warm); color: var(--accent); }
+.menu-title { margin: 0; padding: var(--space-2) var(--space-4) var(--space-3); color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+
+.menu-btn, .mobile-menu { display: none; }
+
+.site-main { flex: 1; padding: var(--main-pad-top) var(--container-gutter-desktop) 64px; overflow-x: clip; }
+.site-main:focus { outline: none; }
+
+/* The shopping assistant's floating button (shared/ai): a small pill tucked into the corner. */
+:host ::ng-deep app-ai-launcher .ai-fab {
+  inset-inline-end: var(--space-5); inset-block-end: var(--space-5);
+  min-block-size: 40px; padding-inline: var(--space-4);
+  border-radius: var(--radius-pill); font-size: var(--text-sm);
+  background: var(--brand-navy); color: var(--brand-on-navy);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+@media (max-width: 1279px) {
+  .main-nav { gap: 0; }
+  .main-nav a { padding-inline: var(--space-2); font-size: var(--text-sm); }
+}
+
+/* Tablet and phone: logo, icons and the menu button; the links move into the menu sheet. */
+@media (max-width: 1023px) {
+  :host { --header-h: 72px; }
+  .header-row { display: flex; justify-content: space-between; padding-inline: var(--container-gutter-tablet); }
+  .main-nav { display: none; }
+  .menu-btn { display: inline-grid; }
+  .site-main { padding-inline: var(--container-gutter-tablet); }
+}
+
+@media (max-width: 767px) {
+  :host { --header-h: 64px; --main-pad-top: var(--space-5); }
+  .header-row { padding-inline: var(--container-gutter-phone); }
+  .brand { --logo-size: 26px; }
+  .account { display: none; }
+  .site-main { padding: var(--main-pad-top) var(--container-gutter-phone) calc(var(--space-12) + 64px); }
+  :host ::ng-deep app-ai-launcher .ai-fab { inset-block-end: calc(64px + var(--space-3)); inset-inline-end: var(--space-3); min-block-size: 36px; font-size: var(--text-xs); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header { transition: none; }
+}

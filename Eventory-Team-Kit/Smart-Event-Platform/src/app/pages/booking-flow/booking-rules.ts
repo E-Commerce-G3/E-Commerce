@@ -1,4 +1,3 @@
-import type { Booking } from '../../models/booking';
 import { isCalendarDate } from '../../services/booking-events-client';
 
 export function todayInJordan(): string {
@@ -20,13 +19,22 @@ export function availableOn(availability: unknown, date: string): boolean {
   });
 }
 
-export function sameBookingSlot(
-  first: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,
-  second: Pick<Booking, 'providerId' | 'bookingType' | 'itemId' | 'date' | 'time'>,
-): boolean {
-  return first.providerId === second.providerId && first.bookingType === second.bookingType &&
-    first.itemId === second.itemId && first.date === second.date &&
-    (first.bookingType === 'venue' || first.time === second.time);
+/** The listing's bookable dates from today on (Asia/Amman), sorted and without duplicates. */
+export function upcomingDates(availability: unknown): string[] {
+  if (!Array.isArray(availability)) {
+    return [];
+  }
+  const dates = availability.flatMap((entry: unknown) => {
+    if (typeof entry === 'string') {
+      return [entry];
+    }
+    if (entry && typeof entry === 'object' && 'date' in entry && typeof entry.date === 'string' &&
+      (!('available' in entry) || entry.available !== false)) {
+      return [entry.date];
+    }
+    return [];
+  });
+  return [...new Set(dates.filter(isBookableDate))].sort();
 }
 
 export function menuLabels(menu: unknown): string[] {

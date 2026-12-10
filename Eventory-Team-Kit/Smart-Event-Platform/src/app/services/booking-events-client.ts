@@ -21,7 +21,7 @@ export class BookingEventsClient<T extends object> {
       url.searchParams.set(field, value);
     }
 
-    const response = await this.request(url);
+    const response = await this.request(url, { cache: 'no-store' });
     if (response.status === 404) {
       return [];
     }
@@ -88,8 +88,16 @@ export class BookingEventsClient<T extends object> {
     return new URL(id === undefined ? endpoint : `${endpoint}/${encodeURIComponent(id)}`);
   }
 
-  private request(url: URL, options?: RequestInit): Promise<Response> {
-    return fetch(url, { ...options, signal: AbortSignal.timeout(8000) });
+  private async request(url: URL, options?: RequestInit): Promise<Response> {
+    try {
+      return await fetch(url, { ...options, signal: AbortSignal.timeout(8000) });
+    } catch {
+      // Timeouts and network errors otherwise surface as raw browser text ("signal timed out").
+      // A slow write may still have been saved, so the user is asked to check before retrying.
+      throw new Error(options?.method && options.method !== 'GET'
+        ? `The ${this.recordType} service did not answer in time. Check your ${this.recordType}s before trying again.`
+        : `The ${this.recordType} service did not answer in time. Try again.`);
+    }
   }
 
   private checkResponse(response: Response): void {

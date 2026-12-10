@@ -22,7 +22,7 @@ interface Bubble extends AiChatTurn {
             @if (starters().length) {
               <div class="ai-chips">
                 @for (s of starters(); track s) {
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="ask(s)">{{ s }}</button>
+                  <button type="button" class="chip" (click)="ask(s)">{{ s }}</button>
                 }
               </div>
             }
@@ -37,7 +37,7 @@ interface Bubble extends AiChatTurn {
           }
         }
         @if (busy()) {
-          <div class="ai-bubble thinking" role="status">Thinking… this can take up to 30 seconds.</div>
+          <div class="ai-bubble thinking" role="status"><span class="spinner" aria-hidden="true"></span> Thinking… this can take up to 30 seconds.</div>
         }
         @if (error()) {
           <p class="alert alert-danger" role="alert">{{ error() }}</p>
@@ -45,7 +45,7 @@ interface Bubble extends AiChatTurn {
         @if (suggestions().length && !busy()) {
           <div class="ai-chips">
             @for (s of suggestions(); track s) {
-              <button type="button" class="btn btn-ghost btn-sm" (click)="ask(s)">{{ s }}</button>
+              <button type="button" class="chip" (click)="ask(s)">{{ s }}</button>
             }
           </div>
         }
@@ -73,15 +73,18 @@ interface Bubble extends AiChatTurn {
     :host { display: block; min-block-size: 0; }
     .ai-chat { display: flex; flex-direction: column; gap: var(--space-3); block-size: 100%; min-block-size: 0; }
     .ai-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); min-block-size: 0; }
-    .ai-bubble { max-inline-size: 90%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
-      background: var(--surface); white-space: pre-line; align-self: flex-start; }
-    .ai-bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-on); }
-    .ai-bubble.thinking { color: var(--muted); font-style: italic; }
+    .ai-bubble { max-inline-size: 88%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg);
+      border-end-start-radius: 4px; background: var(--surface); line-height: 1.5; white-space: pre-line; align-self: flex-start; }
+    .ai-bubble.user { align-self: flex-end; border-end-start-radius: var(--radius-lg); border-end-end-radius: 4px; background: var(--fg); color: var(--bg); }
+    .ai-bubble.thinking { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
     .ai-bubble p { margin: 0; }
     .ai-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .ai-chips .chip { max-inline-size: 100%; white-space: normal; text-align: start; }
     .ai-input { display: flex; gap: var(--space-2); align-items: flex-end; }
-    .ai-input textarea { flex: 1; resize: vertical; min-block-size: 44px; padding: var(--space-2) var(--space-3);
+    .ai-input textarea { flex: 1; resize: vertical; min-block-size: 48px; padding: var(--space-3) var(--space-4);
       font: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); color: var(--fg); }
+    .ai-input textarea:hover { border-color: var(--meta); }
+    .ai-input textarea:focus-visible { outline: none; border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
     .ai-input textarea[aria-invalid='true'] { border-color: var(--danger); }
   `,
 })

@@ -1,25 +1,20 @@
-:host {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-block-size: 100dvh;
-  background: var(--bg);
-}
-
+/* Auth layout, redesign v2: slim logo bar over a split screen (form | photo panel). Light only. */
+:host { display: grid; grid-template-rows: auto 1fr; min-block-size: 100dvh; background: var(--bg); }
 .auth-header {
-  padding: var(--space-5) clamp(var(--space-6), 5vw, var(--space-12));
-  border-block-end: 1px solid var(--border-soft);
+  display: flex; align-items: center; block-size: 72px; padding-inline: var(--container-gutter-desktop);
+  border-block-end: 1px solid var(--border); background: var(--bg);
 }
+.auth-brand { display: inline-flex; align-items: center; min-block-size: 44px; --logo-size: 30px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); }
+main { display: grid; }
+main > router-outlet { display: none; }
+.visual { display: none; }
 
-.auth-brand {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
+@media (min-width: 1024px) {
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .visual { position: sticky; inset-block-start: 0; display: block; block-size: calc(100dvh - 72px); padding: var(--space-4); }
+  .visual ui-photo { block-size: 100%; border-radius: var(--radius-lg); }
 }
-
-main {
-  display: grid;
-}
-
-main > router-outlet {
-  display: none;
+@media (max-width: 767px) {
+  .auth-header { block-size: 60px; padding-inline: var(--container-gutter-phone); }
 }

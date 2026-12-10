@@ -38,7 +38,7 @@ const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 async function allSuppliers() {
   const [companies, products, rentals, services, venues, catering, bookings, reviews] = await Promise.all([
     data.companies().catch(() => []),
-    data.products().catch(() => []),
+    data.customerProducts().catch(() => []),
     data.rentals().catch(() => []),
     data.services().catch(() => []),
     data.venues().catch(() => []),

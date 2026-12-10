@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 23 · Smart Inventory & Equipment Tracking (company, /company/equipment). Agent B.
 // Stock and availability come from Ahmad's InventoryApi and Ghaith's rentals (read-only).
 // This page adds what exists nowhere else: individual units with an asset tag (QR code),
@@ -33,7 +34,7 @@ declare const BarcodeDetector: { new (o?: { formats: string[] }): { detect(src: 
 
 @Component({
   selector: 'app-equipment-tracking',
-  imports: [FormsModule, RouterLink, AdvancedDataNote, ConditionCheck],
+  imports: [FormsModule, RouterLink, AdvancedDataNote, ConditionCheck, UiPageHeader],
   templateUrl: './equipment-tracking.html',
   styleUrl: '../advanced/advanced.css',
   styles: `
@@ -42,7 +43,7 @@ declare const BarcodeDetector: { new (o?: { formats: string[] }): { detect(src: 
     .label img { inline-size: 132px; block-size: 132px; }
     .label p { font-family: var(--font-mono); font-size: var(--text-sm); }
     .unit-head { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: start; }
-    tr.picked { background: color-mix(in oklab, var(--accent), transparent 92%); }
+    tr.picked { background: var(--surface-warm); box-shadow: inset 3px 0 0 var(--fg); }
     @media print {
       .labels { grid-template-columns: repeat(4, 1fr); }
     }
@@ -167,6 +168,11 @@ export class EquipmentTrackingPage {
     if (tag) this.find(tag);
     const productId = q.get('product') ?? '';
     const rating = q.get('condition') as ConditionRating | null;
+    // From Inventory Management (page 44): `?product=<id>` alone opens the page filtered to it.
+    if (productId && !rating) {
+      this.filterProduct.set(productId);
+      this.addForm.productId = productId;
+    }
     if (productId && rating && rating in CONDITION_LABELS) {
       this.pendingCondition.set({ productId, rating, note: (q.get('note') ?? '').slice(0, 900) });
       this.filterProduct.set(productId);

@@ -1,0 +1,15 @@
+/* Portfolio & reviews · Eventory theme. Layout from ../../company/dashboard.css. Tokens and logical properties only. */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.gallery-image { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-md); background: var(--surface-warm); color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+.gallery-image img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform var(--motion-base) var(--ease-standard); }
+.gallery-image:hover img { transform: scale(1.03); }
+.gallery-image:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.review-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.review-list li { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border-soft); }
+.review-list li:last-child { border-block-end: 0; }
+.review-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.review-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.review-list p { margin: 0; color: var(--fg-2); overflow-wrap: anywhere; }
+.panel-head .badge { display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .gallery-image img { transition: none; } }
+.dash-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-6); align-items: start; }

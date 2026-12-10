@@ -11,7 +11,7 @@ export interface PlanElement {
 }
 
 const FILL: Record<string, string> = {
-  stage: 'var(--accent)',
+  stage: 'color-mix(in oklab, var(--fg), transparent 70%)',
   screen: 'var(--fg-2)',
   'dance-floor': 'var(--warn)',
   aisle: 'transparent',

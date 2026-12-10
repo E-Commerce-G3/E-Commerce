@@ -1,4 +1,4 @@
-# Meta (Store) Source Evidence
+# Airbnb Source Evidence
 
 ## Source Scope
 
@@ -7,9 +7,9 @@ It does not claim a fresh crawl of the original upstream brand repository or web
 
 ## Included Fixture Files
 
-- design-systems/meta/DESIGN.md
-- design-systems/meta/tokens.css
-- design-systems/meta/components.html
+- design-systems/airbnb/DESIGN.md
+- design-systems/airbnb/tokens.css
+- design-systems/airbnb/components.html
 
 ## Token Contract
 

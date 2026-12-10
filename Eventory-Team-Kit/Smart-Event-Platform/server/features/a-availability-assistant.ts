@@ -41,7 +41,7 @@ const feature: Feature = {
 
     // 2. Check every matching rentable product for every day of the period.
     const found = await searchProducts({ query: item, offer_type: 'rent', limit: 10 });
-    const all = await data.products();
+    const all = await data.customerProducts();
     const names = await companyNames();
     const checks = await Promise.all(
       found.map(async (f) => {

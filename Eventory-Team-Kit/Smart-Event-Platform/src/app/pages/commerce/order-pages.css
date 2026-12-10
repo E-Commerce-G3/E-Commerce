@@ -1,0 +1,32 @@
+/* Shared base for the order pages (33 confirmation, 34 my orders, 35 order details), redesign v2.
+   Buttons are the global .btn classes; each page adds its own layout. Tokens only. */
+:host { display: block; }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+h2 { font-size: var(--text-lg); font-weight: 600; }
+h3 { font-size: var(--text-base); font-weight: 600; }
+
+.panel { display: grid; gap: var(--space-4); min-inline-size: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); overflow-wrap: anywhere; }
+.notice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); margin-block-end: var(--space-6); border: 0; border-inline-start: 4px solid var(--warn); background: color-mix(in oklab, var(--warn), transparent 94%); font-size: var(--text-sm); }
+.notice h2 { font-size: var(--text-base); }
+.hint, .meta { color: var(--muted); font-size: var(--text-sm); }
+
+.pane { display: grid; gap: var(--space-5); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface-warm); }
+@media (min-width: 1024px) { .pane { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-6)); } }
+.costs { display: grid; gap: var(--space-3); font-size: var(--text-sm); }
+.costs > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.costs dt { color: var(--fg-2); }
+.costs dd { font-weight: 500; white-space: nowrap; }
+.total { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); font-size: var(--text-lg); }
+.costs .total dt, .costs .total dd { color: var(--fg); font-weight: 700; }
+
+.delivery { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); font-size: var(--text-sm); }
+.delivery dt { margin-block-end: 2px; color: var(--muted); }
+.delivery dd { font-weight: 500; line-height: 1.5; }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+[dir='rtl'] .back ui-icon { transform: scaleX(-1); }
+
+@media (max-width: 540px) {
+  h1 { font-size: var(--text-xl); }
+  .panel, .pane { padding: var(--space-5); }
+}

@@ -1,107 +1,96 @@
-<section class="reports-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Reports</p>
+<!-- Page 59 · Admin Reports & Analytics · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash reports-page" aria-label="Reports">
+  <ui-page-header title="Reports" description="Sales and marketplace activity for the period you choose.">
+    <button class="btn btn-outline" type="button" (click)="retry()"><ui-icon name="clock" [size]="16" /> Refresh</button>
+  </ui-page-header>
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Platform intelligence</p>
-      <h1 id="page-title">Reports &amp; Analytics</h1>
-      <p class="page-description">Review reporting coverage across marketplace accounts, listings, transactions, and finances.</p>
+  <!-- Reporting period -->
+  <section class="period" aria-labelledby="period-title">
+    <p class="period-label">
+      <ui-icon name="calendar" [size]="16" />
+      <span><span class="sr-only">Reporting period: </span><strong id="period-title">{{ periodLabel() }}</strong></span>
+    </p>
+    <div class="period-fields">
+      <label class="pill-field" [class.invalid]="periodError()"><span>Start date</span>
+        <input type="date" [value]="startInput()" (input)="startInput.set($any($event.target).value)" />
+      </label>
+      <label class="pill-field" [class.invalid]="periodError()"><span>End date</span>
+        <input type="date" [value]="endInput()" (input)="endInput.set($any($event.target).value)" />
+      </label>
+      <button class="btn btn-dark btn-sm" type="button" (click)="applyPeriod()">Apply</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetPeriod()">Reset</button>
     </div>
-    <span class="page-status">Business data sources unavailable</span>
-  </header>
+    @if (periodError()) {
+      <p class="field-error period-error" role="alert">{{ periodError() }}</p>
+    }
+  </section>
 
-  <div class="dependency-notice" role="status">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Reports are waiting for the shared team APIs</h2>
-      <p>
-        Team API URLs are configured, but owner models and data services are not integrated in this
-        branch. No report values are calculated from disconnected sources. Current category records
-        are experimental and excluded from business metrics.
-      </p>
-    </div>
+  <!-- Period totals -->
+  <section class="stats" aria-label="Totals for {{ periodLabel() }}">
+    <ui-stat label="Purchase sales" icon="chart" [value]="activityLoading() ? '…' : sourceState('orders') === 'error' ? '—' : revenue() + ' JOD'" hint="Confirmed, shipped, delivered and completed orders" />
+    <ui-stat label="Orders placed" icon="cart" [value]="activityLoading() ? '…' : '' + totals().orders" />
+    <ui-stat label="Rentals starting" icon="calendar" [value]="activityLoading() ? '…' : '' + totals().rentals" />
+    <ui-stat label="Bookings scheduled" icon="party" [value]="activityLoading() ? '…' : '' + totals().bookings" />
+  </section>
+
+  <div class="report-grid">
+    <!-- Dated records -->
+    <section class="panel flush" aria-labelledby="activity-title">
+      <div class="panel-head">
+        <h2 id="activity-title">By month</h2>
+      </div>
+      @if (activityLoading()) {
+        <div class="table-state" aria-busy="true">
+          <span class="sr-only">Loading dated records…</span>
+          <ui-skeleton-grid variant="row" [count]="3" />
+        </div>
+      } @else if (monthRows().length === 0) {
+        <div class="table-state">
+          <ui-empty-state icon="calendar" title="Nothing happened in this period." />
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Orders placed, rentals starting and bookings scheduled per month, {{ periodLabel() }}</caption>
+            <thead>
+              <tr><th scope="col">Month</th><th scope="col" class="num">Orders placed</th><th scope="col" class="num">Rentals starting</th><th scope="col" class="num">Bookings scheduled</th></tr>
+            </thead>
+            <tbody>
+              @for (row of monthRows(); track row.month) {
+                <tr><th scope="row">{{ row.month + '-01T00:00:00' | date: 'MMM y' }}</th><td class="num">{{ row.ordersCreated }}</td><td class="num">{{ row.rentalsStarting }}</td><td class="num">{{ row.bookingsScheduled }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (activityHasError()) {
+        <p class="alert alert-warn partial" role="status">Some activity couldn’t be loaded, so these numbers may be incomplete.</p>
+      }
+    </section>
+
+    <!-- How customers paid -->
+    <section class="panel" aria-labelledby="payments-title">
+      <div class="panel-head"><h2 id="payments-title">How customers paid</h2></div>
+      @if (activityLoading()) {
+        <ui-skeleton-grid variant="row" [count]="3" />
+      } @else if (sourceState('orders') === 'error') {
+        <p class="cell-sub">Orders couldn’t be loaded.</p>
+      } @else {
+        <ul class="pay-list">
+          <li><span>Card (Stripe test)</span><strong>{{ payments().stripePayments }}</strong></li>
+          <li><span>Card (mock)</span><strong>{{ payments().mockCardOrders }}</strong></li>
+          <li><span>Cash on delivery</span><strong>{{ payments().cashOnDeliveryOrders }}</strong></li>
+        </ul>
+        <p class="cell-sub">A card payment covering several sellers counts once.</p>
+      }
+    </section>
   </div>
 
-  <section class="period-panel" aria-labelledby="period-title">
+  <section class="ai-band" aria-labelledby="event-report-title">
     <div>
-      <p class="eyebrow">Reporting period</p>
-      <h2 id="period-title">Date range unavailable</h2>
-      <p>There is no connected set of report sources with a shared transaction creation date.</p>
+      <h2 id="event-report-title">Review a completed event</h2>
+      <p>Turn an event’s planned and actual figures into a short report: attendance, cost per guest and lessons for next time.</p>
     </div>
-    <fieldset class="period-controls" disabled>
-      <label>
-        <span>Start date</span>
-        <input type="date" />
-      </label>
-      <label>
-        <span>End date</span>
-        <input type="date" />
-      </label>
-      <button class="button button-primary" type="button">Apply filters</button>
-      <button class="button button-secondary" type="button">Reset</button>
-    </fieldset>
-  </section>
-
-  <section class="coverage-section" aria-labelledby="coverage-title">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">Report availability</p>
-        <h2 id="coverage-title">What each report needs</h2>
-        <p>These are data source requirements, not calculated totals.</p>
-      </div>
-      <span class="status-badge">No business metrics connected</span>
-    </div>
-
-    <div class="table-scroll">
-      <table>
-        <caption>Report groups, documented data sources, and current limitations</caption>
-        <thead>
-          <tr>
-            <th scope="col">Report</th>
-            <th scope="col">Documented source</th>
-            <th scope="col">Availability</th>
-            <th scope="col">Current limitation</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (report of reportSections; track report.title) {
-            <tr>
-              <th scope="row">{{ report.title }}</th>
-              <td><code>{{ report.source }}</code></td>
-              <td><span class="status-badge">Unavailable</span></td>
-              <td>{{ report.limitation }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="visuals-section" aria-labelledby="visuals-title">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">Charts and trends</p>
-        <h2 id="visuals-title">Visual reports</h2>
-        <p>No chart is drawn until it can be based on real, compatible records.</p>
-      </div>
-    </div>
-    <div class="visuals-grid">
-      @for (chart of chartSections; track chart.title) {
-        <article class="visual-card">
-          <span class="status-badge">Not available</span>
-          <h3>{{ chart.title }}</h3>
-          <p>{{ chart.limitation }}</p>
-        </article>
-      }
-    </div>
-  </section>
-
-  <section class="finance-panel" aria-labelledby="finance-title">
-    <p class="eyebrow">Financial reporting</p>
-    <h2 id="finance-title">Revenue is not calculated</h2>
-    <p>
-      Order totals, rental totals, deposits, and booking prices cannot be combined or treated as earned revenue without approved payment meanings and qualifying statuses. No platform fees, refunds, taxes, profit, or commissions are assumed.
-    </p>
-    <span class="status-badge">Financial rules pending team agreement</span>
+    <a class="btn btn-dark" routerLink="/ai/events/report">Open post-event report</a>
   </section>
 </section>

@@ -68,17 +68,19 @@ Product Details (07) and Shopping Cart (30) use [CartsApi](../src/app/services/c
 | `items` | Non-empty array of `{ productId, companyId, productName, quantity, unitPrice }`. Product and company IDs are MockAPI IDs. All items belong to the same company. Quantities are positive integers and unit prices are non-negative JOD amounts |
 | `totalPrice` | Non-negative JOD total for this seller |
 | `address` | Checkout snapshot `{ line1: string, city: string, line2?: string }` |
-| `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }` |
+| `payment` | Mock summary `{ method: 'mockCard' | 'cashOnDelivery' }`, or the paid `stripeSandbox` summary in [Stripe Sandbox](stripe-sandbox.md#order-and-reporting-contract) |
 | `status` | `pending`, `confirmed`, `shipped`, `delivered`, or `cancelled` |
 | `eventId` | Optional MockAPI event ID; absent links are stored as null |
 | `checkoutRef` | Optional purchase-attempt reference (UUID from AHM-04). One shared reference for all sellers in the attempt. Older orders may omit it |
 
-Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending` and creates one order per seller. Use `OrdersApi.listByCheckout(customerId, checkoutRef)` to reconcile the exact reference within one customer’s orders after an interrupted response. The reference is a lookup aid. MockAPI provides no uniqueness constraint or transactional behavior. `updateStatus(id, status, { companyId, expectedStatus, approval })` re-fetches before writing and requires exact seller ownership and an allowed transition. A pending-to-confirmed change also requires the matching approval returned by `InventoryApi.validatePurchase`. Reapplying the current status returns the saved order. The only field sent by this operation is `status`.
+Payment (32) calls `OrdersApi.create(draft)` after a successful simulated payment. It starts each order at `pending` and creates one order per seller and assigned delivery provider. Use `OrdersApi.listByCheckout(customerId, checkoutRef)` to reconcile the exact reference within one customer’s orders after an interrupted response. The reference is a lookup aid. MockAPI provides no uniqueness constraint or transactional behavior. `updateStatus(id, status, { companyId, expectedStatus, approval })` re-fetches before writing and requires exact seller ownership and an allowed transition. A pending-to-confirmed change also requires the matching approval returned by `InventoryApi.validatePurchase`. Reapplying the current status returns the saved order. The same write moves the delivery to `requested` on approval or `cancelled` on cancellation.
+
+The Sandbox server creates Stripe orders after verifying the stored Checkout Session and PaymentIntent against the original amount and currency. It uses the same seller/provider grouping and `checkoutRef` contracts. Reporting should group repeated Stripe transaction totals by Checkout Session ID.
 
 - **Amani and Ghaith** use `OrdersApi.listByCompany(companyId)` for reports and inventory. It reads the shared orders and checks the nested item company IDs.
 - **Ruaa** uses `OrdersApi.list()` for monitoring, and **Abdallah** uses `listByEvent(eventId)` for Event Details. Customer pages use `listByCustomer(customerId)` and `getById(id)`. See [OrdersApi](../src/app/services/orders-api.ts).
 
-Order Confirmation (33) uses the route order's customer and persisted `checkoutRef` to load the matching receipt. The repeated `orderIds` parameters are hints, and a legacy order without a reference is shown on its own. The receipt uses stored item names, quantities, prices, and order totals. It derives historical delivery from the recorded total less the subtotal when non-negative and shows a negative difference as a recorded adjustment. Product images and company names enrich this read-only view when available.
+Order Confirmation (33) uses the route order's customer and persisted `checkoutRef` to load the matching receipt. The repeated `orderIds` parameters are hints, and a legacy order without a reference is shown on its own. The receipt uses stored item names, quantities, prices, and order totals. It uses the delivery fee snapshot when present. It derives historical delivery from the recorded total less the subtotal when non-negative and shows a negative difference as a recorded adjustment. Product images and company names enrich this read-only view when available.
 
 My Orders (34) reads `OrdersApi.listByCustomer(customerId)` and keeps each persisted seller order separate. It uses the stored snapshots for product names, quantities and totals. The page sorts by creation date and applies search, status filtering and eight-row pagination to the customer’s loaded history. Company names use optional enrichment, with the stored seller ID as fallback.
 
@@ -101,7 +103,7 @@ Equipment rental transactions from request to return.
 - **CRUD:** Create: Rental Checkout (12). Read: 13, 14, 15, 43, 47 (Ghaith), 44 (Ahmad), 28 (Abdallah), 38, 41, 49 (Amani), 51, 57, 59 (Ruaa). Update status/dates: Manage Rentals (43). Delete: none (cancel through status).
 - **Validation:** Dates valid, end after start, not in the past; quantity ≤ available quantity for the whole period (no overlap beyond stock); totals non-negative.
 - **Used by:** Ahmad, Abdallah, Saif, Amani, Ruaa
-- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`. AHM-08 uses these existing values for stock calculations. Approved reservations use a half-open date range. Delivered rentals keep occupying stock until their status is changed to a return or cancellation. No rental writes are made by Inventory Management.
+- **Notes:** Proposed statuses: `pending`, `approved`, `rejected`, `delivered`, `returned`, `returnedEarly`, `cancelled`. AHM-08 uses these existing values for stock calculations. Approved reservations hold stock through the end date. Delivered rentals keep occupying stock until their status is changed to a return or cancellation. No rental writes are made by Inventory Management.
 
 | Field | Proposed type |
 |---|---|
@@ -422,15 +424,15 @@ Product and service categories used for browsing and filtering.
 - **Endpoints:** `{environment.api.admin}/categories` and `{environment.api.admin}/categories/:id`
 - **Relationships:** Referenced by `products.categoryId` and `services.categoryId`.
 - **CRUD:** Create/Update/Delete: Manage Categories (56). Read: Saif and Lujain listings/filters, 42, 45.
-- **Validation:** Name required and unique within a type; deleting a category in use needs a team rule.
+- **Validation:** Name required and unique within a type; deletion is blocked while any product or service references the category.
 - **Used by:** Saif, Lujain
-- **Notes:** `type` values (product / service) are a team decision.
+- **Notes:** `type` is `product` or `service` (P7 decision recorded in AGENTS.md, 2026-12-09). The original 32 unrecognized sample records remain unchanged and are excluded by the admin category page.
 
 | Field | Proposed type |
 |---|---|
 | `id` | string — generated by MockAPI |
 | `name` | string |
-| `type` | string — values TBD (team decision) |
+| `type` | string — `product` or `service` |
 | `image` | string — image URL |
 | `description` | string |
 
@@ -460,7 +462,7 @@ Messages submitted through Contact Us.
 - **Reuse the owner's service** in `src/app/services/` and model in `src/app/models/`. While waiting for one, build the UI against the documented fields with temporary in-component sample objects and delete them when integrating. Never create a substitute MockAPI resource or a different contract.
 - **IDs:** `customerId` and `userId` hold the **Firebase uid**. `companyId` and `providerId` hold the `companies` record's MockAPI `id`. Every other reference holds the target record's MockAPI `id`. `users.firebaseUid` links a MockAPI profile to its Firebase account.
 - **Accounts:** account type and approval status live only in Firebase RTDB `users/{uid}`, never in MockAPI. `companies.status` is listing visibility (`visible` | `hidden`).
-- **Never store** real passwords or real payment details in MockAPI. Payments are mock only. Base currency is **JOD**.
+- **Never store** passwords, card details or payment credentials in MockAPI. Payments are test only. Base currency is **JOD**.
 - **Validate** every email, date and quantity field before sending it.
 - **Test safely:** use clearly fake test records; never run destructive tests against shared data other members rely on.
 - **Limitations:** MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices see changes only after re-fetching, and concurrent updates are not atomic.
@@ -476,3 +478,14 @@ Messages submitted through Contact Us.
 | Lujain | companies (Amani), categories (Ruaa), reviews/wishlists (Saif), bookings (Abdallah) |
 | Amani | users/bookings/events as relevant (Abdallah), products/reviews (Saif), orders (Ahmad), rentals (Ghaith), services/venues/catering/packages (Lujain) |
 | Ruaa | users and Firebase account status (Abdallah), companies (Amani), products (Saif), services/venues/catering (Lujain), orders (Ahmad), rentals (Ghaith), bookings (Abdallah) |
+
+### Delivery integration fields
+
+| Resource | Delivery fields |
+|---|---|
+| `companies` | `deliveryPartner` JSON array of provider requests and decisions. The existing single-object value is also readable. |
+| `products` | `deliveryProviderId` points to the product's default delivery provider. |
+| `orders` | `delivery` snapshots the address, contact, provider, subtotal, fee, lifecycle and rejection history. |
+| `rentals` | The same `delivery` snapshot, with `payment`, `checkoutRef`, `productName` and `rentalRates` for new rental checkouts. `totalPrice` includes the delivery fee and excludes the refundable deposit. |
+
+See the [delivery workflow contract](../AGENTS.md#delivery-workflow-contract) for status transitions and legacy behavior.

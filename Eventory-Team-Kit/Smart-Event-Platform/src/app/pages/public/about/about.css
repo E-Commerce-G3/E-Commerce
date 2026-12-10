@@ -1,123 +1,51 @@
-section {
-  margin-block-end: var(--section-y-phone);
-}
+/* Page 02 — About Us, redesign v2 (Airbnb editorial). Tokens only. */
+:host { display: block; inline-size: 100%; max-inline-size: 1120px; margin-inline: auto; }
+.hero { max-inline-size: 760px; margin: var(--space-8) auto var(--space-10, 40px); text-align: center; }
+.hero h1 { margin: 0 0 var(--space-4); font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 700; letter-spacing: var(--tracking-display); }
+.hero .lead { margin: 0; color: var(--muted); font-size: var(--text-lg); line-height: 1.5; }
+.wide { display: block; margin-block-end: var(--space-12); }
 
-section:first-of-type {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-content: end;
-  min-block-size: 380px;
-  overflow: hidden;
-  padding: var(--space-8);
-  border-radius: var(--radius-lg);
-  color: var(--bg);
-}
+.block { padding-block: var(--space-12); border-block-start: 1px solid var(--border); }
+.block h2 { margin: 0 0 var(--space-8); font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em; }
+.block-head { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--space-8); margin-block-end: var(--space-8); }
+.block-head h2 { margin: 0; }
+.block-head p { margin: 0; color: var(--muted); }
 
-section:first-of-type img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
+.goals, .who, .how { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.goals { grid-template-columns: repeat(3, 1fr); }
+.big { display: block; margin-block-end: var(--space-3); color: var(--accent); font-size: var(--text-3xl, 36px); font-weight: 700; letter-spacing: -0.03em; }
+.goals p { margin: 0; font-size: var(--text-lg); line-height: 1.4; }
 
-section:first-of-type::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    color-mix(in srgb, var(--fg) 20%, transparent),
-    color-mix(in srgb, var(--fg) 85%, transparent)
-  );
-}
+.who { grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
+.who li { padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.who-icon { display: grid; place-items: center; inline-size: 48px; block-size: 48px; margin-block-end: var(--space-4); border-radius: 50%; background: var(--surface-warm); }
+.who h3, .how h3 { margin: 0 0 var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.who p, .how p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 
-section:first-of-type p {
-  margin-block-end: 0;
-  color: var(--bg);
+.explore { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
+.tile {
+  position: relative; display: grid; align-content: space-between; gap: var(--space-8); aspect-ratio: 1; padding: var(--space-6);
+  border-radius: var(--radius-lg); background: var(--surface-warm); color: var(--fg); font-size: var(--text-lg); font-weight: 600; text-decoration: none;
+  transition: transform var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
+.tile:hover { transform: translateY(-2px); box-shadow: var(--elev-hover); }
+.tile .arrow { position: absolute; inset-block-end: var(--space-6); inset-inline-end: var(--space-6); }
 
-p,
-section > ul:not(.grid) {
-  max-inline-size: 65ch;
-  color: var(--fg-2);
+.how { grid-template-columns: repeat(3, 1fr); }
+.num { display: grid; place-items: center; inline-size: 40px; block-size: 40px; margin-block-end: var(--space-4); border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; }
+.note { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-8) 0 0; color: var(--muted); font-size: var(--text-sm); }
+
+.cta { display: grid; justify-items: center; gap: var(--space-5); margin-block-end: var(--space-8); padding: var(--space-12) var(--space-6); border-radius: var(--radius-lg); background: var(--surface-warm); text-align: center; }
+.cta h2 { margin: 0; font-size: var(--text-2xl); font-weight: 700; }
+.cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+
+@media (max-width: 1023px) {
+  .who, .explore { grid-template-columns: repeat(2, 1fr); }
 }
-
-section > ul:not(.grid) li {
-  margin-block-end: var(--space-2);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-6);
-  padding: 0;
-  list-style: none;
-}
-
-.grid li {
-  padding: var(--space-6);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-}
-
-.grid p {
-  margin: 0;
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-}
-
-.links a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-}
-
-section:first-of-type img {
-  animation: drift 20s var(--ease-standard) both;
-}
-
-section:first-of-type > :not(img) {
-  animation: rise 900ms var(--ease-standard) 150ms both;
-}
-
-.icon {
-  inline-size: 48px;
-  block-size: 48px;
-  margin-block-end: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  fill: none;
-  stroke: var(--fg);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.steps {
-  counter-reset: step;
-}
-
-.steps li {
-  counter-increment: step;
-}
-
-.steps li::before {
-  content: counter(step);
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  margin-block-end: var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--fg);
-  color: var(--bg);
-  font-weight: 700;
+@media (max-width: 767px) {
+  .hero { margin-block-start: 0; }
+  .block { padding-block: var(--space-8); }
+  .block-head, .goals, .how { grid-template-columns: 1fr; }
+  .goals, .how { gap: var(--space-6); }
+  .tile { aspect-ratio: auto; min-block-size: 140px; }
 }

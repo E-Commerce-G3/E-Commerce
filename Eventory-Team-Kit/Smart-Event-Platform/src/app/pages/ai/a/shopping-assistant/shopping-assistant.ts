@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 3 (AI Equipment Recommendation) + 6 (AI Shopping Assistant). Agent A.
 // Full-page chat; the same assistant also opens from the floating button on every public page.
 import { Component, inject } from '@angular/core';
@@ -13,14 +14,12 @@ export const SHOPPING_STARTERS = [
 
 @Component({
   selector: 'app-shopping-assistant-page',
-  imports: [AiChat],
+  imports: [AiChat, UiPageHeader],
   template: `
     <div class="page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief features 3 and 6</p>
-        <h1>Shopping assistant</h1>
-        <p class="lead">Tell me about your event. I'll find real equipment, check stock for your dates and add it to your cart.</p>
-      </header>
+      <ui-page-header title="Shopping assistant" description="Tell me about your event. I'll find real equipment, check stock for your dates and add it to your cart.">
+        <span headerMeta class="eyebrow">AI · Brief features 3 and 6</span>
+      </ui-page-header>
       <app-ai-chat
         class="chat"
         label="Shopping assistant"
@@ -32,7 +31,7 @@ export const SHOPPING_STARTERS = [
     </div>
   `,
   styles: `
-    .page { max-inline-size: 960px; margin-inline: auto; padding: var(--space-8) var(--container-gutter-phone); }
+    .page { max-inline-size: 960px; margin-inline: auto; }
     .chat { block-size: min(70vh, 760px); }
     h1, p { margin: 0; }
   `,

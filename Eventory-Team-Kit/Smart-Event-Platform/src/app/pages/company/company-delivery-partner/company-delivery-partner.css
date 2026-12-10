@@ -1,0 +1,3 @@
+/* Delivery partner (company). Layout from ../dashboard.css. */
+.panel-head p strong { color: var(--fg); }
+.about { max-inline-size: 40ch; color: var(--fg-2); }

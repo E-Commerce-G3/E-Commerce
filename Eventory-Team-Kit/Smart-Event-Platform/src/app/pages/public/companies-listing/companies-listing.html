@@ -1,63 +1,71 @@
-<main class="companies-page" dir="rtl">
-  <section class="intro">
-    <p class="eyebrow">اكتشف مجتمع Eventory</p>
-    <h1>شركات تصنع مناسبات لا تُنسى</h1>
-    <p class="lead">تعرّف على منظمي المناسبات ومقدمي الخدمات المحليين.</p>
-    <p class="integration-note" role="note">الإحصاءات مأخوذة من APIs الفريق. موارد القاعات والضيافة غير متاحة على العناوين المعطاة، والتقييم لا يُحسب قبل اعتماد targetType.</p>
-  </section>
+<!-- Companies listing · Owner: P6 — Amani · Redesign v2 (Airbnb host directory):
+     title + search pill, type chips and location, then host cards (cover photo, overlapping logo,
+     name, type · location, figures). Counts come from the team APIs. -->
+<div class="companies-page">
+  <header class="head">
+    <div>
+      <h1>Companies that make events unforgettable</h1>
+      <p class="lead">Meet the local event companies and service providers on Eventory.</p>
+    </div>
+    <label class="search">
+      <ui-icon name="search" [size]="16" />
+      <span class="sr-only">Search by name or location</span>
+      <input type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="Search by name or location" />
+    </label>
+  </header>
 
-  <section class="toolbar" aria-label="تصفية الشركات">
-    <label class="search-field">
-      <span>ابحث بالاسم أو الموقع</span>
-      <input type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="مثال: Amman" />
-    </label>
-    <label class="type-field">
-      <span>نوع النشاط</span>
-      <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
-        <option value="">كل الأنواع</option>
-        @for (type of companyTypes(); track type) { <option [value]="type">{{ type }}</option> }
-      </select>
-    </label>
-    <label class="type-field">
-      <span>الموقع</span>
-      <select [value]="locationFilter()" (change)="locationFilter.set($any($event.target).value)">
-        <option value="">كل المواقع</option>
-        @for (location of companyLocations(); track location) { <option [value]="location">{{ location }}</option> }
-      </select>
-    </label>
-  </section>
+  @if (!loading() && !loadError()) {
+    <div class="filters" aria-label="Filter companies">
+      <div class="chips" role="group" aria-label="Business type">
+        <button type="button" class="chip" [attr.aria-pressed]="!typeFilter()" (click)="typeFilter.set('')">All types</button>
+        @for (type of companyTypes(); track type) {
+          @if (type) { <button type="button" class="chip" [attr.aria-pressed]="typeFilter() === type" (click)="typeFilter.set(type)">{{ type }}</button> }
+        }
+      </div>
+      <div class="field loc">
+        <label for="co-location" class="sr-only">Location</label>
+        <select id="co-location" [value]="locationFilter()" (change)="locationFilter.set($any($event.target).value)">
+          <option value="">All locations</option>
+          @for (location of companyLocations(); track location) { <option [value]="location">{{ location }}</option> }
+        </select>
+      </div>
+    </div>
+  }
 
   @if (loading()) {
-    <section class="empty-state" role="status" aria-busy="true">جار تحميل الشركات…</section>
+    <ui-skeleton-grid [count]="8" />
   } @else if (loadError()) {
-    <section class="empty-state" role="alert"><h2>تعذر تحميل الشركات</h2><p>حاول تحديث الصفحة لاحقًا.</p></section>
+    <ui-empty-state icon="alert" title="Companies could not be loaded" text="Try refreshing the page later." />
   } @else if (filteredCompanies().length) {
-    <section class="company-grid" aria-label="الشركات الظاهرة">
-      @for (company of filteredCompanies(); track company.id) {
-        <article class="company-card">
-          <a class="cover-link" [routerLink]="['/companies', company.id]" [attr.aria-label]="'عرض ملف ' + company.name">
-            <img [src]="company.coverImage" [alt]="'أعمال ' + company.name" loading="lazy" />
-          </a>
-          <div class="card-content">
-            <div class="card-heading">
-              <div class="company-mark" aria-hidden="true">
+    <p class="count" role="status">{{ filteredCompanies().length }} {{ filteredCompanies().length === 1 ? 'company' : 'companies' }}</p>
+    <ul class="grid">
+      @for (company of shownCompanies.items(); track company.id) {
+        <li>
+          <a class="co-card" [routerLink]="['/companies', company.id]">
+            <span class="cover">
+              <ui-photo [src]="company.coverImage" [label]="company.name" ratio="16/9" />
+              <span class="mark" aria-hidden="true">
                 @if (company.logo) { <img [src]="company.logo" alt="" loading="lazy" /> } @else { {{ company.name.charAt(0) }} }
-              </div>
-              <div><h2>{{ company.name }}</h2><p class="company-type">{{ company.type }}</p></div>
-            </div>
-            <p class="company-description">{{ company.description }}</p>
-            <p class="company-location"><span aria-hidden="true">⌖</span> {{ company.location }}</p>
-            <div class="company-metrics" aria-label="إحصاءات الشركة من APIs الفريق">
-              <span>المنتجات <b>{{ productCount(company.id) }}</b></span>
-              <span>الخدمات <b>{{ serviceCount(company.id) }}</b></span>
-              <span>التقييم <b>{{ ratingSummary() }}</b></span>
-            </div>
-            <a class="profile-link" [routerLink]="['/companies', company.id]">اكتشف الشركة <span aria-hidden="true">←</span></a>
-          </div>
-        </article>
+              </span>
+            </span>
+            <span class="body">
+              <strong class="name">{{ company.name }}</strong>
+              <span class="sub">{{ company.type }}@if (company.location) { · {{ company.location }} }</span>
+              @if (company.description) { <span class="desc">{{ company.description }}</span> }
+              <span class="metrics" aria-label="Company figures from the team APIs">
+                <span><b>{{ productCount(company.id) }}</b> products</span>
+                <span><b>{{ serviceCount(company.id) }}</b> services</span>
+                <span>{{ ratingSummary(company.id) }}</span>
+              </span>
+            </span>
+          </a>
+        </li>
       }
-    </section>
+    </ul>
+    <ui-load-more [list]="shownCompanies" noun="companies" />
   } @else {
-    <section class="empty-state" role="status"><h2>لا توجد نتائج</h2><p>جرّب تغيير كلمة البحث أو نوع النشاط.</p></section>
+    <ui-empty-state icon="companies" title="No results" text="Try another search word or business type.">
+      <button type="button" class="btn btn-outline" (click)="searchTerm.set(''); typeFilter.set(''); locationFilter.set('')">Clear filters</button>
+    </ui-empty-state>
   }
-</main>
+</div>

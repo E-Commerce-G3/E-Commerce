@@ -1,62 +1,101 @@
-<main class="addresses-page" dir="rtl">
-  <header class="page-heading">
-    <div><p class="eyebrow">حسابي</p><h1>عناويني</h1><p>إدارة عناوين التوصيل ومواقع الفعاليات.</p></div>
-    <button class="primary-button" type="button" (click)="openAddForm()">إضافة عنوان</button>
-  </header>
+<!-- Page 39 · My Addresses · Owner: P6 Amani · Rework 2026-12-09 -->
+<section class="page-narrow acc" aria-label="Addresses">
+  <ui-page-header title="Addresses" description="Manage your delivery addresses and event locations.">
+    @if (state() === 'ready' && addresses().length) {
+      <button class="btn btn-primary" type="button" (click)="openAddForm()"><ui-icon name="plus" [size]="16" /> Add address</button>
+    }
+  </ui-page-header>
 
-  <section class="contract-note" role="status">
-    <h2>حقل العناوين موجود، لكن شكله غير معتمد</h2>
-    <p>Users API يعرض <code>addresses</code> كقائمة فارغة في السجلات الحالية. بنية عناصر العنوان لم تعتمد، كما أن Firebase UID الحالي غير متاح من P3.</p>
-    <p>سيُستخدم <code>users.addresses</code> في Checkout وRental Checkout؛ لا توجد Addresses API منفصلة، ولم يُرسل أي طلب تعديل.</p>
-  </section>
+  @if (actionError()) { <p class="alert alert-danger" role="alert">{{ actionError() }}</p> }
+  @if (actionMessage()) { <p class="alert alert-success" role="status">{{ actionMessage() }}</p> }
 
-  @if (actionMessage()) { <p class="error-message" role="alert">{{ actionMessage() }}</p> }
-  @if (loading()) {
-    <section class="state-panel" role="status" aria-busy="true">جار تحميل العناوين…</section>
-  } @else if (loadError()) {
-    <section class="state-panel" role="alert"><h2>تعذر تحميل العناوين</h2><p>حاول مرة أخرى بعد توفر خدمة المستخدمين.</p></section>
+  @if (state() === 'loading') {
+    <div class="address-grid" aria-busy="true">
+      <span class="sr-only">Loading addresses…</span>
+      @for (i of [1, 2]; track i) { <div class="skeleton sk-line"></div> }
+    </div>
+  } @else if (state() === 'error') {
+    <div class="alert alert-danger acc-notice" role="alert">
+      <p><strong>Your addresses couldn't be loaded.</strong> Check your connection and try again.</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button>
+    </div>
+  } @else if (state() === 'missing') {
+    <ui-empty-state icon="user" title="No profile yet" text="Create your profile first, then add your addresses.">
+      <a class="btn btn-outline" routerLink="/account/profile">Open profile</a>
+    </ui-empty-state>
   } @else if (addresses().length) {
-    <section class="address-list" aria-label="عناويني">
+    <ul class="address-grid" aria-label="My addresses">
       @for (address of addresses(); track address.id) {
-        <article class="address-card">
-          <div><h2>{{ address.title }}</h2>@for (line of address.details; track $index) { <p>{{ line }}</p> }</div>
-          <div class="card-actions">
-            <button class="secondary-button" type="button" (click)="openEditForm(address)">تعديل</button>
-            <button class="text-button danger-action" type="button" (click)="requestDelete(address)">حذف</button>
+        <li class="card address-card">
+          <span class="address-icon" aria-hidden="true"><ui-icon [name]="address.kind === 'event' ? 'party' : 'home'" [size]="20" /></span>
+          <div class="address-text">
+            <h2>{{ address.label }}</h2>
+            <span class="badge">{{ address.kind === 'event' ? 'Event location' : 'Delivery' }}</span>
+            @for (line of details(address); track $index) { <p>{{ line }}</p> }
           </div>
-        </article>
+          <div class="address-actions">
+            <button class="btn btn-outline btn-sm" type="button" [disabled]="saving()" (click)="openEditForm(address)">Edit</button>
+            <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="requestDelete(address)">Delete</button>
+          </div>
+        </li>
       }
-    </section>
+    </ul>
   } @else {
-    <section class="empty-state" role="status">
-      <span class="state-icon" aria-hidden="true">⌖</span>
-      <h2>لا توجد عناوين متاحة للعرض</h2>
-      <p>ستظهر العناوين بعد ربطها بحسابك واعتماد حقولها المشتركة.</p>
-      <button class="secondary-button" type="button" (click)="openAddForm()">تجهيز نموذج الإضافة</button>
-    </section>
+    <ui-empty-state icon="location" title="No saved addresses" text="Add an address to use at checkout and for equipment rentals.">
+      <button class="btn btn-primary" type="button" (click)="openAddForm()">Add address</button>
+    </ui-empty-state>
   }
 
-  @if (formOpen()) {
-    <section class="address-form-panel" aria-labelledby="address-form-title">
-      <div class="section-heading"><div><p class="eyebrow">نموذج العنوان</p><h2 id="address-form-title">{{ editingAddressId() ? 'تعديل عنوان' : 'إضافة عنوان' }}</h2></div>
-        <button class="text-button" type="button" (click)="closeForm()">إغلاق</button>
-      </div>
-      <p>حقول الإدخال معلّقة حتى يعتمد الفريق شكل العنوان. لم يُنشأ طلب حفظ ولم تُرسل بيانات.</p>
-      <div class="form-placeholder" aria-hidden="true"><span></span><span></span><span></span></div>
-      <button class="primary-button" type="button" disabled>الحفظ متاح بعد اعتماد العقد وربط P3</button>
-    </section>
-  }
+  <!-- Add / edit address -->
+  <ui-sheet [open]="formOpen()" [title]="editingAddressId() ? 'Edit address' : 'Add address'" (closed)="!saving() && closeForm()">
+    @if (formOpen()) {
+      <form #addressForm="ngForm" class="address-form" (ngSubmit)="saveAddress(addressForm)" novalidate>
+        <label class="field" [class.invalid]="addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid"><span>Address name <b aria-hidden="true">*</b></span>
+          <input name="label" [(ngModel)]="draft.label" required maxlength="60" placeholder="Home" />
+          @if (addressForm.controls['label']?.touched && addressForm.controls['label']?.invalid) { <span class="field-error">Enter an address name.</span> }
+        </label>
+        <label class="field"><span>Type</span>
+          <select name="kind" [(ngModel)]="draft.kind">
+            <option value="delivery">Delivery</option>
+            <option value="event">Event location</option>
+          </select>
+        </label>
+        <label class="field span-all" [class.invalid]="addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid"><span>Street and building <b aria-hidden="true">*</b></span>
+          <input name="addressLine1" [(ngModel)]="draft.addressLine1" required autocomplete="address-line1" />
+          @if (addressForm.controls['addressLine1']?.touched && addressForm.controls['addressLine1']?.invalid) { <span class="field-error">Enter the street.</span> }
+        </label>
+        <label class="field span-all"><span>Apartment or floor <small>(optional)</small></span>
+          <input name="addressLine2" [(ngModel)]="draft.addressLine2" autocomplete="address-line2" />
+        </label>
+        <label class="field" [class.invalid]="addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid"><span>City <b aria-hidden="true">*</b></span>
+          <input name="city" [(ngModel)]="draft.city" required autocomplete="address-level2" />
+          @if (addressForm.controls['city']?.touched && addressForm.controls['city']?.invalid) { <span class="field-error">Enter the city.</span> }
+        </label>
+        <label class="field" [class.invalid]="addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid"><span>Postal code <small>(optional)</small></span>
+          <input name="postalCode" [(ngModel)]="draft.postalCode" pattern="^[0-9]{5}$" inputmode="numeric" autocomplete="postal-code" />
+          @if (addressForm.controls['postalCode']?.touched && addressForm.controls['postalCode']?.invalid) { <span class="field-error">Use 5 digits.</span> }
+        </label>
+        <label class="field span-all"><span>Country</span>
+          <input name="country" [(ngModel)]="draft.country" autocomplete="country-name" />
+        </label>
+        <div class="sheet-actions span-all">
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="closeForm()">Cancel</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
+        </div>
+      </form>
+    }
+  </ui-sheet>
 
-  @if (deleteCandidate(); as address) {
-    <section class="dialog-backdrop">
-      <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-address-title" aria-describedby="delete-address-description">
-        <h2 id="delete-address-title">تأكيد حذف العنوان</h2>
-        <p id="delete-address-description">هل تريد حذف «{{ address.title }}»؟ لن يُرسل الحذف حتى يتوفر users service.</p>
-        <div class="dialog-actions">
-          <button class="text-button" type="button" (click)="cancelDelete()">إلغاء</button>
-          <button class="danger-button" type="button" (click)="confirmDelete()">متابعة</button>
+  <!-- Delete address -->
+  <ui-sheet [open]="!!deleteCandidate()" title="Delete this address?" (closed)="!saving() && cancelDelete()">
+    @if (deleteCandidate(); as address) {
+      <div class="delete-body">
+        <p id="delete-address-description">Delete “{{ address.label }}”? Past orders keep their own copy of the address.</p>
+        <div class="sheet-actions">
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelDelete()">Cancel</button>
+          <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="confirmDelete()">{{ saving() ? 'Deleting…' : 'Delete' }}</button>
         </div>
       </div>
-    </section>
-  }
-</main>
+    }
+  </ui-sheet>
+</section>

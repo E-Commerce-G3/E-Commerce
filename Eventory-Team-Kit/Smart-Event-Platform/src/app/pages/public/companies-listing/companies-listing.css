@@ -1,31 +1,45 @@
-.companies-page { max-inline-size: var(--container-max); margin-inline: auto; padding: var(--space-12) var(--container-gutter-desktop); }
-.intro { max-inline-size: 760px; margin-block-end: var(--space-8); }
-.eyebrow { color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
-h1 { margin: var(--space-2) 0; font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl)); line-height: var(--leading-tight); }
-.lead { color: var(--fg-2); font-size: var(--text-lg); }
-.demo-note { display: inline-flex; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--surface); color: var(--fg-2); font-size: var(--text-sm); }
-.integration-note { max-inline-size: 760px; padding: var(--space-3) var(--space-4); border-inline-start: 3px solid var(--border); color: var(--fg-2); font-size: var(--text-sm); }
-.toolbar { display: flex; gap: var(--space-4); align-items: end; margin-block: var(--space-8) var(--space-6); }
-.toolbar label { display: grid; gap: var(--space-2); color: var(--fg-2); font-size: var(--text-sm); }
-.search-field { flex: 1; }
-.toolbar input, .toolbar select { min-block-size: 48px; inline-size: 100%; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); font: inherit; }
-.company-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
-.company-card { overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--bg); }
-.cover-link { display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--surface); }
-.cover-link img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform var(--motion-base) var(--ease-standard); }
-.cover-link:hover img { transform: scale(1.03); }
-.card-content { padding: var(--space-5); }
-.card-heading { display: flex; align-items: center; gap: var(--space-3); }
-.company-mark { display: grid; flex: 0 0 44px; aspect-ratio: 1; place-items: center; border-radius: 50%; background: var(--surface); color: var(--fg); font-weight: 700; }
-.company-mark img { inline-size: 100%; block-size: 100%; border-radius: inherit; object-fit: cover; }
-.card-heading h2 { margin: 0; font-size: var(--text-lg); }
-.company-type, .company-location { margin: var(--space-1) 0 0; color: var(--fg-2); font-size: var(--text-sm); }
-.company-description { min-block-size: 3em; color: var(--fg-2); }
-.company-location span { color: var(--accent); font-size: var(--text-lg); }
-.company-metrics { display: flex; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-4); border-block: 1px solid var(--border-soft); color: var(--muted); font-size: var(--text-xs); }
-.company-metrics span { display: grid; gap: var(--space-1); }
-.company-metrics b { color: var(--fg-2); font-weight: 500; }
-.profile-link { display: flex; justify-content: space-between; align-items: center; min-block-size: 44px; margin-block-start: var(--space-2); font-weight: 700; text-decoration: none; }
-.empty-state { padding: var(--space-8); border: 1px solid var(--border-soft); border-radius: var(--radius-md); text-align: center; }
-@media (max-width: 1024px) { .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 767px) { .companies-page { padding: var(--space-8) var(--container-gutter-phone); } .toolbar { align-items: stretch; flex-direction: column; } .company-grid { grid-template-columns: 1fr; } }
+/* Companies listing, redesign v2 (Airbnb host directory). Tokens only. */
+:host { display: block; }
+.companies-page { max-inline-size: 1440px; margin-inline: auto; }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5); margin-block-end: var(--space-6); }
+.head h1 { margin: 0 0 var(--space-1); font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+.head .lead { margin: 0; color: var(--muted); }
+.search {
+  display: flex; align-items: center; gap: var(--space-3); inline-size: 340px; min-block-size: 48px; padding-inline: var(--space-5);
+  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg);
+}
+.search:focus-within { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.search input { flex: 1; min-inline-size: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: var(--text-sm); }
+
+.filters { display: flex; align-items: center; gap: var(--space-4); margin-block-end: var(--space-6); padding-block-end: var(--space-5); border-block-end: 1px solid var(--border-soft); }
+.chips { display: flex; flex: 1; gap: var(--space-2); min-inline-size: 0; overflow-x: auto; scrollbar-width: none; }
+.chips .chip { flex: none; }
+.loc { flex: none; inline-size: 200px; margin: 0; }
+.count { margin: 0 0 var(--space-5); font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-8) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.co-card { display: grid; gap: var(--space-4); color: var(--fg); text-decoration: none; }
+.co-card:hover .name { text-decoration: underline; }
+.co-card:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: var(--radius-lg); }
+.cover { position: relative; display: block; }
+.mark {
+  position: absolute; inset-block-end: -28px; inset-inline-start: var(--space-4);
+  display: grid; place-items: center; inline-size: 64px; block-size: 64px; overflow: hidden;
+  border: 3px solid var(--bg); border-radius: 50%; background: var(--fg); color: var(--bg);
+  font-size: var(--text-xl); font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+.mark img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.body { display: grid; gap: 2px; padding-block-start: var(--space-6); min-inline-size: 0; }
+.name { font-size: var(--text-base); font-weight: 600; }
+.sub { color: var(--muted); font-size: var(--text-sm); }
+.desc { display: -webkit-box; margin-block-start: var(--space-1); overflow: hidden; font-size: var(--text-sm); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.metrics { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-2); color: var(--muted); font-size: var(--text-xs); }
+.metrics b { color: var(--fg); font-weight: 600; }
+
+@media (max-width: 767px) {
+  .head h1 { font-size: var(--text-xl); }
+  .search { inline-size: 100%; }
+  .filters { flex-direction: column; align-items: stretch; }
+  .loc { inline-size: 100%; }
+}

@@ -1,0 +1,46 @@
+/* Public header part 2: full-screen search panel and the currency switcher on navy. Tokens only. */
+/* Full-screen search panel (MasterPiece's search area), navy. */
+.search-panel {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  padding: var(--space-6);
+  background: color-mix(in oklab, var(--brand-navy), transparent 4%);
+  color: var(--brand-on-navy);
+  animation: fade var(--motion-base) var(--ease-standard);
+}
+.search-close {
+  position: absolute; inset-block-start: var(--space-6); inset-inline-end: var(--space-6);
+  display: grid; place-items: center; inline-size: 48px; block-size: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 50%; background: transparent; color: var(--brand-on-navy); cursor: pointer;
+}
+.search-close:hover { border-color: var(--brand-crimson-light); color: var(--brand-crimson-light); }
+.search-panel :focus-visible { box-shadow: 0 0 0 2px var(--brand-on-navy); }
+.search-box { display: grid; gap: var(--space-4); justify-items: center; inline-size: min(100%, 860px); text-align: center; }
+.search-eyebrow { font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--brand-crimson-light); }
+.search-title { color: var(--brand-on-navy); font-family: var(--font-display); font-size: clamp(28px, 5vw, 48px); font-weight: 700; letter-spacing: 0; }
+.search-fields { display: flex; flex-wrap: wrap; gap: var(--space-3); inline-size: 100%; margin-block-start: var(--space-4); }
+.search-fields input, .search-fields select {
+  min-block-size: 56px; padding-inline: var(--space-6);
+  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: var(--radius-pill);
+  background: transparent; color: var(--brand-on-navy); font-size: var(--text-base);
+}
+.search-fields input { flex: 1 1 320px; min-inline-size: 0; }
+.search-fields input::placeholder { color: var(--brand-on-navy-muted); }
+.search-fields select { flex: 0 0 180px; }
+.search-fields select option { color: var(--brand-navy); }
+.search-fields input:focus, .search-fields select:focus { outline: none; border-color: var(--brand-on-navy); }
+.search-fields .btn { min-block-size: 56px; }
+@keyframes fade { from { opacity: 0; } }
+
+/* Currency switcher on navy (footer; the header's moved to the footer and the mobile menu): transparent with a light edge. */
+:host ::ng-deep .footer-meta select {
+  background: transparent; border-color: rgba(255, 255, 255, 0.35); color: var(--brand-on-navy);
+}
+:host ::ng-deep .footer-meta select option { color: var(--brand-navy); }
+
+@media (max-width: 767px) {
+  .search-fields select, .search-fields .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-panel { animation: none; }
+}

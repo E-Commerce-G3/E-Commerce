@@ -58,3 +58,10 @@ service-account*.json
 # AI server secrets (never commit)
 /server/.env*
 !/server/.env.example
+
+.env.local
+
+# Emulator-only rules copy (firebase/prepare-emulator-rules.mjs)
+/firebase/.emulator-rules.json
+
+/.eventory-private/

@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 31: Multi-Language & Multi-Currency Support. Agent A (taken over from B on 2026-12-09).
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -5,15 +6,13 @@ import { CURRENCIES, LocaleService, LocaleSwitcher, MoneyPipe, RATES_NOTE } from
 
 @Component({
   selector: 'app-locale-page',
-  imports: [RouterLink, LocaleSwitcher, MoneyPipe],
+  imports: [RouterLink, LocaleSwitcher, MoneyPipe, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">Brief feature 31</p>
-        <h1>Language and currency</h1>
-        <p class="lead">Pick how Eventory talks to you and which currency prices are shown in. Your choice is remembered on this device.</p>
-      </header>
+      <ui-page-header title="Language and currency" description="Pick how Eventory talks to you and which currency prices are shown in. Your choice is remembered on this device.">
+        <span headerMeta class="eyebrow">Brief feature 31</span>
+      </ui-page-header>
       <div class="card ai-result stack-3">
         <app-locale-switcher />
         <p class="body-meta">English is the only language for now; Arabic is planned. {{ note }}</p>

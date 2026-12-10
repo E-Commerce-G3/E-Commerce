@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 27: Multi-Event Management. Agent A.
 // Every event of the customer side by side: readiness, budget, clashes, totals, and which one needs attention first.
 import { Component, inject, signal } from '@angular/core';
@@ -18,15 +19,13 @@ interface OverviewResult {
 
 @Component({
   selector: 'app-event-overview',
-  imports: [RouterLink, EventsNav],
+  imports: [RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 27</p>
-        <h1>All my events</h1>
-        <p class="lead">Every event side by side, with clashes, totals and which one needs you first.</p>
-      </header>
+      <ui-page-header title="All my events" description="Every event side by side, with clashes, totals and which one needs you first.">
+        <span headerMeta class="eyebrow">My events · Brief feature 27</span>
+      </ui-page-header>
       <app-events-nav current="ai/events/all" />
 
       @if (signedIn() === false) {
@@ -37,7 +36,7 @@ interface OverviewResult {
       } @else if (busy()) {
         <p class="ai-working" role="status">Comparing your events…</p>
       } @else if (error()) {
-        <p class="field-error" role="alert">{{ error() }} <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></p>
+        <div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>
       } @else if (result(); as r) {
         @if (!r.events.length) {
           <div class="card ai-result stack-3">

@@ -1,0 +1,31 @@
+/* Page 01 — Home: featured companies and customer reviews (public theme). Tokens only. */
+.companies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.company {
+  display: flex; align-items: center; gap: var(--space-4); min-block-size: 88px; padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card);
+  color: var(--fg); text-decoration: none;
+  transition: box-shadow var(--motion-base) var(--ease-standard);
+}
+.company:hover { box-shadow: var(--elev-card-hover); }
+.company:hover .company-name { color: var(--accent); }
+.company-avatar {
+  display: grid; flex: none; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%;
+  background: color-mix(in oklab, var(--accent), transparent 88%); color: var(--accent);
+  font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700;
+}
+.company-copy { display: grid; gap: 2px; min-inline-size: 0; }
+.company-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.company-loc { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--text-sm); }
+
+.reviews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.review { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card); }
+.review-rating { margin: 0; letter-spacing: 2px; color: var(--accent); }
+.review-text { margin: 0; color: var(--fg-2); line-height: 1.6; }
+.review-product { justify-self: start; display: inline-flex; align-items: center; min-block-size: 44px; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+
+@media (max-width: 1023px) {
+  .companies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reviews { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 479px) { .companies { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .company { transition: none; } }

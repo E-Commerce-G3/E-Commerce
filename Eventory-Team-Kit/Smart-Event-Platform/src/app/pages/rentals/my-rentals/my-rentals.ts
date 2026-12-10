@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyNote, LocaleService } from '../../../shared/i18n/locale';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, from, of, switchMap } from 'rxjs';
 import { Rental } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
 import { todayIso } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
-import { ACTIVE_STATUSES, isOverdue, money, shortDateLabel } from '../rental-format';
+import { ACTIVE_STATUSES, isOverdue, shortDateLabel } from '../rental-format';
 import { RentalProduct, RentalProducts } from '../rental-products';
 import { RentalCustomers } from '../rental-customer';
 
@@ -20,16 +21,20 @@ type Tab = 'current' | 'past';
 interface RentalRow {
   rental: Rental;
   name: string;
+  /** The renting company's name, from the product record ('' when unknown). */
+  seller: string;
   overdue: boolean;
   /** Return column: "Due Dec 22", "Returned Nov 13", "Overdue since Dec 22" or "—". */
   returnText: string;
 }
 
+import { UiEmptyState, UiPageHeader, UiSkeletonGrid } from '../../../shared/ui';
+
 @Component({
   selector: 'app-my-rentals',
-  imports: [RouterLink, StatusBadge],
+  imports: [RouterLink, StatusBadge, CurrencyNote, UiEmptyState, UiPageHeader, UiSkeletonGrid],
   templateUrl: './my-rentals.html',
-  styleUrl: './my-rentals.css',
+  styleUrls: ['../../account/account.css', './my-rentals.css'],
 })
 export class MyRentals {
   private readonly rentalsApi = inject(RentalsApi);
@@ -46,7 +51,8 @@ export class MyRentals {
   private readonly rows = computed<RentalRow[]>(() =>
     this.rentals().map((rental) => ({
       rental,
-      name: this.products()[rental.productId]?.name ?? `Product ${rental.productId}`,
+      name: this.products()[rental.productId]?.name ?? 'Product unavailable',
+      seller: sellerName(this.products()[rental.productId]?.companyName, rental.companyId),
       overdue: isOverdue(rental, this.today),
       returnText: this.returnText(rental),
     })),
@@ -68,7 +74,9 @@ export class MyRentals {
     this.tab() === 'current' ? this.current() : this.past(),
   );
 
-  protected readonly money = money;
+  private readonly locale = inject(LocaleService);
+  /** JOD amount in the display currency chosen in the header (payments stay in JOD). */
+  protected readonly money = (value: number): string => this.locale.format(value);
   protected readonly dateLabel = shortDateLabel;
 
   constructor() {
@@ -108,4 +116,9 @@ export class MyRentals {
     if (rental.status === 'rejected' || rental.status === 'cancelled') return '—';
     return `Due ${shortDateLabel(rental.endDate)}`;
   }
+}
+
+/** The company name, or '' when only the id-based fallback ("Company 12") is known: no raw ids on screen. */
+function sellerName(name: string | undefined, companyId: string): string {
+  return name && name !== `Company ${companyId}` ? name : '';
 }

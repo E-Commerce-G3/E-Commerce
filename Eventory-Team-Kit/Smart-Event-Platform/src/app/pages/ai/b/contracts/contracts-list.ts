@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 24 · Digital Contracts & Rental Deposits: list for the customer (/contracts) or the
 // company (/company/contracts). Companies can also draft a contract for one of their rentals. Agent B.
 import { Component, computed, inject, signal } from '@angular/core';
@@ -13,18 +14,16 @@ import { contractFromRental } from '../advanced/contract-drafts';
 
 @Component({
   selector: 'app-contracts-list',
-  imports: [RouterLink, AdvancedDataNote],
+  imports: [RouterLink, AdvancedDataNote, UiPageHeader],
   template: `
     <div class="adv-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">Brief feature 24 · Digital contracts & rental deposits</p>
-        <h1>{{ role === 'company' ? 'Rental contracts' : 'My contracts' }}</h1>
-        <p class="lead">Rental agreements signed online, with the deposit, cancellation policy, payment terms and the equipment condition at delivery and return.</p>
-      </header>
+      <ui-page-header [title]="role === 'company' ? 'Rental contracts' : 'My contracts'" description="Rental agreements signed online, with the deposit, cancellation policy, payment terms and the equipment condition at delivery and return.">
+        <span headerMeta class="eyebrow">Brief feature 24 · Digital contracts & rental deposits</span>
+      </ui-page-header>
       <app-advanced-data-note />
       @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
       @if (state() === 'loading') {
-        <p class="body-muted" role="status">Loading…</p>
+        <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
       } @else if (state() === 'noAccount') {
         <p class="alert alert-danger" role="alert">{{ role === 'company' ? 'No company profile is linked to this account.' : 'Log in to see your contracts.' }}</p>
       } @else {

@@ -1,9 +1,7 @@
 <div class="adv-page stack-6">
-  <header class="stack-2">
-    <p class="eyebrow">AI · Brief feature 19</p>
-    <h1>Pricing advisor</h1>
-    <p class="lead">The AI looks at rental requests and sales, how much of your stock is booked, what other suppliers charge for similar items, and the season. It suggests prices for each product with its reasons. You decide; change prices in Manage Products.</p>
-  </header>
+  <ui-page-header title="Pricing advisor" description="The AI looks at rental requests and sales, how much of your stock is booked, what other suppliers charge for similar items, and the season. It suggests prices for each product with its reasons. You decide; change prices in Manage Products.">
+    <span headerMeta class="eyebrow">AI · Brief feature 19</span>
+  </ui-page-header>
 
   <div class="card stack-4">
     @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
@@ -70,7 +68,7 @@
       }
 
       <p class="body-meta">Suggestions stay within 30% of today's price. To apply one, open Manage products and edit the product.</p>
-      <div><a routerLink="/company/products" class="btn btn-primary">Open Manage products</a></div>
+      <div><a routerLink="/company/products" class="btn btn-dark">Open Manage products</a></div>
     </section>
   }
 </div>

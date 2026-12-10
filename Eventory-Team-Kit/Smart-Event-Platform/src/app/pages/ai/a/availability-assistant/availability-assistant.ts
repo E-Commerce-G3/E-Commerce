@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 8: AI Availability Assistant. Agent A.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,15 +10,13 @@ import { dateErrors } from '../form-checks';
 
 @Component({
   selector: 'app-availability-assistant',
-  imports: [FormsModule, AiCards],
+  imports: [FormsModule, AiCards, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 8</p>
-        <h1>Is it available?</h1>
-        <p class="lead">Ask in your own words. I check real stock for every day you need it, and split the order across companies if one doesn't have enough.</p>
-      </header>
+      <ui-page-header title="Is it available?" description="Ask in your own words. I check real stock for every day you need it, and split the order across companies if one doesn't have enough.">
+        <span headerMeta class="eyebrow">AI · Brief feature 8</span>
+      </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="check($event)" novalidate>
         <div class="field wide" [class.invalid]="errors()['request']">
@@ -44,7 +43,7 @@ import { dateErrors } from '../form-checks';
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Check availability' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">Checking stock for every day…</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>Checking stock for every day…</span>}
         </div>
       </form>
 

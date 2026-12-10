@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { defer, map, of, switchMap } from 'rxjs';
+import { readDeliveryAddress, type Delivery } from '../models/delivery';
+import { deliveryFeeFils } from './delivery-pricing';
 import { belongsToCompany, orderTransitions, purchaseDemandKey, type Order, type OrderDraft, type OrderStatus, type PurchaseApproval } from '../models/order';
 import { commerceUrl, listCommerceRecords, requireCommerceItems } from './commerce-api';
 
@@ -62,14 +64,26 @@ export class OrdersApi {
           throw new OrderStatusChangeError('The order changed. Refresh it before choosing another action.');
         }
 
+        if (order.delivery && status !== 'confirmed' && status !== 'cancelled') {
+          throw new OrderStatusChangeError('The assigned delivery provider manages shipping and delivery.');
+        }
         const approval = context.approval;
         if (status === 'confirmed' && (approval?.orderId !== id || approval.companyId !== context.companyId
           || approval.demandKey !== purchaseDemandKey(order))) {
           throw new OrderStatusChangeError('The order items changed or stock has not been verified. Check availability again.');
         }
-        return this.http.put<Order>(commerceUrl('orders', id), { status });
+        const delivery = order.delivery && { ...order.delivery,
+          status: status === 'confirmed' ? 'requested' : 'cancelled' };
+        return this.http.put<Order>(commerceUrl('orders', id), { status, ...(delivery ? { delivery } : {}) });
       }),
     );
+  }
+
+  updateDelivery(id: string, change: (order: Order) => { delivery: Delivery; status?: OrderStatus }) {
+    return this.getById(id).pipe(switchMap(order => {
+      if (order.id !== id) throw new Error('This order is unavailable.');
+      return this.http.put<Order>(commerceUrl('orders', id), change(order));
+    }));
   }
 }
 
@@ -107,13 +121,25 @@ function orderPayload(draft: OrderDraft) {
     return { productId, companyId, productName, quantity, unitPrice };
   });
 
+  const { delivery } = draft;
+  const subtotal = items.reduce((sum, item) => sum + Math.round(item.unitPrice * 1000) * item.quantity, 0);
+  if (!delivery?.providerId?.trim() || !readDeliveryAddress(delivery.address) || delivery.status !== 'awaitingCompany'
+    || delivery.rejected.length || Math.round(delivery.subtotal * 1000) !== subtotal
+    || Math.round(delivery.fee * 1000) !== deliveryFeeFils(subtotal)
+    || Math.round(totalPrice * 1000) !== subtotal + deliveryFeeFils(subtotal)) {
+    throw new Error('Review the delivery provider, address and fee in Checkout.');
+  }
   return {
     customerId,
+    delivery,
     items,
     totalPrice,
     address: { line1: address.line1, city: address.city, line2: address.line2 },
     payment: { method },
     status: 'pending' as const,
+    // MockAPI fills a missing createdAt with a random recent date, so the real time is sent.
+    // Reports and delivery earnings compare it with dates (integration 2026-12-09).
+    createdAt: new Date().toISOString(),
     eventId: eventId ?? null,
     ...(checkoutRef === undefined ? {} : { checkoutRef }),
   };

@@ -1,130 +1,132 @@
-<section class="inventory" aria-labelledby="inventory-heading">
+<!-- Page 44 · Inventory Management · Owner: P1 Ahmad · AHM-08 · Rework 2026-12-09 -->
+<section class="dash" aria-label="Inventory">
   @let current = state();
-  <header class="page-heading">
-    <div>
-      <h1 id="inventory-heading">Inventory Management</h1>
-      @if (companyId(); as company) {
-        <p>{{ companyNames().get(company) || 'Company #' + company }}
-          @if (current.kind === 'ready') {
-            · As of {{ current.today * 86400000 | date:'mediumDate':'UTC' }}
-          }
-        </p>
-      }
-    </div>
+  <ui-page-header
+    title="Inventory"
+    [description]="'Stock across sales and rentals' + (current.kind === 'ready' ? ', as of ' + (current.today * 86400000 | date:'mediumDate':'UTC') : '') + '.'"
+  >
     @if (companyId()) {
-      <button class="button secondary" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">Refresh inventory</button>
+      <button class="btn btn-outline" type="button" (click)="refresh()" [disabled]="current.kind === 'loading'">
+        <ui-icon name="clock" [size]="16" /> Refresh
+      </button>
     }
-  </header>
+  </ui-page-header>
 
   @switch (current.kind) {
-    @case ('signed-out') {
-      <div class="panel state">
-        <h2>Company access required</h2>
-        <p>Sign in with a company account to view inventory.</p>
-        <a class="button primary" routerLink="/login">Sign in</a>
+    @case ('no-company') {
+      <div class="panel">
+        <ui-empty-state icon="building" title="Company profile unavailable" text="Inventory needs one company profile linked to your account.">
+          <a class="btn btn-primary" routerLink="/company/profile">Open company profile</a>
+        </ui-empty-state>
       </div>
     }
     @case ('loading') {
-      <p class="panel state" role="status">Loading inventory…</p>
+      <div class="loading" role="status" aria-busy="true">
+        <span class="sr-only">Loading inventory…</span>
+        <div class="stats">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="sk sk-stat"></div>
+          }
+        </div>
+        <div class="panel"><ui-skeleton-grid variant="row" [count]="4" /></div>
+      </div>
     }
     @case ('error') {
-      <div class="panel state">
-        <h2>We couldn’t load inventory</h2>
-        <p role="alert">Stock requires the catalog, orders, and rentals. Try again to load all three.</p>
-        <button class="button primary" type="button" (click)="refresh()">Try again</button>
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn’t load inventory" text="Stock needs the catalog, orders and rentals. Try again to load all three.">
+          <button class="btn btn-dark" type="button" (click)="refresh()">Retry</button>
+        </ui-empty-state>
       </div>
     }
     @case ('ready') {
       @if (current.omittedProducts || hasUnverified()) {
-        <p class="panel notice" role="status">Some inventory data is incomplete. Available totals exclude unverified products.</p>
+        <p class="alert alert-info notice" role="status">Some inventory data is incomplete. Available totals exclude unverified products.</p>
       }
       @if (!rows().length) {
-        <div class="panel state">
-          <h2>No inventory found</h2>
-          <p>Check the company ID or add products in Manage Products.</p>
-          <a class="button primary" routerLink="/company/products">Manage products</a>
+        <div class="panel">
+          <ui-empty-state icon="box" title="No inventory yet" text="Add products to your catalog and their stock shows up here.">
+            <a class="btn btn-primary" routerLink="/company/products">Add products</a>
+          </ui-empty-state>
         </div>
       } @else {
-        <dl class="metrics" aria-label="Inventory summary">
-          @for (metric of metrics(); track metric.label) {
-            <div class="panel">
-              <dt>{{ metric.label }}</dt>
-              <dd>{{ metric.value }}</dd>
-            </div>
-          }
-        </dl>
-
         @if (overallocatedCount()) {
-          <p class="panel warning" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
+          <p class="alert alert-warn notice" role="status">{{ overallocatedCount() }} {{ overallocatedCount() === 1 ? 'product exceeds' : 'products exceed' }} stock in current or upcoming commitments.</p>
         }
 
-        <section class="panel listings" aria-labelledby="stock-heading">
-          <h2 id="stock-heading">Product stock</h2>
-          <div class="filters">
-            <div class="field">
-              <label for="stock-search">Search products</label>
+        <section class="stats" aria-label="Inventory summary">
+          @for (metric of metrics(); track metric.label) {
+            <ui-stat [label]="metric.label" [value]="metric.value" />
+          }
+        </section>
+
+        <section class="panel flush" aria-labelledby="stock-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="stock-heading">Product stock</h2>
+              <p>Future reservations: the most units booked at once by rentals starting after today.</p>
+            </div>
+          </div>
+
+          <nav class="tabs status-tabs" aria-label="Filter by stock status">
+            @for (option of statusTabs(); track option.value) {
+              <button type="button" class="tab" [class.active]="status() === option.value" [attr.aria-pressed]="status() === option.value" (click)="status.set(option.value)">
+                {{ option.label }} <span class="count">{{ option.count }}</span>
+              </button>
+            }
+          </nav>
+
+          <div class="filter-row" role="group" aria-label="Filter and sort">
+            <label class="search" for="stock-search">
+              <span class="sr-only">Search products</span>
+              <ui-icon name="search" [size]="16" />
               <input type="search" id="stock-search" #productSearch [value]="search()"
-                placeholder="Product name or ID" (input)="search.set(productSearch.value)">
-            </div>
-            <div class="field">
-              <label for="stock-offer">Offer type</label>
-              <select id="stock-offer" #offers [value]="offer()" (change)="offer.set(offers.value)">
-                <option value="all">All offers</option>
-                <option value="sale">Sale</option>
-                <option value="rent">Rent</option>
-                <option value="both">Sale and rent</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="stock-status">Stock status</label>
-              <select id="stock-status" #statusFilter [value]="status()" (change)="status.set(statusFilter.value)">
-                <option value="all">All statuses</option>
-                @for (option of statusOptions; track option[0]) {
-                  <option [value]="option[0]">{{ option[1] }}</option>
-                }
-              </select>
-            </div>
-            <div class="field">
-              <label for="stock-sort">Sort by</label>
-              <select id="stock-sort" #sortControl [value]="sort()" (change)="sort.set(sortControl.value)">
-                <option value="name">Product name</option>
-                <option value="available">Lowest availability</option>
-                <option value="stock">Highest total stock</option>
-              </select>
+                placeholder="Search products" (input)="search.set(productSearch.value)">
+            </label>
+            <div class="selects">
+              <label class="select-pill">
+                <span>Offer</span>
+                <select id="stock-offer" #offers [value]="offer()" (change)="offer.set(offers.value)">
+                  <option value="all">All offers</option>
+                  <option value="sale">Sale</option>
+                  <option value="rent">Rent</option>
+                  <option value="both">Sale and rent</option>
+                </select>
+              </label>
+              <label class="select-pill">
+                <span>Sort</span>
+                <select id="stock-sort" #sortControl [value]="sort()" (change)="sort.set(sortControl.value)">
+                  <option value="name">Product name</option>
+                  <option value="available">Lowest availability</option>
+                  <option value="stock">Highest total stock</option>
+                </select>
+              </label>
             </div>
           </div>
 
           @if (results().length) {
-            <p class="hint">Future reservations show the peak overlap of rentals scheduled to start after today.</p>
-            <p class="hint scroll-hint">Scroll across the table to view all stock columns.</p>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Inventory table">
-              <table>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Inventory table">
+              <table class="table">
                 <thead>
                   <tr>
                     <th scope="col">Product</th>
                     <th scope="col">Offer</th>
-                    <th scope="col">Total stock</th>
-                    <th scope="col">Committed</th>
-                    <th scope="col">Rented</th>
-                    <th scope="col">Available now</th>
-                    <th scope="col">Future reservations</th>
+                    <th scope="col" class="num">Total stock</th>
+                    <th scope="col" class="num">Committed</th>
+                    <th scope="col" class="num">Rented</th>
+                    <th scope="col" class="num">Available now</th>
+                    <th scope="col" class="num">Future reservations</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Tracked units</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of results(); track row.product.id) {
+                  @for (row of pagedRows.items(); track row.product.id) {
                     <tr>
                       <th scope="row">
-                        <div class="product">
-                          <div class="thumbnail">
-                            @if (image(row); as url) {
-                              @if (!failedImages().has(url)) {
-                                <img [src]="url" alt="" loading="lazy" (error)="hideImage(url)">
-                              }
-                            }
-                          </div>
-                          <span><strong>{{ titleFor(row) }}</strong><small>ID {{ row.product.id }}</small></span>
-                        </div>
+                        <span class="product">
+                          <ui-photo class="thumb" [src]="image(row) ?? null" [label]="titleFor(row)" ratio="1/1" />
+                          <span class="cell-title">{{ titleFor(row) }}</span>
+                        </span>
                       </th>
                       <td>
                         @switch (row.product.offerType) {
@@ -134,38 +136,59 @@
                           @default { Unverified }
                         }
                       </td>
-                      <td>{{ row.baseline ?? '—' }}</td>
-                      <td>
+                      <td class="num">{{ row.baseline ?? '—' }}</td>
+                      <td class="num">
                         {{ row.committed }}
                         @if (row.pending) { <small>{{ row.pending }} pending</small> }
                       </td>
-                      <td>
+                      <td class="num">
                         {{ row.rented }}
                         @if (row.overdue) { <small>{{ row.overdue }} overdue</small> }
                         @if (row.reservedNow) { <small>{{ row.reservedNow }} reserved today</small> }
                       </td>
-                      <td>
+                      <td class="num">
                         <strong>{{ row.available ?? '—' }}</strong>
                         @if (row.product.offerType !== 'rent' && row.saleAvailable !== null && row.saleAvailable !== row.available) {
                           <small>{{ row.saleAvailable }} sale-ready</small>
                         }
                       </td>
-                      <td>{{ row.futureReserved }}</td>
+                      <td class="num">{{ row.futureReserved }}</td>
                       <td>
-                        <span class="badge" [class]="row.status">{{ labels[row.status] }}</span>
+                        <span class="badge" [class.badge-success]="row.status === 'available'" [class.badge-warn]="row.status === 'low'" [class.badge-danger]="row.status === 'out' || row.status === 'overallocated'">{{ labels[row.status] }}</span>
                         @if (row.overBy) { <small>Peak exceeds stock by {{ row.overBy }}</small> }
                         @for (issue of row.issues; track issue) { <small>{{ issue }}</small> }
                       </td>
+                      <td>
+                        <button type="button" class="btn btn-outline btn-sm units-btn" [id]="'units-btn-' + row.product.id"
+                          [attr.aria-expanded]="unitsOpen() === row.product.id" [attr.aria-controls]="'units-' + row.product.id"
+                          (click)="toggleUnits(row.product.id)">
+                          {{ tagged(row.product.id) ? tagged(row.product.id) + ' tagged' : 'Track units' }}
+                        </button>
+                        @if (needsAttention(row.product.id); as n) { <small class="units-warn">{{ n }} need attention</small> }
+                      </td>
                     </tr>
+                    @if (unitsOpen() === row.product.id) {
+                      <tr class="sub">
+                        <td colspan="9">
+                          <app-inventory-units-panel
+                            [productId]="row.product.id"
+                            [productName]="titleFor(row)"
+                            [units]="unitsByProduct().get(row.product.id) ?? []"
+                            [baseline]="row.baseline"
+                            (close)="closeUnits()"
+                          />
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
               </table>
             </div>
+            <ui-pager [list]="pagedRows" label="Stock pages" />
           } @else {
-            <div class="state">
-              <p role="status">No products match these filters.</p>
-              <button class="button secondary" type="button" (click)="reset()">Reset filters</button>
-            </div>
+            <ui-empty-state icon="filter" title="No products match these filters">
+              <button class="btn btn-outline" type="button" (click)="reset()">Reset filters</button>
+            </ui-empty-state>
           }
         </section>
       }

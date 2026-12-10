@@ -3,17 +3,18 @@ import { Component, inject, input, signal } from '@angular/core';
 import type { AiCard, AiCardAction } from '../../services/ai-api';
 import { AiActions } from './ai-actions';
 import { MoneyPipe } from '../i18n/locale';
+import { UiPhoto } from '../ui';
 
 @Component({
   selector: 'app-ai-cards',
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, UiPhoto],
   template: `
     @if (cards().length) {
       <ul class="ai-cards" [class.compact]="compact()">
         @for (card of cards(); track card.kind + card.id) {
-          <li class="card ai-card">
+          <li class="ai-card">
             @if (card.image) {
-              <img [src]="card.image" [alt]="card.title" loading="lazy" />
+              <ui-photo class="ai-card-photo" [src]="card.image" [alt]="card.title" [label]="card.title" [ratio]="compact() ? '1/1' : '4/3'" />
             }
             <div class="ai-card-body stack-2">
               <p class="ai-card-title">{{ card.title }}</p>
@@ -39,8 +40,8 @@ import { MoneyPipe } from '../i18n/locale';
                     <button
                       type="button"
                       class="btn btn-sm"
-                      [class.btn-primary]="action.type !== 'open'"
-                      [class.btn-secondary]="action.type === 'open'"
+                      [class.btn-dark]="action.type !== 'open'"
+                      [class.btn-outline]="action.type === 'open'"
                       [disabled]="busy() === card.id + action.label"
                       (click)="run(card, action)"
                     >
@@ -59,14 +60,14 @@ import { MoneyPipe } from '../i18n/locale';
     }
   `,
   styles: `
-    .ai-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3);
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-    .ai-cards.compact { grid-template-columns: 1fr; }
-    .ai-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-    .ai-cards.compact .ai-card { flex-direction: row; }
-    .ai-card img { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface); }
-    .ai-cards.compact .ai-card img { inline-size: 96px; aspect-ratio: 1; flex: none; }
-    .ai-card-body { padding: var(--space-3); min-inline-size: 0; }
+    .ai-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6) var(--space-4);
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+    .ai-cards.compact { grid-template-columns: 1fr; gap: var(--space-3); }
+    .ai-card { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+    .ai-cards.compact .ai-card { flex-direction: row; align-items: flex-start; }
+    .ai-card-photo { inline-size: 100%; }
+    .ai-cards.compact .ai-card-photo { inline-size: 88px; flex: none; }
+    .ai-card-body { min-inline-size: 0; }
     .ai-card-title { font-weight: 600; margin: 0; }
     .ai-card-price { font-weight: 600; margin: 0; }
     .ai-card-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; }

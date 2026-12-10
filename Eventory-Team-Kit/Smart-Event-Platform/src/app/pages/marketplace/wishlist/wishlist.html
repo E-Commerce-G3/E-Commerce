@@ -1,63 +1,59 @@
-<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) -->
-<h1>Wishlist</h1>
+<!-- Page 09 — Wishlist · Owner: P4 — Saif · Task: SAI-07 (tasks/saif.md) · Rework 2026-12-09: page header with count,
+     saved items grouped by type, heart on the photo removes an item. -->
+<ui-page-header title="Wishlist" [description]="state() === 'ready' && cards().length ? cards().length + ' saved ' + (cards().length === 1 ? 'item' : 'items') : 'Things you saved for later.'" />
 
 @switch (state()) {
   @case ('loading') {
-    <div class="skeleton" role="status" aria-label="Loading your wishlist"></div>
+    <ui-skeleton-grid [count]="8" />
   }
   @case ('error') {
-    <div class="empty" role="alert">
-      <p>Your wishlist could not be loaded.</p>
-      <button type="button" class="btn" (click)="load()">Try again</button>
-    </div>
+    <ui-empty-state icon="alert" title="Your wishlist could not be loaded">
+      <button type="button" class="btn btn-dark" (click)="load()">Try again</button>
+    </ui-empty-state>
   }
   @default {
     @if (removeError()) {
-      <p class="error" role="alert">{{ removeError() }}</p>
+      <p class="alert alert-danger" role="alert">{{ removeError() }}</p>
     }
     @if (!cards().length) {
-      <div class="empty">
-        <p>You have not saved anything yet.</p>
-        <a class="btn" routerLink="/products">Browse products</a>
-      </div>
+      <ui-empty-state icon="heart" title="Create your first wishlist" text="As you browse, tap Save on anything you like and it will appear here.">
+        <a class="btn btn-primary" routerLink="/products">Start exploring</a>
+      </ui-empty-state>
     } @else {
-      <ul class="grid">
-        @for (card of cards(); track card.key) {
-          <li class="card" [appReveal]="$index">
-            @if (card.image && !brokenImages().has(card.image)) {
-              <img
-                class="photo"
-                [src]="card.image"
-                alt=""
-                loading="lazy"
-                (error)="imageFailed(card.image)"
-              />
-            } @else {
-              <div class="photo no-photo">No photo</div>
-            }
-            <div class="body">
-              <p class="muted">{{ card.type }}</p>
-              <h2>
-                @if (card.link) {
-                  <a [routerLink]="card.link">{{ card.title }}</a>
-                } @else {
-                  {{ card.title }}
+      @for (group of groups(); track group.type) {
+        <section class="group" [attr.aria-label]="group.type">
+          <h2>{{ group.type }} <span>{{ group.cards.length }}</span></h2>
+          <ul class="grid-listings">
+            @for (card of group.cards; track card.key) {
+              <li class="saved">
+                <div class="media">
+                  <ui-photo [src]="card.image" [label]="card.title" />
+                  <button
+                    type="button"
+                    class="heart"
+                    aria-pressed="true"
+                    [disabled]="!!removing()"
+                    [attr.aria-label]="'Remove ' + card.title + ' from wishlist'"
+                    (click)="remove(card)"
+                  >
+                    <ui-icon name="heart" [size]="22" />
+                  </button>
+                </div>
+                <h3 class="title">
+                  @if (card.link) {
+                    <a [routerLink]="card.link">{{ card.title }}</a>
+                  } @else {
+                    <span>{{ card.title }}</span>
+                  }
+                </h3>
+                @if (card.note) {
+                  <p class="note">{{ card.note }}</p>
                 }
-              </h2>
-              <p>{{ card.note }}</p>
-              <button
-                type="button"
-                class="btn"
-                [disabled]="!!removing()"
-                [attr.aria-label]="'Remove ' + card.title + ' from wishlist'"
-                (click)="remove(card)"
-              >
-                Remove
-              </button>
-            </div>
-          </li>
-        }
-      </ul>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
   }
 }

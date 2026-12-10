@@ -2,8 +2,15 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, defer, map, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import type { Company, CompanyQuery, CreateCompanyInput, UpdateCompanyInput } from '../models/company';
+import type {
+  Company,
+  CompanyQuery,
+  CompanyVisibility,
+  CreateCompanyInput,
+  UpdateCompanyInput,
+} from '../models/company';
 import { companyFromApiDto, companyToApiDto, type CompanyApiDto } from './company-api-dto';
+import { emptyListOn404, exactMatches } from './mockapi';
 
 /**
  * Owns all HTTP access and serialization for the P6 companies resource.
@@ -19,15 +26,16 @@ export class CompaniesApi {
       if (query.status) params = params.set('status', query.status);
       if (query.type) params = params.set('type', query.type);
 
-      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params }).pipe(
-        map((companies) => companies.map(companyFromApiDto)),
+      return this.http.get<CompanyApiDto[]>(this.companiesUrl(), { params, cache: 'no-store' }).pipe(
+        emptyListOn404<CompanyApiDto>(),
+        map((companies) => exactMatches(companies.map(companyFromApiDto), query)),
       );
     });
   }
 
   getCompanyById(id: string): Observable<Company | undefined> {
     return defer(() =>
-      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`).pipe(
+      this.http.get<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, { cache: 'no-store' }).pipe(
         map(companyFromApiDto),
       ),
     ).pipe(
@@ -42,7 +50,7 @@ export class CompaniesApi {
   }
 
   addCompany(company: CreateCompanyInput): Observable<Company> {
-    if (!company.name.trim()) return throwError(() => new Error('اسم الشركة مطلوب.'));
+    if (!company.name.trim()) return throwError(() => new Error('Company name is required.'));
     return defer(() => this.http.post<CompanyApiDto>(this.companiesUrl(), companyToApiDto(company))).pipe(
       map(companyFromApiDto),
     );
@@ -50,10 +58,26 @@ export class CompaniesApi {
 
   updateCompany(id: string, company: UpdateCompanyInput): Observable<Company> {
     if (company.name !== undefined && !company.name.trim()) {
-      return throwError(() => new Error('اسم الشركة مطلوب.'));
+      return throwError(() => new Error('Company name is required.'));
     }
     return defer(() =>
-      this.http.patch<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, companyToApiDto(company)),
+      // MockAPI CORS allows PUT but not PATCH, and its PUT keeps fields that are not sent.
+      this.http.put<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, companyToApiDto(company)),
+    ).pipe(map(companyFromApiDto));
+  }
+
+  /**
+   * Listing visibility only (AGENTS.md, "Changes from the PDF" 4); account approval stays in RTDB.
+   * Integration 2026-12-09: used by the admin Manage Companies page (53). Company pages keep using
+   * updateCompany(), which cannot change visibility.
+   */
+  setVisibility(id: string, status: CompanyVisibility): Observable<Company> {
+    if (!id.trim()) return throwError(() => new Error('A company id is required.'));
+    if (status !== 'visible' && status !== 'hidden') {
+      return throwError(() => new Error('Visibility must be visible or hidden.'));
+    }
+    return defer(() =>
+      this.http.put<CompanyApiDto>(`${this.companiesUrl()}/${encodeURIComponent(id)}`, { status }),
     ).pipe(map(companyFromApiDto));
   }
 

@@ -4,6 +4,8 @@ import { firstValueFrom, timeout, type Observable } from 'rxjs';
 import { belongsToCompany, orderStatuses, orderTransitions, type Order, type OrderStatus } from '../../../models/order';
 import { InventoryApi } from '../../../services/inventory-api';
 import { OrdersApi, OrderStatusChangeError } from '../../../services/orders-api';
+import { AuthService } from '../../../services/auth';
+import { CurrentCompany } from '../../../shared/current-company';
 
 interface OrderChangeResult {
   tone: 'success' | 'error';
@@ -15,14 +17,19 @@ interface OrderChangeResult {
 export class CompanyOrderUpdates {
   private readonly orders = inject(OrdersApi);
   private readonly inventory = inject(InventoryApi);
+  private readonly auth = inject(AuthService);
+  private readonly currentCompany = inject(CurrentCompany);
   private readonly writes = new Set<string>();
 
   async change(companyId: string, id: string, expectedStatus: OrderStatus, target: OrderStatus): Promise<OrderChangeResult> {
-    if (this.writes.has(id)) return rejection(['This order is already being updated.']);
+    return this.guarded(id, () => this.attempt(companyId, id, expectedStatus, target));
+  }
 
+  private async guarded(id: string, run: () => Promise<OrderChangeResult>): Promise<OrderChangeResult> {
+    if (this.writes.has(id)) return rejection(['This order is already being updated.']);
     this.writes.add(id);
     try {
-      return await this.attempt(companyId, id, expectedStatus, target);
+      return await run();
     } finally {
       this.writes.delete(id);
     }
@@ -31,6 +38,7 @@ export class CompanyOrderUpdates {
   private async attempt(
     companyId: string, id: string, expectedStatus: OrderStatus, target: OrderStatus,
   ): Promise<OrderChangeResult> {
+    if (!(await this.canManage(companyId))) return rejection(['Access to this order could not be verified. Sign in again to continue.']);
     const current = await this.read(companyId, id);
     if (current == null) return this.unavailable(current);
     if (!Object.hasOwn(orderTransitions, target) || !Object.hasOwn(orderTransitions, current.status)) {
@@ -45,6 +53,8 @@ export class CompanyOrderUpdates {
     if (availability && (!availability.approved || !availability.approval)) {
       return rejection(availability.issues.length ? availability.issues : ['Stock could not be verified.'], current);
     }
+
+    if (!(await this.canManage(companyId))) return rejection(['Access to this order changed. Sign in again to continue.'], current);
 
     try {
       await request(this.orders.updateStatus(id, target, { companyId, expectedStatus, approval: availability?.approval }));
@@ -64,6 +74,19 @@ export class CompanyOrderUpdates {
       return rejection([`The saved status is ${statusLabel(latest)}. Review it before trying another action.`], latest);
     }
     return this.unavailable(latest);
+  }
+
+  private async canManage(companyId: string): Promise<boolean> {
+    try {
+      const access = await this.auth.sessionAccess();
+      // Integration 2026-12-09: only companies sell; service providers have no orders.
+      if (access?.account?.accountType !== 'company') return false;
+      const company = await this.currentCompany.company();
+      return company?.id === companyId && company.userId === access.user.uid
+        && (await this.auth.ready())?.uid === access.user.uid;
+    } catch {
+      return false;
+    }
   }
 
   private async read(companyId: string, id: string): Promise<Order | null | undefined> {

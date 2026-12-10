@@ -1,9 +1,7 @@
 <div class="adv-page stack-6">
-  <header class="stack-2">
-    <p class="eyebrow">AI · Brief feature 12</p>
-    <h1>Package builder</h1>
-    <p class="lead">Tell us the event and the number of guests. The AI builds a package from your own products and services with an initial price. Edit anything, then publish it.</p>
-  </header>
+  <ui-page-header title="Package builder" description="Tell us the event and the number of guests. The AI builds a package from your own products and services with an initial price. Edit anything, then publish it.">
+    <span headerMeta class="eyebrow">AI · Brief feature 12</span>
+  </ui-page-header>
 
   <form class="card stack-4" (ngSubmit)="build()" novalidate>
     <div class="grid-2">
@@ -14,7 +12,7 @@
     </div>
     <div class="field"><label for="nt">Notes (optional)</label><input id="nt" name="nt" maxlength="500" [(ngModel)]="input.notes" placeholder="Evening event, needs sound for speeches" /></div>
     @if (error() && !suggestion()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
-    <div><button type="submit" class="btn btn-primary" [disabled]="!!busy()">{{ busy() === 'ai' ? 'Building… (up to 30 s)' : 'Build a package' }}</button></div>
+    <div><button type="submit" class="btn" [class.btn-primary]="!suggestion()" [class.btn-dark]="!!suggestion()" [disabled]="!!busy()">{{ busy() === 'ai' ? 'Building… (up to 30 s)' : 'Build a package' }}</button></div>
   </form>
 
   @if (suggestion(); as s) {
@@ -57,7 +55,7 @@
       }
       <div class="row">
         <button type="submit" class="btn btn-primary" [disabled]="!!busy() || !!published()">{{ busy() === 'publish' ? 'Publishing…' : 'Publish package' }}</button>
-        <a routerLink="/company/services" class="btn btn-ghost">Manage services</a>
+        <a routerLink="/provider/services" class="btn btn-ghost">Manage services</a>
       </div>
     </form>
   }

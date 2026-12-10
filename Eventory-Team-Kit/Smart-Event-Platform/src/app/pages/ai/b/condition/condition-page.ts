@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 11 · AI Equipment Condition Checker page (company). The company picks one of its products,
 // uploads a photo, reviews the AI rating, then records it on a tracked unit (23) or edits the
 // product in Manage Products (Saif's page; products.condition there is only new/used). Agent B.
@@ -13,14 +14,12 @@ import { ConditionCheck, type ConditionResult } from './condition-check';
 
 @Component({
   selector: 'app-condition-page',
-  imports: [FormsModule, RouterLink, ConditionCheck],
+  imports: [FormsModule, RouterLink, ConditionCheck, UiPageHeader],
   template: `
     <div class="adv-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 11</p>
-        <h1>Equipment condition checker</h1>
-        <p class="lead">Upload a photo of an item. The AI looks for scratches, damage and wear and suggests an initial condition rating. You review it and stay responsible for the real condition before publishing or renting.</p>
-      </header>
+      <ui-page-header title="Equipment condition checker" description="Upload a photo of an item. The AI looks for scratches, damage and wear and suggests an initial condition rating. You review it and stay responsible for the real condition before publishing or renting.">
+        <span headerMeta class="eyebrow">AI · Brief feature 11</span>
+      </ui-page-header>
       <section class="card stack-4">
         <div class="field">
           <label for="product">Product (optional)</label>

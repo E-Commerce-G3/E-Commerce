@@ -2,6 +2,7 @@
 // (src/environments/environment.ts). Writes are not done here: the browser performs them through
 // each owner's Angular service, so the owners' validation still applies.
 import { environment } from '../../src/environments/environment.ts';
+import { withCustomerPrices } from '../../src/app/services/delivery-pricing.ts';
 
 type ApiKey = keyof typeof environment.api;
 
@@ -40,6 +41,8 @@ export function clearCache(): void {
 // ---- Typed shortcuts for the resources the AI features read ----
 
 export const products = () => listResource('products', 'products');
+/** Products at customer prices: the company's price + the delivery partner's 15% (integration 2026-12-09). */
+export const customerProducts = async () => (await products()).map((p: any) => withCustomerPrices(p));
 export const reviews = () => listResource('products', 'reviews');
 export const rentals = () => listResource('rentals', 'rentals');
 export const companies = () => listResource('companies', 'companies');

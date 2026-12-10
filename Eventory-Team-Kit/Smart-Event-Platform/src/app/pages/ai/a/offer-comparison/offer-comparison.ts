@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 4: AI Smart Offer Comparison. Agent A.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,15 +11,13 @@ import { dateErrors } from '../form-checks';
 
 @Component({
   selector: 'app-offer-comparison',
-  imports: [FormsModule, AiCards],
+  imports: [FormsModule, AiCards, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 4</p>
-        <h1>Compare offers</h1>
-        <p class="lead">Compare the same item from different companies on price, stock for your dates, rating and terms, and see which fits you best.</p>
-      </header>
+      <ui-page-header title="Compare offers" description="Compare the same item from different companies on price, stock for your dates, rating and terms, and see which fits you best.">
+        <span headerMeta class="eyebrow">AI · Brief feature 4</span>
+      </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="compare($event)" novalidate>
         <div class="field wide" [class.invalid]="errors()['query']">
@@ -56,7 +55,7 @@ import { dateErrors } from '../form-checks';
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Comparing…' : 'Compare offers' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">The AI is comparing offers. This can take 20 seconds.</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>The AI is comparing offers. This can take 20 seconds.</span>}
         </div>
       </form>
 

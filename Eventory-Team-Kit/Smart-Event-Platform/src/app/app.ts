@@ -1,6 +1,7 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, inject, isDevMode } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { DevPageDirectory } from './layouts/dev-page-directory/dev-page-directory';
 
@@ -24,4 +25,18 @@ export class App {
     ),
     { initialValue: false },
   );
+
+  constructor() {
+    const scroller = inject(ViewportScroller);
+    let lastPath = '';
+    this.router.events
+      .pipe(filter((event): event is Scroll => event instanceof Scroll), takeUntilDestroyed())
+      .subscribe((event) => {
+        const path = this.router.url.split(/[?#]/)[0];
+        if (event.position) scroller.scrollToPosition(event.position);
+        else if (event.anchor) scroller.scrollToAnchor(event.anchor);
+        else if (path !== lastPath) scroller.scrollToPosition([0, 0]);
+        lastPath = path;
+      });
+  }
 }

@@ -11,6 +11,7 @@ const longDate = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 const shortDate = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDateWithYear = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export function money(value: number): string {
   return `${jod.format(value)} JOD`;
@@ -23,7 +24,9 @@ export function longDateLabel(iso: IsoDate): string {
 
 /** "Dec 20" */
 export function shortDateLabel(iso: IsoDate): string {
-  return shortDate.format(new Date(`${iso}T00:00:00Z`));
+  const date = new Date(`${iso}T00:00:00Z`);
+  // Show the year only when it isn't the current one, so dates in another year aren't misread.
+  return (date.getUTCFullYear() === new Date().getUTCFullYear() ? shortDate : shortDateWithYear).format(date);
 }
 
 /** Statuses still in progress for the customer (shown under "Current"). */

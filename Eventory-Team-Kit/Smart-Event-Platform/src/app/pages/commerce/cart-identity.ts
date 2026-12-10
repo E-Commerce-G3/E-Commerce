@@ -1,11 +1,17 @@
-import { isDevMode } from '@angular/core';
+import { Injector, inject } from '@angular/core';
+import type { ResolveFn } from '@angular/router';
+import type { AuthService } from '../../services/auth';
 
-// Replace this development entry point with Abdallah's authenticated Firebase uid.
-export function getCartTestUid(value: string | null): string {
-  return isDevMode() && value && /^ahm0[23]-[a-zA-Z0-9-]{1,64}$/.test(value) ? value : '';
-}
+// Customer routes run Abdallah's customerGuard before resolving their owner.
+export const commerceCustomerId: ResolveFn<string> = async () => {
+  const injector = inject(Injector);
+  const { AuthService } = await import('../../services/auth');
+  return (await injector.get(AuthService).ready())?.uid ?? '';
+};
 
-export function cartTestParams(customerId: string) {
-  const testUid = getCartTestUid(customerId);
-  return testUid ? { cartTestUid: testUid } : undefined;
+export async function requireCustomerSession(auth: AuthService, customerId: string): Promise<void> {
+  const access = await auth.sessionAccess();
+  if (!customerId || access?.account?.accountType !== 'customer' || access.user.uid !== customerId) {
+    throw new Error('Your customer session changed. Sign in again before continuing.');
+  }
 }

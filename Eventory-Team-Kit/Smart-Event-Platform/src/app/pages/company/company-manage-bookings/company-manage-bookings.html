@@ -1,28 +1,78 @@
-<section class="flow-page" aria-labelledby="manage-bookings-heading">
-  <header class="flow-heading">
-    <h1 id="manage-bookings-heading">Manage bookings</h1>
-    <button class="flow-button secondary" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">Refresh</button>
-  </header>
-  @if (error()) { <p class="flow-message flow-error" role="alert">{{ error() }}</p> }
-  @if (changed()) { <p class="flow-message flow-success" role="status">{{ changed() }}</p> }
+<!-- Page 46 · Manage Bookings (provider) · Owner: P3 Abdallah · ABD-12 · Rework 2026-12-09 -->
+<section class="dash" aria-label="Bookings">
+  <ui-page-header title="Bookings" description="Accept or reject requests for your services, venues and catering.">
+    <button class="btn btn-outline" type="button" (click)="reload()" [disabled]="loading() || !!busyId()">
+      <ui-icon name="clock" [size]="16" /> Refresh
+    </button>
+  </ui-page-header>
+
+  @if (error()) {
+    <div class="alert alert-danger notice" role="alert">
+      <p>{{ error() }}</p>
+      <button class="btn btn-outline btn-sm" type="button" (click)="reload()" [disabled]="loading()">Retry</button>
+    </div>
+  }
+  @if (changed()) {
+    <p class="alert alert-success notice" role="status">{{ changed() }}</p>
+  }
+
   @if (loading()) {
-    <p class="flow-message" role="status">Loading booking requests…</p>
-  } @else if (rows().length) {
-    <ul class="flow-list">
-      @for (booking of rows(); track booking.id) {
-        <li>
-          <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
-            @if (booking.status === 'pending') {
-              <div class="flow-actions">
-                <button class="flow-button" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
-                <button class="flow-button secondary" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
-              </div>
-            }
-          </app-booking-summary>
-        </li>
+    <div class="request-grid" aria-busy="true">
+      <span class="sr-only">Loading booking requests…</span>
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="sk sk-card"></div>
       }
-    </ul>
+    </div>
+  } @else if (rows().length) {
+    <section class="panel" aria-labelledby="waiting-title">
+      <div class="panel-head">
+        <h2 id="waiting-title">Waiting for your answer</h2>
+        <span class="badge" [class.badge-warn]="waiting().length" [class.badge-muted]="!waiting().length">{{ waiting().length }}</span>
+      </div>
+      @if (waiting().length) {
+        <ul class="request-grid">
+          @for (booking of pagedWaiting.items(); track booking.id) {
+            <li>
+              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
+                <div class="decide">
+                  <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'rejected')" [disabled]="!!busyId()">Reject</button>
+                  <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'approved')" [disabled]="!!busyId()">Accept</button>
+                </div>
+              </app-booking-summary>
+            </li>
+          }
+        </ul>
+        <ui-pager [list]="pagedWaiting" label="Waiting request pages" />
+      } @else {
+        <p class="muted">No requests waiting. New ones appear here.</p>
+      }
+    </section>
+
+    @if (others().length) {
+      <section class="panel" aria-labelledby="others-title">
+        <div class="panel-head"><h2 id="others-title">Other bookings</h2></div>
+        <ul class="request-grid">
+          @for (booking of pagedOthers.items(); track booking.id) {
+            <li>
+              <app-booking-summary [booking]="booking" [itemName]="names()[booking.bookingType + ':' + booking.itemId] || ''">
+                @if (booking.status === 'approved') {
+                  <div class="decide">
+                    <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'cancelled')" [disabled]="!!busyId()">Cancel booking</button>
+                    <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'completed')" [disabled]="!!busyId()">Mark complete</button>
+                  </div>
+                }
+              </app-booking-summary>
+            </li>
+          }
+        </ul>
+        <ui-pager [list]="pagedOthers" label="Other booking pages" />
+      </section>
+    }
   } @else if (!error()) {
-    <p class="flow-message">Your company has no booking requests yet.</p>
+    <div class="panel">
+      <ui-empty-state icon="calendar" title="No booking requests yet" text="New requests from customers appear here for you to accept or reject.">
+        <button class="btn btn-outline" type="button" (click)="reload()">Check again</button>
+      </ui-empty-state>
+    </div>
   }
 </section>

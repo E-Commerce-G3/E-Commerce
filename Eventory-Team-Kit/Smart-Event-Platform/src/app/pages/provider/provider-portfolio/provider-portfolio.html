@@ -1,0 +1,122 @@
+<!-- Portfolio & reviews (provider and company) · from the integrate branch · Eventory theme layout 2026-12-10 -->
+<section class="dash" aria-label="Portfolio and reviews">
+  <ui-page-header title="Portfolio & reviews" description="Photos of your past work, what you completed, and what customers said.">
+    @if (portfolioState() === 'ready') {
+      <a class="btn btn-outline" [routerLink]="profileLink"><ui-icon name="edit" [size]="16" /> Edit portfolio</a>
+    }
+  </ui-page-header>
+
+  @switch (portfolioState()) {
+    @case ('loading') {
+      <div class="panel" aria-busy="true">
+        <span class="sr-only">Loading your portfolio…</span>
+        <ui-skeleton-grid variant="row" [count]="3" />
+      </div>
+    }
+    @case ('error') {
+      <div class="panel" role="alert">
+        <ui-empty-state icon="alert" title="We couldn't load your portfolio" text="Check your connection and try again.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
+      </div>
+    }
+    @case ('missing') {
+      <div class="panel">
+        <ui-empty-state icon="building" title="No business profile linked" text="Create your business profile to show your work here.">
+          <a class="btn btn-primary" [routerLink]="profileLink">Open business profile</a>
+        </ui-empty-state>
+      </div>
+    }
+    @case ('ready') {
+      @if (company(); as provider) {
+        <!-- Gallery -->
+        <section class="panel" aria-labelledby="portfolio-title">
+          <div class="panel-head"><h2 id="portfolio-title">Previous work</h2></div>
+          @if (gallery().length) {
+            <ul class="gallery">
+              @for (image of gallery(); track image) {
+                <li>
+                  <a class="gallery-image" [href]="image" target="_blank" rel="noopener noreferrer">
+                    @if (brokenImages().has(image)) {
+                      <span>Open image {{ $index + 1 }}</span>
+                    } @else {
+                      <img [src]="image" [alt]="'Portfolio image ' + ($index + 1) + ' from ' + provider.name" loading="lazy" (error)="markImageUnavailable(image)" />
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <ui-empty-state icon="photo" title="No photos yet" text="Add image links in your business profile to show your previous work here." />
+          }
+        </section>
+
+        <div class="dash-columns">
+          <!-- Completed work -->
+          <section class="panel" aria-labelledby="work-title">
+            <div class="panel-head"><h2 id="work-title">{{ equipment ? 'Completed orders and rentals' : 'Completed bookings' }}</h2></div>
+            @switch (workState()) {
+              @case ('loading') {
+                <div aria-busy="true"><span class="sr-only">Loading completed work…</span><ui-skeleton-grid variant="row" [count]="3" /></div>
+              }
+              @case ('error') {
+                <div class="alert alert-danger notice" role="alert">
+                  <p>Completed work couldn't be loaded.</p>
+                  <button class="btn btn-outline btn-sm" type="button" (click)="loadWork(provider)">Retry</button>
+                </div>
+              }
+              @case ('ready') {
+                @if (completedWork().length) {
+                  <ul class="rows">
+                    @for (work of completedWork(); track work.id) {
+                      <li><span><span class="cell-title">{{ work.label }}</span><span class="cell-sub">{{ work.summary }}</span></span></li>
+                    }
+                  </ul>
+                } @else {
+                  <ui-empty-state icon="check" title="No completed work yet" text="Completed work appears here." />
+                }
+              }
+            }
+          </section>
+
+          <!-- Reviews -->
+          <section class="panel" aria-labelledby="reviews-title">
+            <div class="panel-head">
+              <h2 id="reviews-title">Customer reviews</h2>
+              @if (rating() !== null) {
+                <span class="badge badge-muted" [attr.aria-label]="'Average rating ' + rating()!.toFixed(1) + ' out of 5'">
+                  <ui-icon name="star" [size]="14" /> {{ rating()!.toFixed(1) }} / 5
+                </span>
+              }
+            </div>
+            @if (reviewState() === 'loading') {
+              <div aria-busy="true"><span class="sr-only">Loading customer reviews…</span><ui-skeleton-grid variant="row" [count]="3" /></div>
+            } @else if (reviewState() === 'error' || reviewState() === 'partial') {
+              <div class="alert alert-warn notice" role="alert">
+                <p>{{ reviewState() === 'partial' ? 'Some reviews couldn\'t be loaded.' : 'Customer reviews couldn\'t be loaded.' }}</p>
+                <button class="btn btn-outline btn-sm" type="button" (click)="loadReviews(provider)">Retry</button>
+              </div>
+            }
+            @if (reviews().length) {
+              <ul class="review-list">
+                @for (entry of reviews(); track entry.id) {
+                  <li>
+                    <div class="review-head">
+                      <h3 dir="auto">{{ entry.subject }}</h3>
+                      @if (entry.rating >= 1 && entry.rating <= 5) {
+                        <span class="cell-sub" [attr.aria-label]="entry.rating + ' out of 5 stars'"><span aria-hidden="true">★</span> {{ entry.rating }} / 5</span>
+                      }
+                    </div>
+                    <p dir="auto">{{ entry.review }}</p>
+                  </li>
+                }
+              </ul>
+            } @else if (reviewState() === 'ready') {
+              <ui-empty-state icon="star" title="No reviews yet" text="Reviews customers write about you and your listings appear here." />
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</section>

@@ -1,15 +1,24 @@
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { Observable, catchError, firstValueFrom, forkJoin, from, of, switchMap } from 'rxjs';
+import { CONDITION_LABELS } from '../../ai/b/advanced/advanced-models';
+import { ConditionCheck, type ConditionResult } from '../../ai/b/condition/condition-check';
+import type { Order } from '../../../models/order';
+import { DeliveryPartners } from '../../../services/delivery-partners';
+import { DeliveryTracking } from '../../../shared/delivery-tracking';
+import { withCustomerPrices, DELIVERY_PRICING_SINCE } from '../../../services/delivery-pricing';
 import { NewRental, Rental, RentalStatus } from '../../../models/rental';
 import { RentalsApi } from '../../../services/rentals-api';
+import { InventoryApi } from '../../../services/inventory-api';
 import { UsersApi } from '../../../services/users-api';
 import {
-  availableQuantity,
   earlyReturnTotalPrice,
   parseIsoDate,
   todayIso,
 } from '../../../services/rental-rules';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
+import { FulfillmentTimeline } from '../../../shared/fulfillment-timeline/fulfillment-timeline';
 import { isOverdue, money, shortDateLabel } from '../../rentals/rental-format';
 import { RentalProduct, RentalProducts } from '../../rentals/rental-products';
 import { RentalCompanies } from '../../rentals/rental-companies';
@@ -43,12 +52,14 @@ const FILTERS: { id: Filter; label: string; statuses: readonly RentalStatus[] | 
 
 @Component({
   selector: 'app-company-manage-rentals',
-  imports: [StatusBadge],
+  imports: [StatusBadge, RouterLink, ConditionCheck, FulfillmentTimeline, DeliveryTracking, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './company-manage-rentals.html',
-  styleUrl: './company-manage-rentals.css',
+  styleUrls: ['../dashboard.css', './company-manage-rentals.css', './condition-panel.css'],
 })
 export class CompanyManageRentals {
+  private readonly partners = inject(DeliveryPartners);
   private readonly rentalsApi = inject(RentalsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly rentalProducts = inject(RentalProducts);
   private readonly companies = inject(RentalCompanies);
   private readonly usersApi = inject(UsersApi);
@@ -69,6 +80,21 @@ export class CompanyManageRentals {
   protected readonly returnDate = signal('');
   protected readonly notice = signal('');
 
+  // #11 Condition Checker, inline for returned rentals. Results stay on this page for the
+  // session only: the rentals API has no condition field, so nothing is written to it.
+  private readonly router = inject(Router);
+  protected readonly conditionLabels = CONDITION_LABELS;
+  /** Rental whose condition panel is open (one at a time). */
+  protected readonly conditionId = signal<string | null>(null);
+  /** Rentals whose panel already received a photo (hides the empty-state line). */
+  protected readonly photoPicked = signal<Record<string, true>>({});
+  /** Ratings confirmed with "Use this rating", by rental id. */
+  protected readonly conditions = signal<Record<string, ConditionResult>>({});
+
+  /** Redesign v2 (view only): the rentals whose return sheet and condition sheet are open. */
+  protected readonly returningRental = computed(() => this.rentals().find((r) => r.id === this.returningId()) ?? null);
+  protected readonly conditionRental = computed(() => this.rentals().find((r) => r.id === this.conditionId()) ?? null);
+
   protected readonly filters = computed(() =>
     FILTERS.map((f) => ({
       ...f,
@@ -84,6 +110,8 @@ export class CompanyManageRentals {
       .filter((r) => !statuses || statuses.includes(r.status))
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedRentals = pagedList(this.shown, 10);
 
   protected readonly money = money;
   protected readonly dateLabel = shortDateLabel;
@@ -122,12 +150,12 @@ export class CompanyManageRentals {
   }
 
   protected productName(r: Rental): string {
-    return this.products()[r.productId]?.name ?? `Product ${r.productId}`;
+    return r.productName || this.products()[r.productId]?.name || 'Product unavailable';
   }
 
-  /** The customer's profile name, or their Firebase uid while it loads or when it can't be read. */
+  /** The customer's profile name, or "Customer" while it loads or when it can't be read (no raw ids on screen). */
   protected customerName(r: Rental): string {
-    return this.customerNames()[r.customerId] || r.customerId;
+    return r.delivery?.contact?.fullName || this.customerNames()[r.customerId] || 'Customer';
   }
 
   /** One profile lookup per customer (UsersApi.findByFirebaseUid); failures keep the uid. */
@@ -149,6 +177,44 @@ export class CompanyManageRentals {
     return isOverdue(r, this.today);
   }
 
+  /** Opens the condition panel under this rental (closing any other) or closes it. */
+  protected toggleCondition(id: string): void {
+    if (this.conditionId() === id) return this.closeCondition();
+    // A reopened panel starts a fresh checker with no photo, so show the empty-state hint again.
+    this.photoPicked.update(({ [id]: _removed, ...rest }) => rest);
+    this.conditionId.set(id);
+    setTimeout(() => document.getElementById(`condition-title-${id}`)?.focus());
+  }
+
+  /** Closes the condition panel and returns focus to its "Check condition" button. */
+  protected closeCondition(): void {
+    const id = this.conditionId();
+    this.conditionId.set(null);
+    if (id) setTimeout(() => document.getElementById(`condition-btn-${id}`)?.focus());
+  }
+
+  /** The file input inside <app-condition-check> bubbles its change event to the host. */
+  protected conditionPhoto(id: string, event: Event): void {
+    if ((event.target as HTMLInputElement | null)?.type === 'file') {
+      this.photoPicked.update((picked) => ({ ...picked, [id]: true }));
+    }
+  }
+
+  protected useCondition(id: string, result: ConditionResult): void {
+    this.conditions.update((all) => ({ ...all, [id]: result }));
+  }
+
+  /** Same hand-off as the standalone checker (condition-page.ts toUnit). */
+  protected recordOnUnit(r: Rental, c: ConditionResult): void {
+    void this.router.navigate(['/company/equipment'], {
+      queryParams: {
+        product: r.productId,
+        condition: c.rating,
+        note: [c.summary, ...c.findings].join('\n').slice(0, 900),
+      },
+    });
+  }
+
   protected toggle(id: string): void {
     this.expandedId.update((current) => (current === id ? null : id));
   }
@@ -157,43 +223,22 @@ export class CompanyManageRentals {
    * Approves only if the request is still pending and the units are free on every day.
    * Stock and rentals are both read fresh, since the company may have changed the quantity.
    */
-  protected approve(r: Rental): void {
+  protected async approve(r: Rental): Promise<void> {
+    if (this.busyId()) return;
     this.begin(r.id);
-    forkJoin({
-      fresh: this.rentalsApi.listByProduct(r.productId),
-      product: this.rentalProducts.get(r.productId),
-    }).subscribe({
-      next: ({ fresh, product }) => {
-        if (!product) {
-          this.busyId.set(null);
-          return this.setError(
-            r.id,
-            'This product no longer exists, so stock can’t be checked. Reject the request.',
-          );
-        }
-        const current = fresh.find((x) => x.id === r.id);
-        if (!current || current.status !== 'pending') {
-          this.busyId.set(null);
-          if (current) this.replace(current);
-          return this.setError(
-            r.id,
-            `This request changed: it is now ${current?.status ?? 'gone'}.`,
-          );
-        }
-        const free = availableQuantity(product.quantity, fresh, r.startDate, r.endDate, r.id);
-        if (free < r.quantity) {
-          this.busyId.set(null);
-          return this.setError(
-            r.id,
-            free === 0
-              ? 'No units are free for these dates any more. Reject it or ask the customer for other dates.'
-              : `Only ${free} of ${r.quantity} units are free for these dates. Reject it or ask the customer for fewer.`,
-          );
-        }
-        this.save(r, { status: 'approved' }, `Rental #${r.id} approved.`);
-      },
-      error: () => this.fail(r.id),
-    });
+    try {
+      const seller = await this.partners.seller();
+      const current = await firstValueFrom(this.rentalsApi.getById(r.id));
+      if (current?.status !== 'pending' || current.companyId !== seller.id) {
+        throw new Error('This request changed. Refresh before approving.');
+      }
+      const availability = await this.inventory.validateRental({ ...current, rentalId: current.id });
+      if (!availability.approved) throw new Error(availability.issues.join(' '));
+      this.save(current, { status: 'approved' }, `Rental #${r.id} approved.`);
+    } catch (error) {
+      this.busyId.set(null);
+      this.setError(r.id, error instanceof Error ? error.message : 'Rental availability could not be checked.');
+    }
   }
 
   protected reject(r: Rental): void {
@@ -216,6 +261,22 @@ export class CompanyManageRentals {
     );
   }
 
+  /** Reject or cancel, asked in a sheet first (the integrate branch used a browser confirm). */
+  protected readonly confirming = signal<{ rental: Rental; action: 'reject' | 'cancel' } | null>(null);
+
+  protected confirmAction(): void {
+    const pending = this.confirming();
+    if (!pending) return;
+    this.confirming.set(null);
+    if (pending.action === 'reject') this.reject(pending.rental);
+    else this.cancel(pending.rental);
+  }
+
+  protected dispatch(r: Rental): void {
+    this.begin(r.id);
+    this.save(r, { dispatchedAt: new Date().toISOString() }, `Rental #${r.id} is out for delivery.`);
+  }
+
   protected startReturn(r: Rental): void {
     this.returningId.set(r.id);
     this.returnDate.set(this.today < r.endDate ? this.today : r.endDate);
@@ -236,14 +297,15 @@ export class CompanyManageRentals {
 
     const changes: Partial<NewRental> = { returnDate: date, status: 'returned' };
     if (date < r.endDate) {
-      const product = this.products()[r.productId];
+      const product = r.rentalRates ?? this.products()[r.productId];
       if (!product)
         return this.setError(
           r.id,
           'The product couldn’t be loaded, so the early-return price can’t be worked out. Reload and try again.',
         );
       changes.status = 'returnedEarly';
-      changes.totalPrice = earlyReturnTotalPrice(product, r, date);
+      const rates = !r.delivery && r.startDate >= DELIVERY_PRICING_SINCE ? withCustomerPrices(product) : product;
+      changes.totalPrice = earlyReturnTotalPrice(rates, r, date);
     }
     this.begin(r.id);
     this.save(
@@ -254,7 +316,10 @@ export class CompanyManageRentals {
   }
 
   private save(r: Rental, changes: Partial<NewRental>, message: string): void {
-    this.run(this.rentalsApi.update(r.id, changes), r.id, (updated) => {
+    const request = from(this.partners.seller()).pipe(switchMap(seller =>
+      this.rentalsApi.update(r.id, changes, r.status, seller.id),
+    ));
+    this.run(request, r.id, (updated) => {
       this.replace(updated);
       this.returningId.set(null);
       this.notice.set(message);
@@ -275,6 +340,10 @@ export class CompanyManageRentals {
     this.busyId.set(id);
     this.notice.set('');
     this.clearError(id);
+  }
+
+  protected deliverySaved(record: Rental | Order): void {
+    if (!('items' in record)) this.replace(record);
   }
 
   private replace(updated: Rental): void {

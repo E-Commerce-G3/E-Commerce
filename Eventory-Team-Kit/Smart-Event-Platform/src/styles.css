@@ -1,17 +1,23 @@
 /*
- * Global base styles.
+ * Global base styles — Airbnb design system (Open Design), adopted 2026-12-09 (owner: Ghaith, P2).
  * design-system/tokens.css is loaded once, before this file, through angular.json "styles".
  * Do not copy tokens into pages; use the CSS variables. No raw hex values outside tokens.css.
  */
 
-/* Shared UI classes (buttons, fields, cards, badges, alerts) — owner: Ghaith (P2). */
+/* Shared UI classes and components — owner: Ghaith (P2). */
 @import './app/shared/styles/ui.css';
 
-/* Eventory adaptation (AGENTS.md › Project adaptations): Optimistic VF is proprietary and not
-   shipped, so the font tokens use the agreed Montserrat → Helvetica → Arial stack. */
+/* Eventory adaptations (AGENTS.md › Design system):
+   - Airbnb Cereal VF is proprietary: Inter (the free substitute DESIGN.md §3 names) leads the stack.
+   - In this codebase `--surface` is the soft tint (Soft Cloud) used behind chips, stat tiles and
+     inputs groups; cards and panels sit on `--bg` (Canvas White) with a hairline edge. */
 :root {
-  --font-display: Montserrat, Helvetica, Arial, sans-serif;
-  --font-body: Montserrat, Helvetica, Arial, sans-serif;
+  --font-display: Inter, "Airbnb Cereal VF", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+  --font-body: Inter, "Airbnb Cereal VF", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+  --surface: var(--surface-warm);
+  --stone: color-mix(in oklab, var(--meta), white 45%);
+  --elev-hover: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --radius-xl: 32px;
 }
 
 *,
@@ -25,29 +31,62 @@ body {
   block-size: 100%;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--text-base);
+  font-weight: 400;
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
+  margin: 0;
   font-family: var(--font-display);
-  letter-spacing: var(--tracking-display);
+  color: var(--fg);
+  line-height: var(--leading-tight);
+}
+
+h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: var(--tracking-display); }
+h2 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: var(--text-base); font-weight: 600; }
+
+p {
+  margin: 0;
 }
 
 a {
-  color: var(--accent);
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
 }
 
 a:hover {
-  color: var(--accent-hover);
+  color: var(--fg-2);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent), transparent 80%);
 }
 
 :focus-visible {
@@ -64,4 +103,26 @@ code {
 img {
   max-inline-size: 100%;
   block-size: auto;
+}
+
+hr {
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  margin: var(--space-8) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Phones: keep the AI launcher above the public layout's bottom tab bar (64px). */
+@media (max-width: 767px) {
+  app-public-layout .ai-fab.ai-fab { inset-block-end: calc(64px + var(--space-4)); }
+  app-public-layout .ai-panel.ai-panel { inset-block-end: calc(64px + var(--space-4) + 56px); }
 }

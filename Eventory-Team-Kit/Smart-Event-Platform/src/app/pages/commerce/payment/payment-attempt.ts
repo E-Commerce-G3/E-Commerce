@@ -22,7 +22,7 @@ export interface PaymentAttempt {
   reference: string;
   method: MockPayment['method'];
   sellers: AttemptSeller[];
-  cartItems: (CartItem & { cartId: string; companyId: string })[];
+  cartItems: (CartItem & { cartId: string })[];
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -33,18 +33,12 @@ export interface PaymentAttempt {
 }
 
 export function beginAttempt(checkout: CheckoutState, method: MockPayment['method']): PaymentAttempt {
-  const companyByProduct = new Map(checkout.sellers.flatMap(seller =>
-    seller.items.map(item => [item.productId, seller.companyId] as const),
-  ));
   return {
     customerId: checkout.customerId,
     reference: crypto.randomUUID(),
     method,
     sellers: checkout.sellers.map(seller => ({ ...seller, progress: { status: 'ready' } })),
-    cartItems: checkout.cartItems.map(item => ({
-      ...item,
-      companyId: companyByProduct.get(item.productId) ?? '',
-    })),
+    cartItems: checkout.cartItems,
     subtotal: checkout.subtotal,
     deliveryFee: checkout.deliveryFee,
     total: checkout.total,

@@ -6,6 +6,8 @@ import { buildInventory, inventoryDay, isQuantity, rentalAvailability, stockDay 
 import { OrdersApi } from './orders-api';
 import { RentalsApi } from './rentals-api';
 import { ProductCatalog, type CatalogProduct } from './product-catalog';
+import { availabilityWindow, isSwitchedOn, windowAllows } from './product-availability';
+import { todayIso } from './rental-rules';
 
 export interface AvailabilityResult {
   approved: boolean;
@@ -67,6 +69,8 @@ export class InventoryApi {
         const balance = inventory.get(productId);
         if (!balance || !['sale', 'both'].includes(balance.product.offerType) || balance.saleAvailable === null) {
           issues.push(`Sale availability could not be verified for product #${productId}.`);
+        } else if (!isSwitchedOn(balance.product) || !windowAllows(availabilityWindow(balance.product), todayIso())) {
+          issues.push(`${balance.product.name} is outside its sale availability.`);
         } else if (!isQuantity(quantity) || quantity > balance.saleAvailable) {
           issues.push(`${balance.product.name} has ${balance.saleAvailable} units available for sale across current and future rentals.`);
         }
@@ -85,19 +89,22 @@ export class InventoryApi {
     const today = inventoryDay();
     const start = stockDay(candidate.startDate);
     const end = stockDay(candidate.endDate);
-    if (!isQuantity(candidate.quantity) || !(start >= today && end > start)) {
+    if (!isQuantity(candidate.quantity) || !(start >= today && end >= start)) {
       return outcome(['Enter a positive whole quantity and a valid rental period starting today or later.']);
     }
 
     try {
       const { products, orders, rentals } = await firstValueFrom(this.readCompanyData(candidate.companyId));
       if (candidate.rentalId && !rentals.some(rental => rental.id === candidate.rentalId
-        && rental.productId === candidate.productId && ['pending', 'approved'].includes(rental.status))) {
+        && rental.productId === candidate.productId && rental.status === 'pending'
+        && rental.quantity === candidate.quantity && rental.startDate === candidate.startDate
+        && rental.endDate === candidate.endDate)) {
         return outcome(['The selected request does not match this company and product.']);
       }
       const balance = buildInventory(products, orders, rentals, inventoryDay(), { rentalId: candidate.rentalId })
         .find(product => product.product.id === candidate.productId);
-      if (!balance || !['rent', 'both'].includes(balance.product.offerType)) {
+      if (!balance || !['rent', 'both'].includes(balance.product.offerType) || !isSwitchedOn(balance.product) ||
+        !windowAllows(availabilityWindow(balance.product), candidate.startDate, candidate.endDate)) {
         return outcome(['This product is unavailable for rental.']);
       }
       const available = rentalAvailability(balance, candidate);
@@ -126,13 +133,8 @@ export class InventoryApi {
 
     return forkJoin({
       orders: this.orders.list().pipe(timeout(12_000)),
-      rentals: forkJoin(ids.map(id => this.listRentals(id))).pipe(map(rows => rows.flat())),
+      rentals: this.rentals.list(ids.length === 1 ? { companyId: ids[0] } : {}).pipe(timeout(12_000)),
     });
-  }
-
-  // Rentals are read through Ghaith's RentalsApi (exact companyId match, [] when none).
-  private listRentals(companyId: string) {
-    return this.rentals.listByCompany(companyId).pipe(timeout(12_000));
   }
 }
 

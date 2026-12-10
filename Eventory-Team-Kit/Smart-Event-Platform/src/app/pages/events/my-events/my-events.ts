@@ -1,16 +1,19 @@
+import { UiEmptyState, UiIcon, UiPageHeader, UiSheet } from '../../../shared/ui';
 import { CurrencyPipe } from '@angular/common';
+import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventRecord } from '../../../models/event';
 import { AuthService } from '../../../services/auth';
 import { EventsApi } from '../../../services/events-api';
 import { locationLabel } from '../../booking-flow/booking-rules';
+import { todayIso } from '../../../services/rental-rules';
 
 @Component({
   selector: 'app-my-events',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, EventDashboardPage, UiPageHeader, UiIcon, UiSheet, UiEmptyState],
   templateUrl: './my-events.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './my-events.css'],
 })
 export class MyEvents implements OnInit {
   private readonly auth = inject(AuthService);
@@ -31,7 +34,11 @@ export class MyEvents implements OnInit {
       const user = await this.auth.ready();
       if (!user) throw new Error('Log in to view your events.');
       const rows = await this.events.list(user.uid);
-      this.rows.set([...rows].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)));
+      // Rework 2026-12-09: upcoming events first (soonest first), then past events (latest first).
+      const today = todayIso();
+      const upcoming = rows.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+      const past = rows.filter((e) => e.date < today).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+      this.rows.set([...upcoming, ...past]);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not retrieve your events.');
     } finally {

@@ -1,0 +1,16 @@
+/* Page 44 · #23 tracked units, inline under a product row. Tokens only. */
+:host { display: block; }
+h3, p { margin: 0; }
+.muted { color: var(--muted); font-size: var(--text-sm); }
+.units { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface); white-space: normal; }
+.units-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.units-head h3 { font-size: var(--text-base); font-weight: 600; }
+.units-head h3:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.counts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.counts li { padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); }
+.counts li.warn { border-color: var(--warn); }
+.hint { font-size: var(--text-sm); }
+.units-table { background: var(--bg); border-radius: var(--radius-sm); }
+.tag { font-family: var(--font-mono); color: var(--fg); }
+td.bad { color: var(--danger); }
+.units-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

@@ -1,19 +1,18 @@
 <div class="ai-page stack-6">
-  <header class="stack-2">
-    <p class="eyebrow">AI event planner · Brief feature {{ current.brief }}</p>
-    <h1>{{ current.title }}</h1>
-    <p class="lead">{{ current.summary }}</p>
-  </header>
+  @if (!embeddedTool()) {
+  <ui-page-header [title]="current.title" [description]="current.summary">
+    <span headerMeta class="eyebrow">AI event planner · Brief feature {{ current.brief }}</span>
+  </ui-page-header>
 
   <nav class="ai-tabs" aria-label="Planner tools">
     @for (t of tools; track t.tool) {
-      <a class="btn btn-secondary btn-sm" [routerLink]="'/ai/plan/' + t.path" [attr.aria-current]="t.tool === current.tool ? 'page' : null"
-        [class.btn-primary]="t.tool === current.tool">{{ t.title }}</a>
+      <a [routerLink]="'/ai/plan/' + t.path" [attr.aria-current]="t.tool === current.tool ? 'page' : null">{{ t.title }}</a>
     }
   </nav>
+  }
 
   <form class="card ai-result ai-form" (submit)="run($event)" novalidate>
-    @if (myEvents().length) {
+    @if (!sourceEvent() && myEvents().length) {
       <div class="field wide">
         <label for="mine">Start from one of my events (optional)</label>
         <select id="mine" name="mine" [ngModel]="selectedEventId" (ngModelChange)="useEvent($event)">
@@ -22,6 +21,7 @@
         </select>
       </div>
     }
+    @if (!draft()) {
     <div class="field" [class.invalid]="errors()['type']">
       <label for="type">Event type</label>
       <input id="type" name="type" [(ngModel)]="event.type" maxlength="80" placeholder="Conference, wedding, exhibition…" />
@@ -46,6 +46,9 @@
       <label for="location">Location (optional)</label>
       <input id="location" name="location" [(ngModel)]="event.location" maxlength="120" placeholder="Amman, indoor hall" />
     </div>
+    } @else if (errors()['type'] || errors()['guests'] || errors()['date'] || errors()['budget']) {
+      <p class="field-error" role="alert">Check the event type, guest count, date and budget in the event form above.</p>
+    }
     @if (current.tool === 'designer') {
       <div class="field" [class.invalid]="errors()['venueArea']">
         <label for="area">Venue area, m² (optional)</label>
@@ -113,7 +116,7 @@
     }
     <div class="ai-form-actions">
       <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Planning…' : 'Plan it' }}</button>
-      @if (busy()) {<span class="ai-working" role="status">The AI is working with the real catalog. This can take up to two minutes.</span>}
+      @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>The AI is working with the real catalog. This can take up to two minutes.</span>}
     </div>
   </form>
 
@@ -187,7 +190,7 @@
             @for (p of scheduleProblems(); track $index) {<p class="field-error">{{ p }}</p>}
             <div class="ai-form-actions">
               <button type="button" class="btn btn-secondary btn-sm" (click)="addSlot()">Add a row</button>
-              <button type="button" class="btn btn-primary btn-sm" [disabled]="!canSave()" (click)="saveSchedule()">Save to my event</button>
+              <button type="button" class="btn btn-dark btn-sm" [disabled]="!canSave()" (click)="saveSchedule()">Save to my event</button>
               @if (!selectedEventId) {<span class="body-meta">Choose one of your events above to save.{{ myEvents().length ? '' : ' Log in and create an event first.' }}</span>}
               @if (saveNote()) {<span role="status">{{ saveNote() }}</span>}
             </div>

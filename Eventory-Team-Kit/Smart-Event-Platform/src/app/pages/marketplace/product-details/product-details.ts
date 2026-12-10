@@ -6,11 +6,27 @@ import { Observable, catchError, firstValueFrom, forkJoin, from, map, of, switch
 import type { Cart } from '../../../models/cart';
 import { AuthService } from '../../../services/auth';
 import { CartsApi } from '../../../services/carts-api';
+import { GuestCart } from '../../commerce/guest-cart';
 import { Product } from '../../../models/product';
 import { WishlistItem } from '../../../models/wishlist';
 import { ProductsApi } from '../../../services/products-api';
+import { availabilityLabel, availabilityProblem, availabilityWindow, isSwitchedOn } from '../../../services/product-availability';
+import { InventoryApi } from '../../../services/inventory-api';
+import type { InventoryBalance } from '../../../services/inventory-stock';
+import { todayIso } from '../../../services/rental-rules';
 import { WishlistsApi } from '../../../services/wishlists-api';
-import { Reveal } from '../../saif-reveal';
+import { MoneyPipe } from '../../../shared/i18n/locale';
+import {
+  Highlight,
+  UiHighlights,
+  UiIcon,
+  UiListingCard,
+  UiPhotoMosaic,
+  UiReserveCard,
+  UiScroller,
+  UiEmptyState,
+  UiStickyBar,
+} from '../../../shared/ui';
 import {
   PRODUCT_ITEM_TYPE,
 } from '../../company/company-manage-products/product-options';
@@ -23,24 +39,39 @@ import { ProductReviews } from './product-reviews';
 // The signed-in uid comes from Abdallah's AuthService. Reviews and comments (SAI-05) are child components.
 @Component({
   selector: 'app-product-details',
-  imports: [RouterLink, ProductReviews, ProductComments, Reveal],
+  imports: [
+    RouterLink,
+    ProductReviews,
+    ProductComments,
+    MoneyPipe,
+    UiIcon,
+    UiHighlights,
+    UiListingCard,
+    UiPhotoMosaic,
+    UiReserveCard,
+    UiScroller,
+    UiEmptyState,
+    UiStickyBar,
+  ],
   templateUrl: './product-details.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './product-details.css'],
+  styleUrl: './product-details.css',
 })
 export class ProductDetails {
   private readonly productsApi = inject(ProductsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly wishlistsApi = inject(WishlistsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly cartsApi = inject(CartsApi);
+  private readonly guestCart = inject(GuestCart);
   private readonly router = inject(Router);
   private readonly companies = toSignal(inject(MarketplaceDirectory).companies$, { initialValue: [] });
 
+  protected readonly Math = Math;
   protected readonly state = signal<'loading' | 'error' | 'missing' | 'ready'>('loading');
   protected readonly product = signal<Product | null>(null);
+  protected readonly balance = signal<InventoryBalance | null>(null);
   protected readonly similar = signal<Product[]>([]);
-  protected readonly selectedImage = signal(0);
-  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
   protected readonly saved = signal<WishlistItem | null>(null);
   protected readonly wishlistBusy = signal(false);
   protected readonly wishlistError = signal('');
@@ -59,16 +90,76 @@ export class ProductDetails {
   });
   protected readonly available = computed(() => {
     const p = this.product();
-    const flag = (p?.availability as { available?: boolean } | null | undefined)?.available;
-    return !!p && flag !== false && Number(p.quantity) > 0;
+    const inWindow = !availabilityProblem(availabilityWindow(p), todayIso());
+    return !!p && p.offerType !== 'rent' && isSwitchedOn(p) && (this.balance()?.saleAvailable ?? 0) > 0 && inWindow;
   });
+  protected readonly rentAvailable = computed(() => {
+    const product = this.product();
+    const { until } = availabilityWindow(product);
+    return !!product && product.offerType !== 'sale' && isSwitchedOn(product) &&
+      (!until || until >= todayIso()) && (this.balance()?.available ?? 0) > 0;
+  });
+  protected readonly availabilityText = computed(() => availabilityLabel(availabilityWindow(this.product())));
 
   protected readonly quantityError = computed(() => {
     const n = this.quantity();
-    const stock = Number(this.product()?.quantity);
+    const stock = this.balance()?.saleAvailable ?? 0;
     if (n !== null && Number.isInteger(n) && n > 0 && n <= stock) return '';
     return `Enter a whole number from 1 to ${stock}.`;
   });
+
+  // Redesign v2 view state (template only; no data is read or written here).
+  /** Buy/rent switch, shown only when the product is offered for both. */
+  protected readonly mode = signal<'buy' | 'rent'>('rent');
+  /** The offer the reserve card shows: fixed for sale-only or rent-only products. */
+  protected readonly offer = computed<'buy' | 'rent'>(() => {
+    const type = this.product()?.offerType;
+    return type === 'sale' ? 'buy' : type === 'rent' ? 'rent' : this.mode();
+  });
+  protected readonly bothOffers = computed(() => {
+    const type = this.product()?.offerType;
+    return !!type && type !== 'sale' && type !== 'rent';
+  });
+  /** Quantity × sale price for the buy breakdown; null while the quantity is invalid. */
+  protected readonly buyTotal = computed(() => {
+    const p = this.product();
+    const n = this.quantity();
+    return p && n !== null && !this.quantityError() ? p.salePrice * n : null;
+  });
+  /** Rental terms worth showing: placeholder text ("Test terms") and bare URLs are hidden. */
+  protected readonly terms = computed(() => {
+    const p = this.product();
+    const text = (p?.offerType !== 'sale' && p?.rentalTerms?.trim()) || '';
+    return /^test terms\.?$/i.test(text) || /^https?:\/\/\S+$/i.test(text) ? '' : text;
+  });
+  protected readonly highlights = computed<Highlight[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    const items: Highlight[] = [
+      {
+        icon: 'calendar',
+        title: this.available() || this.rentAvailable() ? 'Available' : 'Not available right now',
+        text: this.availabilityText() || 'No date limits set by the company.',
+      },
+      { icon: 'truck', title: 'Delivered by a partner', text: "The company's delivery partner brings it. Delivery is 15% of the items, added at checkout." },
+      { icon: 'tag', title: this.offerText(p.offerType), text: this.balance() ? `${this.balance()!.available} available now` : undefined },
+    ];
+    if (p.condition?.trim()) {
+      const condition = p.condition.trim();
+      items.push({ icon: 'check', title: `Condition: ${condition.charAt(0).toUpperCase()}${condition.slice(1)}` });
+    }
+    return items;
+  });
+
+  /** Mobile sticky bar: scrolls the inline reserve card into view. */
+  protected showReserveCard(): void {
+    document.getElementById('reserve')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Seller name for a similar-item card, from the company list the page already loads. */
+  protected companyName(companyId: string): string {
+    return this.companies().find((c) => c.id === companyId)?.name || 'Eventory partner';
+  }
 
   constructor() {
     inject(ActivatedRoute)
@@ -81,6 +172,11 @@ export class ProductDetails {
       .subscribe((result) => this.show(result));
   }
 
+  /** "For sale", "For rent" or "For sale and rent" for the host line. */
+  protected offerText(offerType: string): string {
+    return offerType === 'rent' ? 'For rent' : offerType === 'sale' ? 'For sale' : 'For sale and rent';
+  }
+
   protected retry(): void {
     this.reset(this.id);
     this.fetch(this.id)
@@ -88,22 +184,39 @@ export class ProductDetails {
       .subscribe((result) => this.show(result));
   }
 
-  protected imageFailed(url: string): void {
-    this.brokenImages.update((urls) => new Set(urls).add(url));
-  }
-
   /** Adds the chosen quantity to the customer's sale cart (one sale cart, one line per product). */
   protected async buy(): Promise<void> {
     const product = this.product();
     const quantity = this.quantity();
-    if (!product || this.cartBusy() || this.quantityError() || quantity === null) return;
+    if (!product || !this.available() || this.cartBusy() || this.quantityError() || quantity === null) return;
+    // Guest checkout: a signed-out shopper's cart lives in this browser until they sign in.
+    if ((await this.auth.sessionAccess().catch(() => undefined)) === null) {
+      this.guestCart.add(product.id, quantity);
+      await this.router.navigateByUrl('/cart');
+      return;
+    }
     const uid = await this.signedInUid('cart');
     if (!uid) return;
     this.cartBusy.set(true);
     this.cartError.set('');
     try {
-      const carts = await firstValueFrom(this.cartsApi.listByCustomer(uid));
+      const current = await firstValueFrom(this.productsApi.getForCustomer(product.id));
+      const [carts, inventory] = await Promise.all([
+        firstValueFrom(this.cartsApi.listByCustomer(uid)),
+        firstValueFrom(this.inventory.readForProducts([current])),
+      ]);
+      const balance = inventory.get(product.id) ?? null;
+      if (this.id !== product.id) return;
+      this.balance.set(balance);
       const cart = carts.find((c): c is Cart & { type: 'sale' } => c.type === 'sale');
+      const alreadyInCart = cart?.items.find((item) => item.productId === product.id)?.quantity ?? 0;
+      if (current.offerType === 'rent' || !isSwitchedOn(current) ||
+        availabilityProblem(availabilityWindow(current), todayIso()) ||
+        alreadyInCart + quantity > (balance?.saleAvailable ?? 0)) {
+        this.product.set(current);
+        this.cartError.set('This quantity is no longer available. Check the current stock.');
+        return;
+      }
       if (cart) {
         const line = cart.items.find((item) => item.productId === product.id);
         const items = line
@@ -180,22 +293,27 @@ export class ProductDetails {
     this.id = id;
     this.state.set('loading');
     this.product.set(null);
+    this.balance.set(null);
     this.similar.set([]);
     this.saved.set(null);
-    this.selectedImage.set(0);
+    this.mode.set('rent');
     this.quantity.set(1);
     this.wishlistError.set('');
     this.cartError.set('');
   }
 
   private fetch(id: string) {
-    return this.productsApi.get(id).pipe(
+    return this.productsApi.getForCustomer(id).pipe(
       switchMap((product) =>
         forkJoin({
           product: of(product),
+          balance: this.inventory.readForProducts([product]).pipe(
+            map((balances) => balances.get(product.id) ?? null),
+            catchError(() => of(null)),
+          ),
           // Extras: the page still works when they fail.
           similar: this.productsApi
-            .list({ categoryId: product.categoryId })
+            .listForCustomers({ categoryId: product.categoryId })
             .pipe(catchError(() => of<Product[]>([]))),
           saved: from(this.auth.ready()).pipe(
             switchMap((user) =>
@@ -215,13 +333,14 @@ export class ProductDetails {
 
   private show(
     result:
-      'missing' | 'error' | { product: Product; similar: Product[]; saved: WishlistItem | null },
+      'missing' | 'error' | { product: Product; balance: InventoryBalance | null; similar: Product[]; saved: WishlistItem | null },
   ): void {
     if (typeof result === 'string') {
       this.state.set(result);
       return;
     }
     this.product.set(result.product);
+    this.balance.set(result.balance);
     this.similar.set(result.similar.filter((p) => p.id !== result.product.id).slice(0, 3));
     this.saved.set(result.saved);
     this.state.set('ready');

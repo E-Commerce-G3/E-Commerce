@@ -3,14 +3,15 @@
   <app-advanced-data-note />
 
   @switch (state()) {
-    @case ('loading') { <p class="body-muted" role="status">Loading…</p> }
+    @case ('loading') { <p class="loading-row" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p> }
     @case ('missing') { <p class="alert alert-danger" role="alert">This request doesn't exist or isn't yours.</p> }
     @case ('error') { <p class="alert alert-danger" role="alert">The request could not be loaded. Refresh to try again.</p> }
     @case ('ready') {
       @if (rfq(); as r) {
-        <header class="stack-2">
-          <p class="eyebrow">Quote request #{{ r.id }} · {{ r.status }}</p>
-          <h1>{{ r.title }}</h1>
+        <ui-page-header [title]="r.title">
+          <span headerMeta class="eyebrow">Quote request #{{ r.id }} · {{ r.status }}</span>
+        </ui-page-header>
+        <div class="stack-1 rfq-meta">
           <p class="body-meta">
             {{ r.eventType }} · {{ r.eventDate }} · {{ r.location }} · {{ r.attendees }} guests · budget {{ jod(r.budget) }} · offers due {{ r.deadline }}
           </p>
@@ -18,7 +19,7 @@
             Sent to: {{ r.invitedCompanyIds.length ? '' : 'every supplier on Eventory' }}
             @for (id of r.invitedCompanyIds; track id; let last = $last) { {{ company(id) }}{{ last ? '' : ', ' }} }
           </p>
-        </header>
+        </div>
 
         @if (notice()) { <p class="alert alert-success" role="status">{{ notice() }}</p> }
         @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
@@ -110,7 +111,7 @@
                     </div>
                     <div class="row">
                       <button type="button" class="btn btn-secondary btn-sm" (click)="sendMessage(b)" [disabled]="!!busy()">Send message</button>
-                      <button type="button" class="btn btn-primary btn-sm" (click)="accept(b)" [disabled]="!!busy() || b.validUntil < today">
+                      <button type="button" class="btn btn-dark btn-sm" (click)="accept(b)" [disabled]="!!busy() || b.validUntil < today">
                         {{ busy() === 'accept' + b.id ? 'Accepting…' : 'Accept this offer' }}
                       </button>
                     </div>

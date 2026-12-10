@@ -1,26 +1,34 @@
+import { pagedList, UiEmptyState, UiIcon, UiPageHeader, UiPager, UiSheet, UiSkeletonGrid } from '../../../shared/ui';
 import { Component, HostListener, computed, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { CategoryService } from '../../../services/categories-api';
+import { CompaniesApi } from '../../../services/companies-api';
+import { isDeliveryCategory } from '../../../services/delivery-partners';
+import { MarketplaceDirectory } from '../../marketplace/marketplace-directory';
+import { ProductsApi } from '../../../services/products-api';
+import { ServicesApi } from '../../../services/services-api';
 import type { Category } from '../../../models/category';
 
 type CategoryDraft = Omit<Category, 'id'>;
 type Notice = { kind: 'success' | 'error' | 'info'; message: string };
+/** Products, services and (since 2026-12-09) service providers whose `companies.categoryId` is the category. */
+type CategoryUsage = { products: string[]; services: string[]; providers: string[] };
+const inUse = (usage: CategoryUsage) => usage.products.length + usage.services.length + usage.providers.length > 0;
 
 @Component({
   selector: 'app-admin-manage-categories',
-  imports: [FormsModule],
+  imports: [FormsModule, UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
   templateUrl: './admin-manage-categories.html',
-  styleUrls: ['./admin-manage-categories.css', './admin-manage-categories-dialog.css'],
+  styleUrls: ['../../company/dashboard.css', '../admin-page.css', '../admin-dialog.css', './admin-manage-categories.css'],
 })
 export class AdminManageCategories {
-  // Keep this list empty until the team agrees on the categories.type contract.
-  // Add approved values here once the decision is recorded in AGENTS.md.
-  protected readonly approvedCategoryTypes: readonly string[] = [];
+  // P7's category seed uses the product/service values requested for the real catalog.
+  protected readonly approvedCategoryTypes: readonly string[] = ['product', 'service'];
 
-  // Deletion remains unavailable until product and service reference checks exist.
-  protected readonly canCheckCategoryUsage = false;
+  protected readonly canCheckCategoryUsage = true;
   protected readonly deleteBlockedReason =
-    'Deletion is paused until the owner data services are integrated and confirm no products or services reference this category.';
+    'Product and service references will be checked before deletion. Categories in use cannot be deleted.';
 
   protected readonly categories = signal<Category[]>([]);
   protected readonly isLoading = signal(false);
@@ -31,6 +39,7 @@ export class AdminManageCategories {
   protected readonly isSubmitting = signal(false);
   protected readonly isDeleting = signal(false);
   protected readonly imageFallbackIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly hiddenUnverifiedCount = signal(0);
   protected readonly filteredCategories = computed(() => {
     const query = this.searchTerm().trim().toLocaleLowerCase();
     const selectedType = this.typeFilter();
@@ -41,13 +50,21 @@ export class AdminManageCategories {
       return matchesName && matchesType;
     });
   });
+  /** Table paging (2026-12-09): shared pager, back to page 1 when the list changes. */
+  protected readonly pagedCategories = pagedList(this.filteredCategories, 10);
 
   protected modalMode: 'create' | 'edit' | null = null;
   protected deleteTarget: Category | null = null;
   protected draft: CategoryDraft = this.emptyDraft();
   protected formError = '';
 
-  constructor(private readonly categoryService: CategoryService) {
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly productsApi: ProductsApi,
+    private readonly servicesApi: ServicesApi,
+    private readonly directory: MarketplaceDirectory,
+    private readonly companiesApi: CompaniesApi,
+  ) {
     this.loadCategories();
   }
 
@@ -80,7 +97,10 @@ export class AdminManageCategories {
 
     this.categoryService.getCategories().subscribe({
       next: (categories) => {
-        this.categories.set(Array.isArray(categories) ? categories : []);
+        const records = Array.isArray(categories) ? categories : [];
+        const approved = records.filter((category) => this.approvedCategoryTypes.includes(category.type));
+        this.categories.set(approved);
+        this.hiddenUnverifiedCount.set(records.length - approved.length);
         this.imageFallbackIds.set(new Set());
         this.isLoading.set(false);
       },
@@ -150,10 +170,37 @@ export class AdminManageCategories {
     };
 
     this.isSubmitting.set(true);
-    const request =
-      this.modalMode === 'edit' && this.editingCategoryId
-        ? this.categoryService.updateCategory(this.editingCategoryId, payload)
-        : this.categoryService.addCategory(payload);
+    void this.submitCategory(payload);
+  }
+
+  private async submitCategory(payload: CategoryDraft): Promise<void> {
+    const editingId = this.modalMode === 'edit' ? this.editingCategoryId : null;
+    const original = editingId ? this.categories().find((category) => category.id === editingId) : undefined;
+    // Delivery providers are recognised by the "Delivery" service category (delivery-partners.ts).
+    if (original && isDeliveryCategory(original) && !isDeliveryCategory(payload)) {
+      this.isSubmitting.set(false);
+      this.formError = 'The Delivery category marks delivery providers. Keep its name and the service type.';
+      return;
+    }
+    // Changing the type would move every product or service that uses it to the wrong taxonomy.
+    if (editingId && original && original.type !== payload.type) {
+      try {
+        const usage = await this.findUsage(editingId);
+        if (inUse(usage)) {
+          this.isSubmitting.set(false);
+          this.formError = `The type cannot change while ${this.describeUsage(usage)} use this category.`;
+          return;
+        }
+      } catch {
+        this.isSubmitting.set(false);
+        this.formError = 'Could not verify category usage, so the type was not changed.';
+        return;
+      }
+    }
+
+    const request = editingId
+      ? this.categoryService.updateCategory(editingId, payload)
+      : this.categoryService.addCategory(payload);
 
     request.subscribe({
       next: () => {
@@ -165,6 +212,7 @@ export class AdminManageCategories {
           message: wasEditing ? 'Category updated successfully.' : 'Category added successfully.',
         });
         this.loadCategories();
+        this.directory.refresh();
       },
       error: () => {
         this.isSubmitting.set(false);
@@ -182,30 +230,55 @@ export class AdminManageCategories {
     this.deleteTarget = null;
   }
 
-  protected confirmDelete(): void {
-    // Keep this guard in place until the page can verify that no products or
-    // services reference the category. No DELETE request is sent meanwhile.
-    if (!this.canCheckCategoryUsage || !this.deleteTarget) {
-      this.notice.set({ kind: 'info', message: this.deleteBlockedReason });
-      return;
-    }
-
+  protected async confirmDelete(): Promise<void> {
+    const target = this.deleteTarget;
+    if (!this.canCheckCategoryUsage || !target) return;
     this.isDeleting.set(true);
-    this.categoryService.deleteCategory(this.deleteTarget.id).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
-        this.deleteTarget = null;
-        this.notice.set({ kind: 'success', message: 'Category deleted successfully.' });
-        this.loadCategories();
-      },
-      error: () => {
-        this.isDeleting.set(false);
+    try {
+      const usage = await this.findUsage(target.id);
+      if (inUse(usage)) {
         this.notice.set({
-          kind: 'error',
-          message: 'The category could not be deleted. Please try again.',
+          kind: 'info',
+          message: `"${target.name}" cannot be deleted. It is used by ${this.describeUsage(usage)}. Move those listings to another category first.`,
         });
-      },
-    });
+        this.deleteTarget = null;
+        return;
+      }
+      await firstValueFrom(this.categoryService.deleteCategory(target.id));
+      this.deleteTarget = null;
+      this.notice.set({ kind: 'success', message: 'Category deleted successfully.' });
+      this.loadCategories();
+      this.directory.refresh();
+    } catch {
+      this.notice.set({ kind: 'error', message: 'Could not verify category usage or delete it. No category was removed.' });
+    } finally {
+      this.isDeleting.set(false);
+    }
+  }
+
+  /** Reads fresh products, services and provider listings; a failed read throws so nothing is deleted. */
+  private async findUsage(categoryId: string): Promise<CategoryUsage> {
+    const [products, services, companies] = await Promise.all([
+      firstValueFrom(this.productsApi.list()),
+      firstValueFrom(this.servicesApi.list()),
+      firstValueFrom(this.companiesApi.getCompanies()),
+    ]);
+    return {
+      products: products.filter((product) => product.categoryId === categoryId).map((product) => product.name),
+      services: services.filter((service) => service.categoryId === categoryId).map((service) => service.name),
+      providers: companies.filter((company) => company.categoryId === categoryId).map((company) => company.name),
+    };
+  }
+
+  private describeUsage(usage: CategoryUsage): string {
+    const part = (names: string[], noun: string) => {
+      if (!names.length) return '';
+      const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? `, +${names.length - 3} more` : '');
+      return `${names.length} ${noun}${names.length === 1 ? '' : 's'} (${shown})`;
+    };
+    return [part(usage.products, 'product'), part(usage.services, 'service'), part(usage.providers, 'service provider')]
+      .filter(Boolean)
+      .join(' and ');
   }
 
   protected isImageUsable(category: Category): boolean {
@@ -233,8 +306,8 @@ export class AdminManageCategories {
       this.draft.name.trim() &&
       this.draft.type &&
       this.approvedCategoryTypes.includes(this.draft.type) &&
-      this.isHttpUrl(this.draft.image) &&
-      this.draft.description.trim(),
+      (!this.draft.image.trim() || this.isHttpUrl(this.draft.image)) &&
+      (!this.draft.description || this.draft.description.trim()),
     );
   }
 

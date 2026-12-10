@@ -1,4 +1,7 @@
+import { UiIcon, UiPageHeader, UiPhoto } from '../../../shared/ui';
 import { CurrencyPipe } from '@angular/common';
+import { EventPlannerPage } from '../../ai/a/event-planner/event-planner';
+import { EventDashboardPage } from '../../ai/a/events/event-dashboard';
 import { Component, computed, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,12 +16,13 @@ import { RentalsApi } from '../../../services/rentals-api';
 import { firstValueFrom } from 'rxjs';
 import { locationLabel } from '../../booking-flow/booking-rules';
 import { BookingSummary } from '../../booking-flow/booking-summary';
+import { StatusBadge } from '../../../shared/status-badge/status-badge';
 
 @Component({
   selector: 'app-event-details',
-  imports: [RouterLink, CurrencyPipe, BookingSummary],
+  imports: [RouterLink, CurrencyPipe, BookingSummary, EventPlannerPage, EventDashboardPage, StatusBadge, UiPageHeader, UiIcon, UiPhoto],
   templateUrl: './event-details.html',
-  styleUrl: '../../booking-flow/eventory-flow.css',
+  styleUrls: ['../events.css', './event-details.css'],
 })
 export class EventDetails implements OnInit {
   private readonly auth = inject(AuthService);
@@ -49,7 +53,7 @@ export class EventDetails implements OnInit {
       ['approved', 'completed'].includes(item.status) && Number.isFinite(item.price),
     );
     const orders = (this.linkedOrders() ?? []).filter((item) =>
-      ['confirmed', 'shipped', 'delivered'].includes(item.status) && Number.isFinite(item.totalPrice),
+      ['confirmed', 'shipped', 'delivered', 'completed'].includes(item.status) && Number.isFinite(item.totalPrice),
     );
     const rentals = (this.linkedRentals() ?? []).filter((item) =>
       ['approved', 'delivered', 'returned', 'returnedEarly'].includes(item.status) && Number.isFinite(item.totalPrice),

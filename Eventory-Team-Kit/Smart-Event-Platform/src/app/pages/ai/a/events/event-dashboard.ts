@@ -1,6 +1,7 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 25: Event Management Dashboard. Agent A.
 // One event at a glance: readiness checklist, linked rentals, bookings and orders, budget, and AI next steps.
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -25,16 +26,16 @@ interface DashboardResult {
 
 @Component({
   selector: 'app-event-dashboard',
-  imports: [FormsModule, RouterLink, EventsNav],
+  imports: [FormsModule, RouterLink, EventsNav, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">My events · Brief feature 25</p>
-        <h1>Event dashboard</h1>
-        <p class="lead">One event at a glance: readiness, bookings, rentals, budget and what to do next.</p>
-      </header>
+      @if (!embedded()) {
+      <ui-page-header title="Event dashboard" description="One event at a glance: readiness, bookings, rentals, budget and what to do next.">
+        <span headerMeta class="eyebrow">My events · Brief feature 25</span>
+      </ui-page-header>
       <app-events-nav current="ai/events" />
+      }
 
       @if (signedIn() === false) {
         <div class="card ai-result stack-3">
@@ -42,9 +43,9 @@ interface DashboardResult {
           <p><a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/ai/events' }">Log in</a></p>
         </div>
       } @else if (busy() && !result()) {
-        <p class="ai-working" role="status">Loading your events and asking the AI for next steps…</p>
+        <p class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>Loading your events and asking the AI for next steps…</p>
       } @else if (error()) {
-        <p class="field-error" role="alert">{{ error() }} <button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></p>
+        <div class="alert alert-danger" role="alert"><p>{{ error() }}</p><button class="btn btn-outline btn-sm" type="button" (click)="load()">Retry</button></div>
       } @else if (result(); as r) {
         @if (!r.events.length) {
           <div class="card ai-result stack-3">
@@ -52,12 +53,14 @@ interface DashboardResult {
             <p><a class="btn btn-primary" routerLink="/events/create">Create an event</a></p>
           </div>
         } @else {
+          @if (!requestedEventId()) {
           <div class="field">
             <label for="event">Event</label>
             <select id="event" name="event" [ngModel]="eventId()" (ngModelChange)="pick($event)" [disabled]="busy()">
               @for (e of r.events; track e.id) {<option [value]="e.id">{{ e.name }}{{ e.date ? ' · ' + e.date : '' }}</option>}
             </select>
           </div>
+          }
           @if (busy()) {<p class="ai-working" role="status">Updating…</p>}
           @if (r.selected; as s) {
             <div class="card ai-result stack-4">
@@ -120,7 +123,10 @@ interface DashboardResult {
     </div>
   `,
 })
-export class EventDashboardPage {
+export class EventDashboardPage implements OnInit {
+  readonly embedded = input(false);
+  readonly requestedEventId = input('');
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AiApiA);
   private readonly actions = inject(AiActions);
   protected readonly jod = jod;
@@ -131,9 +137,8 @@ export class EventDashboardPage {
   protected readonly eventId = signal('');
   private uid: string | null = null;
 
-  constructor() {
-    // /ai/events?id=… opens that event (links from "All my events").
-    this.eventId.set(inject(ActivatedRoute).snapshot.queryParamMap.get('id') ?? '');
+  ngOnInit(): void {
+    this.eventId.set(this.requestedEventId() || this.route.snapshot.queryParamMap.get('id') || '');
     void this.start();
   }
 

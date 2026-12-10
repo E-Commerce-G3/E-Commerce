@@ -1,27 +1,41 @@
-<article class="flow-card" [attr.aria-label]="'Booking ' + booking().id">
-  <header class="row-heading">
-    <div>
-      <h2>{{ itemName() || (booking().bookingType | titlecase) + ' booking' }}</h2>
-      <p class="muted">#{{ booking().id }} · {{ booking().date }} · {{ booking().time }}</p>
-    </div>
-    <span class="flow-badge" [attr.data-status]="booking().status">{{ booking().status }}</span>
-  </header>
-  <dl class="flow-data">
-    <div><dt>Guests</dt><dd>{{ booking().guests }}</dd></div>
-    <div><dt>Total</dt><dd>{{ booking().price | currency:'JOD' }}</dd></div>
-    @if (booking().details?.location; as location) {
-      <div><dt>Location</dt><dd>{{ location }}</dd></div>
+<!-- Booking summary card (my bookings, company bookings, event details) · Owner: P3 — Abdallah ·
+     Redesign v2 (Airbnb trip card): type tile, name with status, date line, fact chips, notes, actions. -->
+<article class="trip" [attr.aria-label]="'Booking ' + booking().id">
+  <span class="tile" aria-hidden="true">
+    <ui-icon [name]="booking().bookingType === 'venue' ? 'venues' : booking().bookingType === 'catering' ? 'catering' : 'services'" [size]="26" />
+  </span>
+  <div class="main">
+    <header class="top">
+      <div class="title">
+        <h2>{{ itemName() || (booking().bookingType | titlecase) + ' booking' }}</h2>
+        <p class="when"><ui-icon name="calendar" [size]="14" /> {{ booking().date }} · {{ booking().time }} <span class="id">#{{ booking().id }}</span></p>
+      </div>
+      <app-status-badge [status]="booking().status" kind="booking" />
+    </header>
+    <dl class="facts">
+      <div><dt>Guests</dt><dd>{{ booking().guests }}</dd></div>
+      <div><dt>Total</dt><dd>{{ booking().price | currency:'JOD' }}</dd></div>
+      @if (booking().details?.location; as location) {
+        <div><dt>Location</dt><dd>{{ location }}</dd></div>
+      }
+      @if (booking().details?.eventType; as type) {
+        <div><dt>Event type</dt><dd>{{ type }}</dd></div>
+      }
+      @if (booking().details?.serviceType; as serviceType) {
+        <div><dt>Service type</dt><dd>{{ serviceType }}</dd></div>
+      }
+      @if (booking().details?.budget; as budget) {
+        <div><dt>Customer budget</dt><dd>{{ budget | currency:'JOD' }}</dd></div>
+      }
+      @if (booking().details?.menuItems?.length) {
+        <div class="wide"><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
+      }
+    </dl>
+    <app-fulfillment-timeline kind="booking" [status]="booking().status" />
+    @if (booking().details?.notes; as notes) { <p class="notes">{{ notes }}</p> }
+    @if (showEventLink() && booking().eventId) {
+      <a class="event-link" [routerLink]="['/events', booking().eventId]">View linked event <ui-icon name="arrow-right" [size]="14" /></a>
     }
-    @if (booking().details?.eventType; as type) {
-      <div><dt>Event type</dt><dd>{{ type }}</dd></div>
-    }
-    @if (booking().details?.menuItems?.length) {
-      <div><dt>Menu</dt><dd>{{ booking().details?.menuItems?.join(', ') }}</dd></div>
-    }
-  </dl>
-  @if (booking().details?.notes; as notes) { <p class="muted">{{ notes }}</p> }
-  @if (showEventLink() && booking().eventId) {
-    <a [routerLink]="['/events', booking().eventId]">View linked event</a>
-  }
-  <ng-content />
+    <ng-content />
+  </div>
 </article>

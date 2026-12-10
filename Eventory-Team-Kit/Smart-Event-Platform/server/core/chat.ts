@@ -53,7 +53,8 @@ export async function runChatAgent(
   const picks = readTagged(text, 'PICKS');
   const next = readTagged(text, 'NEXT');
   const go = readTagged(text, 'GO').filter((link) => /^\/[a-z0-9/_-]*$/i.test(link));
-  text = text.replace(/^\s*(PICKS|NEXT|GO):.*$/gim, '').trim();
+  // Models sometimes bold the tags (**PICKS:**); accept and strip those too.
+  text = text.replace(/^\s*[*_]*(PICKS|NEXT|GO)[*_]*:.*$/gim, '').trim();
 
   const availability = result.toolResults.filter((r) => r.name === 'check_rental_availability').map((r) => r.args);
   const rentCtx = availability[availability.length - 1];
@@ -79,7 +80,7 @@ export async function runChatAgent(
 }
 
 function readTagged(text: string, tag: string): string[] {
-  const line = new RegExp(`^\\s*${tag}:\\s*(\\[.*\\])\\s*$`, 'im').exec(text);
+  const line = new RegExp(`^\\s*[*_]*${tag}[*_]*:[*_]*\\s*(\\[.*\\])\\s*$`, 'im').exec(text);
   if (!line) return [];
   try {
     const value = JSON.parse(line[1]);

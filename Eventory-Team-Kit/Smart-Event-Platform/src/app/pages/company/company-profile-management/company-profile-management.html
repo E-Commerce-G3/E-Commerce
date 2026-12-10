@@ -1,19 +1,125 @@
-<main class="management-page" dir="rtl">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">ملف الشركة</p>
-      <h1>إدارة الملف التعريفي</h1>
-      <p class="lead">تعديل هذا الملف متاح لصاحب الشركة بعد التحقق من هويته.</p>
-    </div>
-    <span class="demo-badge">بانتظار تكامل الدخول</span>
-  </header>
+<!-- Page 50 · Company Profile Management (company, provider, delivery) · Owner: P6 Amani · AMA-02 · Rework 2026-12-09 -->
+<div class="dash">
+  <ui-page-header title="Profile" description="The details others see about your business.">
+    @if (company(); as current) {
+      <span class="badge" [class.badge-success]="current.status === 'visible'" [class.badge-muted]="current.status !== 'visible'">
+        <span class="badge-dot" aria-hidden="true"></span>{{ current.status === 'visible' ? 'Visible to customers' : 'Hidden' }}
+      </span>
+    }
+  </ui-page-header>
 
-  <section class="notice" role="alert">
-    <h2>لا يمكن فتح نموذج التعديل بعد</h2>
-    <p>
-      Users API متاح للقراءة، لكن لا توجد في Angular خدمة P3 توفر Firebase UID الحالي. لذلك لن نحمّل سجلًا افتراضيًا
-      أو نسمح بتعديل شركة قبل التحقق من أن الحساب يملكها.
-    </p>
-    <p>السجلات الحالية لا تربط UIDs الموجودة بسجلات شركات P6. بعد إصلاح الربط وتوفر خدمة الهوية، سيُحمّل ملف الحساب المصرح به.</p>
-  </section>
-</main>
+  @if (state() === 'loading') {
+    <div class="panel" aria-busy="true">
+      <span class="sr-only">Loading the company profile…</span>
+      <ui-skeleton-grid variant="row" [count]="6" />
+    </div>
+  } @else if (state() === 'error') {
+    <div class="panel" role="alert">
+      <ui-empty-state icon="alert" title="Couldn't load your profile" text="Check your connection and try again.">
+        <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+      </ui-empty-state>
+    </div>
+  } @else if (state() === 'missing') {
+    <div class="panel" role="status">
+      <ui-empty-state icon="building" title="No profile is linked to your account" text="Your profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.">
+        @if (errorMessage()) {
+          <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p>
+        }
+        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="createListing()">
+          {{ saving() ? 'Creating…' : 'Create profile' }}
+        </button>
+      </ui-empty-state>
+    </div>
+  } @else {
+    <form class="profile-form" #companyForm="ngForm" (ngSubmit)="save(companyForm)" novalidate>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Basic information</h2><p>Name, type of business and location.</p></div></div>
+        <div class="form-grid">
+          <div class="field" [class.invalid]="companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid">
+            <label for="company-name">Company name <b aria-hidden="true">*</b></label>
+            <input id="company-name" name="name" [(ngModel)]="draft.name" required maxlength="120" />
+            @if (companyForm.controls['name']?.touched && companyForm.controls['name']?.invalid) { <p class="field-error">Company name is required.</p> }
+          </div>
+          @if (isProvider()) {
+            <div class="field" [class.invalid]="serviceCategories() === null || (companyForm.controls['categoryId']?.touched && !draft.categoryId)">
+              <label for="company-category">The service you offer <b aria-hidden="true">*</b></label>
+              <select id="company-category" name="categoryId" [(ngModel)]="draft.categoryId" required>
+                <option value="" disabled>Choose one category</option>
+                @for (category of serviceCategories() ?? []; track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+              </select>
+              @if (serviceCategories() === null) {
+                <p class="field-error">Categories couldn't be loaded. Reload the page.</p>
+              } @else if (companyForm.controls['categoryId']?.touched && !draft.categoryId) {
+                <p class="field-error">Choose the service you offer.</p>
+              } @else {
+                <p class="field-help">Choosing “Delivery” moves your account to the delivery dashboard.</p>
+              }
+            </div>
+          } @else {
+            <div class="field">
+              <label for="company-type">Type of business</label>
+              <input id="company-type" name="type" [(ngModel)]="draft.type" maxlength="80" placeholder="e.g. Event organizing" />
+            </div>
+          }
+          <div class="field">
+            <label for="company-location">Location</label>
+            <input id="company-location" name="location" [(ngModel)]="draft.location" maxlength="120" placeholder="e.g. Amman" />
+          </div>
+          <div class="field span-all">
+            <label for="company-description">Description</label>
+            <textarea id="company-description" name="description" [(ngModel)]="draft.description" rows="4" maxlength="1000"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Contact details</h2><p>Shown on your public page.</p></div></div>
+        <div class="form-grid">
+          <div class="field" [class.invalid]="companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid">
+            <label for="company-email">Email <b aria-hidden="true">*</b></label>
+            <input id="company-email" name="email" type="email" [(ngModel)]="draft.email" required email />
+            @if (companyForm.controls['email']?.touched && companyForm.controls['email']?.invalid) { <p class="field-error">Enter a valid email address.</p> }
+          </div>
+          <div class="field" [class.invalid]="companyForm.controls['phone']?.touched && companyForm.controls['phone']?.invalid">
+            <label for="company-phone">Phone</label>
+            <input id="company-phone" name="phone" type="tel" [(ngModel)]="draft.phone" pattern="^\+?[0-9]{7,15}$" />
+            @if (companyForm.controls['phone']?.touched && companyForm.controls['phone']?.invalid) { <p class="field-error">Use 7 to 15 digits.</p> }
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Photos and gallery</h2><p>Full HTTP or HTTPS links.</p></div></div>
+        <div class="form-grid">
+          <div class="field" [class.invalid]="urlInvalid(draft.logo)">
+            <label for="company-logo">Logo link</label>
+            <input id="company-logo" name="logo" type="url" [(ngModel)]="draft.logo" />
+            @if (urlInvalid(draft.logo)) { <p class="field-error">Enter a valid link.</p> }
+          </div>
+          <div class="field" [class.invalid]="urlInvalid(draft.coverImage)">
+            <label for="company-cover">Cover photo link</label>
+            <input id="company-cover" name="coverImage" type="url" [(ngModel)]="draft.coverImage" />
+            @if (urlInvalid(draft.coverImage)) { <p class="field-error">Enter a valid link.</p> }
+          </div>
+          <div class="field span-all" [class.invalid]="galleryInvalid()">
+            <label for="company-gallery">Gallery, one link per line</label>
+            <textarea id="company-gallery" name="gallery" [(ngModel)]="draft.gallery" rows="4"></textarea>
+            @if (galleryInvalid()) { <p class="field-error">Each line must be a valid link.</p> }
+          </div>
+        </div>
+      </section>
+
+      <p class="alert alert-info">The admin team decides whether you appear in public listings. Saving here doesn't change that.</p>
+
+      <div aria-live="polite">
+        @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
+        @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
+      </div>
+      <div class="save-bar">
+        <button class="btn btn-primary btn-lg" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save profile' }}</button>
+      </div>
+    </form>
+  }
+</div>

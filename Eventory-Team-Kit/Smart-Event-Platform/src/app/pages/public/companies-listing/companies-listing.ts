@@ -7,9 +7,11 @@ import { P6CompanyDataApi, type P6ProductRecord, type P6ReviewRecord, type P6Ser
 import { filterRecordsByCompanyId } from '../../../services/p6-company-data-utils';
 import type { Company } from '../../../models/company';
 
+import { UiEmptyState, UiIcon, UiLoadMore, UiPhoto, UiSkeletonGrid, growingList } from '../../../shared/ui';
+
 @Component({
   selector: 'app-companies-listing',
-  imports: [RouterLink],
+  imports: [RouterLink, UiEmptyState, UiIcon, UiLoadMore, UiPhoto, UiSkeletonGrid],
   templateUrl: './companies-listing.html',
   styleUrl: './companies-listing.css',
 })
@@ -25,7 +27,7 @@ export class CompaniesListing {
   protected readonly typeFilter = signal('');
   protected readonly locationFilter = signal('');
   protected readonly searchTerm = signal('');
-  protected readonly companyTypes = computed(() => [...new Set(this.companies().map((company) => company.type))]);
+  protected readonly companyTypes = computed(() => [...new Set(this.companies().map((company) => company.type).filter(Boolean))]);
   protected readonly companyLocations = computed(() => [...new Set(this.companies().map((company) => company.location).filter(Boolean))]);
   protected readonly filteredCompanies = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase();
@@ -35,6 +37,8 @@ export class CompaniesListing {
       (!term || `${company.name} ${company.location} ${company.description}`.toLocaleLowerCase().includes(term)),
     );
   });
+  /** First 9 companies (three rows), then 9 more per "Show more" (resets when the search changes). */
+  protected readonly shownCompanies = growingList(this.filteredCompanies, 9);
 
   constructor() {
     this.companiesApi.getCompanies({ status: 'visible' }).pipe(takeUntilDestroyed()).subscribe({
@@ -61,23 +65,32 @@ export class CompaniesListing {
 
   protected productCount(companyId: string): string | number {
     const records = this.products();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
     return filterRecordsByCompanyId(records, companyId).length;
   }
 
   protected serviceCount(companyId: string): string | number {
     const records = this.services();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
     return filterRecordsByCompanyId(records, companyId).length;
   }
 
-  protected ratingSummary(): string {
+  protected ratingSummary(companyId: string): string {
     const records = this.reviews();
-    if (records === undefined) return 'جار التحميل';
-    if (records === null) return 'غير متاح';
-    if (!records.length) return 'لا توجد مراجعات';
-    return 'بانتظار اعتماد targetType';
+    if (records === undefined) return '…';
+    if (records === null) return '–';
+    const products = new Set(filterRecordsByCompanyId(this.products() ?? [], companyId).map((product) => product.id));
+    const services = new Set(filterRecordsByCompanyId(this.services() ?? [], companyId).map((service) => service.id));
+    const relevant = records.filter((review) =>
+      (review.targetType === 'company' && review.targetId === companyId) ||
+      (review.targetType === 'product' && products.has(review.targetId)) ||
+      (review.targetType === 'service' && services.has(review.targetId)),
+    );
+    const ratings = relevant.map((review) => Number(review.rating)).filter((rating) => rating >= 1 && rating <= 5);
+    return ratings.length
+      ? `★ ${(ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1)}`
+      : 'No reviews yet';
   }
 }

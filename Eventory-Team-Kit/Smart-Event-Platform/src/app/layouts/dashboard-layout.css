@@ -1,7 +1,7 @@
 /* Company and admin layouts (owner: Ghaith, P2). Same as the tender project's workspace sidebar
    (workspace-shell.css): a floating brand-colour card, 252px open, 72px icon rail; it opens on
    hover or focus and can be pinned, and the page moves over whenever it is open. Phones
-   (≤650px): a card at the top that opens and closes. Eventory tokens for colour. */
+   (≤650px): a card at the top that opens and closes. Navy card with a light-crimson active item, on the light band (Eventory theme, 2026-12-09). */
 :host { display: block; }
 
 .dashboard {
@@ -11,7 +11,7 @@
   display: grid;
   grid-template-columns: calc(var(--rail) + 2 * var(--gap)) minmax(0, 1fr);
   min-block-size: 100vh;
-  background: var(--surface);
+  background: var(--brand-band);
   transition: grid-template-columns 180ms ease;
 }
 
@@ -24,12 +24,12 @@ svg {
 
 /* ─── Sidebar card ─────────────────────────────────────────────── */
 .sidebar {
-  --sb-active: color-mix(in oklab, var(--accent), black 22%);
-  --sb-line: color-mix(in oklab, var(--accent-on), transparent 68%);
-  --logo-color: var(--accent-on);
-  --logo-ring: var(--accent-on);
-  --logo-tile: var(--accent-on);
-  --logo-mark-ring: var(--accent);
+  --sb-active: var(--brand-navy-2);
+  --sb-line: color-mix(in oklab, var(--brand-on-navy), transparent 82%);
+  --logo-color: var(--brand-on-navy);
+  --logo-ring: var(--brand-crimson-light);
+  --logo-tile: var(--brand-crimson);
+  --logo-mark-ring: var(--brand-on-navy);
   position: sticky;
   inset-block-start: var(--gap);
   z-index: 20;
@@ -41,8 +41,8 @@ svg {
   padding: 16px;
   overflow: hidden;
   border-radius: 18px;
-  background: var(--accent);
-  color: var(--accent-on);
+  background: var(--brand-navy);
+  color: var(--brand-on-navy-muted);
   box-shadow: 0 8px 24px color-mix(in oklab, var(--fg), transparent 90%);
   transition: inline-size 180ms ease;
 }
@@ -70,6 +70,7 @@ svg {
   margin: 18px 0 0;
   font-size: 12px; font-weight: 600; white-space: nowrap;
 }
+.role strong { color: var(--brand-on-navy); font-family: var(--font-display); font-size: 15px; }
 
 .sidebar-nav {
   display: flex; flex-direction: column; gap: 4px;
@@ -83,20 +84,21 @@ svg {
 .group-title { display: none; }
 
 .item {
+  font-family: var(--font-display);
   display: flex; align-items: center; gap: 12px; flex-shrink: 0;
   inline-size: 100%; min-block-size: 48px; padding: 10px 12px;
   border-radius: 18px;
   color: inherit; font-size: 16px; font-weight: 600; line-height: 1.4;
   text-decoration: none; white-space: nowrap;
 }
-.item:hover { background: var(--sb-active); color: var(--accent-on); text-decoration: none; }
+.item:hover { background: var(--sb-active); color: var(--brand-on-navy); text-decoration: none; }
 .sign-out { border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }
 .role span { overflow: hidden; text-overflow: ellipsis; }
-.item.is-active { background: var(--sb-active); color: var(--accent-on); box-shadow: inset 3px 0 var(--accent-on); }
-.item.is-active:dir(rtl) { box-shadow: inset -3px 0 var(--accent-on); }
+.item.is-active { background: var(--sb-active); color: var(--brand-crimson-light); box-shadow: inset 3px 0 var(--brand-crimson-light); }
+.item.is-active:dir(rtl) { box-shadow: inset -3px 0 var(--brand-crimson-light); }
 
 .item:focus-visible, .toggle:focus-visible, .brand:focus-visible {
-  outline: 3px solid var(--accent-on); outline-offset: 2px; box-shadow: none;
+  outline: 3px solid var(--brand-on-navy); outline-offset: 2px; box-shadow: none;
 }
 
 .sidebar-tools {
@@ -141,7 +143,7 @@ svg {
   display: inline-flex; align-items: center; justify-content: center;
   inline-size: 42px; block-size: 42px; border-radius: 18px; color: var(--fg);
 }
-.topbar-btn:hover { background: var(--bg); color: var(--accent); }
+.topbar-btn:hover { background: var(--bg); color: var(--accent); box-shadow: var(--elev-card); }
 
 .dashboard-main { padding-block: var(--space-4) var(--space-12); }
 

@@ -1,104 +1,101 @@
-<section class="bookings-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Bookings</p>
+<!-- Page 56 · Admin Manage Bookings · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash bookings-page" aria-label="Bookings">
+  <ui-page-header title="Bookings" description="Every service, venue and catering booking. Providers approve their own; this view is for monitoring." />
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Booking monitoring</p>
-      <h1 id="page-title">Manage Bookings</h1>
-      <p class="page-description">Monitor service, venue, and catering bookings across the marketplace.</p>
+  <section class="panel flush" aria-labelledby="bookings-title">
+    <div class="panel-head">
+      <h2 id="bookings-title">All bookings</h2>
+      <span class="badge badge-muted">{{ filteredBookings().length }} shown</span>
     </div>
-    <span class="page-status">Booking data unavailable</span>
-  </header>
 
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-      <h2>Booking data service is not integrated</h2>
-      <p>
-        The configured <code>/auth/booking-events</code> resource contains both booking and event
-        records. The owner model and service are not integrated in this branch; this page must show
-        only records whose <code>recordType</code> is <code>booking</code>. No records or counts are simulated.
-      </p>
+    <div class="tabs type-tabs" role="tablist" aria-label="Booking status">
+      <button class="tab" type="button" role="tab" [attr.aria-selected]="statusFilter() === ''" (click)="statusFilter.set('')">All <span class="count">{{ bookings().length }}</span></button>
+      @for (status of statuses(); track status) {
+        <button class="tab" type="button" role="tab" [attr.aria-selected]="statusFilter() === status" (click)="statusFilter.set(status)">{{ status }} <span class="count">{{ statusCount(status) }}</span></button>
+      }
     </div>
-  </div>
 
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Booking overview</h2>
-        <p>Total bookings will be calculated from the shared resource after filtering <code>recordType=booking</code>.</p>
+    <div class="filters" role="group" aria-label="Filter bookings">
+      <label class="search">
+        <span class="sr-only">Search bookings</span>
+        <ui-icon name="search" [size]="16" />
+        <input type="search" placeholder="Search by booking number" [value]="search()" (input)="search.set($any($event.target).value)" />
+      </label>
+      <label class="pill"><span>Booking type</span>
+        <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
+          <option value="">All types</option>
+          @for (type of types(); track type) { <option [value]="type">{{ readable(type) }}</option> }
+        </select>
+      </label>
+      <label class="pill"><span>Provider</span>
+        <select [value]="providerFilter()" (change)="providerFilter.set($any($event.target).value)">
+          <option value="">All providers</option>
+          @for (provider of providers(); track provider) { <option [value]="provider">{{ providerName(provider) }}</option> }
+        </select>
+      </label>
+      <label class="pill"><span>Date</span>
+        <input type="date" [value]="dateFilter()" (change)="dateFilter.set($any($event.target).value)" />
+      </label>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
+    </div>
+
+    @if (state() === 'loading') {
+      <div class="table-state" aria-busy="true">
+        <span class="sr-only">Loading bookings…</span>
+        <ui-skeleton-grid variant="row" [count]="4" />
       </div>
-    </div>
-    <article class="stat-card">
-      <span class="status-badge">Not available</span>
-      <h3>Total bookings</h3>
-      <p class="stat-value" aria-label="Not available">—</p>
-      <p class="stat-caption">Requires Abdallah’s Booking &amp; Events service and the booking recordType filter.</p>
-    </article>
-    <p class="status-note">
-      Status-based totals are omitted because booking status values are still proposed and need team confirmation.
-    </p>
-  </section>
-
-  <section class="bookings-panel" aria-labelledby="bookings-title">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Marketplace bookings</p>
-        <h2 id="bookings-title">All bookings</h2>
+    } @else if (state() === 'error') {
+      <div class="table-state" role="alert">
+        <ui-empty-state icon="alert" title="Couldn’t load bookings.">
+          <button class="btn btn-dark" type="button" (click)="load()">Retry</button>
+        </ui-empty-state>
       </div>
-      <span class="status-badge">List unavailable</span>
-    </div>
-
-    <fieldset class="filters" disabled aria-describedby="unavailable-note">
-      <label class="search-field">
-        <span>Search bookings</span>
-        <input type="search" placeholder="Search by booking ID" />
-      </label>
-      <label>
-        <span>Booking type</span>
-        <select><option value="">Type values need approval</option></select>
-      </label>
-      <label>
-        <span>Booking status</span>
-        <select><option value="">Status values need approval</option></select>
-      </label>
-      <label>
-        <span>Provider</span>
-        <select><option value="">Provider data unavailable</option></select>
-      </label>
-      <label>
-        <span>Scheduled date</span>
-        <input type="date" />
-      </label>
-      <button class="button button-secondary" type="button">Reset filters</button>
-    </fieldset>
-
-    <div class="table-scroll">
-      <table>
-        <caption>Booking records and documented booking fields</caption>
-        <thead>
-          <tr>
-            @for (column of columns; track column) {
-              <th scope="col">{{ column }}</th>
+    } @else if (filteredBookings().length === 0) {
+      <div class="table-state">
+        <ui-empty-state icon="filter" title="No bookings match these filters.">
+          <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+        </ui-empty-state>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Bookings with type, provider, date, guests, amount and status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Booking</th><th scope="col">Type</th><th scope="col">Provider</th><th scope="col">Date</th>
+              <th scope="col" class="num">Guests</th><th scope="col" class="num">Amount</th>
+              <th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (booking of pagedBookings.items(); track booking.id) {
+              <tr>
+                <td><strong>#{{ booking.id }}</strong></td>
+                <td>{{ readable(booking.bookingType) }}</td>
+                <td>{{ providerName(booking.providerId) }}</td>
+                <td>{{ scheduledAt(booking) }}</td>
+                <td class="num">{{ booking.guests }}</td>
+                <td class="num">{{ booking.price }} JOD</td>
+                <td><app-status-badge [status]="booking.status" kind="booking" /></td>
+                <td><button class="btn btn-outline btn-sm" type="button" (click)="showDetails(booking)">Details</button></td>
+              </tr>
             }
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td [attr.colspan]="columns.length">
-              <div class="table-unavailable" role="status">
-                <strong>Bookings cannot be loaded yet</strong>
-                <span>This is an unavailable data source, not an empty booking list.</span>
-                <span>Related customer, provider, and listing names also require their owners’ APIs.</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p class="panel-footnote">
-      Booking type and status values are not approved yet. Details and administrative actions require actual records, owner services, and verified administrator authorization. This page does not create, change, cancel, or delete bookings.
-    </p>
+          </tbody>
+        </table>
+      </div>
+      <ui-pager [list]="pagedBookings" label="Booking pages" />
+    }
   </section>
+
+  <ui-sheet [open]="!!selectedBooking()" [title]="'Booking #' + (selectedBooking()?.id ?? '')" (closed)="closeDetails()">
+    @if (selectedBooking(); as booking) {
+      <div class="dialog-body">
+        <dl class="detail-list">
+          @for (line of details(booking); track line) {
+            <div><dt>{{ line.split(':')[0] }}</dt><dd>{{ line.slice(line.indexOf(':') + 1).trim() }}</dd></div>
+          }
+        </dl>
+      </div>
+    }
+  </ui-sheet>
 </section>

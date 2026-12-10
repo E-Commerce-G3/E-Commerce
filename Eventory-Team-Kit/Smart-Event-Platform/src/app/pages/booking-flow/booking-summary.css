@@ -1,0 +1,26 @@
+/* Booking summary card, redesign v2 (Airbnb trip card). Tokens only. */
+:host { display: block; min-inline-size: 0; }
+.trip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); overflow-wrap: anywhere; transition: box-shadow var(--motion-base) var(--ease-standard); }
+.trip:hover { box-shadow: var(--elev-hover); }
+.tile { display: grid; place-items: center; inline-size: 72px; block-size: 72px; border-radius: var(--radius-md); background: var(--surface-warm); }
+.main { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.title h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
+.id { color: var(--meta); }
+.status { flex: none; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--surface-warm); font-size: var(--text-xs); font-weight: 600; text-transform: capitalize; }
+.status[data-status=pending] { color: color-mix(in oklab, var(--warn), black 25%); background: color-mix(in oklab, var(--warn), transparent 88%); }
+.status:is([data-status=approved], [data-status=completed]) { color: var(--success); background: color-mix(in oklab, var(--success), transparent 90%); }
+.status:is([data-status=rejected], [data-status=cancelled]) { color: var(--danger); background: color-mix(in oklab, var(--danger), transparent 90%); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; font-size: var(--text-sm); }
+.facts div { display: grid; }
+.facts .wide { flex-basis: 100%; }
+.facts dt { color: var(--muted); font-size: var(--text-xs); }
+.facts dd { margin: 0; font-weight: 600; }
+.notes { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-warm); color: var(--fg-2); font-size: var(--text-sm); }
+.event-link { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+
+@media (max-width: 639px) {
+  .trip { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); }
+  .tile { inline-size: 48px; block-size: 48px; }
+}

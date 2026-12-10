@@ -177,19 +177,6 @@ export const aiBCompanyRoutes: AiRoute[] = [
     loadComponent: () => import('./b/condition/condition-page').then((m) => m.ConditionPage),
   },
   {
-    path: 'ai/package-builder',
-    title: 'AI Package Builder · Eventory',
-    data: {
-      ai: {
-        brief: [12],
-        title: 'Package builder',
-        summary: 'Give the event type and guest count; AI builds a package from your own products and services with a starting price to edit and publish.',
-        audience: 'company',
-      },
-    },
-    loadComponent: () => import('./b/packages/package-builder').then((m) => m.PackageBuilderPage),
-  },
-  {
     path: 'ai/pricing-advisor',
     title: 'AI Pricing Advisor · Eventory',
     data: {
@@ -201,6 +188,23 @@ export const aiBCompanyRoutes: AiRoute[] = [
       },
     },
     loadComponent: () => import('./b/pricing/pricing-advisor').then((m) => m.PricingAdvisorPage),
+  },
+];
+
+// Service providers (/provider, integration 2026-12-09): packages are built from services.
+export const aiBProviderRoutes: AiRoute[] = [
+  {
+    path: 'ai/package-builder',
+    title: 'AI Package Builder · Eventory',
+    data: {
+      ai: {
+        brief: [12],
+        title: 'Package builder',
+        summary: 'Give the event type and guest count; AI builds a package from your own products and services with a starting price to edit and publish.',
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/packages/package-builder').then((m) => m.PackageBuilderPage),
   },
 ];
 

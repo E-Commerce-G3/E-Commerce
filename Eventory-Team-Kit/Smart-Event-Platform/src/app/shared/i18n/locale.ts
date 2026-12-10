@@ -1,7 +1,7 @@
 // Brief 31: Multi-Language & Multi-Currency Support. Agent A (taken over from B on 2026-12-09).
 // Ghaith's decision: English only for now, with the language switcher in place, and fixed, labelled currency rates.
 // Prices in the catalog are in JOD; this converts them for display only. Payments stay in JOD.
-import { Component, Injectable, Pipe, type PipeTransform, inject, signal } from '@angular/core';
+import { Component, Injectable, Pipe, type PipeTransform, inject, input, signal } from '@angular/core';
 
 export interface Language {
   code: string;
@@ -103,30 +103,52 @@ export class MoneyPipe implements PipeTransform {
 @Component({
   selector: 'app-locale-switcher',
   template: `
-    <div class="locale" role="group" aria-label="Language and currency">
+    <div class="locale" [class.compact]="compact()" role="group" [attr.aria-label]="compact() ? 'Currency' : 'Language and currency'">
+      @if (!compact()) {
       <label>
         <span class="visually-hidden">Language</span>
         <select (change)="locale.setLanguage($any($event.target).value)" aria-label="Language">
           @for (l of languages; track l.code) {<option [value]="l.code" [disabled]="!l.available" [selected]="l.code === locale.language()">{{ l.label }}</option>}
         </select>
       </label>
+      }
       <label>
         <span class="visually-hidden">Currency</span>
-        <select (change)="locale.setCurrency($any($event.target).value)" aria-label="Currency" [title]="note">
-          @for (c of currencies; track c.code) {<option [value]="c.code" [selected]="c.code === locale.currency().code">{{ c.label }}</option>}
+        <select (change)="locale.setCurrency($any($event.target).value)" aria-label="Display currency" [title]="note">
+          @for (c of currencies; track c.code) {<option [value]="c.code" [selected]="c.code === locale.currency().code">{{ compact() ? c.code : c.label }}</option>}
         </select>
       </label>
     </div>
   `,
   styles: `
-    .locale { display: inline-flex; gap: var(--space-2); align-items: center; }
+    .locale { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; max-inline-size: 100%; }
+    label { min-inline-size: 0; max-inline-size: 100%; }
+    select { max-inline-size: 100%; }
     select { font: inherit; font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: inherit; }
+    .compact select { min-block-size: 40px; padding-inline: var(--space-2); border-radius: var(--radius-pill); font-weight: 500; cursor: pointer; }
+    select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })
 export class LocaleSwitcher {
+  /** Currency only, with short codes (for the site header). */
+  readonly compact = input(false);
   protected readonly locale = inject(LocaleService);
   protected readonly languages = LANGUAGES;
   protected readonly currencies = CURRENCIES;
   protected readonly note = RATES_NOTE;
+}
+
+/** "Shown in USD for display only. You pay in JOD." Renders nothing while JOD is chosen. */
+@Component({
+  selector: 'app-currency-note',
+  template: `
+    @if (locale.currency().code !== 'JOD') {
+      <p class="currency-note" role="note">Prices shown in {{ locale.currency().code }} at fixed rates, for display only. You pay in JOD.</p>
+    }
+  `,
+  styles: `.currency-note { margin: 0; font-size: var(--text-sm); color: var(--muted); }`,
+})
+export class CurrencyNote {
+  protected readonly locale = inject(LocaleService);
 }

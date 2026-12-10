@@ -25,7 +25,7 @@ const feature: Feature = {
 
     const ids: string[] = Array.isArray(body.productIds) ? body.productIds.map(String).slice(0, 8) : [];
     let candidates: any[];
-    const all = await data.products();
+    const all = await data.customerProducts();
     if (ids.length >= 2) {
       candidates = all.filter((p: any) => ids.includes(String(p.id)));
     } else {

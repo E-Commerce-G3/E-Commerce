@@ -1,12 +1,14 @@
 import type { CartItem } from './cart';
+import type { Delivery } from './delivery';
 
-export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
 
 export const orderStatuses: Record<OrderStatus, string> = {
   pending: 'Pending',
   confirmed: 'Confirmed',
   shipped: 'Shipped',
   delivered: 'Delivered',
+  completed: 'Completed',
   cancelled: 'Cancelled',
 };
 
@@ -15,6 +17,7 @@ export const orderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
   confirmed: ['shipped', 'cancelled'],
   shipped: ['delivered'],
   delivered: [],
+  completed: [],
   cancelled: [],
 };
 
@@ -40,14 +43,37 @@ export interface MockPayment {
   method: 'mockCard' | 'cashOnDelivery';
 }
 
+export interface StripeSandboxPayment {
+  method: 'stripeSandbox';
+  provider: 'stripe';
+  status: 'paid';
+  testMode: true;
+  checkoutSessionId: string;
+  paymentIntentId: string;
+  originalCurrency: 'JOD';
+  originalFils: number;
+  paymentCurrency: 'JOD' | 'USD';
+  paymentMinor: number;
+  transactionPaymentMinor: number;
+  verifiedAt: string;
+}
+
+export type OrderPayment = MockPayment | StripeSandboxPayment;
+
+export function paymentLabel(method: OrderPayment['method']): string {
+  if (method === 'stripeSandbox') return 'Stripe Sandbox';
+  return method === 'mockCard' ? 'Mock card' : 'Cash on delivery';
+}
+
 export interface OrderDraft {
   customerId: string;
   items: OrderItem[];
   totalPrice: number;
   address: OrderAddress;
-  payment: MockPayment;
+  payment: OrderPayment;
   eventId?: string | null;
   checkoutRef?: string;
+  delivery?: Delivery;
 }
 
 export interface Order extends OrderDraft {

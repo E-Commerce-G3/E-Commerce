@@ -1,0 +1,71 @@
+/* Page 01 — Home, public theme (2026-12-09, inspired by MasterPiece): full-bleed photo hero that
+   sits under the transparent navbar, then a features strip that overlaps its lower edge.
+   --header-h and --main-pad-top come from the public layout. Tokens only. */
+
+/* Full bleed: pull the hero out of the page padding and up under the sticky header. */
+.hero {
+  position: relative;
+  display: grid; place-items: center;
+  min-block-size: min(780px, 92vh);
+  margin-inline: calc(50% - 50vw);
+  margin-block-start: calc(-1 * (var(--header-h) + var(--main-pad-top)));
+  padding: calc(var(--header-h) + var(--space-12)) var(--container-gutter-desktop) 120px;
+  background: var(--brand-navy) url('/images/hero.jpg') center / cover no-repeat;
+  color: var(--brand-on-navy);
+  text-align: center;
+}
+.hero::before { content: ''; position: absolute; inset: 0; background: var(--brand-scrim); }
+.hero-inner { position: relative; display: grid; justify-items: center; gap: var(--space-5); max-inline-size: 860px; }
+.hero-eyebrow {
+  font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600;
+  letter-spacing: 0.35em; text-transform: uppercase; color: var(--brand-crimson-light);
+}
+.hero h1 {
+  color: var(--brand-on-navy); font-family: var(--font-display);
+  font-size: clamp(36px, 6vw, 64px); font-weight: 700; line-height: 1.12; letter-spacing: 0;
+}
+.hero-text { max-inline-size: 56ch; color: var(--brand-on-navy-muted); font-size: var(--text-lg); line-height: 1.6; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-block-start: var(--space-3); }
+.hero-actions .btn { min-block-size: 52px; padding-inline: 32px; font-size: var(--text-base); }
+.hero-ghost { border: 2px solid var(--brand-crimson-light); background: transparent; color: var(--brand-on-navy); }
+.hero-ghost:hover { background: var(--brand-crimson); border-color: var(--brand-crimson); color: var(--brand-on-navy); }
+.hero :focus-visible { box-shadow: 0 0 0 2px var(--brand-navy), 0 0 0 4px var(--brand-on-navy); }
+
+.popular { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.popular a {
+  display: inline-flex; align-items: center; min-block-size: 36px; padding-inline: var(--space-4);
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-pill);
+  color: var(--brand-on-navy); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+  transition: border-color var(--motion-fast), color var(--motion-fast);
+}
+.popular a:hover { border-color: var(--brand-crimson-light); color: var(--brand-crimson-light); }
+
+/* Features strip: a white card that overlaps the hero's lower edge. */
+.features {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6);
+  max-inline-size: 1180px; margin: -64px auto 0; padding: var(--space-8);
+  list-style: none;
+  border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--elev-card);
+}
+.features li { display: flex; align-items: center; gap: var(--space-4); }
+.feature-icon {
+  display: grid; flex: none; place-items: center; inline-size: 60px; block-size: 60px;
+  border: 2px dotted var(--accent); border-radius: 50%; color: var(--accent);
+}
+.feature-copy { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--muted); }
+.feature-copy strong { color: var(--fg); font-family: var(--font-display); font-size: var(--text-base); font-weight: 600; }
+
+@media (max-width: 1023px) {
+  .hero { padding-inline: var(--container-gutter-tablet); }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .hero { min-block-size: 0; padding: calc(var(--header-h) + var(--space-8)) var(--container-gutter-phone) 96px; }
+  .hero-text { font-size: var(--text-base); }
+  .hero-actions { inline-size: 100%; }
+  .hero-actions .btn { flex: 1 1 100%; }
+  .popular { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; inline-size: 100%; }
+  .popular a { flex: none; }
+  .features { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-start: -48px; padding: var(--space-6); }
+}

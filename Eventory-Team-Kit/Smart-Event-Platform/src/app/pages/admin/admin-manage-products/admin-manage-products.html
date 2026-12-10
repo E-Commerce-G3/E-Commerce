@@ -1,113 +1,212 @@
-<section class="products-page" aria-labelledby="page-title">
-  <p class="breadcrumb">Eventory <span aria-hidden="true">/</span> Admin dashboard <span aria-hidden="true">/</span> Products</p>
+<!-- Page 57 · Admin Manage Products · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
+<section class="dash products-page" aria-label="Products">
+  <ui-page-header title="Products" description="Every equipment listing on the marketplace. Edit details or remove a listing that breaks the rules." />
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Catalog administration</p>
-      <h1 id="page-title">Manage Products</h1>
-      <p class="page-description">Review product listings offered for sale and rent.</p>
-    </div>
-    <span class="page-status">Product data unavailable</span>
-  </header>
+  @if (actionMessage()) {
+    <p class="alert alert-success notice" role="status">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="alert alert-danger notice" role="alert">{{ actionError() }}</p>
+  }
+  @if (companyLoadError()) {
+    <p class="alert alert-info notice" role="status">{{ companyLoadError() }}</p>
+  }
 
-  <div class="dependency-notice" role="status" id="unavailable-note">
-    <span class="notice-icon" aria-hidden="true">i</span>
-    <div>
-        <h2>The product service is not integrated</h2>
-      <p>
-        The Products API URL is configured, but Saif’s product model and data service are not
-        integrated in this branch. Product counts and records cannot be loaded. No sample products
-        or statistics are being shown.
-      </p>
-    </div>
-  </div>
-
-  <section class="statistics" aria-labelledby="statistics-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="statistics-title">Product statistics</h2>
-        <p>Counts will be calculated from the shared product records when the API is connected.</p>
-      </div>
-    </div>
-    <div class="stats-grid">
-      @for (stat of statistics; track stat.label) {
-        <article class="stat-card">
-          <div class="stat-card-top">
-            <span class="stat-icon" aria-hidden="true">{{ stat.initials }}</span>
-            <span class="status-badge">Not available</span>
-          </div>
-          <h3>{{ stat.label }}</h3>
-          <p class="stat-value" aria-label="Not available">—</p>
-          <p class="stat-caption">Requires Saif’s product data and an approved listing visibility field.</p>
-        </article>
-      }
-    </div>
-  </section>
-
-  <section class="products-panel" aria-labelledby="products-title">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Marketplace catalog</p>
-        <h2 id="products-title">Products</h2>
-      </div>
-      <span class="status-badge">List unavailable</span>
+  <section class="panel flush" aria-labelledby="products-title">
+    <div class="panel-head">
+      <h2 id="products-title">All products</h2>
+      <span class="badge badge-muted">{{ isLoading() ? 'Loading' : filteredProducts().length + ' of ' + products().length }}</span>
     </div>
 
-    <fieldset class="filters" disabled aria-describedby="unavailable-note">
-      <label class="search-field">
-        <span>Search products</span>
-        <input type="search" placeholder="Search by product name" />
+    <fieldset class="filters" [disabled]="isLoading() || !!loadError()">
+      <legend class="sr-only">Filter products</legend>
+      <label class="search">
+        <span class="sr-only">Search products</span>
+        <ui-icon name="search" [size]="16" />
+        <input type="search" placeholder="Search name or description" [value]="search()" (input)="setSearch($event)" />
       </label>
-      <label>
-        <span>Category</span>
-        <select>
-          <option value="">All categories</option>
-        </select>
-      </label>
-      <label>
-        <span>Company</span>
-        <select>
+      <label class="pill"><span>Company</span>
+        <select [value]="companyFilter()" (change)="setCompanyFilter($event)">
           <option value="">All companies</option>
+          @for (companyId of companyIds(); track companyId) {
+            <option [value]="companyId">{{ companyLabel(companyId) }}</option>
+          }
         </select>
       </label>
-      <label>
-        <span>Product status (contract pending)</span>
-        <select>
-          <option value="">Status filter unavailable</option>
+      <label class="pill"><span>Category</span>
+        <select [value]="categoryFilter()" (change)="setCategoryFilter($event)">
+          <option value="">All categories</option>
+          @for (categoryId of categoryIds(); track categoryId) {
+            <option [value]="categoryId">{{ categoryLabel(categoryId) }}</option>
+          }
         </select>
       </label>
-      <button class="button button-secondary" type="button">Reset filters</button>
+      <label class="pill"><span>Offer</span>
+        <select [value]="offerFilter()" (change)="setOfferFilter($event)">
+          <option value="">All offers</option>
+          @for (offerType of offerTypes(); track offerType) {
+            <option [value]="offerType">{{ offerLabel(offerType) }}</option>
+          }
+        </select>
+      </label>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset filters</button>
     </fieldset>
 
-    <div class="table-scroll">
-      <table>
-        <caption class="sr-only">Product listings and their company, category, offer, pricing, quantity, and actions</caption>
-        <thead>
-          <tr>
-            <th scope="col">Product</th>
-            <th scope="col">Company</th>
-            <th scope="col">Category</th>
-            <th scope="col">Offer type</th>
-            <th scope="col">Price (JOD)</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td colspan="7">
-              <div class="table-unavailable" role="status">
-                <strong>Products cannot be loaded yet</strong>
-                <span>This is an unavailable data source, not an empty product list.</span>
-                <span>Category and company names also need their owners’ approved models and services.</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="panel-footnote">
-      Product visibility and its allowed values are not defined in the shared contract. Details and moderation actions stay unavailable until the team confirms the contract and administrator authorization.
-    </p>
+    @if (isLoading()) {
+      <div class="table-state" aria-busy="true">
+        <span class="sr-only">Loading products…</span>
+        <ui-skeleton-grid variant="row" [count]="4" />
+      </div>
+    } @else if (loadError()) {
+      <div class="table-state" role="alert">
+        <ui-empty-state icon="alert" [title]="loadError()">
+          <button class="btn btn-dark" type="button" (click)="loadProducts()">Retry</button>
+        </ui-empty-state>
+      </div>
+    } @else if (products().length === 0) {
+      <div class="table-state" role="status">
+        <ui-empty-state icon="equipment" title="No products yet" text="Products appear here when companies add them." />
+      </div>
+    } @else if (filteredProducts().length === 0) {
+      <div class="table-state" role="status">
+        <ui-empty-state icon="filter" title="No products match these filters">
+          <button class="btn btn-outline" type="button" (click)="resetFilters()">Reset filters</button>
+        </ui-empty-state>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Products with company, category, offer, price and stock</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Company</th>
+              <th scope="col">Category</th>
+              <th scope="col">Offer</th>
+              <th scope="col">Price (JOD)</th>
+              <th scope="col" class="num">Stock</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of pagedProducts.items(); track product.id) {
+              <tr>
+                <td><strong>{{ product.name }}</strong></td>
+                <td>{{ companyLabel(product.companyId) }}</td>
+                <td>{{ categoryLabel(product.categoryId) }}</td>
+                <td><span class="badge badge-muted">{{ product.offerType ? offerLabel(product.offerType) : '—' }}</span></td>
+                <td>{{ priceSummary(product) }}</td>
+                <td class="num">{{ product.quantity }}</td>
+                <td><div class="row-actions">
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="showDetails(product)">Details</button>
+                  <button class="btn btn-outline btn-sm" type="button" (click)="startEdit(product)">Edit</button>
+                  <button
+                    class="btn btn-danger btn-sm"
+                    type="button"
+                    [attr.aria-label]="'Delete ' + product.name"
+                    (click)="requestDelete(product)"
+                  >
+                    Delete
+                  </button>
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ui-pager [list]="pagedProducts" label="Product pages" />
+    }
   </section>
 </section>
+
+<!-- Product details -->
+<ui-sheet [open]="!!details()" [title]="details()?.name ?? ''" (closed)="closeDetails()">
+  @if (details(); as product) {
+    <div class="dialog-body">
+      <dl class="detail-list">
+        <div><dt>Company</dt><dd>{{ companyLabel(product.companyId) }}</dd></div>
+        <div><dt>Category</dt><dd>{{ categoryLabel(product.categoryId) }}</dd></div>
+        <div><dt>Offer</dt><dd>{{ product.offerType ? offerLabel(product.offerType) : '—' }}</dd></div>
+        <div><dt>Sale price</dt><dd>{{ product.salePrice }} JOD</dd></div>
+        <div><dt>Daily rental price</dt><dd>{{ product.dailyRentalPrice }} JOD</dd></div>
+        <div><dt>Weekly rental price</dt><dd>{{ product.weeklyRentalPrice }} JOD</dd></div>
+        <div><dt>Quantity</dt><dd>{{ product.quantity }}</dd></div>
+        <div><dt>Description</dt><dd>{{ product.description || 'Not provided' }}</dd></div>
+        <div><dt>Condition</dt><dd>{{ product.condition ? product.condition.charAt(0).toUpperCase() + product.condition.slice(1) : 'Not provided' }}</dd></div>
+        <div><dt>Rental terms</dt><dd>{{ product.rentalTerms || 'Not provided' }}</dd></div>
+        <div><dt>Delivery terms</dt><dd>{{ product.deliveryTerms || 'Not provided' }}</dd></div>
+        <div><dt>Return terms</dt><dd>{{ product.returnTerms || 'Not provided' }}</dd></div>
+        <div><dt>Additional fees</dt><dd>{{ product.additionalFees || 'Not provided' }}</dd></div>
+      </dl>
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" (click)="closeDetails()">Close</button>
+        <button class="btn btn-primary" type="button" (click)="startEdit(product)">Edit details</button>
+      </div>
+    </div>
+  }
+</ui-sheet>
+
+<!-- Edit product -->
+<ui-sheet [open]="!!editingProduct()" [title]="editingProduct() ? 'Edit ' + editingProduct()!.name : ''" size="lg" (closed)="savingProductId() !== editingProduct()?.id && cancelEdit()">
+  @if (editingProduct(); as product) {
+    <div class="dialog-body">
+      <p class="dialog-note">The company manages the offer type, category and availability.</p>
+      @if (editError()) { <p class="alert alert-danger" role="alert">{{ editError() }}</p> }
+      @if (editDraft(); as draft) {
+        <div class="form-grid">
+          <label class="form-field detail-full">
+            <span>Product name <b aria-hidden="true">*</b></span>
+            <input type="text" required maxlength="120" [value]="draft.name" (input)="updateDraft('name', $event)" />
+          </label>
+          <label class="form-field detail-full">
+            <span>Description</span>
+            <textarea rows="4" [value]="draft.description" (input)="updateDraft('description', $event)"></textarea>
+          </label>
+          <label class="form-field">
+            <span>Sale price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.salePrice" (input)="updateDraft('salePrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Daily rental price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.dailyRentalPrice" (input)="updateDraft('dailyRentalPrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Weekly rental price (JOD)</span>
+            <input type="number" min="0" step="0.01" [value]="draft.weeklyRentalPrice" (input)="updateDraft('weeklyRentalPrice', $event)" />
+          </label>
+          <label class="form-field">
+            <span>Quantity <b aria-hidden="true">*</b></span>
+            <input type="number" min="0" step="1" required [value]="draft.quantity" (input)="updateDraft('quantity', $event)" />
+          </label>
+        </div>
+      }
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" [disabled]="savingProductId() === product.id" (click)="cancelEdit()">Cancel</button>
+        <button class="btn btn-primary" type="button" [disabled]="savingProductId() === product.id" (click)="saveEdit()">
+          {{ savingProductId() === product.id ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    </div>
+  }
+</ui-sheet>
+
+<!-- Delete product: the check and delete flow is the integrate branch's (open orders and rental records block it). -->
+<ui-sheet [open]="!!deleteCandidate()" [title]="deleteCandidate() ? 'Delete ' + deleteCandidate()!.name + '?' : ''" (closed)="cancelDelete()">
+  @if (deleteCandidate()) {
+    <div class="dialog-body">
+      <p>This permanently deletes the product from Eventory. Products in an open order or a rental can't be deleted.</p>
+      @if (deleteError()) { <p class="alert alert-danger" role="alert">{{ deleteError() }}</p> }
+      @if (deleteBusy()) {
+        <p role="status">{{ deleteState() === 'checking' ? 'Checking orders and rentals…' : 'Deleting product…' }}</p>
+      }
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" [disabled]="deleteBusy()" (click)="cancelDelete()">
+          {{ deleteState() === 'blocked' ? 'Close' : 'Cancel' }}
+        </button>
+        @if (deleteState() !== 'blocked') {
+          <button class="btn btn-danger" type="button" [disabled]="deleteBusy()" (click)="confirmDelete()">Delete product</button>
+        }
+      </div>
+    </div>
+  }
+</ui-sheet>

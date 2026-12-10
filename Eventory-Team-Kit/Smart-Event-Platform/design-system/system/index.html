@@ -3,44 +3,44 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Meta (Store) - system assets</title>
+  <title>Airbnb - system assets</title>
   <style>
 :root {
-    --accent: #0064e0;
-    --accent-active: #004bb9;
-    --accent-hover: #0143b5;
+    --accent: #ff385c;
+    --accent-active: #e00b41;
+    --accent-hover: #e31c5f;
     --accent-on: #ffffff;
     --bg: #ffffff;
-    --border: #ced0d4;
-    --border-soft: #dee3e9;
+    --border: #dddddd;
+    --border-soft: #ebebeb;
     --container-gutter-desktop: 40px;
     --container-gutter-phone: 16px;
     --container-gutter-tablet: 24px;
-    --container-max: 1440px;
-    --danger: #e41e3f;
+    --container-max: 1280px;
+    --danger: #c13515;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --elev-flat: none;
-    --elev-raised: 0 12px 28px 0 rgba(0, 0, 0, 0.2), 0 2px 4px 0 rgba(0, 0, 0, 0.1);
+    --elev-raised: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
     --elev-ring: 0 0 0 1px var(--border);
-    --fg: #1c2b33;
-    --fg-2: #5d6c7b;
-    --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 70%);
-    --font-body: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
-    --font-display: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
+    --fg: #222222;
+    --fg-2: #3f3f3f;
+    --focus-ring: 0 0 0 2px var(--fg);
+    --font-body: "Airbnb Cereal VF", "Airbnb Cereal App", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+    --font-display: "Airbnb Cereal VF", "Airbnb Cereal App", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
     --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-    --leading-body: 1.5;
-    --leading-tight: 1.16;
-    --meta: #8595a4;
+    --leading-body: 1.43;
+    --leading-tight: 1.2;
+    --meta: #929292;
     --motion-base: 200ms;
     --motion-fast: 150ms;
-    --muted: #65676b;
-    --radius-lg: 24px;
-    --radius-md: 20px;
-    --radius-pill: 100px;
+    --muted: #6a6a6a;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-pill: 9999px;
     --radius-sm: 8px;
-    --section-y-desktop: 80px;
-    --section-y-phone: 48px;
-    --section-y-tablet: 64px;
+    --section-y-desktop: 64px;
+    --section-y-phone: 32px;
+    --section-y-tablet: 48px;
     --space-1: 4px;
     --space-12: 48px;
     --space-2: 8px;
@@ -49,30 +49,30 @@
     --space-5: 20px;
     --space-6: 24px;
     --space-8: 32px;
-    --success: #31a24c;
-    --surface: #f7f8fa;
-    --surface-warm: #f2f0e6;
-    --text-2xl: 36px;
-    --text-3xl: 48px;
-    --text-4xl: 64px;
+    --success: #008a05;
+    --surface: #ffffff;
+    --surface-warm: #f7f7f7;
+    --text-2xl: 28px;
+    --text-3xl: 44px;
+    --text-4xl: 56px;
     --text-base: 16px;
-    --text-lg: 18px;
+    --text-lg: 20px;
     --text-sm: 14px;
-    --text-xl: 28px;
+    --text-xl: 22px;
     --text-xs: 12px;
-    --tracking-display: -0.01em;
-    --warn: #f7b928;
+    --tracking-display: -0.02em;
+    --warn: #c47700;
 }
 :root {
   --od-page-bg: #ffffff;
-  --od-surface: #f7f8fa;
-  --od-text: #1c2b33;
-  --od-muted: #65676b;
-  --od-border: #ced0d4;
-  --od-accent: #0064e0;
-  --od-radius: 20px;
-  --od-font-body: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
-  --od-font-display: "Optimistic VF", "Optimistic", Inter, Montserrat, Helvetica, Arial, "Noto Sans", sans-serif;
+  --od-surface: #ffffff;
+  --od-text: #222222;
+  --od-muted: #6a6a6a;
+  --od-border: #dddddd;
+  --od-accent: #ff385c;
+  --od-radius: 14px;
+  --od-font-body: "Airbnb Cereal VF", "Airbnb Cereal App", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
+  --od-font-display: "Airbnb Cereal VF", "Airbnb Cereal App", Circular, -apple-system, system-ui, "Helvetica Neue", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 body {
@@ -113,7 +113,7 @@ label { display: grid; gap: 8px; color: var(--od-muted); font-size: 13px; font-w
 <body>
   <main class="page">
     <p class="eyebrow">E-Commerce &amp; Retail</p>
-    <h1>Meta (Store) system assets</h1>
+    <h1>Airbnb system assets</h1>
     <p class="lead">Generated preview modules for bundled official presets.</p>
     <section class="card-grid"><a class="card" href="kit.html"><h3>Component kit</h3><p>kit.html</p></a>
 <a class="card" href="kit.dark.html"><h3>Dark component kit</h3><p>kit.dark.html</p></a>

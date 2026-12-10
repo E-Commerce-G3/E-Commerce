@@ -21,7 +21,7 @@ Contracts are marked **Agreed**, **Authorized by Ahmad** for AHM-01, or **Propos
 | Currency JOD | Agreed | `AGENTS.md` → Project adaptations |
 | One shared environment file for MockAPI URLs | Agreed | `AGENTS.md` → MockAPI base URLs |
 | Validation of email, date and quantity fields | Agreed | brief, PDF, `AGENTS.md` |
-| Mock-only payments, no real credentials in MockAPI | Agreed | `AGENTS.md` |
+| Test-only payments and no credentials in MockAPI | Agreed. Ahmad authorized Stripe Sandbox for purchases | `AGENTS.md`, [Stripe Sandbox](stripe-sandbox.md) |
 
 ## Who stores what (Agreed)
 
@@ -122,7 +122,7 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 ## Rules for every form and API call (Agreed)
 
 - Validate every **email, date and quantity** field and show the design-system error state (error-red border and label).
-- Payments are **mock only**. Never store real passwords or real payment details in MockAPI.
+- Payments are **test only**. Purchases support the existing mock methods and Stripe Sandbox. Keep passwords, card details and payment credentials out of MockAPI.
 - MockAPI is shared remote mock data, not an authenticated or transactional backend. Other devices only see changes after re-fetching, and concurrent updates are not atomic (for example two customers renting the last item at once). Don't claim real security or real-time sync.
 - Use teammates' resources through their endpoints; never create your own copy.
 
@@ -138,22 +138,26 @@ All prices and totals are in **JOD**. Multi-currency is deferred brief item 31.
 - **Rental:** Saif adds/browses equipment → Ghaith handles rental, availability and return → Ahmad handles inventory → Ruaa monitors.
 - **Booking:** Lujain adds/browses service/venue/catering → Abdallah handles booking, events and provider approval → Ruaa monitors.
 
+## Integration phase (2026-12-09)
+
+Full Integration Mode, the implemented contracts and the reports: [`AGENTS.md`](../AGENTS.md#full-integration-mode-permanent-authorized-by-coordinator-ahmad-p1-2026-12-09), [data contracts](data-contracts.md), [integration report](integration-report.md), [data integrity report](data-integrity-report.md), [integration test report](integration-test-report.md).
+
 ## Open team decisions
 
 For unresolved items, agree and record the result in `AGENTS.md` before building. Ahmad authorized the Commerce decisions for AHM-01 on 2026-12-08. Those decisions are recorded in the [Commerce contract](../AGENTS.md#commerce-contract-ahm-01-authorized-by-ahmad-on-2026-12-08).
 
 1. **Nested field shapes:** `events.requirements`, `packages.items`, `catering.menu`, `users.addresses`, `companies.location` / `contactInfo` / `gallery`, `products.specifications` / `availability` / `images`, `comments.reactions`, and the format of `availableDates`.
-2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `categories.type`, `companies.type`, `products.condition`, and the `reviews.rating` range.
+2. **Enumerations:** `products.offerType` (the brief says sale / rent / both), `bookings.bookingType`, `reviews.targetType`, `wishlists.itemType`, `companies.type`, `products.condition`, and the `reviews.rating` range. `categories.type` is set to `product` or `service` (AGENTS.md, 2026-12-09).
 3. **Confirm the remaining proposed contracts:** rental and booking statuses, non-Commerce field types, and general date/time formats.
 4. **Rental checkout integration:** Commerce stores rental selections and hands off to Ghaith’s rental flow. Rental payment and fulfillment are outside AHM-01.
 5. **Inventory stock (authorized by Ahmad for AHM-08):** Saif maintains baseline `products.quantity`. Derive purchased and rented allocations using the [inventory contract](../AGENTS.md#inventory-contract-ahm-08-authorized-by-ahmad-on-2026-12-08). AHM-09 calls the purchase validator before confirming and checks that the approved quantities still match the order before writing. Ghaith’s approval page still needs to call the rental validator before writing status.
-6. **Company order filtering (resolved for AHM-01):** one order per seller, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
-7. **Business rules:** Purchase Checkout delivery is 3 JOD per seller, authorized by Ahmad for AHM-03. Rental fees, deposits, early-return handling, rental and booking status transitions, and deletion of referenced records remain open.
+6. **Company order filtering (resolved for AHM-01):** one order per seller and assigned delivery provider, filtered by the nested item company IDs through `OrdersApi.listByCompany`.
+7. **Business rules:** Purchase and rental delivery fees are 15% of merchandise or rental subtotal. See the [delivery workflow contract](../AGENTS.md#delivery-workflow-contract).
 8. **Initial statuses** for new rentals and bookings (likely `pending`), and the initial `companies.status` at registration.
 9. **Route guards:** which routes require which account type or admin (Abdallah implements, ABD-05).
 10. ~~**Shared UI ownership**~~ — **Agreed 2026-12-08 (reported by Ghaith):** Ghaith (P2) builds the shared header, footer, sidebars, buttons, cards, booking/rental side card and status badges. See `AGENTS.md` and `src/app/shared/README.md`.
 11. **HTTP setup (resolved for AHM-01):** `provideHttpClient()` is registered in `src/app/app.config.ts` for reuse by all services (Ghaith's pages use `withFetch()`; one registration only).
 12. **Firebase SDK dependency:** approve adding it (ABD-02).
-13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`.
+13. **Company reviews and self-hiding:** whether customers can review companies on page 05, and whether companies may set their own `companies.status`. *Integration default (2026-12-09, awaiting team confirmation):* only admins show or hide a listing on page 53, and only for active accounts; page 50 never sends `status`. See [data contracts](data-contracts.md).
 14. **Real passkeys** (Blaze plan) — not decided.
 15. **Deferred items 22–31** — waiting for the instructor.

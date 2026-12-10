@@ -6,12 +6,16 @@ import { environment } from '../../environments/environment';
 export interface CatalogProduct {
   id: string;
   companyId?: string;
+  deliveryProviderId?: string;
   name: string;
   images?: string[];
   offerType: string;
   salePrice: number;
   dailyRentalPrice: number;
+  weeklyRentalPrice?: number;
   quantity: number;
+  /** { available, availableFrom, availableUntil } (services/product-availability.ts). */
+  availability?: unknown;
 }
 
 // Temporary read-only Products integration until Saif's service is on this branch.

@@ -1,12 +1,25 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { Product } from '../../../models/product';
 import { Review } from '../../../models/review';
 import { ProductsApi } from '../../../services/products-api';
+import { InventoryApi } from '../../../services/inventory-api';
+import type { InventoryBalance } from '../../../services/inventory-stock';
 import { ReviewsApi, averageRating } from '../../../services/reviews-api';
-import { Reveal } from '../../saif-reveal';
+import { MoneyPipe } from '../../../shared/i18n/locale';
+import {
+  IconName,
+  RailItem,
+  UiCategoryRail,
+  UiEmptyState,
+  UiIcon,
+  UiListingCard,
+  UiSheet,
+  UiLoadMore,
+  UiSkeletonGrid,
+  growingList,
+} from '../../../shared/ui';
 import {
   MAX_RATING,
   offerLabel,
@@ -14,13 +27,14 @@ import {
 } from '../../company/company-manage-products/product-options';
 import type { Category } from '../../../models/category';
 import type { Company } from '../../../models/company';
-import { MarketplaceDirectory, locationsOf, visibleCompanies } from '../marketplace-directory';
+import { MarketplaceDirectory, categoriesOfType, locationsOf, visibleCompanies } from '../marketplace-directory';
 import {
   Filters,
   ListingProduct,
   NO_FILTERS,
   applyFilters,
   badPriceRange,
+  productListingAvailability,
 } from './product-filters';
 
 // Page 06 — Products Listing. Owner: P4 — Saif. Task: SAI-03 in tasks/saif.md.
@@ -28,18 +42,24 @@ import {
 // `products.availability` and Ghaith's rentals.
 @Component({
   selector: 'app-products-listing',
-  imports: [RouterLink, Reveal],
+  imports: [MoneyPipe, UiCategoryRail, UiEmptyState, UiIcon, UiListingCard, UiLoadMore, UiSheet, UiSkeletonGrid],
   templateUrl: './products-listing.html',
-  styleUrls: ['../../saif-ui.css', '../../saif-motion.css', './products-listing.css'],
+  styleUrls: ['./products-listing.css'],
 })
 export class ProductsListing {
   private readonly productsApi = inject(ProductsApi);
+  private readonly inventory = inject(InventoryApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly directory = inject(MarketplaceDirectory);
 
   protected readonly offerLabel = offerLabel;
   protected readonly categories = signal<Category[]>([]);
+  /** Category rail items (view only): "All" plus each equipment category with a matching icon. */
+  protected readonly railItems = computed<RailItem[]>(() => [
+    { key: 'all', label: 'All', icon: 'grid' },
+    ...this.categories().map((c) => ({ key: c.id, label: c.name, icon: categoryIcon(c.name) })),
+  ]);
   private readonly allCompanies = signal<Company[]>([]);
   protected readonly companies = computed(() => visibleCompanies(this.allCompanies()));
   protected readonly locations = computed(() => locationsOf(this.companies()));
@@ -50,8 +70,14 @@ export class ProductsListing {
   protected readonly filtersOpen = signal(false);
   private readonly products = signal<ListingProduct[]>([]);
   protected readonly results = computed(() => applyFilters(this.products(), this.filters()));
+  /** First 12 results, then 12 more per "Show more" (resets when the filters change). */
+  protected readonly shownResults = growingList(this.results, 12);
   protected readonly priceError = computed(() => badPriceRange(this.filters()));
-  protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
+  /** Filters set inside the filter sheet (category and sale/rent have their own controls). */
+  protected readonly activeCount = computed(() => {
+    const f = this.filters();
+    return [f.minPrice !== null || f.maxPrice !== null, f.companyId, f.location, f.minRating].filter(Boolean).length;
+  });
 
   constructor() {
     this.load();
@@ -60,7 +86,12 @@ export class ProductsListing {
   protected load(): void {
     this.state.set('loading');
     forkJoin({
-      products: this.productsApi.list(),
+      catalog: this.productsApi.listForCustomers().pipe(
+        switchMap((products) => this.inventory.readForProducts(products).pipe(
+          map((balances) => ({ products, balances })),
+          catchError(() => of({ products, balances: new Map<string, InventoryBalance>() })),
+        )),
+      ),
       // Ratings are extra information: the grid still works when reviews fail.
       reviews: this.reviewsApi
         .list({ targetType: PRODUCT_TARGET_TYPE })
@@ -71,10 +102,10 @@ export class ProductsListing {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ products, reviews, companies, categories }) => {
+        next: ({ catalog: { products, balances }, reviews, companies, categories }) => {
           this.allCompanies.set(companies);
-          this.categories.set(categories);
-          this.products.set(products.map((p) => this.toListing(p, reviews, companies)));
+          this.categories.set(categoriesOfType(categories, 'product'));
+          this.products.set(products.map((p) => this.toListing(p, reviews, companies, balances.get(p.id))));
           this.state.set('ready');
         },
         error: () => this.state.set('error'),
@@ -102,20 +133,30 @@ export class ProductsListing {
     this.filters.set(NO_FILTERS);
   }
 
-  protected imageFailed(id: string): void {
-    this.brokenImages.update((ids) => new Set(ids).add(id));
-  }
-
-  private toListing(p: Product, reviews: Review[], companies: readonly Company[]): ListingProduct {
+  private toListing(p: Product, reviews: Review[], companies: readonly Company[], balance?: InventoryBalance): ListingProduct {
     const company = companies.find((c) => c.id === p.companyId);
-    // TBD (team decision): `availability` is read as { available: boolean }.
-    const flag = (p.availability as { available?: boolean } | null)?.available;
     return {
       ...p,
       companyName: company?.name ?? 'Unknown company',
       location: company?.location ?? '',
       rating: averageRating(reviews.filter((r) => r.targetId === p.id)),
-      available: flag !== false && Number(p.quantity) > 0,
+      ...productListingAvailability(p, balance),
     };
   }
+}
+
+/** Picks a line icon for an equipment category from its name (display only). */
+function categoryIcon(name: string): IconName {
+  const n = name.toLowerCase();
+  if (/chair|furniture|table|seat/.test(n)) return 'chair';
+  if (/sound|audio|speaker|music|dj/.test(n)) return 'speaker';
+  if (/light/.test(n)) return 'light';
+  if (/screen|display|projector|led/.test(n)) return 'screen';
+  if (/stage|platform|exhibition|truss/.test(n)) return 'stage';
+  if (/tent|canopy|shade|outdoor/.test(n)) return 'tent';
+  if (/decor|flower|styling|balloon/.test(n)) return 'flower';
+  if (/camera|photo|video/.test(n)) return 'camera';
+  if (/kitchen|catering|food|buffet/.test(n)) return 'catering';
+  if (/power|generator|electric/.test(n)) return 'sparkles';
+  return 'box';
 }

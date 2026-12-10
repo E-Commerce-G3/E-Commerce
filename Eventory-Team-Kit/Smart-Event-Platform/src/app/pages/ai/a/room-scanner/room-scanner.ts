@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 2: AI Room Scanner. Agent A (taken over from B on 2026-12-09).
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,15 +23,13 @@ interface ScanResult {
 
 @Component({
   selector: 'app-room-scanner',
-  imports: [FormsModule, AiCards],
+  imports: [FormsModule, AiCards, UiPageHeader],
   styleUrl: '../../ai-page.css',
   template: `
     <div class="ai-page stack-6">
-      <header class="stack-2">
-        <p class="eyebrow">AI · Brief feature 2</p>
-        <h1>Room scanner</h1>
-        <p class="lead">Upload a photo of your space. The AI estimates its size, how many guests fit in each seating style, what to watch out for, and the equipment to rent.</p>
-      </header>
+      <ui-page-header title="Room scanner" description="Upload a photo of your space. The AI estimates its size, how many guests fit in each seating style, what to watch out for, and the equipment to rent.">
+        <span headerMeta class="eyebrow">AI · Brief feature 2</span>
+      </ui-page-header>
 
       <form class="card ai-result ai-form" (submit)="run($event)" novalidate>
         <div class="field wide" [class.invalid]="errors()['photo']">
@@ -61,7 +60,7 @@ interface ScanResult {
         </div>
         <div class="ai-form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Scanning…' : 'Scan the room' }}</button>
-          @if (busy()) {<span class="ai-working" role="status">The AI is looking at your photo. This can take up to a minute.</span>}
+          @if (busy()) {<span class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>The AI is looking at your photo. This can take up to a minute.</span>}
         </div>
         @if (error()) {<p class="field-error wide" role="alert">{{ error() }}</p>}
       </form>

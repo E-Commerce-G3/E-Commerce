@@ -1,3 +1,4 @@
+import { UiPageHeader } from '../../../../shared/ui';
 // Brief 9 · AI Seller Assistant (company). Upload a product photo; AI drafts the name, description,
 // category, keywords, visible specifications and a starting price from similar products. The company
 // reviews every field, then publishes through Saif's ProductsApi (his validation rules apply). Agent B.
@@ -5,11 +6,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of } from 'rxjs';
+import type { Company } from '../../../../models/company';
 import type { Category } from '../../../../models/category';
 import type { NewProduct } from '../../../../models/product';
 import { imageFileToDataUrl } from '../../../../services/ai-api';
 import { AiApiB, type SellerDraft } from '../../../../services/ai-api.b';
 import { CategoryService } from '../../../../services/categories-api';
+import { DeliveryPartners } from '../../../../services/delivery-partners';
 import { ProductsApi } from '../../../../services/products-api';
 import { AdvancedSession } from '../advanced/advanced-session';
 import { isAmount, isWholeQuantity } from '../advanced/advanced-models';
@@ -20,6 +23,7 @@ interface ListingForm {
   description: string;
   keywords: string;
   categoryId: string;
+  deliveryProviderId: string;
   offerType: 'sale' | 'rent' | 'both';
   condition: 'new' | 'used';
   salePrice: number | null;
@@ -33,7 +37,7 @@ interface ListingForm {
 
 @Component({
   selector: 'app-seller-assistant',
-  imports: [FormsModule, RouterLink, ConditionCheck],
+  imports: [FormsModule, RouterLink, ConditionCheck, UiPageHeader],
   templateUrl: './seller-assistant.html',
   styleUrl: '../advanced/advanced.css',
   styles: `.preview { max-inline-size: 280px; border-radius: var(--radius-md); }`,
@@ -42,11 +46,14 @@ export class SellerAssistantPage {
   private readonly ai = inject(AiApiB);
   private readonly productsApi = inject(ProductsApi);
   private readonly categoriesApi = inject(CategoryService);
+  private readonly delivery = inject(DeliveryPartners);
   private readonly session = inject(AdvancedSession);
   private readonly router = inject(Router);
 
   protected readonly photo = signal('');
   protected readonly draft = signal<SellerDraft | null>(null);
+  protected readonly deliveryPartners = signal<Company[] | null>(null);
+  protected readonly availablePartnersError = signal(false);
   protected readonly categories = signal<Category[]>([]);
   protected readonly busy = signal('');
   protected readonly error = signal('');
@@ -56,6 +63,18 @@ export class SellerAssistantPage {
 
   constructor() {
     firstValueFrom(this.categoriesApi.getCategories().pipe(catchError(() => of([] as Category[])))).then((c) => this.categories.set(c));
+    void this.loadPartners();
+  }
+
+  protected async loadPartners(): Promise<void> {
+    this.availablePartnersError.set(false);
+    this.deliveryPartners.set(null);
+    try {
+      const id = await this.session.companyId();
+      this.deliveryPartners.set(id ? await this.delivery.approved(id) : []);
+    } catch {
+      this.availablePartnersError.set(true);
+    }
   }
 
   protected async pick(event: Event): Promise<void> {
@@ -109,6 +128,9 @@ export class SellerAssistantPage {
     else if (f.name.length > 80) e['name'] = 'Keep the name under 80 characters.';
     if (!f.description.trim()) e['description'] = 'Enter a description.';
     if (!f.categoryId) e['categoryId'] = 'Choose a category.';
+    if (!this.deliveryPartners()?.some(provider => provider.id === f.deliveryProviderId)) {
+      e['deliveryProviderId'] = 'Choose one of your approved delivery partners.';
+    }
     const sells = f.offerType !== 'rent';
     const rents = f.offerType !== 'sale';
     if (sells && (!isAmount(f.salePrice) || f.salePrice === 0)) e['salePrice'] = 'Enter a sale price above 0 JOD.';
@@ -135,6 +157,7 @@ export class SellerAssistantPage {
       name: f.name.trim(),
       images: lines(f.images),
       categoryId: f.categoryId,
+      deliveryProviderId: f.deliveryProviderId,
       description: f.description.trim() + (keywords.length ? `\nTags: ${keywords.join(', ')}` : ''),
       offerType: f.offerType,
       salePrice: f.offerType === 'rent' ? 0 : f.salePrice!,
@@ -167,7 +190,7 @@ function lines(text: string): string[] {
 
 function blank(): ListingForm {
   return {
-    name: '', description: '', keywords: '', categoryId: '', offerType: 'both', condition: 'new',
+    name: '', description: '', keywords: '', categoryId: '', deliveryProviderId: '', offerType: 'both', condition: 'new',
     salePrice: null, dailyRentalPrice: null, weeklyRentalPrice: null, quantity: 1,
     specifications: '', images: '', rentalTerms: '',
   };

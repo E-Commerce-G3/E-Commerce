@@ -1,22 +1,23 @@
+import { deliveryFeeFils } from '../../../services/delivery-pricing.ts';
 import type { OrderItem } from '../../../models/order';
 import type { CartLine } from '../cart-pricing';
 import type { CheckoutSeller, CheckoutState } from '../checkout-session';
 
-const deliveryFeeFils = 3000;
-
 export function summarizePurchase(lines: CartLine[]) {
-  const groups = new Map<string, { items: OrderItem[]; subtotalFils: number }>();
+  const groups = new Map<string, { companyId: string; deliveryProviderId: string; items: OrderItem[]; subtotalFils: number }>();
   let hasIssue = false;
 
   for (const line of lines) {
     const companyId = line.product?.companyId?.trim();
+    const deliveryProviderId = line.product?.deliveryProviderId?.trim();
     const name = line.product?.name?.trim();
-    if (line.issue || !companyId || !name || line.totalFils === null || line.unitPrice === null) {
+    if (line.issue || !companyId || !deliveryProviderId || !name || line.totalFils === null || line.unitPrice === null) {
       hasIssue = true;
       continue;
     }
 
-    const seller = groups.get(companyId) ?? { items: [], subtotalFils: 0 };
+    const key = JSON.stringify([companyId, deliveryProviderId]);
+    const seller = groups.get(key) ?? { companyId, deliveryProviderId, items: [], subtotalFils: 0 };
     seller.items.push({
       companyId,
       productId: line.item.productId,
@@ -25,27 +26,25 @@ export function summarizePurchase(lines: CartLine[]) {
       unitPrice: Math.round(line.unitPrice * 1000) / 1000,
     });
     seller.subtotalFils += line.totalFils;
-    groups.set(companyId, seller);
+    groups.set(key, seller);
   }
 
   const subtotalFils = [...groups.values()].reduce((sum, seller) => sum + seller.subtotalFils, 0);
-  const deliveryFils = groups.size * deliveryFeeFils;
+  const deliveryFils = [...groups.values()].reduce((sum, seller) => sum + deliveryFeeFils(seller.subtotalFils), 0);
   const totalFils = subtotalFils + deliveryFils;
   const valid = lines.length > 0 && !hasIssue && Number.isSafeInteger(totalFils) && totalFils >= 0;
-  const sellers: CheckoutSeller[] = [...groups].map(([companyId, seller]) => ({
-    companyId,
-    items: seller.items,
-    subtotal: seller.subtotalFils / 1000,
-    deliveryFee: deliveryFeeFils / 1000,
-    total: (seller.subtotalFils + deliveryFeeFils) / 1000,
-  }));
+  const sellers: CheckoutSeller[] = [...groups.values()].map(({ companyId, deliveryProviderId, items, subtotalFils }) => {
+    const fee = deliveryFeeFils(subtotalFils);
+    return { companyId, deliveryProviderId, items, subtotal: subtotalFils / 1000, deliveryFee: fee / 1000,
+      total: (subtotalFils + fee) / 1000 };
+  });
 
   return { sellers, subtotal: subtotalFils / 1000, deliveryFee: deliveryFils / 1000, total: totalFils / 1000, valid };
 }
 
 export function purchaseQuote(lines: CartLine[]): string {
   return JSON.stringify(lines.map(line => [
-    line.key, line.item.quantity, line.unitPrice, line.product?.companyId, line.product?.name, line.issue,
+    line.key, line.item.quantity, line.unitPrice, line.product?.companyId, line.product?.deliveryProviderId, line.product?.name, line.issue,
   ]).sort(([left], [right]) => String(left).localeCompare(String(right))));
 }
 
@@ -65,7 +64,7 @@ export function matchesCheckout(checkout: CheckoutState, lines: CartLine[]): boo
 
 export function quoteSellers(sellers: CheckoutSeller[]) {
   return sellers.map(seller => JSON.stringify([
-    seller.companyId, seller.subtotal, seller.deliveryFee, seller.total,
+    seller.companyId, seller.deliveryProviderId, seller.subtotal, seller.deliveryFee, seller.total,
     orderItemSignatures(seller.items),
   ])).sort();
 }

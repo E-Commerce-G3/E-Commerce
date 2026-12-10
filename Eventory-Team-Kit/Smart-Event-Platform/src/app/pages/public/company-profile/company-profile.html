@@ -1,67 +1,127 @@
+<!-- Company profile · Owner: P6 — Amani · Redesign v2 (Airbnb host profile): sticky host card on the
+     left (avatar, stats, contact); on the right the cover photo, about, product and service rows,
+     packages, gallery mosaic and reviews. Data from the Companies API and team APIs. -->
 @if (loading()) {
-  <main class="profile-page" dir="rtl"><section class="empty-state" role="status" aria-busy="true">جار تحميل ملف الشركة…</section></main>
+  <div class="profile-page" role="status" aria-busy="true" aria-label="Loading company">
+    <ui-skeleton-grid [count]="4" />
+  </div>
 } @else if (loadError()) {
-  <main class="profile-page" dir="rtl"><section class="empty-state" role="alert"><h1>تعذر تحميل ملف الشركة</h1><p>حاول مرة أخرى لاحقًا.</p></section></main>
+  <div class="profile-page">
+    <h1 class="sr-only">Company profile</h1>
+    <ui-empty-state icon="alert" title="The company profile could not be loaded" text="Please try again later." />
+  </div>
 } @else if (company(); as profile) {
-  <main class="profile-page" dir="rtl">
-    <div class="profile-cover"><img [src]="profile.coverImage" [alt]="'أعمال ' + profile.name" /></div>
-    <section class="profile-heading">
-      <div class="company-mark" aria-hidden="true">
-        @if (profile.logo) { <img [src]="profile.logo" alt="" /> } @else { {{ profile.name.charAt(0) }} }
-      </div>
-      <div><p class="eyebrow">{{ profile.type }}</p><h1>{{ profile.name }}</h1><p class="location">{{ profile.location }}</p></div>
-    </section>
-    <p class="demo-note" role="note">بيانات الشركة من Companies API. تعرض القوائم أدناه سجلات الفريق المطابقة حرفيًا لمعرّف الشركة؛ لا تظهر السجلات ذات المالك المختلف.</p>
-    <section class="profile-content">
-      <article class="about card"><h2>عن الشركة</h2><p>{{ profile.description }}</p><h3>تواصل معنا</h3><a [href]="'mailto:' + profile.contactInfo.email">{{ profile.contactInfo.email }}</a><a [href]="'tel:' + profile.contactInfo.phone">{{ profile.contactInfo.phone }}</a></article>
-      <aside class="card integrations"><h2>مصادر البيانات</h2><p>سجلات المنتجات والخدمات والباقات الحالية لم تتطابق مع معرّف هذه الشركة.</p><p>واجهتا القاعات والضيافة غير متاحتين في عناوين APIs التي زُودنا بها.</p><a routerLink="/companies">العودة إلى الشركات</a></aside>
-    </section>
+  <div class="profile-page">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb"><li><a routerLink="/companies">Companies</a></li><li aria-current="page">{{ profile.name }}</li></ol>
+    </nav>
 
-    <section class="catalog-section" aria-labelledby="products-title">
-      <div class="section-heading"><div><p class="eyebrow">الكتالوج</p><h2 id="products-title">المنتجات والمعدات</h2></div><span>{{ companyProducts().length }}</span></div>
-      @if (products() === null) { <p class="empty-state" role="status">تعذر تحميل Products API.</p> }
-      @else if (companyProducts().length) {
-        <div class="catalog-grid">@for (product of companyProducts(); track product.id) {
-          <article class="catalog-card">
-            @if (product.images[0]) { <img [src]="product.images[0]" [alt]="product.name" loading="lazy" /> }
-            <h3>{{ product.name }}</h3><p>{{ product.description }}</p>
-            <p>للبيع: {{ product.salePrice }} JOD · يومي: {{ product.dailyRentalPrice }} JOD · أسبوعي: {{ product.weeklyRentalPrice }} JOD</p>
-            <a [routerLink]="['/products', product.id]">عرض المنتج</a>
-          </article>
-        }</div>
-      } @else { <p class="empty-state">لا توجد منتجات مرتبطة بهذه الشركة.</p> }
-    </section>
-
-    <section class="catalog-section" aria-labelledby="services-title">
-      <div class="section-heading"><div><p class="eyebrow">الخدمات</p><h2 id="services-title">الخدمات والباقات</h2></div><span>{{ companyServices().length + companyPackages().length }}</span></div>
-      @if (services() === null || packages() === null) { <p class="empty-state" role="status">تعذر تحميل أحد مصدري الخدمات والباقات.</p> }
-      @else if (companyServices().length || companyPackages().length) {
-        <div class="catalog-grid">
-          @for (service of companyServices(); track service.id) {
-            <article class="catalog-card">
-              @if (service.images[0]) { <img [src]="service.images[0]" [alt]="service.name" loading="lazy" /> }
-              <h3>{{ service.name }}</h3><p>{{ service.description }}</p><p>{{ service.price }} JOD</p>
-              <a [routerLink]="['/services', service.id]">عرض الخدمة</a>
-            </article>
-          }
-          @for (item of companyPackages(); track item.id) {
-            <article class="catalog-card"><h3>{{ item.name }}</h3><p>{{ item.description }}</p><p>{{ item.price }} JOD</p></article>
-          }
+    <div class="layout">
+      <aside class="host">
+        <div class="host-card">
+          <div class="host-id">
+            <span class="mark" aria-hidden="true">
+              @if (profile.logo) { <img [src]="profile.logo" alt="" /> } @else { {{ profile.name.charAt(0) }} }
+            </span>
+            <h1>{{ profile.name }}</h1>
+            <p class="sub">{{ profile.type }}</p>
+          </div>
+          <dl class="stats">
+            <div><dd>{{ companyProducts().length }}</dd><dt>Products</dt></div>
+            <div><dd>{{ companyServices().length + companyPackages().length }}</dd><dt>Services</dt></div>
+            <div><dd>{{ gallery().length }}</dd><dt>Photos</dt></div>
+          </dl>
         </div>
-      } @else { <p class="empty-state">لا توجد خدمات أو باقات مرتبطة بهذه الشركة.</p> }
-      <p class="source-note">القاعات والضيافة لم تُعرض؛ واجهتا Venues &amp; Catering غير متاحتين.</p>
-    </section>
+        @if (profile.location) {
+          <p class="fact"><ui-icon name="location" [size]="20" /> Based in {{ profile.location }}</p>
+        }
+        @if (profile.contactInfo.email || profile.contactInfo.phone) {
+          <div class="contact">
+            <h2>Contact {{ profile.name }}</h2>
+            @if (profile.contactInfo.email) {
+              <a class="btn btn-dark btn-block" [href]="'mailto:' + profile.contactInfo.email"><ui-icon name="message" [size]="16" /> Email the company</a>
+            }
+            @if (profile.contactInfo.phone) {
+              <a class="btn btn-outline btn-block" [href]="'tel:' + profile.contactInfo.phone">Call {{ profile.contactInfo.phone }}</a>
+            }
+          </div>
+        }
+      </aside>
 
-    <section class="catalog-section" aria-labelledby="reviews-title">
-      <div class="section-heading"><div><p class="eyebrow">آراء العملاء</p><h2 id="reviews-title">التقييمات</h2></div></div>
-      <p class="empty-state" role="status">{{ reviewsSummary() }}</p>
-    </section>
+      <div class="main">
+        @if (profile.coverImage) {
+          <ui-photo class="cover" [src]="profile.coverImage" [label]="profile.name" ratio="21/9" [eager]="true" />
+        }
 
-    <section class="gallery-section"><div class="section-heading"><div><p class="eyebrow">من أعمالنا</p><h2>معرض الشركة</h2></div><span>{{ gallery().length }} صور</span></div>
-      @if (gallery().length) { <div class="gallery-grid">@for (image of gallery(); track image) { <img [src]="image" [alt]="'من معرض ' + profile.name" loading="lazy" /> }</div> }
-      @else { <p class="empty-state">لا توجد صور في المعرض بعد.</p> }
-    </section>
-  </main>
+        <section class="block">
+          <h2>About {{ profile.name }}</h2>
+          <p class="about">{{ profile.description || 'This company has not added a description yet.' }}</p>
+        </section>
+
+        <section class="block" aria-labelledby="products-title">
+          <h2 id="products-title">Products and equipment <span class="n">{{ companyProducts().length }}</span></h2>
+          @if (products() === null) { <p class="alert alert-danger" role="status">The Products API could not be loaded.</p> }
+          @else if (companyProducts().length) {
+            <ui-scroller label="Products">
+              @for (product of companyProducts(); track product.id) {
+                <ui-listing-card
+                  [link]="['/products', product.id]"
+                  [image]="product.images[0]"
+                  [title]="product.name"
+                  [price]="(product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice) | money"
+                  [priceSuffix]="product.offerType === 'sale' ? '' : '/ day'"
+                  [priceNote]="product.offerType === 'both' ? 'Buy ' + (product.salePrice | money) : ''"
+                />
+              }
+            </ui-scroller>
+          } @else { <p class="body-meta">No products are linked to this company yet.</p> }
+        </section>
+
+        <section class="block" aria-labelledby="services-title">
+          <h2 id="services-title">Services and packages <span class="n">{{ companyServices().length + companyPackages().length }}</span></h2>
+          @if (services() === null || packages() === null) { <p class="alert alert-danger" role="status">One of the services or packages sources could not be loaded.</p> }
+          @else if (companyServices().length || companyPackages().length) {
+            @if (companyServices().length) {
+              <ui-scroller label="Services">
+                @for (service of companyServices(); track service.id) {
+                  <ui-listing-card [link]="['/services', service.id]" [image]="service.images[0]" [title]="service.name" [price]="service.price | money" />
+                }
+              </ui-scroller>
+            }
+            @if (companyPackages().length) {
+              <ul class="packages">
+                @for (item of companyPackages(); track item.id) {
+                  <li class="package">
+                    <ui-icon name="box" [size]="22" />
+                    <h3>{{ item.name }}</h3>
+                    @if (item.description) { <p class="body-meta">{{ item.description }}</p> }
+                    <p class="price">{{ item.price | money }}</p>
+                  </li>
+                }
+              </ul>
+            }
+          } @else { <p class="body-meta">No services or packages are linked to this company yet.</p> }
+        </section>
+
+        <section class="block" aria-labelledby="gallery-title">
+          <h2 id="gallery-title">Gallery <span class="n">{{ gallery().length }}</span></h2>
+          @if (gallery().length) {
+            <ui-photo-mosaic [images]="gallery()" [label]="profile.name" />
+          } @else { <p class="body-meta">No gallery photos yet.</p> }
+        </section>
+
+        <section class="block" aria-labelledby="reviews-title">
+          <h2 id="reviews-title">Reviews</h2>
+          <app-product-reviews [productId]="profile.id" targetType="company" />
+        </section>
+      </div>
+    </div>
+  </div>
 } @else {
-  <main class="profile-page" dir="rtl"><section class="empty-state" role="status"><h1>لم يتم العثور على الشركة</h1><p>قد يكون الرابط غير صحيح أو أن الشركة غير متاحة.</p><a routerLink="/companies">استعراض الشركات</a></section></main>
+  <div class="profile-page">
+    <h1 class="sr-only">Company not found</h1>
+    <ui-empty-state icon="companies" title="Company not found" text="The link may be wrong, or the company isn't visible.">
+      <a class="btn btn-dark" routerLink="/companies">Browse companies</a>
+    </ui-empty-state>
+  </div>
 }
