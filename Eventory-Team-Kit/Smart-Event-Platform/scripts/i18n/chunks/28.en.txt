@@ -1,0 +1,76 @@
+Quote requests could not be loaded.
+No open quote requests for your company right now.
+Open the contract
+The customer chose another offer.
+You withdrew this offer.
+Negotiation
+Revise your offer
+Your offer
+Unit price (JOD)
+Unit price for
+Delivery fee (JOD)
+Security deposit (JOD)
+Terms (delivery, setup, cancellation)
+Message to the customer (optional)
+Above the customer's budget
+Check my offer with AI
+Spots unclear terms and hidden costs before the customer does.
+AI check of your offer
+guests, customer budget
+JOD, event on
+Send revised offer
+Send offer
+Withdraw offer
+Choose a request to see the details and send an offer.
+This request doesn't exist or isn't yours.
+The request could not be loaded. Refresh to try again.
+every supplier on Eventory
+Your digital contract is ready to review and sign.
+The contract hasn't been created yet.
+Create the contract
+What you asked for
+per unit
+not quoted
+Cancel request
+Lowest price
+Over budget
+Expired
+guests, budget
+Terms:
+Negotiate
+e.g. Can you do 1,800 JOD if we skip the delivery fee?
+Accepting…
+Accept this offer
+Style tips: {0}
+{0} JOD plan
+Estimated need at Eventory prices: {0} JOD{1}.
+Timetable, {0}–{1}
+Choose one of your events above to save.{0}
+Tips: {0}
+{0}: {1} free of {2} needed {3}
+{0} layout · fits about {1} guests
+Capacity by seating style ({0} m²)
+{0}: about {1} guests
+likelihood {0}
+impact {0}
+Avoid: {0}
+Rental contract #{0} · {1}
+Supplier: {0} · {1} → {2}
+· rental #{0}
+· from quote request #{0}
+Refund to the customer: {0}
+AI condition check for {0}:
+Apply the AI rating ({0})
+#{0} · {1} → {2} · {3} unit(s) · {4}
+History ({0})
+QR labels · {0}
+EV-{0}-{1}-
+{0} · {1} · {2} guests · due {3}
+{0} · {1} · {2} · {3} guests · customer budget {4}
+The customer accepted your offer of {0}.
+Quote request #{0} · {1}
+{0} · {1} · {2} · {3} guests · budget {4} · offers due {5}
+Sent to: {0}
+Offer accepted: {0}
+Offers ({0})
+No offers yet. Suppliers see your request on their RFQ page and can bid until {0}.

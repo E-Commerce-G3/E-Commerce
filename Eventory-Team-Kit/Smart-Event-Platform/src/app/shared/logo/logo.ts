@@ -12,7 +12,8 @@ import { Component, input } from '@angular/core';
   selector: 'app-logo',
   styles: `
     :host { display: inline-flex; color: var(--logo-color, var(--fg)); }
-    svg { display: block; block-size: var(--logo-size, 28px); inline-size: auto; }
+    /* The wordmark's letters are placed by x position, so it is always drawn left to right (also in Arabic). */
+    svg { display: block; block-size: var(--logo-size, 28px); inline-size: auto; direction: ltr; }
     /* Override on coloured backgrounds: --logo-color, --logo-ring, --logo-tile, --logo-mark-ring. */
     .ring { stroke: var(--logo-ring, var(--accent)); }
     .tile { fill: var(--logo-tile, var(--accent)); }

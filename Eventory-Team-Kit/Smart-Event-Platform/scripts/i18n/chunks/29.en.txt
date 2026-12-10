@@ -1,0 +1,83 @@
+open() && snooze()
+slideMs + 'ms'
+Hi! Tell me about your event or what you need, and I'll find it on Eventory.
+Questions about orders, rentals, bookings, delivery or cancelling? Ask me.
+shipping address-level2
+shipping address-level3
+shipping address-line1
+MMM d, h:mm a
+MMM d
+Language · اللغة
+SCRIPT
+STYLE
+TEXTAREA
+CODE
+NOSCRIPT
+SVG
+Inter, -apple-system, system-ui, Helvetica Neue, sans-serif
+ry
+open() && closed.emit()
+(prefers-reduced-motion: reduce)
+Section ridge:
+You won't be charged yet. Payments are test only.
+not owner
+Bearer
+d MMM y
+You won't be charged yet. The company reviews your request first.
+You won't be charged yet. The provider confirms your request first.
+d MMM
+Product value of confirmed and completed orders
+Rental value, without delivery fees or deposits
+Paid to your delivery providers, not part of your revenue
+Approved and completed bookings
+EEEE, d MMMM
+d MMM, HH:mm
+Confirmed, shipped, delivered and completed orders
+MMM y
+Firebase RTDB users/
+Eventory Firebase App
+Firebase Auth
+Firebase Realtime Database
+DELETE
+POST
+PUT
+NotFoundError
+OverconstrainedError
+[Face ID] camera request failed:
+ApiNotConfiguredError
+users/{0}/status
+Asia/Amman
+UTC
+Hi! How can I help?
+EV-1-3-0001
+EV-{0}-{1}-
+Decoration & Styling
+Delivery
+Event Planning & Coordination
+Floral Design
+Furniture & Venue Setup
+Invitations & Stationery
+Makeup & Beauty
+Music & Entertainment
+Other Services
+Photography & Documentation
+Photography & Videography
+Screens & Display
+Sound & Lighting
+Staffing & Security
+Stages/Platforms/Exhibition
+Transportation
+Decor & Styling
+Audio Visual
+products
+product
+companies
+company
+services
+service
+listings
+listing
+items
+item
+venues
+offers

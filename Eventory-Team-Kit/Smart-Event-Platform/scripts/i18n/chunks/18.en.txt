@@ -1,0 +1,150 @@
+Alerts
+Reminders and warnings from your own bookings, rentals and orders. Updates every 15 seconds while this page is open, and as soon as you come back to it.
+Log in to see your alerts.
+Filter alerts
+Check now
+Mark all as read
+Checking your records…
+No alerts here. You're all caught up.
+Mark as read
+Read alerts couldn't be saved to your account. They'll show as read on this page only.
+Event dashboard
+One event at a glance: readiness, bookings, rentals, budget and what to do next.
+Log in to see your events.
+Loading your events and asking the AI for next steps…
+You have no events yet.
+Updating…
+Not set
+Days to go
+Readiness
+Budget
+Spent so far
+Spent
+Readiness checklist
+Fix this
+Next steps
+Bookings, rentals and orders
+What
+When
+Nothing is booked for this event yet.
+All my events
+Every event side by side, with clashes, totals and which one needs you first.
+Comparing your events…
+Events
+Upcoming
+Upcoming guests
+Upcoming budget
+Average readiness
+What needs you first
+Clashes
+Post-event report
+After the event, enter what happened. You get attendance, cost per guest, the budget result, a score, and lessons for next time.
+Report on one of my events
+Type the figures in myself
+Reading the event, its bookings, rentals and orders…
+to report on one of your saved events, or type the figures in below.
+The plan
+Conference, wedding…
+Guests expected
+Budget, JOD (optional)
+Event date (optional)
+What happened
+Guests who came
+Total spent, JOD
+Satisfaction (1 to 5)
+Choose…
+What went well (optional)
+What went wrong (optional)
+Writing the report…
+Write the report
+This can take up to a minute.
+Event score
+Attendance
+Cost per guest
+Against budget
+Satisfaction
+Highlights
+Issues
+Lessons
+Supplier performance
+Supplier
+Records
+Fulfilled
+Declined
+Still open
+Delivery rejections
+Your rating
+Not reviewed
+Your notes and reviews
+Next time
+Plan the next budget
+Create the next event
+No budget given
+On budget
+Enter a whole number between 1 and 100,000.
+Enter 0 or more, or leave it empty.
+Enter a whole number between 0 and 100,000.
+Enter what you spent, 0 or more.
+Editor: can change tasks and the team
+Member: can tick their own tasks
+Viewer: can only look
+Organiser
+Editor
+Member
+Viewer
+Team plan
+List your team, their roles and what each person may change. The AI splits the preparation so everyone has fair, clear tasks with due dates, and the whole team sees the same plan.
+Log in to see your team plans and the plans you were added to.
+Your team plans
+New team plan
+your email
+Shared with everyone listed by email. Changes from the team show up within 20 seconds.
+Edit the team
+Fill in from one of your events (optional)
+Not linked to an event
+Date (optional; gives real due dates)
+The team
+Account email (to share the plan)
+Can
+member
+Add a member
+Splitting the work…
+Split the work again
+Split the work
+Save the team only
+Splitting again replaces the tasks; a task with the same text and owner keeps its tick.
+You can tick your own tasks.
+You can follow the plan but not change it.
+You can tick any task and change the team.
+Done
+Task
+Owner
+Due
+Priority
+Done:
+On the day
+days before
+Overdue: do it as soon as possible
+Per person
+Working together
+The team plans could not be loaded. Retrying shortly.
+Enter a name.
+Each member needs a different name.
+Choose a role.
+Enter a valid email, or leave it empty.
+This email is already on the team.
+Choose what this person can do.
+Add at least one team member.
+This team plan no longer exists.
+You can no longer change this team plan.
+The team plan was not saved. Try again.
+The team was not saved. Try again.
+You can't tick this task.
+The tasks changed. Check the updated list.
+the organiser
+The tick was not saved. Try again.
+One event at a glance: readiness checklist, bookings, rentals, budget and the next steps.
+Reminders and warnings from your own bookings, rentals and orders.
+Split the preparation across your team, with owners, due dates and priorities.
+After the event: attendance, cost per guest, budget result, lessons and what to do next time.
+Event tools

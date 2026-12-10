@@ -1,0 +1,150 @@
+Choose
+Confirm:
+Please confirm
+Working on it… this can take up to 30 seconds.
+Message
+Answer, or change a detail
+e.g. Rent 100 white chairs from 12 to 14 Feb
+Send
+New conversation
+Type a message first.
+The AI request failed. Try again.
+Choose what to book first.
+This listing is no longer available.
+The selected package is no longer available.
+Choose an event that belongs to your account.
+This listing does not have a valid price yet.
+View my bookings
+This product is no longer for rent.
+This product has no rental price.
+Rental checkout is open with your dates and quantity. Add the delivery address and pay there.
+This product is no longer for sale.
+Stock could not be checked. Try again in a moment.
+Add to cart
+The item was not added to your cart.
+Open cart
+Go to checkout
+Open the event
+That booking is not one of yours.
+That did not work. Try again.
+Log in with your customer account to confirm. Your conversation is kept.
+Your account could not be checked. Try again.
+This needs a customer account. Log in as a customer to do it.
+Wedding
+Engagement
+Conference
+Birthday
+Graduation
+Corporate event
+Buffet
+Plated meals
+Sweets and desserts
+Coffee and hospitality
+Drinks
+Asia/Amman
+UTC
+Which date? (It has no open dates right now.)
+This listing
+It has no open dates right now.
+What time should it start (for example 18:00)?
+Give the time as HH:MM, for example 18:00.
+How many guests?
+The number of guests must be a whole number of at least 1.
+This venue
+What kind of event is it (for example a wedding)?
+Where is the event (the address or area)?
+The location is too long (180 characters at most).
+The notes are too long (500 characters at most).
+What should the event be called?
+The name is too long (100 characters at most).
+What type of event is it (wedding, conference, birthday...)?
+What date is the event?
+Where will it take place?
+How many guests are you expecting?
+What is your budget in JOD? (Say 0 if you have none yet.)
+The budget must be 0 JOD or more.
+The description is too long (1000 characters at most).
+How many do you need?
+The quantity must be a whole number of at least 1.
+From which date do you need it?
+Until which date (the last day you need it)?
+The end date must be on or after the start date.
+How many do you want to buy?
+This product is switched off by its company right now.
+the customer said no
+not confirmed
+Say what you need done: book a service, venue or catering, rent or buy equipment, create an event or cancel a booking. The agent asks for anything missing and does it only after you confirm.
+AI · Acts for you after you confirm
+Where is my rental?
+How does early return work?
+How do I cancel an order?
+Customer support
+Questions about buying, renting, bookings, cancellation, delivery or your orders? Ask here.
+Log in to ask about your own orders, rentals and bookings.
+e.g. When will my chairs be delivered?
+AI event planner
+Planner tools
+Start from one of my events (optional)
+A new plan
+Event type
+Conference, wedding, exhibition…
+Date (optional)
+Location (optional)
+Amman, indoor hall
+Check the event type, guest count, date and budget in the event form above.
+Venue area, m² (optional)
+Preferred style (optional)
+Modern, rustic, elegant…
+Venue photo (optional)
+The AI looks at the space when you add a photo.
+Start time
+End time
+Sessions
+Breaks
+Speakers (comma-separated, optional)
+Lina Haddad, Omar Saleh
+Room length, m
+Room width, m
+Must include (comma-separated)
+stage, screen, buffet, dance floor
+Anything else? (optional)
+Outdoor, kids, VIP area, live music…
+Planning…
+Plan it
+The AI is working with the real catalog. This can take up to two minutes.
+Result
+stage, screen
+That image could not be read.
+Enter the event type.
+Enter a whole number of guests from 1 to 100,000.
+Choose a valid date.
+Enter 0 JOD or more.
+Enter your total budget in JOD.
+Enter the area in m² (more than 0).
+Choose a start time.
+Choose an end time.
+The end time must be after the start time.
+Enter 1 to 30 sessions.
+Enter 0 to 10 breaks.
+Enter a length from 3 to 300 m.
+Enter a width from 3 to 300 m.
+The planner failed. Try again.
+New item
+The schedule was not saved. Try again.
+Floor plan,
+by
+metres
+Event designer
+A layout for tables, chairs, stage, screens, lighting, sound and decor, with the real equipment to build it.
+Budget planner
+Split your budget across venue, equipment, food, decor and services, with cheaper options and over-budget alerts.
+Schedule generator
+A timetable from your start and end times, sessions, speakers and breaks. Edit it and save it to your event.
+Feasibility check
+Checks your plan against real stock, venues and prices, and lists challenges and gaps before you book.
+Venue layout optimizer
+A to-scale floor plan for your room with seating style, capacity, safety and accessibility.
+Risk and contingency plan
+What could go wrong (suppliers, equipment, delivery, weather, schedule) and the backup for each.
+Sustainability advisor
+Greener choices: reusable rentals, efficient equipment, less waste, and what they cost or save.

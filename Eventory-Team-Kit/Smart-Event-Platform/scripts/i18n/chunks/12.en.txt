@@ -1,0 +1,150 @@
+{0} was saved.
+{0} has {1} open order(s) and {2} rental(s), so it was not deleted. Edit it and clear "Available" to stop new sales and rentals.
+{0} was not deleted. Orders and rentals could not be checked, or the request failed. Try again.
+How the prices were chosen: {0}
+For your next photo: {0}
+The AI suggested the category "{0}", which isn't in the list. Choose a category.
+Rental #{0} approved.
+Rental #{0} rejected.
+Rental #{0} cancelled.
+Rental #{0} marked as delivered.
+Rental #{0} is out for delivery.
+Rental #{0} returned{1}.
+{0}? Customers won't be able to book it anymore.
+This listing has {0} booking{1} and cannot be deleted. Edit it or remove its available dates instead.
+Portfolio and reviews
+Photos of your past work, what you completed, and what customers said.
+Edit portfolio
+Delivery dashboard
+To deliver
+On the way
+Active deliveries
+New, accepted or on the way
+Delivered this month
+Earned this month
+company wants
+companies want
+delivery needs
+deliveries need
+Nothing is waiting for you right now.
+Nothing was changed. Refresh and try again.
+Every order and rental a partner sends you. Accept it, mark it shipped, then delivered.
+No deliveries are waiting for you to accept or ship.
+Nothing is on the way right now.
+Finished deliveries show up here.
+Deliveries appear once a partner company assigns an order or rental to you.
+Check the saved delivery and try again.
+This month
+Last month
+Deliveries paid
+Delivered or receipt confirmed
+Average per delivery
+Pick up
+Drop off
+your fee
+Address not provided
+You earned
+The companies you deliver for, how much work each has for you and what you earned.
+Companies that want you to deliver their orders and rentals.
+The request was not updated. Try again.
+Accept delivery
+Mark shipped
+Mark delivered
+{0} in total
+{0} JOD in total
+You earn {0}% per delivery
+{0} {1} to partner with you
+{0} {1} your next step
+{0} is now your partner.
+You declined {0}'s request.
+{0} rejected. The company can assign another provider.
+Your {0}% fee
+Step {0} of {1} · {2}
+{0} is now your partner. Their deliveries will show up on your dashboard.
+You declined the request from {0}.
+EEEE, d MMMM
+Refresh
+Marketplace activity
+Some figures couldn't be loaded and show a dash. Refresh to try again.
+Needs attention
+Applications need your decision. The rest are waiting on sellers and providers.
+Recent activity
+The newest orders and rentals across the marketplace.
+View all
+Loading recent orders and rentals…
+Recent orders and rentals couldn't be loaded.
+No activity yet
+New orders and rentals appear here.
+d MMM, HH:mm
+Marketplace at a glance
+Your events overview
+Compare your own events: clashes, budgets and what needs you first.
+Contact messages
+The latest messages from the Contact us page.
+Good morning
+Good afternoon
+Good evening
+Business applications
+Companies and providers waiting for approval
+Review applications
+Pending orders
+Waiting for the seller to confirm
+Open orders
+Pending rentals
+Waiting for the company to approve
+Open rentals
+Pending bookings
+Waiting for the provider to approve
+Open bookings
+Checking what needs your review…
+Business applications couldn't be checked
+application needs
+applications need
+request is
+requests are
+Some requests couldn't be checked. Refresh to try again.
+Nothing needs your review right now.
+Purchase sales
+JOD
+Confirmed to completed orders
+Order #
+Rental #
+All bookings
+Booking status
+Filter bookings
+Search bookings
+Search by booking number
+Booking type
+All types
+Provider
+All providers
+Date
+Reset filters
+Loading bookings…
+Couldn’t load bookings.
+No bookings match these filters.
+Bookings with type, provider, date, guests, amount and status
+Amount
+Status
+Details
+Booking pages
+Booking #
+Unknown provider
+The equipment and service categories customers browse by.
+Add category
+Dismiss message
+Deleting is off for now: category use by products and services can’t be checked.
+All categories
+Category filters
+Search categories by name
+Search categories
+Category type
+Filter by category type
+Loading categories…
+Categories couldn't be loaded.
+No categories yet
+Add the first equipment or service category.
+No matching categories
+Try another name or reset the filters.
+Categories table
+Category image

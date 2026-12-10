@@ -1,0 +1,150 @@
+Choose a valid start date.
+The start date can't be in the past.
+Choose a valid end date.
+Language and currency
+Pick how Eventory talks to you and which currency prices are shown in. Your choice is remembered on this device.
+Example: a chair that rents for 2 JOD a day
+2 JOD
+Currency
+1 JOD =
+Shop with these prices
+Compare offers
+Compare the same item from different companies on price, stock for your dates, rating and terms, and see which fits you best.
+e.g. chair, LED screen, speaker
+I want to
+What matters most to you? (optional)
+e.g. lowest total price, new condition, best rating
+Comparing…
+The AI is comparing offers. This can take 20 seconds.
+Recommendation
+Total for your dates
+Free for all your days
+In stock
+No reviews
+Enter the item to compare.
+The comparison failed. Try again.
+Rent or buy?
+Tell me how often you'll use the equipment. I'll work out the real cost of renting against buying and tell you which is cheaper.
+Choose a product…
+· buy
+· rent
+JOD/day
+Days per event
+Events per year
+For how many years
+Your own transport per event (JOD, if you buy)
+Storage and upkeep per year (JOD, if you buy)
+Calculating…
+Compare rent and buy
+Rent it
+Buy it
+and save
+Buying
+Buying pays off after
+Refundable deposit per rental
+Products could not be loaded. Refresh to try again.
+Choose a product.
+Enter a whole number from 1 to 10,000.
+Enter a whole number of days from 1 to 365.
+Enter a whole number from 1 to 365.
+Enter a whole number from 1 to 10.
+Enter 0 or more.
+The advice failed. Try again.
+Room scanner
+Upload a photo of your space. The AI estimates its size, how many guests fit in each seating style, what to watch out for, and the equipment to rent.
+Photo of the room
+The room you uploaded
+Length in metres (optional)
+Width in metres (optional)
+Scanning…
+Scan the room
+The AI is looking at your photo. This can take up to a minute.
+Your room
+Size
+Area
+Ceiling
+Size from
+Seating style
+Fits about
+Capacity uses 80% of the floor, leaving room for aisles, a stage and exits. Measure the room to confirm.
+What the AI sees
+Watch out for
+Before and after
+Show the room before or after
+Before: your photo
+After: suggested setup
+Side by side
+The room as it is now, from your photo
+Before: the room as it is now.
+Drawing the suggested setup to scale…
+Try again
+The AI couldn't estimate this room's size. Enter its length and width above and scan again to see the suggested setup.
+Suggested layout
+Equipment for this room
+None of these are in stock on Eventory right now.
+Upload a photo of the room.
+Enter a whole number between 1 and 5,000.
+Enter metres between 2 and 300, or leave both empty.
+Enter both length and width, or neither.
+Equip a conference for 150 people
+I need 40 chairs and 5 tables from 2026-12-20 to 2026-12-22
+Sound and lighting for a small wedding under 300 JOD
+Shopping assistant
+Tell me about your event. I'll find real equipment, check stock for your dates and add it to your cart.
+e.g. A conference for 150 people on 2026-12-20, renting chairs, tables and a screen
+No records yet
+Little data
+Some data
+Plenty of data
+Working out the score…
+No score yet
+Worked out from real rentals, bookings, reviews and listings. Parts with no data are left out.
+Strengths
+How the supplier can improve
+This supplier has no records to score yet.
+The score could not be loaded right now.
+Supplier score
+out of 100,
+Supplier scores
+How reliable each supplier is, from real rentals, bookings, reviews and listings. Each score says how much data it rests on.
+Scoring suppliers…
+Score
+Data behind it
+No data yet
+View the company
+AI Shopping Assistant · Eventory
+AI Offer Comparison · Eventory
+Compare the same item across companies on price, stock for your dates, rating and terms.
+AI Rental Advisor · Eventory
+The real cost of renting against buying for how often you use it.
+AI Availability Assistant · Eventory
+AI Customer Support · Eventory
+Answers about orders, rentals, bookings, delivery and cancellation, using your own records.
+Language and currency · Eventory
+Choose your language and see prices in JOD, USD, EUR, SAR or AED (fixed rates).
+AI Room Scanner · Eventory
+AI Supplier Scores · Eventory
+How reliable each supplier is, from real rentals, bookings, reviews and listings.
+Quote requests · Eventory
+Request quotes (RFQ)
+Send one request to several suppliers, compare their offers, negotiate and accept the best one.
+New quote request · Eventory
+New quote request
+Quote request · Eventory
+Quote request
+Compare offers side by side.
+My contracts · Eventory
+My rental contracts
+Review and e-sign rental agreements, pay the deposit and see the condition reports.
+Contract · Eventory
+Contract
+One rental contract.
+AI Contract & Quote Analyzer · Eventory
+Contract & quote analyzer
+AI Visual Product Search · Eventory
+Search by photo
+AI Image Enhancer · Eventory
+Product image enhancer
+AI picks the fixes for a product photo: lighting, sharpness, white background and crop. Runs in your browser.
+Equipment tracking · Eventory
+Equipment tracking (QR)

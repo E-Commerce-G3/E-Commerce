@@ -1,12 +1,25 @@
 import { UiPageHeader } from '../../../../shared/ui';
 // Brief 2: AI Room Scanner. Agent A (taken over from B on 2026-12-09).
+// Before / after: once the room's size is known, the layout optimizer (brief 17) draws the suggested setup to
+// scale, shown next to the photo. It is a plan of the room, not an edited photo. Video scans are out of scope.
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { aiErrorMessage, imageFileToDataUrl, type AiCard } from '../../../../services/ai-api';
 import { AiApiA } from '../../../../services/ai-api.a';
 import { AiCards } from '../../../../shared/ai/ai-cards';
+import { FloorPlan, type PlanElement } from '../event-planner/floor-plan';
 import { wholeNumber } from '../form-checks';
+
+interface LayoutPlan {
+  room: { length: number; width: number; area: number };
+  style: string;
+  capacity: number;
+  fits: boolean;
+  summary: string;
+  elements: PlanElement[];
+  warning: string | null;
+}
 
 interface ScanResult {
   roomType: string;
@@ -23,8 +36,14 @@ interface ScanResult {
 
 @Component({
   selector: 'app-room-scanner',
-  imports: [FormsModule, AiCards, UiPageHeader],
+  imports: [FormsModule, AiCards, UiPageHeader, FloorPlan],
   styleUrl: '../../ai-page.css',
+  styles: `
+    .before-after { display: grid; gap: var(--space-4); }
+    .before-after.both { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+    .before-after figure { margin: 0; display: grid; gap: var(--space-2); }
+    .before-after img { inline-size: 100%; max-block-size: 520px; object-fit: contain; border-radius: var(--radius-md); background: var(--surface); }
+  `,
   template: `
     <div class="ai-page stack-6">
       <ui-page-header title="Room scanner" description="Upload a photo of your space. The AI estimates its size, how many guests fit in each seating style, what to watch out for, and the equipment to rent.">
@@ -87,6 +106,38 @@ interface ScanResult {
           @if (r.features.length) {<div class="card ai-result stack-2"><h2>What the AI sees</h2><ul>@for (x of r.features; track $index) {<li>{{ x }}</li>}</ul></div>}
           @if (r.constraints.length) {<div class="card ai-result stack-2"><h2>Watch out for</h2><ul>@for (x of r.constraints; track $index) {<li>{{ x }}</li>}</ul></div>}
         </div>
+        <section class="card ai-result stack-3" aria-labelledby="before-after-title">
+          <h2 id="before-after-title">Before and after</h2>
+          <div class="ai-form-actions" role="group" aria-label="Show the room before or after">
+            <button type="button" class="btn btn-sm" [class.btn-dark]="view() === 'before'" [class.btn-secondary]="view() !== 'before'" [attr.aria-pressed]="view() === 'before'" (click)="view.set('before')">Before: your photo</button>
+            <button type="button" class="btn btn-sm" [class.btn-dark]="view() === 'after'" [class.btn-secondary]="view() !== 'after'" [attr.aria-pressed]="view() === 'after'" (click)="view.set('after')">After: suggested setup</button>
+            <button type="button" class="btn btn-sm" [class.btn-dark]="view() === 'both'" [class.btn-secondary]="view() !== 'both'" [attr.aria-pressed]="view() === 'both'" (click)="view.set('both')">Side by side</button>
+          </div>
+          <div class="before-after" [class.both]="view() === 'both'">
+            @if (view() !== 'after' && photo(); as src) {
+              <figure>
+                <img [src]="src" alt="The room as it is now, from your photo" />
+                <figcaption class="body-meta">Before: the room as it is now.</figcaption>
+              </figure>
+            }
+            @if (view() !== 'before') {
+              <figure>
+                @if (plan(); as p) {
+                  <app-floor-plan [length]="p.room.length" [width]="p.room.width" [elements]="p.elements" />
+                  <figcaption class="body-meta">After: a {{ p.style }} setup for {{ guests }} guests (fits about {{ p.capacity }}), drawn to scale from the room's size. This is a plan, not an edited photo.</figcaption>
+                  @if (p.warning) {<p class="field-error">{{ p.warning }}</p>}
+                } @else if (planBusy()) {
+                  <p class="ai-working" role="status"><span class="spinner" aria-hidden="true"></span>Drawing the suggested setup to scale…</p>
+                } @else if (planError()) {
+                  <p class="field-error" role="alert">{{ planError() }}</p>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="drawPlan(r)">Try again</button>
+                } @else {
+                  <p class="body-meta">The AI couldn't estimate this room's size. Enter its length and width above and scan again to see the suggested setup.</p>
+                }
+              </figure>
+            }
+          </div>
+        </section>
         @if (r.layout) {<div class="card ai-result stack-2"><h2>Suggested layout</h2><p>{{ r.layout }}</p>@if (r.tips.length) {<ul>@for (x of r.tips; track $index) {<li>{{ x }}</li>}</ul>}</div>}
         @if (r.items.length) {
           <div class="card ai-result stack-3">
@@ -111,6 +162,10 @@ export class RoomScannerPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly result = signal<ScanResult | null>(null);
+  protected readonly view = signal<'before' | 'after' | 'both'>('both');
+  protected readonly plan = signal<LayoutPlan | null>(null);
+  protected readonly planBusy = signal(false);
+  protected readonly planError = signal('');
 
   protected async pick(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -145,16 +200,40 @@ export class RoomScannerPage {
     this.busy.set(true);
     this.error.set('');
     this.result.set(null);
+    this.plan.set(null);
+    this.planError.set('');
     try {
-      this.result.set(
-        await firstValueFrom(
-          this.api.roomScan<ScanResult>({ photo: this.photo(), eventType: this.eventType.trim(), guests: this.guests, lengthM: this.lengthM ?? undefined, widthM: this.widthM ?? undefined }),
-        ),
+      const scan = await firstValueFrom(
+        this.api.roomScan<ScanResult>({ photo: this.photo(), eventType: this.eventType.trim(), guests: this.guests, lengthM: this.lengthM ?? undefined, widthM: this.widthM ?? undefined }),
       );
+      this.result.set(scan);
+      this.view.set('both');
+      void this.drawPlan(scan);
     } catch (e) {
       this.error.set(aiErrorMessage(e));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** "After": the layout optimizer draws the suggested setup for the scanned size, to scale. */
+  protected async drawPlan(scan: ScanResult) {
+    const length = scan.size.lengthM;
+    const width = scan.size.widthM;
+    if (!length || !width || length < 3 || width < 3 || !this.guests) return;
+    this.planBusy.set(true);
+    this.planError.set('');
+    try {
+      const wanted = scan.items.map((i) => i.keyword).filter((k) => /stage|screen|bar|buffet|dance|registration|sound/i.test(k));
+      this.plan.set(
+        await firstValueFrom(
+          this.api.plan<LayoutPlan>('layout', { type: this.eventType.trim(), guests: this.guests }, { length, width, requirements: wanted.slice(0, 6) }),
+        ),
+      );
+    } catch (e) {
+      this.planError.set(aiErrorMessage(e));
+    } finally {
+      this.planBusy.set(false);
     }
   }
 }

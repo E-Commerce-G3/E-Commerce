@@ -1,0 +1,150 @@
+Item name
+Quantity of
+Unit price of
+Remove
+Add an item
+Items total
+AI suggestion
+Above your target
+Package price (JOD)
+Publishing…
+Publish package
+Manage services
+Enter the number of attendees as a whole number (at least 1).
+Enter between 1 and 30 days.
+Enter a package name (up to 80 characters).
+Keep at least one item in the package.
+Enter a package price above 0 JOD.
+The package was not published. Try again.
+Analysing… (up to a minute)
+Analyse again
+Analyse my prices
+Summary
+Rent and sale
+Now
+Suggested
+Change
+Daily rental
+Weekly rental
+Rental requests (last 90 and next 90 days)
+Stock booked
+Units sold (90 days)
+Similar items from other suppliers
+No products to price yet.
+Suggestions stay within 30% of today's price. To apply one, open Manage products and edit the product.
+Open Manage products
+no change
+Paste or photograph supplier quotes, rental agreements or service contracts. The AI pulls out prices and terms, spots hidden costs and risky clauses, and compares up to four offers.
+Supplier A quote
+Paste the text
+…or upload a photo or text file
+Add a document
+Try an example quote
+Your event (optional, improves the recommendation)
+Wedding, 120 guests, Amman, 2026-12-28, budget 1500 JOD
+Analyse
+Analysis
+Next step
+Want suppliers to compete for your event? Send one request to several of them and compare their offers here.
+Request quotes from suppliers
+Royal Events quote
+The text file is too large (max 200 KB).
+Paste the text of at least one quote or contract, or upload a photo of it.
+Give every document a name.
+Give each document a different name.
+and recommends one
+Analyse with AI
+Worth negotiating
+Deposit
+Valid until
+Cancellation
+Hidden or extra costs
+Risks
+Key terms
+Missing
+AI offer analysis
+Customers describe their event once and invite suppliers to bid. Send a competitive offer, and answer their questions here.
+RFQ & vendor bidding
+Closed for offers
+No offer yet
+Customer replied
+No terms written yet.
+Your draft offer
+AI filled in prices from your catalog. Check every line before sending.
+This request is no longer open.
+The deadline for offers has passed.
+Enter a delivery fee of 0 JOD or more.
+The deposit can't be more than the total.
+Enter a valid "valid until" date.
+The offer must be valid until today or later.
+The offer should not be valid after the event date.
+Keep the terms under 1000 characters.
+The offer total must be more than 0 JOD.
+This offer is already decided.
+Your offer was sent to the customer.
+Withdraw your offer? The customer will no longer be able to accept it.
+There is no open offer to withdraw.
+Your offer was withdrawn.
+This request no longer exists.
+The offer was not saved. Try again.
+← My requests
+none given
+Write a message to the supplier first.
+Keep the message under 600 characters.
+This offer is no longer active.
+This offer has expired. Ask the supplier to renew it first.
+The supplier just changed this offer. Review it and accept again.
+The offer was accepted, but the contract was not created. Use "Create the contract" to try again.
+Cancel this request? Suppliers will no longer be able to send offers.
+Only open requests can be cancelled.
+My quote requests
+Ask several suppliers at once, compare their offers, negotiate and pick the best one.
+New request
+Your requests could not be loaded. Refresh to try again.
+You haven't sent any quote requests yet.
+Write your first request
+Describe what your event needs once. Every supplier you invite can send you an offer, and you compare them side by side.
+Start with AI (optional)
+Describe your event
+e.g. A product launch for 120 guests in a hotel ballroom with a stage, a big screen, sound and cocktail tables
+The AI lists the equipment and services to ask for. You can edit everything before sending.
+Working… (up to 30 s)
+Draft the item list
+Request details
+Title
+Product launch, 120 guests
+Event date
+Offers due by
+Amman, Abdoun
+Budget (JOD)
+Items to quote
+Notes
+Remove item
+Add item
+Suppliers to invite
+Leave all unticked to let every supplier on Eventory bid.
+No suppliers could be loaded. The RFQ will be open to all.
+Sending…
+Send request
+your event
+Describe your event in a sentence or two first.
+Attendees must be a whole number of at least 1.
+Enter a title.
+Keep the title under 80 characters.
+Enter a valid event date.
+The event date must be after today.
+Enter the event location.
+Enter a whole number of attendees (at least 1).
+Enter a budget of 0 JOD or more.
+Enter a valid deadline for offers.
+The deadline can't be in the past.
+Offers must be due before the event date.
+Add at least one item.
+Fix the highlighted fields.
+Log in with a customer account to send an RFQ.
+The RFQ was not saved. Try again.
+Upload a photo of a new product. The AI drafts the listing: name, description, category, keywords, visible specifications and a starting price based on similar products. You review everything before publishing.
+1. Photo
+The product photo you uploaded
+Anything the photo doesn't show (optional)
+e.g. Sold in sets of 10, aluminium frame, 45 cm seat height

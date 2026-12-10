@@ -1,0 +1,150 @@
+Draft the listing
+2. Review and edit
+Check every field. The AI only sees the photo, and the price is a starting point.
+Choose a provider
+Reload delivery partners
+An approved delivery partner is required to publish this product.
+Find delivery providers
+Sale only
+Rent only
+Sale and rent
+Used
+Keywords (comma separated)
+Specifications (one "Name: value" per line)
+Daily rental (JOD)
+Weekly rental (JOD)
+Image links (one per line)
+The catalog stores image links, not uploads. Host the photo (or an enhanced version from the Image Enhancer) and paste its link.
+Publish product
+Upload a product photo first.
+Enter a product name.
+Keep the name under 80 characters.
+Choose a category.
+Choose one of your approved delivery partners.
+Enter a sale price above 0 JOD.
+Enter a daily rental price above 0 JOD.
+Enter a weekly rental price above 0 JOD.
+Enter the stock as a whole number of at least 1.
+Add at least one image link (https://…).
+Each line must be an image link starting with http:// or https://.
+Fix the highlighted fields before publishing.
+The product was not published. Try again.
+Saw a chair, light or stage you liked somewhere else? Upload a photo and we'll find similar items on Eventory to rent or buy.
+Photo of the item
+Rent or buy
+Your photo
+Searching… (up to 30 s)
+Find similar products
+No similar products are listed on Eventory yet.
+Ask suppliers for a quote
+Browse all products
+{0} × {1} · {2} to {3} ({4} days)
+{0} of {1}
+Is {0} available from … to …?
+booking #{0}
+{0} ({1} id {2})
+I choose {0}.
+Only {0} {1} can be bought right now.
+{0}: {1} × {2}. Review the cart and pay at checkout.
+Event "{0}" created.
+Booking #{0} is {1}, so it can't be cancelled.
+Booking #{0} is cancelled.
+{0} can't be delivered right now (its company has no approved delivery partner).
+The price changed to {0}. Check it and confirm again.
+Which date? Open dates: {0}.
+{0} has passed.
+{0} is not available on {1}.{2}
+The closest open dates: {0}.
+How many guests? (The minimum order is {0}.)
+{0} holds up to {1} guests.
+The catering minimum order is {0} guests.
+What kind of event is it? ({0})
+Choose one of: {0}.
+Which catering service? ({0})
+Which menu items? ({0})
+Pick menu items from: {0}.
+{0} has passed. Choose a future date.
+{0} has passed. Rentals start today or later.
+This product is available from {0}.
+This product is available until {0}.
+[Shown: {0}]
+[Proposal "{0}": {1}]
+Budget, JOD {0}
+Row {0}: the end time must be after the start time.
+Row {0}: enter a title.
+Row {0} overlaps the row before it.
+{0} Schedule: {1}
+Saved to "{0}".
+{0} m × {1} m, drawn to scale. Hover a block for its size.
+Checked at {0} · {1} unread · read alerts sync to your other devices
+Over budget by {0}.
+Plan filled in from your event. Recorded on Eventory for it: {0} from {1} supplier(s).
+{0} of {1}{2}
+Recorded on Eventory for this event: {0}.
+{0} over ({1}%)
+{0} under ({1}%)
+{0} · {1} of {2} tasks done
+No team plans yet. Start one, or ask the organiser to add your account email ({0}).
+Name {0}
+Remove {0}
+{0}: {1} of {2} tasks done
+You're the {0}. {1}
+Done by {0}
+({0}, {1}): {2} task(s)
+Email {0} their tasks
+Hi {0},
+Your tasks for our {0}{1}:
+- {0} (due {1}, {2})
+{0} days before
+Sign in to Eventory with {0} and open My events → Team plan to tick them off.
+Your tasks: {0}
+Eventory is available in English, Arabic and Russian. {0}
+{0} per day · 120 chairs for 3 days: {1}
+Not enough stock for {0}
+Renting, {0} events
+{0} events
+Buying includes {0}.
+{0} ({1} confidence)
+{0} guests
+After: a {0} setup for {1} guests (fits about {2}), drawn to scale from the room's size. This is a plan, not an edited photo.
+Score {0}
+{0} ({1} rentals, {2} reviews)
+AI {0} · Eventory
+{0} · Eventory
+Company {0}
+Rental #{0}: {1}
+· {0} · {1} confidence
+Photo: {0}
+Advice: {0}
+AI check ({0} confidence): {1}
+Confirmed rating: {0}
+Rental contract between {0} and the customer.
+Period: {0} to {1}.
+{0}: {1} × {2} JOD
+Total: {0} JOD. Security deposit: {1} JOD.
+Cancellation policy: {0}
+Payment terms: {0}
+Rental conditions: {0}
+The contract changed meanwhile (now: {0}). Review it and try again.
+Deduction {0}: give a reason.
+Deduction {0}: enter an amount above 0 JOD.
+Deductions ({0}) can't exceed the deposit held ({1}).
+Return recorded. {0} of the deposit is refunded.
+{0} · {1} → {2} · total {3} · deposit {4} ({5})
+Product {0}
+Photo quality: {0}.
+Brightness ({0})
+Sharpen ({0})
+Background sensitivity ({0})
+No unit with the tag "{0}" belongs to your company.
+{0} has {1} in stock (set in Manage Products) and {2} tracked units. You can add at most {3} more.
+EV-{0}-{1}-
+{0} unit{1} added. Print the QR labels below and stick them on the items.
+This unit changed meanwhile (now {0}). Check it again.
+Rental #{0} is for {1} unit(s), and {2} are already handed over.
+Rental #{0} ({1} → {2}){3}
+Handed over for rental #{0}. Mark the rental as delivered in Manage Rentals.
+From rental #{0} · {1}{2}
+Moved to {0}.
+Condition set to {0}.
+Retire {0}? It will no longer count as usable stock. Lower the stock in Manage Products if it's gone for good.

@@ -1,0 +1,150 @@
+Checkout · Eventory
+Payment · Eventory
+Order Confirmation · Eventory
+My Orders · Eventory
+Order Details · Eventory
+My Profile · Eventory
+My Addresses · Eventory
+My Reviews · Eventory
+Eventory Agent · Eventory
+Eventory agent
+Login · Eventory
+Register · Eventory
+Awaiting company approval
+Awaiting delivery provider
+Accepted by delivery provider
+Delivery reassignment required
+Receipt confirmed
+Delivery cancelled
+This delivery changed. Refresh it before trying again.
+Choose an approved partner who has not rejected this delivery.
+Stripe Sandbox
+Mock card
+Cash on delivery
+{0}, building {1}, {2}
+Cedar & Sage Events
+Thoughtful wedding and celebration planning, shaped around the people and moments that matter.
+Amman, Jordan
+Olive Grove Studio
+Warm, modern event styling with locally inspired details for gatherings of every size.
+Fuheis, Jordan
+Juniper Table Co.
+Seasonal menus and attentive service for private dinners, weddings and team celebrations.
+Eventory is a marketplace for events. It connects companies that own equipment, service providers, and the customers who are organizing an occasion, a conference or an exhibition.
+Our goals
+Let companies earn from equipment they are not using, by selling or renting it.
+Let customers search and compare offers and prices in one place.
+Keep buying, renting and booking for one event together.
+Who uses Eventory
+Products and services
+Equipment such as tables, chairs, sound and lighting, screens, stages, booths and decoration, alongside venues, event services, food and catering, and complete packages.
+How it works
+Choose a product and a quantity, add it to your cart and check out.
+Renting
+Pick the rental period and quantity, check availability, then return the equipment.
+Request a venue or service. The provider accepts or rejects the request.
+Payments on this platform are simulated. No real money is charged.
+Ready to plan your event?
+Browse and compare, buy or rent, book services and venues, and plan an event.
+Equipment companies
+List products with prices, quantities and rental terms, and manage their orders.
+Show their services and previous work, and accept or reject booking requests.
+Administrators
+Approve accounts, manage categories and listings, and monitor activity.
+Companies that make events unforgettable
+Meet the local event companies and service providers on Eventory.
+Compare supplier scores
+Search by name or location
+Business type
+Companies could not be loaded
+Try refreshing the page later.
+Company figures from the team APIs
+products
+services
+No results
+Try another search word or business type.
+Loading company
+The company profile could not be loaded
+Please try again later.
+Breadcrumb
+Only you can see this page. Your listing is hidden, so customers can't find it yet. It's published when an admin approves your account.
+This listing is hidden from customers. Show it from
+Manage companies
+Photos
+Email the company
+This company has not added a description yet.
+Products and equipment
+The Products API could not be loaded.
+No products are linked to this company yet.
+Services and packages
+One of the services or packages sources could not be loaded.
+No services or packages are linked to this company yet.
+Gallery
+No gallery photos yet.
+Company not found
+The link may be wrong, or the company isn't visible.
+Browse companies
+Reviews could not be loaded.
+No reviews yet.
+Company reviews will appear once the team agrees on review target types.
+Get an instant answer from our assistant, or send the team a message.
+Get an instant answer
+Ask about buying, renting, bookings, cancellation or delivery.
+Send a message
+For anything else, the team replies by email.
+Enter your name (up to 100 characters).
+Subject
+Enter a subject (up to 100 characters).
+Your message was sent. We'll reply by email.
+Send message
+Frequently asked questions
+Our email and phone number will be published here.
+Is the payment real?
+No. Payments on Eventory are simulated and no money is charged.
+Can I rent equipment instead of buying it?
+Yes, when a company offers the product for rent. The product page shows daily and weekly prices.
+How do companies and service providers join?
+They register for an account, and an administrator approves it before it can be used.
+(prefers-reduced-motion: reduce)
+Plan · Rent · Celebrate
+Everything your event needs, in one place
+Buy or rent equipment, book services, venues and catering from companies across Jordan.
+Popular searches
+Why Eventory
+Eventory AI
+Tell us about your event. We'll plan the rest.
+Create your event, then book equipment, services, venues and catering for it in one place. Or ask Eventory AI, and confirm what it prepares for you.
+Explore services
+Delivered to you
+Each seller's delivery partner brings your order. Delivery is added at checkout.
+Own it, or rent it for exactly your event days.
+Stock checked
+Availability is checked again before you pay.
+AI planner
+A plan, budget and shopping list for your event.
+Chairs
+Speakers
+Tents
+Lighting
+Tables
+Stages
+Find what you need
+Search equipment, services, venues and catering from companies across Jordan.
+Buy, rent or book
+Buy to keep, rent for your event days, or send a booking request to a provider.
+Pay securely
+Pay by card through Stripe or cash on delivery. Stock is checked again first.
+Delivered and set up
+The seller's delivery partner brings it, and collects rentals after your event.
+Halls and outdoor spaces for your event.
+Planning, photography, sound, decoration and more.
+Food and catering
+Menus and catering teams for any group size.
+Products to buy or rent
+Orders and rentals placed
+Best sellers
+Featured
+Popular rentals
+New arrivals
+Arrived the day before our wedding and was set up within the hour. It looked exactly like the photos.
+Lina · Amman

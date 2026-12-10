@@ -1,0 +1,150 @@
+Some figures couldn't be loaded and show as —. Refresh to try again.
+Waiting for you
+Booking requests to approve or decline.
+Orders to confirm and rental requests to approve, the soonest rental first.
+Waiting for your answer
+Waiting
+Orders or Rentals
+Requests couldn't be checked
+orders or rentals
+You're all caught up
+New booking requests show up here for you to answer.
+New orders and rental requests show up here for you to answer.
+Out of stock
+product is
+products are
+and
+more
+Update stock
+Latest orders
+All orders
+d MMM
+No orders yet.
+Coming up
+All rentals
+No approved rentals coming up.
+Top products
+in the selected period
+in this period
+No approved bookings coming up.
+Your services
+Manage
+You haven't published a service yet.
+We couldn't check your booking requests. Refresh to try again.
+booking request is
+booking requests are
+No booking requests are waiting. Here is how your services are doing.
+rental request
+rental requests
+We couldn't check every order and rental request. Refresh to try again.
+Nothing is waiting for your answer.
+Answer bookings
+Review orders
+Review rental requests
+Booking revenue
+Approved and completed
+Booking requests
+Published
+Sales
+Your share of confirmed orders
+Rental revenue
+Your share of approved rentals
+Items out on rent
+Delivered, not yet returned
+Enter a valid start and end date. The start must be on or before the end.
+Product unavailable
+from you
+Review order
+Review request
+Answer request
+Providers who deliver your orders and rentals. Customers pay a
+% delivery fee at checkout.
+The request could not be sent.
+Your booking revenue, by month.
+Your share of sales and rental revenue, by month.
+Period
+Showing
+Loading the financial report…
+Couldn't load the report
+Create your profile to see your revenue.
+Some revenue couldn't be loaded and shows as —. Refresh the page to try again.
+Report summary
+Total revenue
+Delivery fees
+Pending, cancelled and rejected bookings are not counted.
+Sales (JOD)
+Rentals (JOD)
+Bookings (JOD)
+Total (JOD)
+No counted revenue in this period.
+Stock across sales and rentals
+, as of
+Low stock
+Over-allocated
+Unverified
+Available units
+Committed sales
+Currently rented
+Unnamed product
+No units of this product have an asset tag yet. Tag each physical item with a QR code to track where it is, its condition and who has it.
+Units by status
+Units of
+Asset tag
+Manage units and QR labels
+Tag units with QR codes
+Accept or reject requests for your services, venues and catering.
+Loading booking requests…
+Accept
+Waiting request pages
+No requests waiting. New ones appear here.
+Other bookings
+Cancel booking
+Mark complete
+Other booking pages
+No booking requests yet
+New requests from customers appear here for you to accept or reject.
+Check again
+Log in with an active company or service provider account.
+A company profile must be linked to this account before booking requests appear.
+Could not load booking requests.
+This booking is not part of your company.
+This request has already changed. Reload your booking requests.
+Could not update the request.
+Answer customers who asked several suppliers for a price.
+Confirm purchase orders for your products, then follow their delivery.
+Order type
+Purchase orders
+Confirm order
+Mark as shipped
+Mark as delivered
+Cancel order
+This order is already being updated.
+Access to this order could not be verified. Sign in again to continue.
+The order status is unavailable.
+The order changed or this transition is unavailable. Review its current status.
+Stock could not be verified.
+Access to this order changed. Sign in again to continue.
+We couldn’t verify the update. Refresh the order before trying again.
+This order is unavailable for the current company.
+We couldn’t verify the saved order. Refresh it before trying again.
+Inventory could not be refreshed. Reopen Inventory Management to check current balances.
+Your catalog for sale and rent.
+Add product
+Suggest prices with AI
+Get an approved delivery partner before adding a product.
+? This can't be undone. Products with open orders or rentals are kept.
+Edit product
+No longer a partner
+Not assigned
+The product was not saved. Try again.
+Start from a photo: AI fills the form and improves the photo
+Notes for the AI (optional)
+e.g. 10 units, white, for weddings
+Your product photo
+Writing the listing…
+Fill the form from this photo
+Reviewing the photo…
+Improve this photo
+This can take about 30 seconds.
+The AI filled in the name, description, category, offer type, condition, prices and specifications. Check them before you save. Add the quantity and photo links yourself.
+The photo above shows the fixes. Products are saved with photo links: download it, upload it to your image host and add its link under "Photo links".

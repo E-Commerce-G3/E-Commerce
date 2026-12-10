@@ -139,3 +139,21 @@
 }
 /* The floating AI button sets its own shadow, which hid the .btn focus ring. */
 app-public-layout app-ai-launcher .ai-fab:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* ---- Arabic (brief 31): Cairo for headings and body, no letter spacing or capitals ----
+ * language-boot.ts sets <html lang="ar" dir="rtl"> and loads Cairo only when Arabic is chosen.
+ * Latin text (names, prices) falls through to the English families. */
+:root:lang(ar),
+:lang(ar) :is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) {
+  --font-display: Cairo, Poppins, "Open Sans", system-ui, Tahoma, sans-serif;
+  --font-body: Cairo, "Open Sans", system-ui, Tahoma, sans-serif;
+}
+:lang(ar) body { font-family: var(--font-body); }
+:lang(ar) :is(h1, h2, h3, h4, .eyebrow, .btn, button, label, th, .badge) { letter-spacing: 0 !important; }
+:lang(ar) .eyebrow { text-transform: none; }
+
+/* ---- Russian: Poppins has no Cyrillic, so headings use Open Sans (its Google Fonts CSS serves Cyrillic) ---- */
+:root:lang(ru),
+:lang(ru) :is(app-public-layout, app-auth-layout, app-admin-layout, app-company-layout, app-provider-layout, app-delivery-layout) {
+  --font-display: "Open Sans", -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+}

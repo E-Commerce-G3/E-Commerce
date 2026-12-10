@@ -1,0 +1,150 @@
+Sign in with your delivery provider account.
+Choose an available delivery provider.
+You already requested this partnership.
+This request is no longer pending.
+Another partnership update is in progress.
+The company is unavailable.
+The partnership could not be verified. Refresh to check the saved request.
+This delivery is unavailable for your account.
+This order has changed.
+This rental has changed.
+This delivery is no longer available for reassignment.
+Sign in as the customer to confirm receipt.
+This delivery is already being updated.
+Eventory device unlock
+An event requires a customer ID.
+An event name is required.
+Enter a positive whole number of attendees.
+Enter a non-negative event budget.
+Event requirements must be a list.
+Select an order awaiting or already at confirmation.
+The order must contain valid quantities for a single matching seller.
+Stock, orders or rentals could not be loaded. Refresh before approving.
+Enter a positive whole quantity and a valid rental period starting today or later.
+The selected request does not match this company and product.
+This product is unavailable for rental.
+Rental availability could not be verified.
+Company ID is required to read inventory.
+Duplicate catalog product ID.
+An order has missing seller information or an invalid quantity.
+An order has an unknown status.
+A rental has an invalid quantity.
+A delivered rental has invalid dates.
+An approved rental has invalid dates.
+A rental has an unknown status.
+Catalog stock must be a non-negative whole number.
+Company ID is missing from the catalog.
+Catalog product name is missing.
+Catalog offer type is unknown.
+Recorded quantities exceed the supported range.
+ApiNotConfiguredError
+The order changed. Refresh it before choosing another action.
+The assigned delivery provider manages shipping and delivery.
+The order items changed or stock has not been verified. Check availability again.
+This order is unavailable.
+An order requires a Firebase customer ID and a non-negative total.
+A delivery address and city are required.
+Choose a supported mock payment method.
+An event ID must be non-empty when provided.
+A checkout reference must be non-empty when provided.
+An order must have at least one item.
+Each order item requires a product ID, name and the same selling company.
+Order item quantities must be positive integers and prices must be non-negative.
+Review the delivery provider, address and fee in Checkout.
+Conference essentials
+A bundled option for a small conference.
+Planning consultation
+Photography
+Coffee break
+Passkey verification was cancelled or the device was unavailable. Try again or use another login.
+This device couldn’t complete passkey verification. Try another device or sign-in method.
+Passkey service is unavailable. Use another sign-in method.
+Sign in with an administrator account.
+This product is unavailable for your company.
+Return date must be between the start and end dates.
+Review the rental delivery provider, address and fee.
+This rental changed. Refresh it before choosing another action.
+This rental status change is unavailable.
+This rental is unavailable.
+Event planning
+Conference planning
+Coordinate your venue, suppliers, and run of show with a dedicated event planner.
+Amman
+Event photography
+Candid and key moments captured throughout your event.
+Multiple profiles match this Firebase user. Ask the team to reconcile them.
+A Firebase uid is required to create a profile.
+A MockAPI profile id is required to update a profile.
+The MockAPI users URL has not been configured.
+A name is required.
+Use 7–15 digits for the phone number, with an optional + at the start.
+Addresses must be an array.
+Each address needs an ID, label, city, and address line.
+Each address needs a unique ID.
+Choose delivery or event as the address type.
+The Garden Hall
+Accessible entrance
+Parking
+Wi-Fi
+Confirm the guest count before booking.
+A flexible venue for receptions, meetings, and private events.
+Reception
+Meeting
+The Workshop Studio
+Irbid
+Projector
+Setup time is included in the rental period.
+Workshop
+users/{0}/status
+{0} API did not return a list.
+Catalog request failed (HTTP {0}).
+Provide a valid {0} to filter {1}.
+The {0} API did not return a list.
+MockAPI returned a record of the wrong type for {0}.
+No {0} matches the supplied ID.
+Provide a valid ID for {0}.
+The {0} service did not answer in time. Check your {1}s before trying again.
+The {0} service did not answer in time. Try again.
+The {0} API request failed (HTTP {1}).
+This booking is on {0}. You can mark it complete on or after that day.
+Hold still for {0} {1}.
+[Administration API] Failed to {0}.
+Company profile lookup failed (HTTP {0}).
+Sale availability could not be verified for product #{0}.
+{0} is outside its sale availability.
+{0} has {1} units available for sale across current and future rentals.
+{0} has {1} units available throughout that period.
+The API base URL for {0} is not configured.
+Available {0} – {1}
+Available from {0}
+Available until {0}
+The MockAPI users request failed (HTTP {0}).
+Is it available?
+Ask in your own words. I check real stock for every day you need it, and split the order across companies if one doesn't have enough.
+AI
+What do you need?
+e.g. 60 chairs from 2026-12-20 to 2026-12-22
+Replace … with your dates, or fill in the date fields below.
+Include the item, how many and the dates. You can also fill the fields below instead.
+Quantity (optional)
+Start date (optional)
+End date (optional)
+Checking…
+Check availability
+Checking stock for every day…
+Every matching item
+Free for all days
+Price per day
+Available if split
+Partly available
+Not available
+Describe what you need.
+Replace … with your dates, or fill in the start date below.
+Enter a whole number of at least 1.
+The check failed. Try again.
+Book a photographer for my wedding on 19 Jan for 150 guests
+Rent 100 white chairs from 12 to 14 Feb
+Add 2 glass drink dispensers to my cart
+Create an event for my graduation party
+Tell me what to do: book, rent, add to your cart, create an event or cancel a booking. I'll ask for anything missing and show you the details. Nothing is saved until you press Confirm.
+View

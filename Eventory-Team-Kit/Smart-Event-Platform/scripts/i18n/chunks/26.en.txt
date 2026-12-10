@@ -1,0 +1,150 @@
+Reject this rental request?
+Cancel this rental?
+Keep it
+Reject request
+Cancel rental
+Save return
+Condition check
+Upload a clear photo of the returned item.
+Kept on this page for this session only. Record it where it belongs:
+Record in the contract
+Approved
+{0} approved
+{0} {1} stock in current or upcoming commitments.
+{0} pending
+{0} overdue
+{0} reserved today
+{0} sale-ready
+Peak exceeds stock by {0}
+{0} need attention
+{0} order #{1}?
+Return date for #{0}
+Before {0} counts as an early return: the price drops to the days used.
+Loading your portfolio…
+We couldn't load your portfolio
+No business profile linked
+Create your business profile to show your work here.
+Open business profile
+Previous work
+Portfolio image
+from
+No photos yet
+Add image links in your business profile to show your previous work here.
+Completed orders and rentals
+Completed bookings
+Loading completed work…
+Completed work couldn't be loaded.
+No completed work yet
+Completed work appears here.
+Customer reviews
+Average rating
+Loading customer reviews…
+Some reviews couldn't be loaded.
+Customer reviews couldn't be loaded.
+out of 5 stars
+Reviews customers write about you and your listings appear here.
+Open image {0}
+Delivery profile unavailable
+Create your delivery profile to start receiving partner requests.
+We couldn't load your dashboard
+Open deliveries
+Asked on
+Decline
+Accept partner
+Your deliveries
+Oldest first. Take the next step right on the card.
+Deliveries by stage
+New deliveries from your partner companies will show up here with their next step.
+Accept a partner request above to start receiving deliveries.
+Once a company makes you its delivery partner, its orders and rentals show up here.
+Your partners
+All partners
+No partners yet.
+Recently delivered
+Finished deliveries and what you earned on each show up here.
+Decline this partner request?
+Keep request
+Decline request
+Loading deliveries…
+This page needs one delivery profile linked to your account.
+We couldn't load deliveries
+Filter by stage
+Delivery pages
+Nothing here
+Reject this delivery?
+Reject delivery
+Loading earnings…
+We couldn't load your earnings
+By partner company
+What each company's deliveries earned you.
+Paid deliveries
+Newest first.
+Statement pages
+No earnings yet
+Loading partner companies…
+We couldn't load partner companies
+Delivery figures couldn't be loaded, so the cards show contact details only. Refresh to try again.
+Partner since
+View profile
+Partner pages
+No partner companies yet
+Companies choose a delivery provider and send a request. Accept one to start delivering for it.
+Loading requests…
+We couldn't load requests
+What accepting means
+When you accept, the company's orders and rentals are sent to you to deliver. You earn
+of each one, paid on top of the company's price.
+No requests right now
+When a company asks you to deliver for it, the request shows up here.
+Requests you turned down. The company can ask again.
+Accepted
+These companies want you to deliver their orders and rentals. You earn {0}% of each one.
+All {0} requests
+{0} more {1}
+{0} active · {1} delivered
++{0} JOD
+{0} won't be able to send you deliveries. They can ask another delivery provider.
+Show all {0}
+{0} from {1} ({2}). The company can assign another provider.
+{0} JOD earned
+You earn {0}% of every order and rental you deliver. A delivery counts once it's marked delivered.
+{0} {1} · {2}% of your earnings
+Each delivery you complete adds your {0}% fee here.
+Review {0} {1}
+EEEE, d MMMM
+d MMM, HH:mm
+Loading messages…
+Messages couldn't be loaded. Refresh to try again.
+No messages yet
+Messages sent from the Contact us page appear here.
+Order
+Rental
+All
+Booking
+Guests
+Active
+Suspended
+Rejected
+Visible
+Hidden
+Unavailable
+No profile yet. Registration did not finish. The user can sign up again to retry.
+Could not read the profile.
+More than one listing uses this owner.
+No company listing yet. The owner can create it from Company Profile.
+Customer
+MMM y
+Firebase RTDB users/
+Complete · {0} saved {1}
+Eventory Firebase App
+Firebase Auth
+Firebase Realtime Database
+DELETE
+POST
+PUT
+NotFoundError
+OverconstrainedError
+[Face ID] camera request failed:
+ApiNotConfiguredError
+users/{0}/status
+Available

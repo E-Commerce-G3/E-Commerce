@@ -1,0 +1,150 @@
+Loading the agent…
+e.g. Where is my rental?
+Close AI
+Ask Eventory AI
+Cheapest chairs to rent
+shipping address-level2
+shipping address-level3
+Street
+shipping address-line1
+Building number
+Delivery instructions (optional)
+Delivered by
+the seller’s delivery partner
+Delivery rejection history
+A delivery provider
+Confirm receipt
+Confirm receipt?
+Not yet
+I received it
+rental delivery
+Delivery request sent.
+Receipt confirmed.
+Booking progress
+Delivery progress
+Equipment returned early
+MMM d, h:mm a
+MMM d
+Tracking status is unavailable.
+Confirmed · Preparing
+Out for delivery
+Rental requested
+Approved · Preparing
+Delivered · On rent
+Equipment returned
+Delivery requested
+Delivery accepted
+Booking requested
+Booking approved
+Service completed
+Awaiting a new delivery provider
+Request declined
+English
+العربية (coming later)
+JOD · Jordanian dinar
+USD · US dollar
+EUR · Euro
+SAR · Saudi riyal
+AED · UAE dirham
+Fixed rates from 9 Dec 2026, for display only. You pay in JOD.
+Language
+ry
+Not Implemented — Team Member Assignment
+Intended user
+Route
+Brief section
+Your responsibilities
+Your MockAPI resource
+Required shared resources
+Related pages
+Development task(s)
+TODO: Implement this page according to the project brief, team contracts, and the supplied Eventory design system.
+Choose dates for
+Choose dates
+Added · View cart
+Quick add
+Adding…
+Added
+Customers only
+Returned early
+open() && closed.emit()
+Scroll left
+Scroll right
+Unavailable right now
+Show more
+Previous page
+Next page
+Pages
+No photo
+No photo yet
+Added {0} to your cart.
+Enter {0}.
+{0} declined on {1}
+Confirm only once you have the items. This completes the {0} and can't be undone.
+{0} ({1} JOD)
+Prices shown in {0} at fixed rates, for display only. You pay in JOD.
+Eventory / {0}
+Page {0} — {1}
+{0} in
+Add {0} to cart
+{0} was added to your cart.
+Showing {0} of {1} {2}
+{0}–{1} of {2}
+Page {0} of {1}
+Dashboard Home (Company) · Eventory
+Manage Products · Eventory
+Manage Rentals · Eventory
+Inventory Management · Eventory
+Availability Calendar · Eventory
+Manage Orders · Eventory
+Financial Reports · Eventory
+Company Profile Management · Eventory
+Portfolio & Reviews · Eventory
+Delivery Partner · Eventory
+Dashboard Home (Service Provider) · Eventory
+Manage Services · Eventory
+Manage Bookings · Eventory
+Provider Profile Management · Eventory
+Delivery Dashboard · Eventory
+Partner Requests · Eventory
+Partner Companies · Eventory
+Deliveries · Eventory
+Delivery Earnings · Eventory
+Delivery Profile Management · Eventory
+Admin Dashboard Home · Eventory
+Manage Users · Eventory
+Manage Companies · Eventory
+Manage Services & Venues · Eventory
+Manage Categories · Eventory
+Manage Orders & Rentals · Eventory
+Reports & Analytics · Eventory
+Home Page · Eventory
+About Us · Eventory
+Contact Us · Eventory
+Companies Listing · Eventory
+Company Profile · Eventory
+Products Listing · Eventory
+Compare Products · Eventory
+Product Details · Eventory
+Wishlist · Eventory
+Advanced Search · Eventory
+Rental Details · Eventory
+Rental Checkout · Eventory
+Rental Confirmation · Eventory
+My Rentals · Eventory
+Rental Order Details · Eventory
+Services Listing · Eventory
+Service Details · Eventory
+Service Booking · Eventory
+My Bookings · Eventory
+Venues Listing · Eventory
+Venue Details · Eventory
+Venue Booking · Eventory
+Catering Listing · Eventory
+Catering Details · Eventory
+Catering Booking · Eventory
+Create Event · Eventory
+My Events · Eventory
+Event Details · Eventory
+Event Requirements · Eventory
+Shopping Cart · Eventory

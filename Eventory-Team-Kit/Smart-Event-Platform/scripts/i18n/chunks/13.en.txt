@@ -1,0 +1,150 @@
+Category name
+Description
+Actions
+category
+No category image available
+Untitled category
+Type not set
+No description
+Edit category
+Delete category
+Category pages
+Enter a category name
+Enter a category name.
+A category with this name already exists for this type.
+Select a type
+Waiting for the team to approve the allowed type values.
+Choose an approved category type.
+Image URL
+Optional image URL
+Enter a valid image URL starting with http:// or https://.
+Describe what belongs in this category
+Enter a description.
+Choose either approved type: product or service.
+Save category
+Delete category?
+You selected
+Confirm delete
+Product and service references will be checked before deletion. Categories in use cannot be deleted.
+We could not load categories. Check your connection and try again.
+Saving is paused until the team approves the category types.
+Complete all required fields with valid values before saving.
+A category with this name already exists for the selected type.
+The Delivery category marks delivery providers. Keep its name and the service type.
+Could not verify category usage, so the type was not changed.
+Category updated successfully.
+Category added successfully.
+The category could not be saved. Please try again.
+Category deleted successfully.
+Could not verify category usage or delete it. No category was removed.
+service provider
+Companies and providers
+Companies & providers
+Approve new businesses and choose which listings customers can see.
+Loading…
+Refresh list
+Waiting for approval
+Approve to let them sign in and list. Rejected applications can be approved later.
+Loading
+Loading company accounts…
+Nothing is waiting. New company and provider sign-ups appear here.
+No company listing yet
+Reject
+Approve account
+Waiting application pages
+All businesses
+A listing can be shown to customers only when its account is active.
+shown
+Filter companies
+Search companies
+Search company, owner or email
+Role
+All roles
+Service providers
+Delivery providers
+Account status
+All account statuses
+No account record
+Listing visibility
+All visibility statuses
+No listing
+Loading company records…
+No businesses yet
+Companies and providers appear here after they sign up.
+No company records match these filters
+Business accounts with their listing
+Account owner
+Account type
+Registration date
+Account action
+No location
+More than one listing uses this owner
+Account couldn't be read
+Approve the account before showing its listing
+Your account
+Company pages
+Reactivate this account?
+Approve this account?
+Reject this application?
+Suspend this account?
+This publishes the linked listing.
+This hides the linked listing.
+Confirm status change
+Show this listing?
+Hide this listing?
+This company
+in public company lists. The account status will not change.
+Confirm visibility change
+Account details couldn’t be loaded, so businesses without a listing are missing from this list.
+Businesses couldn’t be loaded. Try again.
+Unnamed company
+Company (sell & rent)
+Delivery provider
+Approve
+Suspend
+Reactivate
+Hide listing
+Show listing
+This account changed since the list loaded. Review its current status and try again.
+The status change could not be confirmed. Reload the list to check the saved status.
+The account status was not changed. Check admin access and retry.
+This company listing changed or was removed. Reload the list and try again.
+Approve the account before showing its listing.
+The listing
+The listing visibility wasn’t changed. Try again.
+Orders and rentals
+Transaction type
+Filter transactions
+Search by number or product
+All statuses
+All companies
+Created from
+Rental starts from
+Created through
+Rental starts through
+Couldn’t load
+No
+match these filters
+Orders with items, seller, total, payment and status
+Items
+Seller
+Total
+Payment
+Order pages
+Rentals with product, company, dates, total and status
+Dates
+Rental pages
+Purchases across the marketplace.
+Equipment rentals and their dates.
+Start date must be on or before the end date.
+Unknown company
+Unknown product
+Every equipment listing on the marketplace. Edit details or remove a listing that breaks the rules.
+All products
+of
+Filter products
+Search products
+Search name or description
+Category
+Offer
+All offers

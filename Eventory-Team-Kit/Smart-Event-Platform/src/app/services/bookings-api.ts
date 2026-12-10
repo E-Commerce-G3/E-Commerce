@@ -15,6 +15,26 @@ export function bookingListingKey(booking: BookableListing): string {
   return JSON.stringify([booking.providerId, booking.bookingType, booking.itemId]);
 }
 
+/**
+ * Statuses that hold a slot. A completed booking still owns its date and time: a provider could mark one
+ * complete early, and the slot must not reopen for a second customer (audit 2026-12-10).
+ */
+export const SLOT_HOLDING_STATUSES: readonly string[] = ['approved', 'completed'];
+
+export function holdsSlot(booking: Pick<Booking, 'status'>): boolean {
+  return SLOT_HOLDING_STATUSES.includes(booking.status);
+}
+
+/** Today's date in Amman as YYYY-MM-DD (the platform's business day). */
+export function ammanToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** A booking can be marked complete only on or after its own date. */
+export function canCompleteBooking(booking: Pick<Booking, 'status' | 'date'>, today = ammanToday()): boolean {
+  return booking.status === 'approved' && booking.date <= today;
+}
+
 /** Same reservable slot: venues are booked by calendar day, services and catering by date and time. */
 export function sameBookingSlot(
   first: Pick<Booking, 'bookingType' | 'date' | 'time'>,
@@ -67,6 +87,9 @@ export class BookingsApi {
     const allowed = (current.status === 'pending' && ['approved', 'rejected', 'cancelled'].includes(status)) ||
       (current.status === 'approved' && ['completed', 'cancelled'].includes(status));
     if (!allowed) throw new Error('This booking status changed. Refresh and try again.');
+    if (status === 'completed' && !canCompleteBooking(current)) {
+      throw new Error(`This booking is on ${current.date}. You can mark it complete on or after that day.`);
+    }
     if (status === 'approved') await this.assertAvailable(current, false, id);
     return this.client.write('PUT', { status }, id);
   }
@@ -77,14 +100,14 @@ export class BookingsApi {
     });
     const relevant = records.filter((other) => other.id !== excludeId);
     const key = bookingListingKey(booking);
-    // Approved bookings hold their own slot only (brief: other dates stay bookable).
+    // Approved and completed bookings hold their own slot only (brief: other dates stay bookable).
     const sameListing = relevant.filter((other) => bookingListingKey(other) === key && sameBookingSlot(booking, other));
-    if (sameListing.some((other) => other.status === 'approved')) {
+    if (sameListing.some(holdsSlot)) {
       throw new Error(booking.bookingType === 'venue'
         ? 'This venue is already booked on that day. Choose another date.'
         : 'That slot is already booked. Choose another date or time.');
     }
-    if (booking.packageId && relevant.some((other) => other.status === 'approved' &&
+    if (booking.packageId && relevant.some((other) => holdsSlot(other) &&
       other.packageId === booking.packageId && sameBookingSlot(booking, other))) {
       throw new Error('This package is already booked for that slot. Choose another date or time.');
     }

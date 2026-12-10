@@ -210,7 +210,7 @@ Category deletion protection was checked in code instead of the browser. `confir
   AGENTS.md asks to keep each member's language, so they were not translated.
 - **Admin tables show IDs instead of names.** The orders table shows the customer's Firebase uid.
 - **Delivery fee on early return.** The fee stays at the original amount after an early return (contract decision).
-- **Duplicate booking edge case.** A customer could request a slot that already has a *completed* booking (seen once on a future date marked completed early). Only pending and approved bookings block a slot.
+- **Duplicate booking edge case (fixed 2026-12-10).** A customer could request a slot that already had a *completed* booking (seen once on a future date marked completed early). Completed bookings now hold their slot like approved ones (`holdsSlot` in `bookings-api.ts`, also used for the booked dates in the catalog), and a booking can be marked complete only on or after its date (Asia/Amman). Covered by `bookings-api.spec.ts`.
 
 ## 9. Not verified
 

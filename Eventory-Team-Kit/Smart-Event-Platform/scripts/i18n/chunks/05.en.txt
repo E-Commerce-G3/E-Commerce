@@ -1,0 +1,150 @@
+Your password
+Enter your password.
+Forgot password?
+Please wait…
+or
+Face ID isn't set up on this browser yet. Log in with your password once, then choose
+under Face ID.
+Sign in with a passkey
+Passkeys are unavailable in this browser. Use your password or Google to log in.
+Passkey sign-in is currently unavailable. Use your password or Google to log in.
+Continue with Google
+New here?
+Create an account
+Cancel device verification
+This optional browser lock uses your device’s fingerprint, face or PIN to unlock a remembered Firebase session. Full sign-out requires your normal login again.
+If an account exists for this email, we sent a reset link.
+Your current account does not have access to that page.
+Your account is not active. Contact the Eventory team if you need help.
+We couldn’t check your access. Check your connection and try again.
+Enter your email address first, then choose “Forgot password?”.
+Couldn’t sign out. Try again.
+Face ID is on. After logging out, you can unlock this browser with your camera.
+Face ID is off on this browser.
+Device unlock is on.
+Device unlock was not set up.
+Couldn’t verify this device. Try again or log in another way.
+Device unlock is off.
+Passkey added. You can use it after signing out.
+Passkey removed from Eventory.
+Device verification cancelled.
+Device verification was interrupted or unavailable. Try again or use your normal login.
+Your account is active. You can now set up Face ID on this browser.
+Thanks! An admin will review your account.
+We’ll activate your business account after review. You can log in once it is approved.
+You can set up Face ID from the login page after your account is approved.
+Go to login
+Your account is ready
+One last thing is done too.
+One optional step: unlock Eventory with your face next time.
+Continue to Eventory
+Continue without Face ID
+You signed in with Google. Finish a few details to start using Eventory.
+Join Eventory to plan, sell, rent and book.
+Set up Face ID on this browser
+You can scan your face after account approval.
+Use your camera to unlock a remembered session on this device.
+Back
+Create account
+Next
+Already registered?
+Buy, rent and book for your events.
+Sell or rent out your event equipment.
+Offer one service, such as photography or delivery.
+company listing
+Signed in as {0}.
+Passkey added {0}
+Step {0} of {1}
+Your account was saved, but the {0} hasn’t synced yet. Submit again to retry.
+Addresses
+Manage your delivery addresses and event locations.
+Add address
+Loading addresses…
+Your addresses couldn't be loaded.
+Check your connection and try again.
+Retry
+No profile yet
+Create your profile first, then add your addresses.
+Open profile
+My addresses
+Event location
+Edit
+Delete
+No saved addresses
+Add an address to use at checkout and for equipment rentals.
+Edit address
+Address name
+Enter an address name.
+Type
+Street and building
+Enter the street.
+Apartment or floor
+(optional)
+City
+Enter the city.
+Postal code
+Use 5 digits.
+Country
+Cancel
+Saving…
+Save address
+Delete this address?
+Deleting…
+Jordan
+signed out
+Enter the address name, city and street.
+Address saved.
+Address deleted. Past orders keep their own copy of it.
+missing profile
+The change wasn't saved. Check your connection and try again.
+Your contact details and password.
+Loading your profile…
+Your profile couldn't be loaded.
+Finish setting up your profile
+Your account exists, but its contact profile wasn't saved during sign-up. Create it now to use addresses and orders.
+Creating…
+Create profile
+Contact details
+Your email is your sign-in email and can't be changed here.
+Name
+Enter your name.
+Email
+Phone number
+Use 7 to 15 digits. The number may start with +.
+Save changes
+Delivery addresses and event locations you use at checkout.
+Manage addresses
+Password
+Enter your current password, then the new one.
+Current password
+Enter your current password.
+New password
+Use at least 8 characters.
+Confirm new password
+The passwords don't match.
+Changing…
+Change password
+Eventory user
+Your profile was created.
+The profile couldn't be created. Try again.
+Check the required fields before you continue.
+Changes saved.
+Your changes weren't saved. Check your connection and try again.
+Enter your current password and a new password of at least 8 characters.
+The new passwords don't match.
+Choose a password different from your current one.
+Password changed.
+Your current password is incorrect.
+The new password is too weak. Choose a stronger one.
+Too many attempts. Wait a moment and try again.
+The password wasn't changed. Check your connection and try again.
+Reviews
+Edit or delete the reviews you've written.
+Loading reviews…
+Your reviews couldn't be loaded.
+out of 5
+Open item
+No reviews yet
+You can rate products and services from their pages.
+Browse products
+Edit review

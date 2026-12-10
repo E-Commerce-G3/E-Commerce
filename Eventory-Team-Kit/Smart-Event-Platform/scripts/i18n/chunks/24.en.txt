@@ -1,0 +1,150 @@
+Admin
+Company
+Service
+Checking your account…
+List your business on Eventory
+Help centre
+Catering
+open() && snooze()
+slideMs + 'ms'
+shipping address-level2
+shipping address-level3
+shipping address-line1
+Checking approved delivery partners…
+Delivery partners could not be loaded. Refresh this order to try again.
+Reassign delivery provider
+Choose an approved partner
+Send delivery request
+No alternative approved partner is available. This delivery is waiting for reassignment.
+MMM d, h:mm a
+MMM d
+Language · اللغة
+ry
+open() && closed.emit()
+Shipped
+Delivered
+Pending
+Confirmed
+Completed
+Cancelled
+(prefers-reduced-motion: reduce)
+Shop the collection
+Shop by category
+Hot right now
+Selling fast this week
+Standout picks for your event
+The most wanted equipment on Eventory, from three different categories.
+One standout item from each of three categories. Sales figures show here once orders come in.
+View item
+Show all
+The equipment customers buy most, ranked by units sold.
+Picks from our companies. Best sellers show here once orders come in.
+Rent for exactly your event days. Stock is checked for your dates.
+Just added by companies on Eventory.
+Collections
+sold
+time
+times
+New ·
+No equipment yet
+Products from companies will appear here.
+Everything for the setup, the sound and the look of your event.
+Eventory in numbers
+Book event services
+Planners, photographers, DJs, florists and more, ready for your date.
+All services
+Plan the rest of your event
+Venues, services and catering in the same place.
+From the first search to the last chair collected.
+Featured companies
+Businesses that sell, rent and serve on Eventory.
+What customers say
+Example reviews are shown until customers post their own.
+Reviews from customers who bought or rented on Eventory.
+Section ridge:
+Hot #{0}
+{0} sold
+rented {0} {1}
+Step {0}
+Products could not be loaded
+Add a product
+Choose a product
+Nothing to compare yet
+Choose products above to compare them side by side.
+Comparison table
+Which offer suits you best?
+Add at least one more product to get an AI recommendation.
+Tell us how you will use it. The AI ranks these products on total price, stock for your dates, rating and terms.
+(not all can be rented)
+(not all are for sale)
+e.g. lowest total price, best rating
+Ask AI
+The AI is comparing. This can take about 20 seconds.
+Loading comments
+Comments could not be loaded.
+Questions and comments
+Reply
+Your reply
+Post reply
+Reply to a removed comment
+Ask a question or leave a comment
+Post comment
+Sign in to ask a question or comment.
+Loading product
+It may have been removed by its company.
+Product details
+The product could not be loaded
+Saved
+What's included
+Delivery, returns and fees
+Returns
+Meet the company
+Reviews and questions
+Buy or rent
+Pick your dates on the next step.
+Decrease quantity
+Increase quantity
+Rent this item
+Adding to cart…
+Added at checkout
+Similar equipment
+Loading reviews
+out of
+Write a review
+Choose a rating
+Your review
+Choose a rating and write your review.
+Post review
+Sign in to write a review.
+Your wishlist could not be loaded
+Create your first wishlist
+As you browse, tap Save on anything you like and it will appear here.
+Start exploring
+from wishlist
+{0} of {1} selected
+Rent{0}
+Buy{0}
+The AI ranked {0} offers.
+· {0} available now
+{0} out of {1}
+What kind of account do you need?
+Your full name
+Enter your name (2 to 100 characters).
+Enter a phone number for your business.
+Use 7 to 15 digits, with an optional + at the start.
+Use letters and numbers.
+Confirm password
+Type the password again
+The two passwords are not the same.
+Type your password again.
+Your business name
+Enter your company name.
+Service you offer
+Categories could not be loaded. Refresh the page to try again.
+Enter your city.
+What do you offer?
+Write 10 to 500 characters about your business.
+Logo URL
+The logo link must start with https://.
+Password strength: {0}
+Use at least {0} characters with letters and numbers.

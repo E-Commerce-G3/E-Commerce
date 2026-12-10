@@ -1,15 +1,39 @@
 import { UiPageHeader } from '../../../../shared/ui';
 // Brief 30: Post-Event Analytics & Performance Reports. Agent A.
-// The organiser enters what happened; the server computes attendance, cost per guest, budget result and a score,
-// and the model writes highlights, issues, lessons and actions for next time from those numbers.
-import { Component, inject, signal } from '@angular/core';
+// The organiser picks one of their saved events (or types one in) and enters what happened. With a saved event the
+// plan, the recorded spend, each supplier's performance and the customer's notes come from the platform
+// (post-event-facts); the server computes attendance, cost per guest, budget result and a score, and the model
+// writes highlights, issues, lessons and actions for next time from those numbers.
+import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { aiErrorMessage } from '../../../../services/ai-api';
 import { AiApiA } from '../../../../services/ai-api.a';
+import { EventsApi } from '../../../../services/events-api';
+import type { EventRecord } from '../../../../models/event';
+import { AiActions } from '../../../../shared/ai/ai-actions';
 import { wholeNumber } from '../form-checks';
 import { EventsNav, jod } from './events-nav';
+
+interface SupplierPerformance {
+  companyId: string;
+  name: string;
+  items: number;
+  spent: number;
+  fulfilled: number;
+  declined: number;
+  open: number;
+  deliveryRejections: number;
+  rating: number | null;
+}
+
+interface Facts {
+  event: { id: string; name: string; type: string; guests: number | null; budget: number | null; date: string };
+  recordedSpend: number;
+  suppliers: SupplierPerformance[];
+  notes: string[];
+}
 
 interface Report {
   metrics: {
@@ -24,6 +48,9 @@ interface Report {
     actualSpend: number;
     rating: number;
   };
+  suppliers?: SupplierPerformance[];
+  notes?: string[];
+  recordedSpend?: number | null;
   summary: string;
   highlights: string[];
   issues: string[];
@@ -43,6 +70,21 @@ interface Report {
       <app-events-nav current="ai/events/report" />
 
       <form class="card ai-result ai-form" (submit)="run($event)" novalidate>
+        @if (events().length) {
+          <div class="field wide">
+            <label for="savedEvent">Report on one of my events</label>
+            <select id="savedEvent" name="savedEvent" [ngModel]="eventId()" (ngModelChange)="choose($event)">
+              <option value="">Type the figures in myself</option>
+              @for (e of events(); track e.id) {<option [value]="e.id">{{ e.name || e.type }} · {{ e.date }}</option>}
+            </select>
+            @if (factsBusy()) {<p class="body-meta" role="status">Reading the event, its bookings, rentals and orders…</p>}
+            @if (facts(); as fx) {
+              <p class="body-meta">Plan filled in from your event. Recorded on Eventory for it: {{ jod(fx.recordedSpend) }} from {{ fx.suppliers.length }} supplier(s).</p>
+            }
+          </div>
+        } @else if (signedIn() === false) {
+          <p class="body-meta wide"><a routerLink="/login" [queryParams]="{ returnUrl: '/ai/events/report' }">Log in</a> to report on one of your saved events, or type the figures in below.</p>
+        }
         <h2 class="wide">The plan</h2>
         <div class="field" [class.invalid]="errors()['type']">
           <label for="type">Event type</label>
@@ -117,6 +159,30 @@ interface Report {
           @if (r.issues.length) {<div class="card ai-result stack-2"><h2>Issues</h2><ul>@for (x of r.issues; track $index) {<li>{{ x }}</li>}</ul></div>}
           @if (r.lessons.length) {<div class="card ai-result stack-2"><h2>Lessons</h2><ul>@for (x of r.lessons; track $index) {<li>{{ x }}</li>}</ul></div>}
         </div>
+        @if (r.suppliers?.length) {
+          <div class="card ai-result stack-3">
+            <h2>Supplier performance</h2>
+            <table class="ai-table">
+              <thead><tr><th>Supplier</th><th>Records</th><th>Spent</th><th>Fulfilled</th><th>Declined</th><th>Still open</th><th>Delivery rejections</th><th>Your rating</th></tr></thead>
+              <tbody>
+                @for (s of r.suppliers; track s.companyId) {
+                  <tr>
+                    <td>{{ s.name }}</td><td>{{ s.items }}</td><td>{{ jod(s.spent) }}</td><td>{{ s.fulfilled }}</td>
+                    <td>{{ s.declined }}</td><td>{{ s.open }}</td><td>{{ s.deliveryRejections }}</td>
+                    <td>{{ s.rating === null ? 'Not reviewed' : s.rating + ' / 5' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (r.recordedSpend !== null && r.recordedSpend !== undefined) {<p class="body-meta">Recorded on Eventory for this event: {{ jod(r.recordedSpend) }}.</p>}
+          </div>
+        }
+        @if (r.notes?.length) {
+          <div class="card ai-result stack-2">
+            <h2>Your notes and reviews</h2>
+            <ul>@for (n of r.notes; track $index) {<li>{{ n }}</li>}</ul>
+          </div>
+        }
         @if (r.nextTime.length) {
           <div class="card ai-result stack-3">
             <h2>Next time</h2>
@@ -131,8 +197,16 @@ interface Report {
     </div>
   `,
 })
-export class EventReportPage {
+export class EventReportPage implements OnInit {
   private readonly api = inject(AiApiA);
+  private readonly eventsApi = inject(EventsApi);
+  private readonly actions = inject(AiActions);
+  private uid: string | null = null;
+  protected readonly signedIn = signal<boolean | null>(null);
+  protected readonly events = signal<EventRecord[]>([]);
+  protected readonly eventId = signal('');
+  protected readonly facts = signal<Facts | null>(null);
+  protected readonly factsBusy = signal(false);
   protected readonly jod = jod;
   protected f = {
     type: '',
@@ -149,6 +223,40 @@ export class EventReportPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly report = signal<Report | null>(null);
+
+  async ngOnInit() {
+    this.uid = await this.actions.uid();
+    this.signedIn.set(!!this.uid);
+    if (!this.uid) return;
+    try {
+      const list = await this.eventsApi.list(this.uid);
+      this.events.set([...list].sort((a, b) => String(b.date).localeCompare(String(a.date))));
+    } catch {
+      /* no saved events: the form still works by hand */
+    }
+  }
+
+  /** Fills the plan from a saved event and reads its recorded spend, suppliers and notes. */
+  protected async choose(id: string) {
+    this.eventId.set(id);
+    this.facts.set(null);
+    this.error.set('');
+    if (!id || !this.uid) return;
+    this.factsBusy.set(true);
+    try {
+      const facts = await firstValueFrom(this.api.events<Facts>('post-event-facts', { customerId: this.uid, eventId: id }));
+      this.facts.set(facts);
+      this.f.type = facts.event.type || this.f.type;
+      this.f.guests = facts.event.guests ?? this.f.guests;
+      this.f.budget = facts.event.budget ?? this.f.budget;
+      this.f.date = facts.event.date || this.f.date;
+      if (this.f.spend === null && facts.recordedSpend > 0) this.f.spend = facts.recordedSpend;
+    } catch (e) {
+      this.error.set(aiErrorMessage(e));
+    } finally {
+      this.factsBusy.set(false);
+    }
+  }
 
   protected variance(r: Report): string {
     const v = r.metrics.budgetVariance;
@@ -184,6 +292,7 @@ export class EventReportPage {
         await firstValueFrom(
           this.api.events<Report>('post-event-report', {
             event: { type: f.type.trim(), guests: f.guests, budget: f.budget ?? undefined, date: f.date || undefined },
+            ...(this.eventId() && this.uid ? { eventId: this.eventId(), customerId: this.uid } : {}),
             actual: { guests: f.actualGuests, spend: f.spend, rating: f.rating, wentWell: f.wentWell.trim() || undefined, wentWrong: f.wentWrong.trim() || undefined },
           }),
         ),

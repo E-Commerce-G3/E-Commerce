@@ -1,0 +1,150 @@
+Loading products…
+No products yet
+Products appear here when companies add them.
+No products match these filters
+Products with company, category, offer, price and stock
+Price (JOD)
+Stock
+Product pages
+Sale price
+Daily rental price
+Weekly rental price
+Quantity
+Not provided
+Condition
+Rental terms
+Delivery terms
+Return terms
+Additional fees
+Close
+Edit details
+The company manages the offer type, category and availability.
+Product name
+Sale price (JOD)
+Daily rental price (JOD)
+Weekly rental price (JOD)
+This permanently deletes the product from Eventory. Products in an open order or a rental can't be deleted.
+Checking orders and rentals…
+Deleting product…
+Delete product
+Products couldn’t be loaded. Try again.
+Uncategorised
+This offer type has no approved editing rule yet. Ask the product owner to confirm it.
+Product name is required.
+Quantity must be a whole number of zero or more.
+Prices must be zero or more.
+Enter non-negative prices required by this product’s recorded offer type.
+The product wasn’t updated. Try again.
+an open order
+a rental record
+Orders and rentals could not be checked. Try again.
+Deletion could not be confirmed. Try again.
+Company names couldn’t be loaded.
+Services, venues and catering
+Every service, venue and catering offer from providers on the marketplace.
+Listings
+Listing type
+Filter listings
+Search by name
+Couldn’t load this listing type.
+These listings aren’t available right now.
+Listing
+Location
+Menu
+Price
+Capacity
+Minimum order
+Listing pages
+Listing name
+Price per person (JOD)
+This permanently deletes the listing from Eventory. Listings with a booking can't be deleted.
+Saving changes…
+Checking bookings and deleting…
+Delete listing
+Service listings offered by event providers.
+Venue listings with location and capacity details.
+Catering listings with menu and guest pricing details.
+Enter a name, a non-negative price, and a positive whole number for capacity or minimum order where required.
+The listing could not be saved. Try again.
+This listing is linked to a booking and cannot be deleted.
+Bookings could not be checked. Try again.
+None recorded
+Every customer, company and provider account, and its access.
+Accounts
+Filter users
+Search users
+Search by name or email
+All account types
+Loading accounts…
+No accounts are registered yet
+New sign-ups appear here.
+No accounts match these filters
+Accounts with type, status and registration date
+User
+Unnamed account
+View details
+Account pages
+Plan an event team
+Split an event's tasks by role and invite the people who will help.
+Open team planner
+They will be signed out on their next page check and blocked from logging in.
+They can't log in and their listing stays hidden. You can approve them later.
+Phone
+Registered
+Company listing
+Could not load accounts from Firebase. Check your admin access and connection, then retry.
+Unknown
+The profile could not be read.
+The company listing could not be read.
+Reports
+Sales and marketplace activity for the period you choose.
+Reporting period:
+Start date
+End date
+Apply
+Reset
+Orders placed
+Rentals starting
+Bookings scheduled
+By month
+Loading dated records…
+Nothing happened in this period.
+Month
+MMM y
+Some activity couldn’t be loaded, so these numbers may be incomplete.
+How customers paid
+Orders couldn’t be loaded.
+Card (Stripe test)
+Card (mock)
+A card payment covering several sellers counts once.
+Review a completed event
+Turn an event’s planned and actual figures into a short report: attendance, cost per guest and lessons for next time.
+Open post-event report
+Customers
+Firebase RTDB users/
+Customer accounts. Company and provider accounts are counted on Manage Companies.
+Companies API /companies
+Products API /products
+Raw listing count. Records without a valid product category appear in the data integrity report.
+Services API /services
+Raw listing count. Records without a valid service category appear in the data integrity report.
+Venues & Catering API /venues
+Raw listing count.
+Venues & Catering API /catering
+Commerce API /orders
+All orders in any status. Sales are below.
+Rental API /rentals
+Administration API /categories
+Any date
+All recorded dates
+Choose valid calendar dates.
+{0} · {1} JOD ·
+{0} business {1} your review
+{0} {1} waiting on sellers and providers
++{0} more
+{0} shown
+{0} JOD
+Type: {0}
+Status: {0}
+Provider: {0}
+Date: {0}

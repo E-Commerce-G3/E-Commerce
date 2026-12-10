@@ -1,0 +1,150 @@
+Time: {0}
+Guests: {0}
+Amount: {0} JOD
+Location: {0}
+Notes: {0}
+{0} (current value, not approved)
+The type cannot change while {0} use this category.
+"{0}" cannot be deleted. It is used by {1}. Move those listings to another category first.
+, +{0} more
+{0}'s account will be
+{0} will be
+Service provider · {0}
+{0} is now {1}.
+{0} is now {1}. Account status did not change.
+Search {0}
+Loading {0}…
+Seller: {0}
+Created: {0}
+Items: {0}
+Total: {0} JOD
+Payment: {0}
+Delivery address: {0}
+Company: {0}
+Product: {0}
+Quantity: {0}
+Start date: {0}
+End date: {0}
+Deposit: {0} JOD
+Delivery date: {0}
+Return date: {0}
+Event ID: {0}
+{0} sale · {1} / day
+Sale {0} · day {1} · week {2}
+Saved changes to {0}.
+This product cannot be deleted because it is linked to {0}.
+{0} was deleted.
+{0} has already been deleted.
+{0} with provider, price and size
+{0} JOD / person
+Category: {0}
+Capacity: {0}
+Minimum order: {0}
+Price per person: {0} JOD
+Price: {0} JOD
+Description: {0}
+Available dates: {0}
+{0} will be set to
+Orders placed, rentals starting and bookings scheduled per month, {0}
+The AI server is not running. Start the app with "npm run dev" to use AI features.
+The AI took too long to answer. Try again.
+Choose a PNG, JPG, WebP or GIF image.
+The image is too large. Use one under 15 MB.
+Eventory Firebase App
+Firebase Auth
+Firebase Realtime Database
+Your account is awaiting admin approval.
+Your account is suspended. Contact the Eventory team.
+Your application was not approved. Contact the Eventory team.
+Your account setup is incomplete. Return to registration to finish.
+Eventory account
+Log in before setting up Face ID.
+Sign out completely and log in again before setting up Face ID.
+Log in again before setting up Face ID.
+There’s no remembered Face ID session. Log in with your password or Google.
+Face ID couldn’t confirm a match for five seconds. Try again or use your password.
+Your Face ID session changed. Log in again.
+Unlock or log in before turning off device unlock.
+Your session ended or changed. Log in again.
+Couldn’t verify your account. Log in again or check your connection.
+Sign out of your current account before using a passkey.
+Your session ended. Please log in again.
+Sign in with Google again to finish creating your account.
+Only an administrator can list accounts.
+Only an administrator can change account status.
+The account is no longer available.
+The account was updated, but it needs exactly one linked business listing to publish.
+The listing update was not saved.
+The account was updated. Check its listing visibility in Manage Companies and retry there.
+Sign out of your current account before registering another one.
+Choose the account type you used when you first registered.
+Account details could not be confirmed. Submit again to retry.
+This account has multiple company profiles. Ask the team to resolve them.
+DELETE
+The Booking & Events MockAPI URL has not been configured.
+Booking requires customer, provider, and item IDs.
+Choose a supported booking type.
+New booking requests must start pending.
+Enter a valid booking date and time.
+Enter a positive guest count and a non-negative price.
+POST
+This booking could not be found.
+This booking status changed. Refresh and try again.
+PUT
+This venue is already booked on that day. Choose another date.
+That slot is already booked. Choose another date or time.
+This package is already booked for that slot. Choose another date or time.
+That slot already has a request. Choose another date or time.
+Choose a supported booking status.
+Look straight at the camera.
+Turn your head slightly to your right.
+Turn your head slightly to your left.
+NotFoundError
+OverconstrainedError
+Camera access is unavailable in this browser. Try a browser with webcam support.
+The face scan was incomplete. Try again.
+Keep one face in view and use good lighting.
+Face ID setup timed out. Try again in better lighting.
+Face did not match. Look straight at the camera.
+Face ID needs browser storage. Check your browser settings.
+Couldn’t load the Face ID models. Reload Eventory and try again.
+Loading the Face ID models…
+Allow camera access to start the scan.
+[Face ID] camera request failed:
+Camera access was blocked. Allow the camera for this site in your browser and try again.
+Your browser didn’t find a camera. Check that this browser may use your camera (its site settings for Eventory), or open Eventory in Chrome or Edge.
+Couldn’t start the camera. Close other apps using it and try again.
+Position your face in the center of the frame.
+A Firebase customer ID is required.
+A cart must have at least one item. Delete an empty cart.
+Each cart item requires a product ID and a positive integer quantity.
+Combine duplicate products into one cart item.
+The total cart quantity exceeds the supported range.
+Use no rental dates for sale carts and a date range for rental carts.
+Rental dates must be valid YYYY-MM-DD dates with the end after the start.
+load categories
+load a category
+add a category
+update a category
+delete a category
+Administration API is not configured.
+Jordanian buffet
+Seasonal salads
+Mixed grill
+Rice and vegetables
+Dessert
+Conference coffee break
+Arabic coffee
+Tea
+Mini pastries
+Fruit
+A Commerce record ID is required.
+The Commerce record has no items.
+A company id is required.
+Visibility must be visible or hidden.
+Companies API URL is not configured.
+Companies API returned an unsupported company visibility status.
+Multiple company profiles match this Firebase account.
+load contact messages
+add a contact message
+Sign in with your equipment company account.

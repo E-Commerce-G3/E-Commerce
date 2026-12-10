@@ -1,0 +1,40 @@
+Not in your catalog (consider adding or partnering): {0}.
+{0} ({1}% package discount)
+Published as package #{0}. Customers see it with your services.
+Item {0}: enter a name.
+Item {0}: the quantity must be a whole number of at least 1.
+Item {0}: the unit price must be 0 JOD or more.
+Publish "{0}" for {1}?
+Confidence: {0}
+Offer {0}% off rentals of 7 days or more.
+{0} ({1} pending, {2} rejected or cancelled, {3} upcoming)
+{0}% of {1} units over 180 days
+· average {0} a day
+· average sale {0}
+Document {0}
+{0} attached
+Offer {0}
+AI reads the {0}, flags hidden costs and risky terms{1}. Check the result before you decide.
+Recommended: {0}
+Offer for "{0}"
+Delivery: {0} JOD
+Security deposit: {0} JOD
+Total: {0}
+Valid until {0}
+Terms: {0}
+Line {0}: enter a unit price of 0 JOD or more.
+Delivery fee: {0} JOD
+Valid until: {0}
+Message sent to {0}. They can revise their offer.
+Accept {0}'s offer for {1}? The other offers will be declined.
+{0} · {1} · {2} guests · budget {3} · offers due {4}
+{0} offer{1} received
+Filled in from {0}. Check the details and the item list before you send.
+Item {0}
+Item {0}: enter what you need.
+(AI suggests "{0}")
+· {0} · sale {1} JOD · {2} JOD/day
+Publish "{0}" to the Eventory catalog?
+Tags: {0}
+We think it's: {0}
+Searched for: {0}

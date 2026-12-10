@@ -1,7 +1,11 @@
 // Brief 31: Multi-Language & Multi-Currency Support. Agent A (taken over from B on 2026-12-09).
-// Ghaith's decision: English only for now, with the language switcher in place, and fixed, labelled currency rates.
+// English, Arabic and Russian (2026-12-11): a language other than English sets <html lang dir> (Arabic is RTL) and
+// translates the whole site at runtime (language-boot.ts, translator.ts, dictionaries from scripts/i18n).
+// Changing the language reloads the page.
+// Currency: fixed, labelled rates.
 // Prices in the catalog are in JOD; this converts them for display only. Payments stay in JOD.
 import { Component, Injectable, Pipe, type PipeTransform, inject, input, signal } from '@angular/core';
+import { LOCALE_KEY, savedLanguage } from './language-boot';
 
 export interface Language {
   code: string;
@@ -18,7 +22,8 @@ export interface Currency {
 
 export const LANGUAGES: Language[] = [
   { code: 'en', label: 'English', available: true },
-  { code: 'ar', label: 'العربية (coming later)', available: false },
+  { code: 'ar', label: 'العربية', available: true },
+  { code: 'ru', label: 'Русский', available: true },
 ];
 
 /** Fixed rates set on 2026-12-09 (JOD is pegged to USD at about 1.41). Display only. */
@@ -31,11 +36,11 @@ export const CURRENCIES: Currency[] = [
 ];
 export const RATES_NOTE = 'Fixed rates from 9 Dec 2026, for display only. You pay in JOD.';
 
-const KEY = 'eventory.locale';
+const KEY = LOCALE_KEY;
 
 @Injectable({ providedIn: 'root' })
 export class LocaleService {
-  readonly language = signal('en');
+  readonly language = signal<string>(savedLanguage());
   readonly currency = signal<Currency>(CURRENCIES[0]);
 
   constructor() {
@@ -43,7 +48,6 @@ export class LocaleService {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
       const c = CURRENCIES.find((x) => x.code === saved.currency);
       if (c) this.currency.set(c);
-      if (LANGUAGES.some((l) => l.code === saved.language && l.available)) this.language.set(saved.language);
     } catch {
       /* defaults */
     }
@@ -57,11 +61,12 @@ export class LocaleService {
     }
   }
 
+  /** Saves the choice and reloads, so the page starts in the new language and direction. */
   setLanguage(code: string) {
-    if (LANGUAGES.some((l) => l.code === code && l.available)) {
-      this.language.set(code);
-      this.save();
-    }
+    if (code === this.language() || !LANGUAGES.some((l) => l.code === code && l.available)) return;
+    this.language.set(code);
+    this.save();
+    location.reload();
   }
 
   /** A JOD amount in the chosen currency, e.g. "21.15 USD". */
@@ -103,15 +108,14 @@ export class MoneyPipe implements PipeTransform {
 @Component({
   selector: 'app-locale-switcher',
   template: `
-    <div class="locale" [class.compact]="compact()" role="group" [attr.aria-label]="compact() ? 'Currency' : 'Language and currency'">
-      @if (!compact()) {
+    <div class="locale" [class.compact]="compact()" role="group" aria-label="Language and currency">
       <label>
         <span class="visually-hidden">Language</span>
-        <select (change)="locale.setLanguage($any($event.target).value)" aria-label="Language">
+        <!-- Each language is shown in its own name, so the translator leaves this list alone. -->
+        <select translate="no" (change)="locale.setLanguage($any($event.target).value)" aria-label="Language · اللغة">
           @for (l of languages; track l.code) {<option [value]="l.code" [disabled]="!l.available" [selected]="l.code === locale.language()">{{ l.label }}</option>}
         </select>
       </label>
-      }
       <label>
         <span class="visually-hidden">Currency</span>
         <select (change)="locale.setCurrency($any($event.target).value)" aria-label="Display currency" [title]="note">
@@ -131,7 +135,7 @@ export class MoneyPipe implements PipeTransform {
   `,
 })
 export class LocaleSwitcher {
-  /** Currency only, with short codes (for the site header). */
+  /** Short currency codes (for the site header and menu). */
   readonly compact = input(false);
   protected readonly locale = inject(LocaleService);
   protected readonly languages = LANGUAGES;

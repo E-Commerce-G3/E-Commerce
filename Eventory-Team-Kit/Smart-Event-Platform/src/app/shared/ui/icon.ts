@@ -70,12 +70,15 @@ export type IconName = keyof typeof PATHS;
 @Component({
   selector: 'ui-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', class: 'ui-icon' },
+  // Back/forward and previous/next arrows point the other way in right-to-left pages (Arabic). The flip is on the
+  // host, so a page rule that already flips the same ui-icon agrees with it instead of undoing it.
+  host: { 'aria-hidden': 'true', class: 'ui-icon', '[class.directional]': 'directional()' },
   template: `<svg viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">@for (d of paths(); track $index) {<path [attr.d]="d" />}</svg>`,
-  styles: [':host { display: inline-flex; flex: none; line-height: 0; } svg { display: block; }'],
+  styles: [':host { display: inline-flex; flex: none; line-height: 0; } svg { display: block; } :host(.directional:dir(rtl)) { transform: scaleX(-1); }'],
 })
 export class UiIcon {
   readonly name = input.required<IconName>();
   readonly size = input(20);
   protected readonly paths = computed(() => PATHS[this.name()] ?? PATHS.info);
+  protected readonly directional = computed(() => /^(arrow|chevron)-(left|right)$/.test(this.name()));
 }

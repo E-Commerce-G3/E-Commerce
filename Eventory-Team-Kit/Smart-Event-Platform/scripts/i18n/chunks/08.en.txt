@@ -1,0 +1,150 @@
+This product is sold only.
+See product
+per item / day
+We couldn't check availability.
+Reserve
+Total today
+/ day
+Choose a start date.
+Choose an end date.
+Enter a whole number, 1 or more.
+This product is not available yet on that date.
+This product is no longer available on that date.
+Daily price —
+/ week
+Delivered and collected
+Delivery (15% of the rental) and a refundable deposit are added at checkout.
+This product is currently unavailable for rental.
+Pick your dates to see the total.
+Your equipment is out for delivery.
+Mock payment recorded. Your rental is awaiting company approval.
+Mock payment voided.
+Not charged yet. You pay after the company approves.
+Nothing is charged for this rental.
+The deposit is refunded after the company checks the equipment.
+Mock payment: no real card is charged in this project.
+{0} – {1} · units left each day
+Returned {0}
+Overdue since {0}
+Due {0}
+Back to {0}
+paid when both sides sign, held by {0}, and refunded within 7 days of return minus any documented damage.
+free until {0} (7 days before the start). Later cancellations keep part or all of the deposit.
+I've read the contract terms and the deposit of {0}, and I accept them.
+After you confirm, {0} signs the contract and you sign it under
+by {0}
+{0} × ({1} wk × {2}
+Compare the real cost of renting {0} against buying it.
+Using {0} {1} for {2} {3} per event, from {4}.
+Save {0}
+Rent {0}
+· {0} in stock ·
+Rented by {0}
+{0} in stock. Pick a day to set your dates; fully booked days can't be chosen.
+{0} of {1} taken
+{0} available for these dates
+{0} in stock
+Condition: {0}
+Only {0} in stock.
+Only {0} available for these dates.
+Event {0}
+Event types
+Demo listings
+Any city
+Amenity
+e.g. Parking
+Guests and budget
+Max JOD per guest
+Max price (JOD)
+Enter a non-negative price and a positive whole guest count.
+Available on
+Up to
+Try changing or removing some of your filters.
+Demo listing
+an Eventory partner
+Service scope
+What this place offers
+Included at the venue
+Plan the room with AI
+AI tools for this venue
+Upload a photo to estimate the room's size and explore seating options.
+Layout optimizer
+Enter the room dimensions and guest count to preview a seating plan.
+Packages from this provider
+Packages could not be loaded.
+No dates listed. Send a request with your date.
+Request to book
+Sign in to save
+Retry wishlist
+Saved · Remove
+Save to wishlist
+Event services
+Find planners, photographers, and production teams for your event.
+Event venues
+Find a space that fits your guest list and the way you want to host.
+Food & catering
+Browse menus, coffee breaks, and catering for groups.
+A signed-in customer account is required.
+Could not update your wishlist. Try again.
+Demo provider
+Uncategorized
+catering offers
+Maximum capacity set by the venue.
+The smallest order this caterer takes.
+Listed by the provider.
+Request your date
+Your requests for services, venues and catering, and what the providers answered.
+Bookings could not be loaded
+No bookings yet
+When you request a service, venue or catering, it shows up here with its status.
+Find a venue
+No bookings of this type
+Log in to view your bookings.
+Could not load your bookings.
+Offered by {0}
+About this {0}
+Minimum {0} guests
+Up to {0} guests
+Back to the listing
+Your event
+Choose the event type
+Service type
+Choose the service type
+Choose a date
+No dates available
+Dates the provider has opened for booking.
+The provider has no upcoming dates. Check back later.
+Time
+Number of attendees
+Number of guests
+Delivery location
+e.g. University of Jordan, Amman
+Approximate budget in JOD
+Helps the provider suggest a menu. The price is still the provider's.
+Menu and package
+Package
+Package (optional)
+Standard service
+Anything else
+Link to an event (optional)
+No linked event
+Special requirements (optional)
+e.g. vegetarian options, no nuts
+e.g. screen, sound system
+You won't be charged yet. The provider accepts or declines your request.
+Submitting…
+Request booking
+Per guest
+Minimum
+Estimated total
+This listing could not be loaded
+Fill in the form
+Send the request
+Provider review
+Booking confirmed
+Book a service
+Book a venue
+Book catering
+Check the highlighted booking fields.
+Log in to request a booking.
+This item is no longer available.

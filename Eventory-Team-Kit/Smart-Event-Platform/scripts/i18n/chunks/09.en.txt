@@ -1,0 +1,150 @@
+Could not request a booking. Try again.
+The catalog for this booking type is not connected yet.
+This item could not be found.
+Could not load the booking form.
+Choose the event type.
+Choose the catering service type.
+Enter a budget of 0 JOD or more, or leave it empty.
+That date is no longer available. Choose one of the listed dates.
+Enter a positive whole number of guests.
+The guest count is above the venue’s available capacity.
+The guest count must meet the catering minimum order.
+Select an available menu item.
+Enter the event or delivery location.
+Customer budget
+View linked event
+The estimate is above your budget of {0}. Lower the guests or ask the provider in the notes.
+Booking #{0} requested. You can view its status in My bookings.
+Edit event
+The basics first: you can link bookings, orders and rentals afterwards.
+Loading the event…
+Event name
+Description and photo
+Venue photo URL
+Create event
+Check feasibility before booking
+This event isn't available
+It may have been removed, or the events service didn't respond.
+This event could not be found in your account.
+Could not load the event.
+Add a name, type, valid date and location. Check the attendee count, budget and photo URL.
+Choose a valid date today or later.
+Guests must be a whole number and budget must be a finite amount.
+Log in to save an event.
+Could not save the event.
+Event details
+Loading event details…
+Event venue
+Event information
+Event requirements
+Request quotes for this event
+Linked bookings
+No bookings linked to this event yet. Book a service, venue or catering and choose this event.
+Linked bookings couldn't be loaded.
+Linked orders
+No orders linked to this event.
+Linked orders couldn't be loaded.
+Linked rentals
+No rentals linked to this event.
+Linked rentals couldn't be loaded.
+Planning tools
+Risk planner for this event and its bookings
+Readiness dashboard
+Checking linked costs…
+Remaining
+Planned budget
+Committed total
+The known commitments exceed your budget.
+Some linked costs couldn't be loaded, so this total may be low.
+Could not retrieve the event.
+Loading requirements…
+Checklist
+Tick items off as you book them, and link each one to a catalog item.
+Save checklist
+· No longer listed
+Unlink
+Find catalog item
+Add your first requirement to begin planning.
+Layout and equipment suggestions
+Edit requirement
+Add requirement
+Requirement name
+Update requirement
+Find a catalog item
+Product or service name
+Searching catalogs…
+Link item
+Enter a requirement name and a positive whole quantity.
+Enter a product or service name.
+Catalog APIs are not connected yet. You can still save your checklist.
+Showing matches from the catalogs that are available.
+No catalog items match your search.
+The checklist changed elsewhere. Reload the page before saving again.
+Requirements saved.
+Could not save the checklist.
+Could not open the checklist.
+Plan each event and track what you booked, ordered and rented for it.
+Loading your events…
+No events yet
+Create an event to start planning: add the date, guests and budget, then book what you need.
+Create your first event
+Any linked orders, rentals or bookings will remain. Review them first if you need to keep this event link.
+Log in to view your events.
+Could not retrieve your events.
+Could not delete the event.
+Rental #{0}
+{0} attendees
+Unnamed item
+Booked and free dates for your equipment, services, venues and catering.
+Loading availability…
+No company profile linked
+Create your company profile to see your availability.
+Open company profile
+Nothing to show yet
+Add rental equipment, services, venues or catering to see their availability here.
+Previous month
+Today
+Next month
+Legend
+Partly booked
+Fully booked
+Booked
+Not offered
+Pending request
+This item has no available dates set yet.
+Show
+No available dates from today on.
+No rentals for this item this month: all units are free.
+No bookings for this item this month.
+Ask about availability
+e.g. 20 units from Dec 20 to Dec 22
+The selected equipment is sent with your question: just give the quantity and dates.
+Include the item, how many and the dates.
+Clear
+Checking stock for every day… this can take up to a minute
+The asked days are outlined on the calendar.
+Ask in your own words. The answer checks stock for every day and outlines those days on the calendar.
+equipment and rentals
+services, venues and catering
+Sun
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+, in your question
+Describe what you need, for example the quantity and dates.
+not offered
+Provider dashboard
+Loading your dashboard…
+Couldn't load your dashboard
+No profile is linked to your account
+Create your profile first to see your figures.
+Key figures,
+all dates
+Period for the figures
+Figures for
+From
+To
+All dates

@@ -1,0 +1,150 @@
+Quote requests (RFQ bidding)
+Bid on customers' quote requests, with AI pricing from your catalog, and negotiate.
+Rental contracts · Eventory
+Digital contracts & deposits
+Draft rental contracts, e-sign them, hold deposits and record condition at delivery and return.
+AI Seller Assistant · Eventory
+Seller assistant
+AI Condition Checker · Eventory
+Equipment condition checker
+AI Pricing Advisor · Eventory
+Dynamic pricing advisor
+AI reads demand, stock use, competitor prices and the season, and suggests rental and sale prices for each of your products.
+AI Package Builder · Eventory
+Package builder
+Rented out
+Awaiting signatures
+Equipment delivered
+Not paid yet
+Held
+Refunded
+Partly refunded
+Kept by supplier
+Preview mode: the new MockAPI project for this feature isn't created yet, so records are saved in this browser only. Other accounts on other browsers won't see them.
+This record no longer exists.
+Free cancellation up to 7 days before the start date. Cancelling within 7 days keeps 50% of the deposit.
+Cancelling within 48 hours keeps the full deposit.
+The deposit is paid when both sides sign. The balance is paid on delivery. The deposit is refunded within 7 days
+of return, minus any agreed damage or late-return charges.
+The customer returns the equipment in the condition recorded at delivery, allowing for normal wear.
+Damage or missing items are charged at repair or replacement cost, documented in the return report.
+Checking… (up to 30 s)
+Check a photo with AI
+AI suggests a rating from what's visible. You confirm the real condition.
+Photo checked by AI
+This photo doesn't seem to show equipment. Upload a clear photo of the item.
+No visible issues found.
+Use this rating
+Upload a photo of an item. The AI looks for scratches, damage and wear and suggests an initial condition rating. You review it and stay responsible for the real condition before publishing or renting.
+Product (optional)
+Any item
+Choosing the product helps the AI and lets you save the result to a tracked unit.
+Choose where to use it.
+Record on a tracked unit
+Edit the product listing
+Choose a product above to record the rating on one of its units.
+← All contracts
+the supplier
+This contract no longer exists.
+The change was not saved. Try again.
+Enter valid start and end dates.
+The end date can't be before the start date.
+Enter a deposit of 0 JOD or more.
+The deposit can't be more than the contract total.
+Fill in the cancellation policy, payment terms and rental conditions.
+Keep each section under 2000 characters.
+Type your full name to sign.
+The name is too long.
+Tick the box to confirm you agree to the contract.
+Draft saved.
+Signed and sent to the customer.
+You signed the contract. Pay the deposit to confirm the rental.
+The deposit is already paid.
+Deposit paid (simulated). The supplier holds it until the equipment is returned.
+Keep the notes under 1000 characters.
+The customer has not paid the deposit yet.
+Condition at delivery recorded. The rental is active.
+Describe the damage in the return notes to justify the deductions.
+Return recorded. The full deposit is refunded.
+Cancel this contract? This cannot be undone.
+The contract was cancelled. Any deposit paid is refunded under the cancellation policy.
+Rental agreements signed online, with the deposit, cancellation policy, payment terms and the equipment condition at delivery and return.
+Rental contracts
+My contracts
+Analyze a quote or contract
+No company profile is linked to this account.
+Log in to see your contracts.
+No contracts yet.
+They're created when you accept an offer on a
+quote request
+Draft a contract for a rental
+Rentals from Manage Rentals that don't have a contract yet. The draft copies the dates, quantity, price and deposit; you edit the terms before sending it to the customer.
+Qty
+Draft contract
+Every open rental already has a contract.
+Contracts could not be loaded. Refresh to try again.
+The contract was not created. Try again.
+Product photo
+Reviewing… (up to 30 s)
+Let AI choose the fixes
+Reset edits
+For the next photo:
+Edits
+Auto levels (colour and contrast)
+White background
+Crop to the item
+Square image
+Raise it if background is left behind; lower it if parts of the item turn white.
+Original photo
+Before
+Enhanced photo
+After
+Works best on plain backgrounds. Busy scenes need a background-removal service (not connected yet).
+Download the enhanced image
+Create a listing (Seller assistant)
+Manage products
+Equipment tracking
+Every physical item gets a QR tag. Scan it to see where it is, its condition and its rental status, and to record handover, return and maintenance.
+Smart inventory & equipment tracking
+Type or scan an asset tag.
+No QR code or barcode was found in that photo. Try a closer, sharper photo.
+The photo could not be scanned.
+Add between 1 and 50 units at a time.
+Enter where the units are stored.
+Keep the location under 80 and the notes under 300 characters.
+Some units were not saved. Refresh to see which ones exist, then try again.
+This unit no longer exists.
+Choose the rental this unit goes out for.
+Only units in stock can be handed over.
+Damaged units can't be rented out. Send it to maintenance first.
+Handed over
+This unit is not rented out.
+Enter where the unit is stored after return.
+Returned damaged: the unit is now in maintenance.
+Returned and back in stock.
+Enter the new location (up to 80 characters).
+The unit is already there.
+Moved
+Condition checked
+Only units in stock can go to maintenance.
+Sent to maintenance
+Sent to maintenance.
+Back in stock
+Back in stock.
+Receive the unit back before retiring it.
+Unit retired.
+The text is too long for a QR code tag.
+Tell us the event and the number of guests. The AI builds a package from your own products and services with an initial price. Edit anything, then publish it.
+Outdoor wedding
+Attendees
+Rental days
+Target price (JOD, optional)
+Notes (optional)
+Evening event, needs sound for speeches
+Building… (up to 30 s)
+Build a package
+Review and edit
+Package name
+Unit (JOD)
+Line
+Custom item

@@ -37,7 +37,7 @@ import {
   UiLoadMore,
   growingList,
 } from '../../../shared/ui';
-import { BookingsApi, bookingListingKey } from '../../../services/bookings-api';
+import { BookingsApi, bookingListingKey, holdsSlot } from '../../../services/bookings-api';
 import { ProductReviews } from '../../marketplace/product-details/product-reviews';
 
 export type CatalogKind = 'services' | 'venues' | 'catering';
@@ -226,9 +226,9 @@ export class ProviderCatalog {
       switchMap((result) => result.items.length
         ? from(this.bookings.list()).pipe(
             map((records) => {
-              // Approved bookings per listing: their dates are shown as booked (other dates stay open).
+              // Approved and completed bookings per listing: their dates are shown as booked (other dates stay open).
               const booked = new Map<string, string[]>();
-              for (const record of records.filter((r) => r.status === 'approved')) {
+              for (const record of records.filter(holdsSlot)) {
                 const key = bookingListingKey(record);
                 booked.set(key, [...(booked.get(key) ?? []), record.date]);
               }

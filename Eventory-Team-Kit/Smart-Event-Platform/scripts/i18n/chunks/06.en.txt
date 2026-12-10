@@ -1,0 +1,150 @@
+Rating
+Review
+Save
+Delete this review?
+This review will be deleted permanently.
+Item
+Write your review before saving.
+Choose a rating from 1 to 5.
+not owner
+Review saved.
+The review wasn't saved. Try again.
+Review deleted.
+The review wasn't deleted. Try again.
+Delete “{0}”? Past orders keep their own copy of the address.
+Your customer session changed. Sign in again before continuing.
+This product is unavailable right now.
+This product is no longer listed.
+This product is unavailable for this option.
+This item has an invalid quantity.
+This rental date range is invalid. Remove it and choose new dates.
+Stock is unverified or the rental dates are no longer available.
+Out of stock.
+This item total is unavailable.
+Information
+Checkout
+Back to cart
+Have an account?
+to use your saved details, or continue as a guest. You’ll sign in when you place the order.
+We couldn’t load checkout
+Review your current cart and delivery details before trying payment again.
+Check the highlighted contact and delivery details.
+Your purchase cart is empty
+Choose products to buy before checking out.
+Browse equipment
+Customer information
+Delivery address
+Saved address
+Enter a different address
+Checking availability…
+Continue to payment
+Order summary
+Unavailable product
+Seller #
+Product details are incomplete.
+Subtotal
+Delivery (15%)
+Each seller's delivery partner charges 15% of that seller's items.
+Return to your cart to resolve unavailable items.
+total
+Full name
+Enter your full name.
+Enter a valid phone number (7–15 digits).
+Review the unavailable items in your order before continuing.
+Your cart or prices changed. Review the updated total before continuing.
+We couldn’t open payment. Try again.
+We couldn’t verify your cart. Try again.
+Delivery is unavailable until the seller assigns an approved partner.
+The cart merge was not verified.
+Your purchases and where each one is.
+Purchase history
+Order cancelled
+Orders cancelled
+Order confirmation
+Order placed
+Review the recorded purchases and their current status below.
+Your purchase is recorded. You can track each order in My Orders.
+Review your cart
+Some items were kept because your cart changed while the order was being placed.
+Review cart
+We couldn’t load all seller orders. The order shown below is available.
+Retry seller orders
+Some linked order details are unavailable.
+Payment method
+Seller order totals
+Order adjustment
+Seller total
+Checkout summary
+Known delivery fees
+Total shown
+Recorded total
+The recorded total includes cancelled orders.
+View My Orders
+Continue shopping
+Order details
+Placed
+Check this with AI
+Track your delivery
+Refresh tracking
+Purchased items
+Delivery and payment
+View event
+Sold by
+Delivery fee
+Purchased products
+USD
+Checking your cart and order status…
+We couldn’t verify your checkout. Try again to recover your progress.
+The simulated payment failed. Try again when you’re ready.
+Creating your seller orders…
+Updating your cart…
+Your confirmed orders are saved. Retry the cart update to finish.
+One seller order could not be placed. Retry to continue with the remaining orders.
+The recorded seller order could not be verified.
+The cart update was not verified.
+The seller order response was interrupted. Check its status before continuing.
+Back to checkout
+Test payments only. No real money is charged.
+Stripe Sandbox checkout was cancelled or expired.
+Return to checkout
+Payment is still open. A declined test card can be retried on Stripe.
+Check payment and orders
+Resume Stripe Sandbox
+Cancel Sandbox attempt
+Card payment
+Connecting to Stripe…
+Card (Stripe)
+Visa, Mastercard and Amex. Stripe test mode.
+Card details
+Use test card
+Card number
+Expiry date
+MM / YY
+Security code
+CVC
+Name on card
+Test mode: don't enter a real card. Nothing typed here is sent or saved.
+Stripe is offline here, so this simulates a card payment.
+Pay the delivery partner when your order arrives.
+Card payment by Stripe
+Your order is placed only after Stripe confirms the payment. No real money is charged.
+No payment now. You pay when the order is delivered.
+Mock checkout
+No money is charged. You don’t need to enter card or banking details.
+Simulate a failed payment
+An earlier attempt needs review. Recover confirmed orders before starting another checkout.
+Processing…
+Checkout is required
+Review your cart and delivery details before placing an order.
+Enter a valid card number.
+Enter a future date as MM / YY.
+Enter the 3 or 4 digit code.
+Enter the name on the card.
+Test Customer
+Check order status
+Retry cart update
+Recover checkout
+Sign in to place order
+Pay by card with Stripe
+Place order
+Opening Stripe Sandbox…

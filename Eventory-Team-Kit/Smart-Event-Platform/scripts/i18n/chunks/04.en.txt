@@ -1,0 +1,150 @@
+Renting for just the weekend saved us a fortune. Pickup after the event was on time too.
+Omar · Irbid
+Checkout was quick and the stock check meant no surprises on the day.
+Rana · Zarqa
+We ordered for a company launch of 200 guests. Everything arrived clean and working.
+Yazan · Amman
+Easy to compare prices between companies. Delivery fee was clear before paying.
+Dana · Salt
+The seller answered all our questions and swapped one item for a bigger size. Great service.
+Hamza · Aqaba
+Booked the equipment and the photographer in one go. Planning our engagement was so much calmer.
+Sara · Madaba
+Good quality for the price. I will rent from the same company for our next family event.
+Khaled · Jerash
+Example review
+Ask several companies for a price at once
+Describe your event once and compare offers from several companies.
+Section ridge:
+Based in {0}
+Contact {0}
+Call {0}
+About {0}
+Write your message (up to {0} characters).
+{0} out of 5
+Search products and companies
+Search equipment, services and companies
+Result type
+Saw a chair, light or stage you liked? Find similar products with AI.
+Photo of the item (PNG, JPG or WebP)
+Searching for similar products. This can take about 30 seconds.
+Search again
+We think it's:
+No similar products yet
+Nothing like it is listed on Eventory yet.
+Can't find it?
+from companies
+Search across every provider on Eventory.
+Search services, venues and catering
+Services could not be loaded
+No matches
+No services, venues or catering match your search.
+Browse services
+Sort
+Recommended
+Price: low to high
+Price: high to low
+Popularity
+Filters
+Where
+All locations
+Sale or rent
+Price range (JOD)
+Maximum
+Any
+Use prices of 0 or more, with the lowest not above the highest.
+Clear all
+Show results
+Results
+No companies match your search
+Try another name or location.
+Search could not be loaded
+No exact matches
+Try changing or removing some of your filters, or search for something else.
+Clear filters
+Choose a photo first.
+The photo search failed. Try again.
+JOD / guest
+Compare products
+You
+That comment was removed.
+Your change was not saved. Try again.
+Not available right now
+No date limits set by the company.
+Delivered by a partner
+The company's delivery partner brings it. Delivery is 15% of the items, added at checkout.
+For rent
+For sale
+For sale and rent
+This quantity is no longer available. Check the current stock.
+The product was not added to your cart. Try again.
+Buying and wishlists are for customer accounts.
+Your wishlist was not updated. Try again.
+Your review was not posted. Try again.
+Event equipment
+Buy it or rent it for your event days, from companies across Jordan.
+Price range
+Prices in JOD, sale price or daily rent.
+saved
+Things you saved for later.
+The item was not removed. Try again.
+No longer available
+Its company removed this product.
+Open it to see the details.
+Found {0} similar products.
+{0} found
+for “{0}”
+Put up to {0} products side by side, then let the AI pick the best offer for your event.
+Like · {0}
+Enter a whole number from 1 to {0}.
+{0} available now
+Condition: {0}{1}
+Show {0} {1}
+{0} JOD / day
+Saved {0}
+Wrong email or password.
+Enter a valid email address.
+This account has been disabled. Contact the Eventory team.
+Your session expired. Log in again.
+Check your internet connection and try again.
+An account with this email already exists. Log in instead.
+Choose a stronger password.
+Your browser blocked the Google window. Allow pop-ups and try again.
+This sign-in method is not turned on yet.
+This email already has a password account. Log in with your password.
+Google sign-in is not allowed on this website address yet.
+Something went wrong. Check your connection and try again.
+Set up Face ID
+Log in with Face ID
+Center your face in the circle and hold still while we take a few readings.
+Look at the camera for
+seconds.
+Camera preview
+Face ID setup progress
+Face match progress
+Your scan stays in this browser and unlocks a remembered session on this device only. A photo or video can pass the camera check.
+Preparing Face ID…
+Face matched. Checking your account…
+Welcome back. Plan, buy, rent and book in one place.
+Your remembered Eventory session is locked.
+Unlock with this device
+Device verification is unavailable on this browser or device.
+Sign out completely
+Continue
+Sign out
+Face ID
+On
+Off
+After you log out, unlock Eventory on this browser with your camera.
+Use your camera to unlock Eventory on this browser after you log out.
+Remove Face ID
+Set up
+Account passkeys
+Passkeys sign you in after logout. Your device may ask for a fingerprint, face scan or PIN.
+Add a passkey
+Confirm removal
+Keep passkey
+Remove passkey
+Lock this tab
+Turn off device unlock
+Set up device unlock

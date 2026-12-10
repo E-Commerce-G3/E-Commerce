@@ -3,7 +3,7 @@ import { Component, computed, inject, type OnInit, signal } from '@angular/core'
 import type { Booking } from '../../../models/booking';
 import { AuthService } from '../../../services/auth';
 import { BookingCatalog } from '../../../services/booking-catalog';
-import { BookingsApi } from '../../../services/bookings-api';
+import { BookingsApi, ammanToday, canCompleteBooking } from '../../../services/bookings-api';
 import { BookingSummary } from '../../booking-flow/booking-summary';
 
 @Component({
@@ -29,6 +29,8 @@ export class CompanyManageBookings implements OnInit {
   protected readonly pagedOthers = pagedList(this.others, 10);
   protected readonly loading = signal(true);
   protected readonly busyId = signal<string | null>(null);
+  /** A booking can't be marked complete before its own date (Asia/Amman). */
+  protected readonly canComplete = (booking: Booking) => canCompleteBooking(booking, ammanToday());
   protected readonly error = signal('');
   protected readonly changed = signal('');
 

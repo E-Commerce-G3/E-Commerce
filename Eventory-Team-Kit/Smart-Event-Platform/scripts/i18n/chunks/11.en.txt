@@ -1,0 +1,150 @@
+Download the improved photo
+Show the original
+This photo could not be read. Try another one.
+Choose a product photo first.
+An approved delivery partner is required to save this product.
+Choose a category
+Categories could not be loaded. Try again later.
+Choose a product category.
+Offer type
+Check active rentals before you stop renting this product.
+Enter a daily price above 0 JOD.
+(optional, 0 = daily rate)
+Enter a price of 0 or more.
+Enter a whole number, 0 or more.
+Available from
+Choose the first day it can be bought or rented.
+Available until
+Choose a date on or after the start date.
+Available now
+Photo links, one per line
+Each line must be a web link (http:// or https://) or an app picture (/images/...).
+Specifications, one per line (name: value)
+e.g. Delivered and set up by our delivery partner within 48 hours.
+e.g. Late return: 5 JOD per day. Damage is charged at repair cost.
+Save product
+Approve requests, then track delivery and return.
+Out on rent
+This request changed. Refresh before approving.
+Rental availability could not be checked.
+Choose the return date.
+The return date can’t be before the start date.
+The return date can’t be in the future.
+The product couldn’t be loaded, so the early-return price can’t be worked out. Reload and try again.
+early
+The change wasn’t saved. Check your connection and try again.
+Maintain your services, venues, catering offers and packages.
+Add listing
+Loading your listings…
+No company profile is linked to this account yet, so listings can't be managed.
+Demo workspace · Changes are saved in this browser only.
+Build a package with AI
+Draft a package from your listings, then review the items and price before publishing.
+Loading listings…
+Listings could not be loaded
+Service pages
+No listings yet
+Add your first listing so customers can find and book it.
+Add
+Price per guest (JOD)
+Covered locations (comma-separated)
+Delivery areas (comma-separated)
+e.g. Amman, Zarqa, Irbid
+Choose a service category
+Categories could not be loaded.
+Service scope (what is included)
+Photo URLs, one per line
+Available dates
+Add date
+Selected dates
+Minimum guest count
+Event types, one per line
+Amenities, one per line
+Services, one per line
+Equipment, one per line
+Booking terms
+Menu items, one per line
+Package items, one per line
+Save listing
+from this demo catalog
+Confirm deletion
+Packages
+service listing
+venue listing
+catering listing
+Choose a valid calendar date.
+Enter a name and a valid non-negative price. Check any highlighted fields.
+Remove any invalid saved dates and choose replacements from the calendar.
+Enter full HTTP or HTTPS image URLs, one per line.
+Enter a positive whole guest count.
+Service categories could not be loaded. Try again later.
+Choose a service category.
+Add at least one package item.
+Listing saved.
+Listing deleted.
+The listing could not be deleted. Try again.
+The details others see about your business.
+Visible to customers
+Loading the company profile…
+Couldn't load your profile
+Your profile wasn't created during sign-up. You can create it now. It stays hidden until the admin team makes it visible.
+Basic information
+Name, type of business and location.
+Company name
+Company name is required.
+The service you offer
+Choose one category
+Categories couldn't be loaded. Reload the page.
+Choose the service you offer.
+Choosing “Delivery” moves your account to the delivery dashboard.
+Type of business
+e.g. Event organizing
+e.g. Amman
+Shown on your public page.
+Use 7 to 15 digits.
+Photos and gallery
+Full HTTP or HTTPS links.
+Logo link
+Enter a valid link.
+Cover photo link
+Gallery, one link per line
+Each line must be a valid link.
+The admin team decides whether you appear in public listings. Saving here doesn't change that.
+Save profile
+no account
+not created
+Couldn't create the company profile. If your account has more than one profile, contact the admin team.
+Check the required fields and the image links before saving.
+Company profile saved.
+The company profile wasn't saved. Check your connection and try again.
+We couldn't load your {0}. Everything else is shown below.
+Next available date: {0}
+{0} in {1}
+What do you need of {0}?
+, {0} pending {1}
+Yes: {0} of {1} {2} are free on every asked day, enough for {3}.
+Not enough: only {0} of {1} {2} are free on every asked day, and {3} were asked for ({4} short).
+No: all {0} {1} are booked on at least one of the asked days.
+{0} ({1} in stock)
+{0} of {1} free
+Showing {0} of {1}. Open {2} for the rest.
+Some of your {0} didn't load, so this list may be missing items.
+{0} {1} out of stock:
+{0}{1}. Customers can't order them.
+Order #{0} · {1} · {2} JOD
+Units sold, {0}.
+No confirmed orders {0}.
+{0} waiting for your answer.
+{0} out of stock.
+{0} {1} waiting for you.{2}
+Placed {0}
+Deliver to {0}
+{0} JOD deposit
+Partnership request sent to {0}.
+Tracked units · {0}
+{0} of {1} units in stock are tagged{2}
+Showing {0} of {1} units.
+You can mark it complete from {0}.
+Booking #{0} {1}.
+The saved status is {0}. Review it before trying another action.
+Order #{0} is {1} {2}.

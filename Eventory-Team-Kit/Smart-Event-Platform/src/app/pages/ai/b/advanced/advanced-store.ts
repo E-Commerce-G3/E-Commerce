@@ -1,8 +1,9 @@
-// Storage for the advanced features' own data (brief 22 RFQs, 23 equipment units, 24 contracts). Agent B.
+// Storage for the advanced features' own data (brief 22 RFQs, 23 equipment units, 24 contracts,
+// 26 team plans, 28 alert read state). Agent B.
 // These records belong to no teammate's resource, so they live in Ghaith's "Advanced" MockAPI project
-// (`environment.api.advanced`). The free plan allows few resources, so all three kinds share one
-// resource, `/advanced`, told apart by `recordType` (`rfq`, `contract`, `equipment-unit`), like the
-// team's `/booking-events`. Pages keep using the three resource names below.
+// (`environment.api.advanced`). The free plan allows few resources, so every kind shares one
+// resource, `/advanced`, told apart by `recordType` (`rfq`, `contract`, `equipment-unit`, `event-team`,
+// `alert-state`), like the team's `/booking-events`. Pages use the resource names below.
 // With no base URL, records are kept in this browser's localStorage and the pages say so in a banner.
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -10,7 +11,8 @@ import { Observable, catchError, defer, map, of, throwError } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 import { emptyListOn404, exactMatches } from '../../../../services/mockapi';
 
-export type AdvancedResource = 'rfqs' | 'contracts' | 'equipment-units';
+/** RFQs (22), contracts (24), equipment units (23), team plans (26) and per-customer alert read state (28). */
+export type AdvancedResource = 'rfqs' | 'contracts' | 'equipment-units' | 'event-teams' | 'alert-states';
 
 export interface StoredRecord {
   id: string;
@@ -30,6 +32,8 @@ const RECORD_TYPES: Record<AdvancedResource, string> = {
   rfqs: 'rfq',
   contracts: 'contract',
   'equipment-units': 'equipment-unit',
+  'event-teams': 'event-team',
+  'alert-states': 'alert-state',
 };
 
 function isType(record: unknown, resource: AdvancedResource): boolean {

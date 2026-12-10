@@ -1,0 +1,150 @@
+Don't do it
+Checking again and saving…
+Not done. Nothing was saved.
+Replaced by the newer details below.
+Other
+Asia/Amman
+UTC
+Concept
+Equipment list
+Why
+On Eventory now
+Share
+(over budget)
+Ways to save
+(saves about
+JOD)
+Edit any cell, then save it to one of your events.
+Start
+End
+Speaker
+Row
+start
+end
+title
+speaker
+Remove row
+Add a row
+Save to my event
+Log in and create an event first.
+Feasibility score
+Budget:
+Challenges
+Resource gaps
+Need
+Problem
+What to do
+Stock checked on your date
+(not enough)
+Safety
+Accessibility
+Risks, most serious first
+Now:
+Backup:
+Confirm the week before
+Backup equipment on Eventory
+Green score by default
+Action
+Impact
+Open
+Event
+Rent
+Buy
+New
+Good
+Fair
+Worn
+Damaged
+Maintenance
+Retired
+Draft
+Signed
+Closed
+This contract doesn't exist or isn't yours.
+The contract could not be loaded. Refresh to try again.
+Print or save as PDF
+Items and price
+Unit
+Contract total
+Security deposit
+Deducted
+Terms (editable while in draft)
+Deposit (JOD)
+Save draft
+Terms
+Check this contract with AI
+Signatures
+Demo e-signature: a typed name and the time of signing. It is not a legally binding or verified signature.
+Not signed
+Type your full name to sign
+I have read the contract and agree to its terms.
+Sign and send to customer
+Signing…
+Sign the contract
+Pay the deposit
+Deposit due:
+. Payment is simulated; no card details are collected.
+Paying…
+Pay deposit (simulated)
+Equipment condition
+At delivery
+Not recorded yet
+At return
+Record the condition at delivery
+Record the return
+Visible scratches, missing parts, cleanliness…
+Waiting for the customer to pay the deposit before delivery.
+Record delivery
+Deductions from the deposit
+Reason
+Add a deduction
+Record return and settle the deposit
+Cancel contract
+Manage rentals
+View the rental
+View the quote request
+Equipment data could not be loaded.
+. Choose a unit below and press "Apply the AI rating", or add new units with this condition.
+Find a unit
+Asset tag or scanned link
+EV-1-3-0001
+USB barcode scanners type into this box. Phones can scan the label with the camera app; the link opens this unit.
+Find
+Scan a photo of the label
+QR code for
+Hand over for rental
+Choose a rental…
+No approved rentals of this product right now.
+Note (optional)
+Hand over
+Send to maintenance
+Receive back
+Move
+Save condition
+Retire
+Stock by product
+Stock, availability and rentals come from Inventory Management and Manage Rentals. Tracked units are the tagged items registered here.
+Rented (rentals)
+Tagged
+Out
+Maint.
+QR labels
+Units handed over don't match delivered rentals
+Check
+No products yet. Add them in
+Manage Products
+Register units
+How many
+Warehouse A, shelf 3
+All units
+Filter by product
+Filter by status
+Search tag or location
+Search units
+Tag
+No units match. Register units above.
+Print labels
+QR code
+Returned
+Sale
+No company profile is linked to this account, so you can't send offers.

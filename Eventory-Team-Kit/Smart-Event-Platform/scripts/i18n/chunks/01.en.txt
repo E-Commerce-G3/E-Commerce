@@ -1,0 +1,150 @@
+Eventory
+Admin dashboard
+Dev nav
+Admin dashboard development navigation
+Public site
+Company dashboard
+Dashboard
+People
+Users
+Companies
+Catalog
+Products
+Services & venues
+Categories
+Activity
+Orders & rentals
+Bookings
+Reports & analytics
+Eventory home
+Company dashboard development navigation
+Equipment & Products
+Inventory
+Pricing advisor
+Requests
+Orders
+Rentals
+Availability
+Business
+Delivery partners
+Financial reports
+Portfolio & reviews
+Company profile
+navigation
+Workspace
+pages
+Help & contact
+Eventory site
+Log out
+Close menu
+Open menu
+Unpin sidebar
+Pin sidebar open
+Collapse sidebar
+Expand sidebar
+Delivery
+Partners
+Partner requests
+Partner companies
+Work
+Deliveries
+Earnings
+Delivery profile
+Service provider
+My services
+Provider profile
+Skip to content
+Main
+Home
+Search
+Cart
+Account menu
+Log in
+Face ID and sign-in options
+Browse
+Advanced search
+Sign up
+My account
+Account
+Profile
+Display currency
+Close search
+Search Eventory
+What are you looking for?
+What are you looking for
+Chairs, a DJ, a garden venue…
+Search in
+Services
+Quick links
+Explore
+Wishlist
+About Eventory
+One place to plan an event in Jordan: buy or rent equipment, book services, venues and catering, and manage it all from your account.
+List your business
+About
+Contact
+Test payments only
+Equipment
+Venues
+My events
+My orders
+My rentals
+My bookings
+Quote requests
+My reviews
+Plan
+Create an event
+Request quotes
+About us
+Contact us
+For businesses
+Service provider dashboard
+© {0} Eventory, Amman
+Wedding season
+Halls and gardens for the big day
+Compare venues across Jordan, check the date and book it in one place.
+Rent, don’t buy
+Party equipment for exactly your event days
+Chairs, tents, lighting and sound, with delivery already in the price.
+Rent equipment
+Menus for every guest list
+From coffee breaks to full buffets, booked with the rest of your event.
+See catering
+New on Eventory
+Plan your whole event in minutes
+Tell the AI planner about your event and get a plan, a budget and a shopping list.
+Try the AI planner
+Delivery is included in every price you see.
+Rent equipment for exactly your event days.
+New: plan your whole event with the AI planner.
+Try it
+Announcements
+Close announcements
+open() && snooze()
+Close login reminder
+Log in to keep your plans
+You're browsing as a guest.
+Save your wishlist on any device
+Track orders, rentals and bookings
+Plan events and check out faster
+Not now
+slideMs + 'ms'
+Offers on Eventory
+Show offer
+Play offers
+Pause offers
+Previous offer
+Next offer
+Log in with a customer account to add items to your cart.
+The item was not added to your cart. Try again.
+Working…
+Thinking… this can take up to 30 seconds.
+Ask me anything.
+AI assistant
+Type your message
+Close the AI assistant
+Assistant
+Shopping
+Support
+Agent
+e.g. 50 chairs for 2026-12-20 to 2026-12-21

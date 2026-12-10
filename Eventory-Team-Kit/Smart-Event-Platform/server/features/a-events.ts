@@ -209,6 +209,106 @@ const notifications: Feature = {
   },
 };
 
+const FULFILLED = new Set(['delivered', 'returned', 'returnedEarly', 'completed']);
+const DECLINED = new Set(['rejected', 'cancelled']);
+
+interface SupplierPerformance {
+  companyId: string;
+  name: string;
+  items: number;
+  spent: number;
+  fulfilled: number;
+  declined: number;
+  open: number;
+  deliveryRejections: number;
+  rating: number | null;
+}
+
+/**
+ * Brief 30: the facts of one saved event, read from the platform instead of typed in. The plan (type, guests,
+ * budget, date) comes from the event record; the spend and supplier performance from the rentals, orders and
+ * bookings linked to it; the notes from the event, the booking requests and the customer's own reviews.
+ */
+async function eventFacts(eventId: string, customer: string) {
+  const event = await eventById(eventId, customer);
+  const [linked, rentals, orders, bookings, reviews, names] = await Promise.all([
+    linkedToEvent(eventId),
+    data.rentals().catch(() => []),
+    data.orders().catch(() => []),
+    data.bookings().catch(() => []),
+    data.reviews().catch(() => []),
+    productNames(),
+  ]);
+  const ofEvent = <T extends Record<string, any>>(list: T[]) => list.filter((r) => String(r['eventId'] ?? '') === String(eventId));
+  const myReviews = (reviews as any[]).filter((r) => String(r.customerId) === customer);
+  const reviewOf = (targetType: string, targetId: unknown) =>
+    myReviews.find((r) => r.targetType === targetType && String(r.targetId) === String(targetId));
+  const perf = new Map<string, SupplierPerformance & { ratings: number[] }>();
+  for (const s of linked.suppliers) perf.set(s.companyId, { ...s, fulfilled: 0, declined: 0, open: 0, deliveryRejections: 0, rating: null, ratings: [] });
+  const notes: string[] = [];
+  const track = (companyId: unknown, status: string, delivery: any, review: any, fallbackName: string) => {
+    const key = String(companyId || 'unknown');
+    const p = perf.get(key) ?? { companyId: key, name: fallbackName, items: 0, spent: 0, fulfilled: 0, declined: 0, open: 0, deliveryRejections: 0, rating: null, ratings: [] };
+    if (FULFILLED.has(status)) p.fulfilled++;
+    else if (DECLINED.has(status)) p.declined++;
+    else p.open++;
+    if (Array.isArray(delivery?.rejected)) p.deliveryRejections += delivery.rejected.length;
+    if (review && Number(review.rating)) p.ratings.push(Number(review.rating));
+    perf.set(key, p);
+  };
+  for (const r of ofEvent(rentals as any[])) {
+    const review = reviewOf('product', r.productId);
+    track(r.companyId, r.status, r.delivery, review, r.companyId);
+    if (review?.review) notes.push(`Review of ${names.get(String(r.productId)) || 'a rented item'} (${review.rating}/5): ${String(review.review).slice(0, 200)}`);
+  }
+  for (const o of ofEvent(orders as any[])) {
+    const first = o.items?.[0];
+    const review = first ? reviewOf('product', first.productId) : undefined;
+    track(first?.companyId ?? o.companyId, o.status, o.delivery, review, first?.companyId ?? 'unknown');
+    if (review?.review) notes.push(`Review of ${first?.productName || 'a bought item'} (${review.rating}/5): ${String(review.review).slice(0, 200)}`);
+  }
+  for (const b of ofEvent(bookings as any[])) {
+    const review = reviewOf(String(b.bookingType), b.itemId);
+    track(b.providerId, b.status, null, review, b.providerId);
+    if (b.details?.notes) notes.push(`Booking note (${b.bookingType}): ${String(b.details.notes).slice(0, 200)}`);
+    if (review?.review) notes.push(`Review of the ${b.bookingType} (${review.rating}/5): ${String(review.review).slice(0, 200)}`);
+  }
+  const description = String(event.description ?? '').trim();
+  if (description) notes.unshift(`Event description: ${description.slice(0, 400)}`);
+  const suppliers: SupplierPerformance[] = [...perf.values()].map(({ ratings, ...p }) => ({
+    ...p,
+    // Show names, never raw ids (dashboard rule): a supplier with no company record is labelled as such.
+    name: p.name && p.name !== p.companyId ? p.name : 'Supplier no longer listed',
+    rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
+  }));
+  const guests = Number(event.attendees);
+  const budget = Number(event.budget);
+  return {
+    event: {
+      id: String(event.id),
+      name: String(event.name ?? ''),
+      type: String(event.type ?? ''),
+      guests: Number.isInteger(guests) && guests > 0 ? guests : null,
+      budget: Number.isFinite(budget) && budget > 0 ? budget : null,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(event.date ?? '')) ? String(event.date) : '',
+    },
+    recordedSpend: linked.spent,
+    suppliers,
+    notes: notes.slice(0, 12),
+  };
+}
+
+const postEventFacts: Feature = {
+  brief: [30],
+  name: 'post-event-facts',
+  async handle(body) {
+    const id = customerId(body);
+    const eventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
+    if (!eventId) bad('Choose one of your events.');
+    return eventFacts(eventId, id);
+  },
+};
+
 const postEvent: Feature = {
   brief: [30],
   name: 'post-event-report',
@@ -220,13 +320,21 @@ const postEvent: Feature = {
     const rating = int(a.rating, 'a satisfaction rating', { required: true, min: 1, max: 5 })!;
     const wentWell = text(a.wentWell, 'what went well', { required: false, max: 1000 });
     const wentWrong = text(a.wentWrong, 'what went wrong', { required: false, max: 1000 });
-    const metrics = reportMetrics({ plannedGuests: event.guests, actualGuests, budget: event.budget ?? null, actualSpend, rating });
-    // With a saved event, add the suppliers that were really booked for it.
-    let suppliers: { name: string; items: number; spent: number }[] = [];
+    // With a saved event, the plan, the suppliers, their performance and the notes come from the platform.
+    let suppliers: SupplierPerformance[] = [];
+    let notes: string[] = [];
+    let recordedSpend: number | null = null;
     if (typeof body.eventId === 'string' && body.eventId) {
-      await eventById(body.eventId, typeof body.customerId === 'string' ? body.customerId : undefined);
-      suppliers = (await linkedToEvent(body.eventId)).suppliers.map(({ name, items, spent }) => ({ name, items, spent }));
+      const facts = await eventFacts(body.eventId, customerId(body));
+      if (facts.event.guests) event.guests = facts.event.guests;
+      if (facts.event.budget) event.budget = facts.event.budget;
+      if (facts.event.type) event.type = facts.event.type;
+      if (facts.event.date) event.date = facts.event.date;
+      suppliers = facts.suppliers;
+      notes = facts.notes;
+      recordedSpend = facts.recordedSpend;
     }
+    const metrics = reportMetrics({ plannedGuests: event.guests, actualGuests, budget: event.budget ?? null, actualSpend, rating });
     const report = await askJson<{ summary: string; highlights: string[]; issues: string[]; lessons: string[]; nextTime: string[] }>(
       [
         {
@@ -235,7 +343,7 @@ const postEvent: Feature = {
             'You write short post-event reports. Judge the event from the numbers and the organiser notes; quote the exact numbers given and never invent new ones. ' +
             `${MONEY} ${JSON_ONLY} Shape: {"summary": string (3 sentences), "highlights": [string] (2-4), "issues": [string] (0-4), "lessons": [string] (2-4), "nextTime": [string] (3-5 concrete actions for the next event)}`,
         },
-        { role: 'user', content: `${describeEvent(event)}\nActual guests: ${actualGuests}\nActual spend: ${actualSpend} JOD\nSatisfaction: ${rating}/5\nMetrics: ${JSON.stringify(metrics)}\nSuppliers: ${JSON.stringify(suppliers)}\nWent well: ${wentWell || '-'}\nWent wrong: ${wentWrong || '-'}` },
+        { role: 'user', content: `${describeEvent(event)}\nActual guests: ${actualGuests}\nActual spend: ${actualSpend} JOD\nSatisfaction: ${rating}/5\nMetrics: ${JSON.stringify(metrics)}\nRecorded on Eventory for this event: ${recordedSpend ?? 'not linked'} JOD\nSuppliers (fulfilled/declined/open records, delivery rejections, the customer's rating): ${JSON.stringify(suppliers)}\nCustomer notes and reviews: ${JSON.stringify(notes)}\nWent well: ${wentWell || '-'}\nWent wrong: ${wentWrong || '-'}` },
       ],
       { model: MODELS.agent, maxTokens: 3000 },
     );
@@ -243,6 +351,8 @@ const postEvent: Feature = {
     return {
       metrics: { ...metrics, plannedGuests: event.guests, actualGuests, budget: event.budget ?? null, actualSpend, rating },
       suppliers,
+      notes,
+      recordedSpend,
       summary: report.summary ?? '',
       highlights: list(report.highlights, 4),
       issues: list(report.issues, 4),
@@ -303,4 +413,4 @@ const teamPlan: Feature = {
   },
 };
 
-export default [dashboard, multiEvent, notifications, postEvent, teamPlan];
+export default [dashboard, multiEvent, notifications, postEventFacts, postEvent, teamPlan];

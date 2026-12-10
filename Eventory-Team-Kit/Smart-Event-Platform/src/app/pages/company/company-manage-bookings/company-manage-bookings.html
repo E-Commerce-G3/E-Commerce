@@ -58,7 +58,11 @@
                 @if (booking.status === 'approved') {
                   <div class="decide">
                     <button class="btn btn-outline btn-sm" type="button" (click)="changeStatus(booking, 'cancelled')" [disabled]="!!busyId()">Cancel booking</button>
-                    <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'completed')" [disabled]="!!busyId()">Mark complete</button>
+                    @if (canComplete(booking)) {
+                      <button class="btn btn-dark btn-sm" type="button" (click)="changeStatus(booking, 'completed')" [disabled]="!!busyId()">Mark complete</button>
+                    } @else {
+                      <span class="body-meta">You can mark it complete from {{ booking.date }}.</span>
+                    }
                   </div>
                 }
               </app-booking-summary>

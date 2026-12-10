@@ -14,7 +14,7 @@ import { CURRENCIES, LocaleService, LocaleSwitcher, MoneyPipe, RATES_NOTE } from
       </ui-page-header>
       <div class="card ai-result stack-3">
         <app-locale-switcher />
-        <p class="body-meta">English is the only language for now; Arabic is planned. {{ note }}</p>
+        <p class="body-meta">Eventory is available in English, Arabic and Russian. {{ note }}</p>
       </div>
       <div class="card ai-result stack-3">
         <h2>Example: a chair that rents for 2 JOD a day</h2>

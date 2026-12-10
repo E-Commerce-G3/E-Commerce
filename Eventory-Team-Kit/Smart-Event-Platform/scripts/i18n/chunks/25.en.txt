@@ -1,0 +1,150 @@
+Product
+Venue
+not owner
+Sign in to view your orders
+Sign in
+We couldn’t load your orders
+Some orders couldn’t be shown because their details are incomplete.
+Order details unavailable
+No orders yet
+Once you place an order, it will appear here.
+Search and sort orders
+Search orders
+Order number or product name
+Sort by date
+Newest first
+Oldest first
+No matching orders
+Try a different search or status.
+Date unavailable
+Status unavailable
+Total unavailable
+View details for order #
+Sign in to view your order
+Order not found
+Check the order link or open My Orders.
+Order unavailable
+This order can’t be opened with the current account.
+The saved order is incomplete.
+We couldn’t load your order
+Check the order link or choose an order from your history.
+Awaiting confirmation
+Bearer
+d MMM y
+Order #{0} placed
+Full
+Current
+Past
+Rental period
+Not scheduled
+incl. deposit
+View details of rental #
+No current rentals
+Rent chairs, lights, sound and more for your next event.
+No past rentals yet
+Finished, rejected and cancelled rentals appear here.
+Accept the contract and deposit terms first.
+We couldn't send your request. Check your connection and try again.
+Rental confirmation
+We couldn't load this rental
+Rental not found
+We couldn't find a rental with this number.
+Go to My Rentals
+Rental request sent
+Your rental
+Rental number
+Rented equipment
+The product name appears when the Products API can be reached.
+Price details
+Rental subtotal
+View rental details
+This rental doesn't exist or isn't on your account.
+Not scheduled yet
+Delivery and return
+Company details unavailable.
+(adjusted for early return)
+Some product or company details couldn't be loaded.
+{0} left
+This rental was due back on {0}. Please return the equipment or contact the company.
+· used {0} (returned early)
+Qty {0} · {1}
+This listing is unavailable
+Browse {0}
+d MMM
+Loading delivery providers…
+Company profile unavailable
+This page needs one company profile linked to your account.
+We couldn't load delivery providers
+Your partnerships
+Requested
+Partner
+Waiting for answer
+No partnerships yet
+Send a request to a delivery provider below.
+No delivery providers available
+Check back soon.
+Request sent
+Request partnership
+Inventory needs one company profile linked to your account.
+Loading inventory…
+We couldn’t load inventory
+Stock needs the catalog, orders and rentals. Try again to load all three.
+Some inventory data is incomplete. Available totals exclude unverified products.
+No inventory yet
+Add products to your catalog and their stock shows up here.
+Add products
+product exceeds
+products exceed
+Inventory summary
+Product stock
+Future reservations: the most units booked at once by rentals starting after today.
+Filter by stock status
+Filter and sort
+Lowest availability
+Highest total stock
+Inventory table
+Total stock
+Committed
+Rented
+Future reservations
+Tracked units
+tagged
+Track units
+Stock pages
+Order management needs one company profile linked to your account.
+Loading company orders…
+Purchase orders for your products will appear here. Keep your catalog up to date to get your first order.
+Filter orders
+Order number, customer or product
+No orders match these filters
+Incomplete order
+Reject order
+Confirm cancellation
+This releases its committed stock.
+Keep order
+Checking and updating this order…
+The saved order details are incomplete. Its status can't be updated here.
+Create your company profile before adding products.
+Products couldn't be loaded
+Add your first product to start selling or renting it.
+You can add products once a delivery partner accepts your request.
+Add your first product
+Your prices in JOD. Customers also pay a 15% delivery fee at checkout.
+Sale (JOD)
+Daily / weekly (JOD)
+Loading rentals…
+We couldn't load your rentals
+This account has no company profile yet. Create it to start renting out equipment.
+Overdue
+free
+Only
+None free
+Send out for delivery
+Record return
+Check condition
+Return
+No rentals here
+No rentals yet
+No rentals have this status. Try another filter.
+Rental requests for your equipment will appear here.
+Show all rentals

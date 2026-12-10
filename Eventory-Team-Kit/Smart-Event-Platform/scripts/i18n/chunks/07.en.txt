@@ -1,0 +1,150 @@
+Checking the Stripe payment and orders…
+Unverified Stripe address.
+Stripe Sandbox could not be reached. Check this attempt again.
+Stripe Sandbox could not be verified. Check this attempt before paying again.
+VISA
+Mastercard
+AMEX
+Your customer session ended.
+Bearer
+Missing anything for your event?
+Not sure what you need?
+Eventory AI looks at your cart and suggests what usually goes with it, with real prices and stock.
+Describe your event and Eventory AI finds real equipment you can add here.
+Hide
+Get suggestions
+You're not logged in: what you add stays in this browser until you
+log in
+Cart suggestions
+e.g. What else do I need for 120 guests on 2026-12-20?
+Pick a question or ask your own. I already know what is in your cart.
+Describe your event (type, guests, dates, budget) or the items you need.
+AI suggestions can be wrong. Check the price and stock on each card before you add it.
+Open the full assistant
+Suggest add-ons for my cart under 200 JOD
+Is my cart enough for an event of 100 guests?
+Your cart
+We couldn’t load your cart
+Refresh cart
+Your cart is empty
+Find equipment and supplies for your next event.
+Purchases
+Rental selection
+d MMM y
+to
+Rental estimate
+Rental checkout
+At checkout
+Update or remove unavailable items to continue.
+Check out
+Each seller's delivery partner adds 15% at checkout. Payments are test only.
+Eventory partner
+per day
+Update
+unavailable product
+Item added to your cart.
+The item was added, but the cart did not refresh. Refresh your cart to see it.
+This item was already removed from your cart.
+This product is currently unavailable.
+Quantity updated.
+Item removed from your cart.
+Cannot edit a different customer’s cart.
+Availability changed. Review your cart before checking out.
+We couldn’t finish that action. Refresh your cart and try again.
+Available from {0}.
+No longer available (until {0}).
+These dates are outside the product's availability ({0}).
+Only {0} available. Update the quantity or remove this item.
+Orders already placed: {0}.
+Qty {0}
+· {0} each
+Order #{0}
+Qty {0} · {1} each
+· {0} USD
+Demo rate 1 JOD = {0} USD.
+· {0} USD (demo rate 1 JOD = {1} USD)
+{0} each
+Delivery {0}
+What else do I need with {0}?
+Subtotal · {0} {1}
+{0} available
+Quantity {0}
+rent {0} to {1}
+Only {0} available for this item.
+Previous two weeks
+Next two weeks
+day
+Enough for your quantity
+Fewer left than you want
+not available
+fully booked
+Equipment you rented, with delivery and return dates.
+Couldn't load this product
+Check your connection, then reload the page.
+Couldn't load your account
+Sign in again, then come back to this page.
+Nothing to check out
+This checkout link is missing details or has expired. Choose your dates and quantity again.
+Change dates or quantity
+Review your rental
+Your details
+Edit in My Profile
+Fill in the delivery address.
+Link this rental to one of your events (optional)
+No event
+Contract and deposit
+Step before confirming
+Refundable deposit
+Rental and delivery
+Deposit:
+Cancellation:
+this rental starts within 7 days, so cancelling keeps part or all of the deposit.
+Condition:
+the equipment's condition is recorded at delivery and at return. Normal wear is fine.
+Hide full terms
+Read full terms
+Cancellation policy
+Payment terms
+Rental conditions
+Accept the contract terms to confirm your rental.
+Cost
+(refundable)
+Confirming…
+Confirm and pay
+Test card payment. The company reviews your request before delivery.
+Your account changed. Sign in to continue.
+This rental payment needs review.
+The rental price changed. Review the updated amount before confirming.
+The rental response could not be verified.
+Eventory seller
+The company reviews your request and approves or rejects it. Nothing is charged until then.
+The company approved your request. They will contact you about delivery.
+The company could not accept this request. Try other dates or another company.
+The equipment is with you. Return it by the end date.
+The equipment was returned. Your deposit is refunded after the company checks it.
+The equipment was returned early. You pay only for the days you used.
+This rental was cancelled.
+Mock payment recorded. The company will review your rental.
+AI advisor
+your dates and quantity
+the defaults below
+Working out both costs. This can take up to a minute…
+This product isn't sold, so renting is the only option.
+See buying options
+Set how often you rent, then compare. Nothing is booked.
+this item
+Enter 1 to 365 days.
+Enter 1 to 365.
+Enter 1 to 10.
+Rental details
+Product not found
+We couldn't find a product with this link.
+Delivered and collected by the company's delivery partner
+About this item
+Delivery:
+Returns:
+Additional fees:
+A 15% delivery fee and a refundable deposit are added at checkout.
+Not sure it's free on your dates? Ask AI
+Already booked
+Not available for rent
