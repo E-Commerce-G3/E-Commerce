@@ -3,6 +3,7 @@ import { FirebaseError } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AccountRecord, AuthService } from './auth';
+import { CameraFaceId } from './camera-face-id';
 import { CompanyRegistrationApi } from './company-registration-api';
 import { DeviceUnlock } from './device-unlock';
 import { UsersApi } from './users-api';
@@ -58,6 +59,7 @@ const account: AccountRecord = {
 
 describe('remembered Firebase session device unlock', () => {
   let auth: AuthService;
+  let faceId: CameraFaceId;
   let user: User;
   let ids: Map<string, string>;
   let liveAccount: AccountRecord | null;
@@ -94,9 +96,12 @@ describe('remembered Firebase session device unlock', () => {
       { provide: CompanyRegistrationApi, useValue: {} },
     ] });
     auth = TestBed.inject(AuthService);
+    faceId = TestBed.inject(CameraFaceId);
   });
 
   afterEach(() => {
+    faceId.remove('alice');
+    faceId.clearLock('alice');
     TestBed.resetTestingModule();
     vi.unstubAllGlobals();
   });
@@ -186,5 +191,46 @@ describe('remembered Firebase session device unlock', () => {
     await auth.disableDeviceUnlock(signal());
     expect(device.disable).toHaveBeenCalledWith('alice');
     expect(ids.has('alice')).toBe(false);
+  });
+
+  async function lockWithFaceId() {
+    const samples = Array.from({ length: 9 }, () => Array<number>(128).fill(0));
+    await auth.unlockRememberedSession(signal());
+    faceId.save('alice', samples);
+    expect(await auth.logout()).toBe(true);
+    expect(auth.currentUser()).toBeNull();
+    expect(auth.faceIdLoginAvailable()).toBe(true);
+    return samples;
+  }
+
+  it('keeps Firebase signed in while locked and checks live access before opening the session', async () => {
+    const samples = await lockWithFaceId();
+    expect(firebase.auth.currentUser).toBe(user);
+    const verify = vi.fn().mockResolvedValue(true);
+    expect(await auth.unlockWithFaceId(verify, signal())).toEqual({ user, account, isAdmin: false });
+    expect(verify).toHaveBeenCalledWith(samples);
+    expect(user.getIdToken).toHaveBeenCalledWith(true);
+    expect(auth.currentUser()).toBe(user);
+  });
+
+  it('refuses Face ID when the user changes during the scan', async () => {
+    await lockWithFaceId();
+    await expect(auth.unlockWithFaceId(async () => {
+      setUser(makeUser('bob'));
+      return true;
+    }, signal())).rejects.toThrow(/session ended or changed/i);
+  });
+
+  it('refuses Face ID after complete sign-out or while the account is suspended', async () => {
+    await lockWithFaceId();
+    liveAccount = { ...account, status: 'suspended' };
+    const verify = vi.fn().mockResolvedValue(true);
+    await expect(auth.unlockWithFaceId(verify, signal())).rejects.toThrow(/suspended/i);
+    expect(auth.currentUser()).toBeNull();
+
+    await auth.signOut();
+    verify.mockClear();
+    await expect(auth.unlockWithFaceId(verify, signal())).rejects.toThrow(/no remembered/i);
+    expect(verify).not.toHaveBeenCalled();
   });
 });

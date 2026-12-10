@@ -3,9 +3,12 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import type { User } from 'firebase/auth';
 import { of } from 'rxjs';
+import { afterEach, vi } from 'vitest';
 import { AuthService, type RegistrationResult } from '../../../services/auth';
 import { CategoryService } from '../../../services/categories-api';
 import { Register } from './register';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const CUSTOMER_RESULT: RegistrationResult = {
   status: 'active',
@@ -138,17 +141,34 @@ describe('Register page', () => {
     expect(page(fixture).textContent).toContain('Password strength: strong');
   });
 
-  it('registers a customer in two steps and signs them in', async () => {
+  it('offers Face ID before and after creating a customer account', async () => {
+    vi.stubGlobal('isSecureContext', true);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, mediaDevices: { getUserMedia: vi.fn() } });
     const { fixture, auth, navigate } = await setup();
     auth.register.mockResolvedValue(CUSTOMER_RESULT);
     await press(fixture, 'Next');
+    const choice = page(fixture).querySelector<HTMLInputElement>('[aria-describedby="register-face-hint"]');
+    expect(choice?.disabled).toBe(false);
     await fillDetails(fixture);
     await press(fixture, 'Create account');
 
     expect(auth.register).toHaveBeenCalledWith(
       expect.objectContaining({ accountType: 'customer', email: 'sara@example.com', password: 'Event2026x' }),
     );
+    expect(page(fixture).textContent).toContain('Your account is ready');
+    expect(page(fixture).textContent).toContain('Set up Face ID');
+    expect(navigate).not.toHaveBeenCalled();
+    await press(fixture, 'Continue without Face ID');
     expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('shows the Face ID choice and explains camera restrictions on an insecure connection', async () => {
+    vi.stubGlobal('isSecureContext', false);
+    const { fixture } = await setup();
+    await press(fixture, 'Next');
+    const choice = page(fixture).querySelector<HTMLInputElement>('[aria-describedby="register-face-hint"]');
+    expect(choice?.disabled).toBe(true);
+    expect(page(fixture).textContent).toContain('Open Eventory over HTTPS or localhost');
   });
 
   it('requires a phone for a company and shows the admin review message', async () => {

@@ -37,8 +37,8 @@ export class Session {
   }
 
   async signOut(): Promise<void> {
-    await (await this.authService()).signOut();
-    await this.router.navigateByUrl('/');
+    const locked = await (await this.authService()).logout();
+    await this.router.navigateByUrl(locked ? '/login' : '/');
   }
 
   private authService(): Promise<AuthService> {

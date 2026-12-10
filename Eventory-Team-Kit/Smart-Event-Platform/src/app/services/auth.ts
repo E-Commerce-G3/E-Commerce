@@ -17,6 +17,7 @@ import {
 } from 'firebase/auth';
 import { type Database, get, ref, serverTimestamp, set } from 'firebase/database';
 import { firstValueFrom } from 'rxjs';
+import { CameraFaceId, CameraFaceIdError, type FaceDescriptor } from './camera-face-id';
 import { CompaniesApi } from './companies-api';
 import { CompanyRegistrationApi } from './company-registration-api';
 import { DeviceUnlock } from './device-unlock';
@@ -68,6 +69,7 @@ export interface Registration {
   phone?: string;
   companyName?: string;
   companyDetails?: CompanyDetails;
+  setUpFaceId?: boolean;
 }
 
 /** Registration for a user who already signed in with Google but has no Eventory account yet. */
@@ -124,6 +126,7 @@ export class AuthService {
   private readonly usersApi = inject(UsersApi);
   private readonly companyRegistrationApi = inject(CompanyRegistrationApi);
   private readonly deviceUnlock = inject(DeviceUnlock);
+  private readonly faceId = inject(CameraFaceId);
   private readonly user = signal<User | null>(null);
   private readonly account = signal<AccountRecord | null>(null);
   private readonly admin = signal(false);
@@ -137,8 +140,20 @@ export class AuthService {
     const user = this.user();
     return !!user && this.isDeviceLocked(user);
   });
+  readonly faceIdLoginAvailable = computed(() => {
+    const user = this.user();
+    return !!user && !!this.faceId.lockId(user.uid) && !!this.faceId.enrollment(user.uid);
+  });
   readonly currentUser = computed(() => this.deviceLocked() ? null : this.user());
   readonly currentUid = computed(() => this.currentUser()?.uid ?? null);
+  readonly faceIdEnabled = computed(() => {
+    const uid = this.currentUid();
+    return !!uid && !!this.faceId.enrollment(uid);
+  });
+  readonly faceIdSetupRequested = computed(() => {
+    const uid = this.currentUid();
+    return !!uid && this.faceId.setupRequested(uid);
+  });
   /** The signed-in user's RTDB account record (type, status, name), or null. */
   readonly profile = computed(() => this.currentUser() ? this.account() : null);
   readonly role = computed<AccountRole | null>(() => {
@@ -170,7 +185,8 @@ export class AuthService {
   }
 
   private isDeviceLocked(user: User): boolean {
-    return this.unlockedUser() !== user && !!this.deviceUnlock.credentialId(user.uid);
+    return !!this.faceId.lockId(user.uid) ||
+      (this.unlockedUser() !== user && !!this.deviceUnlock.credentialId(user.uid));
   }
 
   async readAccount(uid: string): Promise<AccountRecord | null> {
@@ -242,6 +258,53 @@ export class AuthService {
     return access;
   }
 
+  async enrollFaceId(capture: () => Promise<FaceDescriptor[]>, signal: AbortSignal): Promise<void> {
+    const user = await this.ready();
+    if (!user) throw new AccountAccessError('Log in before setting up Face ID.');
+    await this.liveDeviceAccess(user, signal);
+    const { authTime } = await user.getIdTokenResult();
+    const verifiedAt = Date.parse(authTime);
+    if (!Number.isFinite(verifiedAt) || Date.now() - verifiedAt >= 5 * 60_000) {
+      throw new AccountAccessError('Sign out completely and log in again before setting up Face ID.');
+    }
+    signal.throwIfAborted();
+    const descriptors = await capture();
+    await this.liveDeviceAccess(user, signal);
+    if (this.isDeviceLocked(user)) throw new AccountAccessError('Log in again before setting up Face ID.');
+    this.faceId.save(user.uid, descriptors);
+    this.dismissFaceIdSetup();
+  }
+
+  async unlockWithFaceId(verify: (reference: FaceDescriptor[]) => Promise<boolean>,
+    signal: AbortSignal): Promise<SessionAccess> {
+    const user = await this.rememberedSession();
+    const lock = user && this.faceId.lockId(user.uid);
+    const enrollment = user && this.faceId.enrollment(user.uid);
+    const reference = enrollment && this.faceId.descriptors(enrollment);
+    if (!user || !lock || !reference) {
+      throw new AccountAccessError('There’s no remembered Face ID session. Log in with your password or Google.');
+    }
+    if (!await verify(reference)) {
+      throw new CameraFaceIdError('Face ID couldn’t confirm a match for five seconds. Try again or use your password.');
+    }
+    const access = await this.liveDeviceAccess(user, signal);
+    if (this.faceId.lockId(user.uid) !== lock || this.faceId.enrollment(user.uid) !== enrollment) {
+      throw new AccountAccessError('Your Face ID session changed. Log in again.');
+    }
+    this.openSession(access);
+    return access;
+  }
+
+  removeFaceId(): void {
+    const uid = this.currentUid();
+    if (uid) this.faceId.remove(uid);
+  }
+
+  dismissFaceIdSetup(): void {
+    const uid = this.currentUid();
+    if (uid && this.faceId.setupRequested(uid)) this.faceId.setSetupRequested(uid, false);
+  }
+
   lockDeviceSession(): void {
     if (this.deviceUnlockEnabled()) this.unlockedUser.set(null);
   }
@@ -309,17 +372,30 @@ export class AuthService {
     }
   }
 
-  signOut(): Promise<void> {
+  async signOut(): Promise<void> {
+    const uid = this.auth.currentUser?.uid;
+    await signOut(this.auth);
+    if (uid) this.faceId.clearLock(uid);
     this.unlockedUser.set(null);
-    return signOut(this.auth);
   }
 
   login(email: string, password: string): Promise<SessionAccess> {
     return this.signIn(email, password);
   }
 
-  logout(): Promise<void> {
-    return this.signOut();
+  async logout(): Promise<boolean> {
+    const user = await this.ready();
+    if (user && this.faceId.enrollment(user.uid)) {
+      try {
+        this.faceId.lock(user.uid);
+        this.unlockedUser.set(null);
+        return true;
+      } catch (error) {
+        if (!(error instanceof CameraFaceIdError)) throw error;
+      }
+    }
+    await this.signOut();
+    return false;
   }
 
   /**
@@ -543,9 +619,17 @@ export class AuthService {
 
       keepSession = account.status === 'active';
       if (keepSession) {
+        this.faceId.clearLock(user.uid);
         this.unlockedUser.set(user);
         // The sign-in listener read the profile before the account record existed.
         await this.loadProfile(user);
+      } else if (account.status === 'pending' && input.setUpFaceId) {
+        try {
+          this.faceId.setSetupRequested(user.uid, true);
+        } catch (error) {
+          if (!(error instanceof CameraFaceIdError)) throw error;
+          // Browser storage can be unavailable. This cannot undo a completed registration.
+        }
       }
       return { status: account.status, profileSynced, companyProfile, signedIn: keepSession };
     } finally {
@@ -580,5 +664,6 @@ export class AuthService {
     this.account.set(access.account);
     this.admin.set(access.isAdmin);
     this.unlockedUser.set(access.user);
+    this.faceId.clearLock(access.user.uid);
   }
 }

@@ -16,17 +16,17 @@
     }
 
     @if (deviceLocked()) {
-      <p class="banner" role="status">Your remembered Eventory session is locked in this tab.</p>
+      <p class="banner" role="status">Your remembered Eventory session is locked.</p>
       <div class="session-actions" [attr.aria-busy]="deviceBusy()">
-        @if (deviceAvailable()) {
+        @if (deviceUnlockEnabled() && deviceAvailable()) {
           <button class="button button-primary" type="button" [disabled]="deviceBusy()" (click)="unlockDevice()">
             Unlock with this device
           </button>
-        } @else if (deviceAvailable() === false) {
+        } @else if (deviceUnlockEnabled() && deviceAvailable() === false) {
           <p class="field-hint">Device verification is unavailable on this browser or device.</p>
         }
-        <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="signOut()">
-          Use another sign-in method
+        <button class="link-button" type="button" [disabled]="busy() || deviceBusy()" (click)="signOut(true)">
+          Sign out completely
         </button>
       </div>
     } @else if (currentUser() && !busy()) {
@@ -34,7 +34,23 @@
       <div class="session-actions">
         <button class="button button-primary" type="button" [disabled]="deviceBusy()" (click)="continueSession()">Continue</button>
         <button class="button button-outline" type="button" [disabled]="deviceBusy()" (click)="signOut()">Sign out</button>
+        @if (faceIdEnabled()) {
+          <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="signOut(true)">Sign out completely</button>
+        }
       </div>
+      <section class="session-actions face-settings" aria-label="Camera Face ID">
+        @if (faceIdEnabled()) {
+          <p class="field-hint">Face ID is on for this browser.</p>
+          <button class="link-button" type="button" [disabled]="deviceBusy()" (click)="removeFaceId()">Remove Face ID</button>
+        } @else {
+          <button class="button button-outline" type="button" [disabled]="deviceBusy() || !!cameraIssue"
+            [attr.aria-describedby]="cameraIssue ? 'login-face-camera-hint' : null"
+            (click)="openFaceCapture('enroll')">Set up Face ID</button>
+          @if (cameraIssue) {
+            <p id="login-face-camera-hint" class="field-hint">{{ cameraIssue }}</p>
+          }
+        }
+      </section>
       @if (passkeyAvailable()) {
         <section class="session-actions" aria-label="Account passkeys">
           <p class="field-hint">Passkeys sign you in after logout. Your device may ask for a fingerprint, face scan or PIN.</p>
@@ -62,7 +78,8 @@
           <p class="field-hint">Device verification is unavailable on this browser or device.</p>
         }
       </div>
-    } @else {
+    }
+    @if (!currentUser() || busy()) {
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()" novalidate>
         <div class="field">
           <label for="login-email">Email</label>
@@ -94,33 +111,46 @@
 
       <p class="divider">or</p>
 
-      @if (passkeyAvailable()) {
-        <button class="button button-outline" type="button" [disabled]="busy() || deviceBusy()" (click)="loginWithPasskey()">
-          Sign in with a passkey
-        </button>
-      } @else if (!passkeySupported) {
-        <p class="field-hint">Passkeys are unavailable in this browser. Use your password or Google to log in.</p>
-      } @else if (passkeyAvailable() === false) {
-        <p class="field-hint">Passkey sign-in is currently unavailable. Use your password or Google to log in.</p>
-      }
+      <div class="alt">
+        <button class="button button-outline" type="button"
+          [disabled]="busy() || deviceBusy() || !!cameraIssue || !faceIdLoginAvailable()"
+          [attr.aria-describedby]="cameraIssue || !faceIdLoginAvailable() ? 'login-face-hint' : null"
+          (click)="openFaceCapture('verify')">Log in with Face ID</button>
+        @if (cameraIssue || !faceIdLoginAvailable()) {
+          <p id="login-face-hint" class="field-hint">{{ cameraIssue || 'Set up Face ID after signing in, then use Log out to lock this browser.' }}</p>
+        }
 
-      <button class="button button-outline" type="button" [disabled]="busy() || deviceBusy()" (click)="loginWithGoogle()">
-        <svg class="google-logo" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7Z" />
-          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z" />
-          <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z" />
-          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9Z" />
-        </svg>
-        Continue with Google
-      </button>
+        @if (!deviceLocked() && passkeyAvailable()) {
+          <button class="button button-outline" type="button" [disabled]="busy() || deviceBusy()" (click)="loginWithPasskey()">
+            Sign in with a passkey
+          </button>
+        } @else if (!deviceLocked() && !passkeySupported) {
+          <p class="field-hint">Passkeys are unavailable in this browser. Use your password or Google to log in.</p>
+        } @else if (!deviceLocked() && passkeyAvailable() === false) {
+          <p class="field-hint">Passkey sign-in is currently unavailable. Use your password or Google to log in.</p>
+        }
+
+        <button class="button button-outline" type="button" [disabled]="busy() || deviceBusy()" (click)="loginWithGoogle()">
+          <svg class="google-logo" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7Z" />
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z" />
+            <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z" />
+            <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9Z" />
+          </svg>
+          Continue with Google
+        </button>
+      </div>
 
       <p class="auth-switch">New here? <a routerLink="/register">Create an account</a></p>
     }
     @if (deviceBusy()) {
       <button class="button button-outline" type="button" (click)="cancelDeviceAction()">Cancel device verification</button>
     }
-    @if (deviceLocked() || (currentUser() && (deviceAvailable() || deviceUnlockEnabled()))) {
+    @if (deviceUnlockEnabled() || (currentUser() && deviceAvailable())) {
       <p class="field-hint">This optional browser lock uses your device’s fingerprint, face or PIN to unlock a remembered Firebase session. Full sign-out requires your normal login again.</p>
     }
   </div>
 </section>
+@if (faceCapture(); as mode) {
+  <app-face-capture [mode]="mode" (completed)="finishFaceCapture($event)" (cancelled)="faceCapture.set(null)" />
+}

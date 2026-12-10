@@ -329,3 +329,18 @@ Requested by Ahmad (P1). Full browser audit against the brief and the delivery a
 | `pages/admin/admin-dashboard-home/admin-dashboard-home.html`, `.ts` | Ruaa (P7) | New "Contact messages" panel: the 10 latest Contact Us messages, read through the existing `ContactMessageService`. No API change. |
 | `pages/company/company-manage-products/company-manage-products.html`, `.css` | Saif (P4) | The product name and thumbnail share one flex wrapper, and the actions cell is no longer `display: flex`. Long names no longer overlap the Offer column. |
 | `services/booking-events-client.ts`, new `booking-events-client.spec.ts` | Abdallah (P3) | Timeouts and network errors show a readable message instead of "signal timed out". Writes ask the user to check their bookings or events before retrying. Successful responses are unchanged. |
+
+## Camera Face ID (2026-12-10)
+
+| Files | Responsible member | Change and compatibility |
+|---|---|---|
+| `angular.json`, `package.json`, `package-lock.json` | Ahmad (P1, integration) | Install the camera model package and serve its three models with the Angular build. |
+| `src/app/pages/auth/face-capture.ts`, `src/app/services/camera-face-id.ts`, `camera-face-id.spec.ts` | Abdallah (P3) | Camera enrollment and a five-second face match. The browser stores descriptors for the current account locally. |
+| `src/app/pages/auth/login/login.html`, `login.ts`, `login.spec.ts` | Abdallah (P3) | Set up, use, and remove Face ID from Login. Complete sign-out and the existing password, Google, and device verification options remain available. |
+| `src/app/pages/auth/register/register.html`, `register.ts`, `register.spec.ts` | Abdallah (P3) | Offer camera setup with customer registration and defer business setup until approval. |
+| `src/app/services/auth.ts`, `auth.device-unlock.spec.ts` | Abdallah (P3) | Lock a remembered Firebase session and recheck account access after a match. Firebase still handles login and account status. |
+| `src/app/shared/session.ts`, `src/app/layouts/public-layout/public-layout.html` | Ghaith (P2, shared UI) | Link to Face ID settings from the account menu and send enrolled users to Login when they lock the browser with Log out. |
+
+After pulling `ahmad`, run `npm ci` and `npm start`. Open Eventory on localhost or HTTPS, sign in, then open `/login` and choose **Set up Face ID**. Allow camera access and follow the prompts. Use **Log out** and then **Log in with Face ID** on the same browser. Each browser and origin needs its own enrollment. **Sign out completely** clears the Firebase session and requires ordinary sign-in again. The camera matcher is a local convenience lock that can accept a photo or video.
+
+Verified with a clean dependency install, a production build, 49 Angular tests and an Edge browser test using camera fixture frames and isolated Firebase responses. The browser test covered the six model assets, camera cancellation, enrollment, camera unlock and complete sign-out.

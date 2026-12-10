@@ -7,7 +7,21 @@
         </span>
         <h1 id="register-heading">Thanks! An admin will review your account.</h1>
         <p class="auth-subtitle">We’ll activate your business account after review. You can log in once it is approved.</p>
+        <p class="field-hint">You can set up Face ID from the login page after your account is approved.</p>
         <a class="button button-primary" routerLink="/login">Go to login</a>
+      </div>
+    } @else if (faceSetup()) {
+      <div class="done-panel">
+        <h1 id="register-heading">Your account is ready</h1>
+        @if (faceEnrolled()) {
+          <p class="banner banner-success" role="status">Face ID is on. After logging out, you can unlock this browser with your camera.</p>
+          <button class="button button-primary" type="button" (click)="continueAfterRegistration()">Continue to Eventory</button>
+        } @else {
+          <button class="button button-primary" type="button" [disabled]="!!cameraIssue"
+            aria-describedby="face-setup-hint" (click)="captureFace.set(true)">Set up Face ID</button>
+          <p id="face-setup-hint" class="field-hint">{{ cameraIssue || 'Use your camera to unlock Eventory on this browser after you log out.' }}</p>
+          <button class="button button-outline" type="button" (click)="continueAfterRegistration()">Continue without Face ID</button>
+        }
       </div>
     } @else {
       <header class="auth-header">
@@ -184,6 +198,19 @@
           }
         }
 
+        @if (isLastStep()) {
+          <div class="face-option">
+            <label class="face-opt-in">
+              <input type="checkbox" [formControl]="setUpFaceId" aria-describedby="register-face-hint" />
+              Set up Face ID on this browser
+            </label>
+            <div id="register-face-hint" class="field-hint">
+              @if (cameraIssue) { {{ cameraIssue }} }
+              @else if (isBusiness()) { You can scan your face after account approval. }
+              @else { Use your camera to unlock a remembered session on this device. }
+            </div>
+          </div>
+        }
         <div class="actions">
           @if (step() > 1) {
             <button class="button button-outline" type="button" [disabled]="busy()" (click)="back()">Back</button>
@@ -198,3 +225,6 @@
     }
   </div>
 </section>
+@if (captureFace()) {
+  <app-face-capture mode="enroll" (completed)="faceSetupFinished()" (cancelled)="captureFace.set(false)" />
+}
