@@ -6,7 +6,7 @@ import { AiLauncher } from '../../shared/ai/ai-launcher';
 import { AnnouncementBar } from '../../shared/ads/announcement-bar';
 import { LoginReminder } from '../../shared/ads/login-reminder';
 import { Logo } from '../../shared/logo/logo';
-import { LocaleSwitcher } from '../../shared/i18n/locale';
+import { CURRENCIES, LANGUAGES, LocaleService, LocaleSwitcher, RATES_NOTE } from '../../shared/i18n/locale';
 import { Session } from '../../shared/session';
 import { IconName, UiIcon } from '../../shared/ui';
 
@@ -39,6 +39,13 @@ export class PublicLayout {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   protected readonly session = inject(Session);
+  protected readonly locale = inject(LocaleService);
+  protected readonly languages = LANGUAGES;
+  protected readonly currencies = CURRENCIES;
+  protected readonly ratesNote = RATES_NOTE;
+  protected readonly currentLanguage = computed(
+    () => LANGUAGES.find((l) => l.code === this.locale.language())?.label ?? 'English',
+  );
 
   protected readonly mainLinks: CategoryLink[] = [
     { label: 'Equipment', link: '/products', icon: 'equipment' },
@@ -96,6 +103,7 @@ export class PublicLayout {
   protected readonly year = new Date().getFullYear();
   protected readonly menuOpen = signal(false);
   protected readonly accountOpen = signal(false);
+  protected readonly localeOpen = signal(false);
   /** View state only. The header is transparent over the home hero until the page scrolls. */
   private readonly scrolled = signal(false);
   private readonly onHome = signal(this.isHome(this.router.url));
@@ -143,11 +151,25 @@ export class PublicLayout {
 
   protected toggleMenu(): void {
     this.accountOpen.set(false);
+    this.localeOpen.set(false);
     this.menuOpen.update((open) => !open);
   }
 
   protected toggleAccount(): void {
+    this.localeOpen.set(false);
     this.accountOpen.update((open) => !open);
+  }
+
+  protected toggleLocale(): void {
+    this.accountOpen.set(false);
+    this.localeOpen.update((open) => !open);
+  }
+
+  /** Picking a currency is the usual last step, so the panel closes and focus returns to the pill. */
+  protected pickCurrency(code: string): void {
+    this.locale.setCurrency(code);
+    this.localeOpen.set(false);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.locale-pill')?.focus(), 0);
   }
 
   protected signOut(): void {
@@ -158,6 +180,7 @@ export class PublicLayout {
   protected closeAll(): void {
     this.menuOpen.set(false);
     this.accountOpen.set(false);
+    this.localeOpen.set(false);
     this.expanded.set(false);
   }
 
@@ -184,6 +207,7 @@ export class PublicLayout {
     if (header && !header.contains(target) && !panel?.contains(target)) {
       this.menuOpen.set(false);
       this.accountOpen.set(false);
+      this.localeOpen.set(false);
     }
   }
 }

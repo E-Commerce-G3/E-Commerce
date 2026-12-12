@@ -18,6 +18,50 @@
     </nav>
 
     <div class="actions">
+      <!-- Language and currency: a globe pill showing the current choice, opening a small panel. -->
+      <div class="locale-wrap">
+        <button
+          type="button"
+          class="locale-pill"
+          aria-controls="locale-panel"
+          [attr.aria-expanded]="localeOpen()"
+          [attr.aria-label]="'Language and currency: ' + currentLanguage() + ', ' + locale.currency().code"
+          (click)="toggleLocale()"
+        >
+          <ui-icon name="globe" [size]="18" />
+          <span class="locale-code" translate="no">{{ locale.language().toUpperCase() }} · {{ locale.currency().code }}</span>
+        </button>
+
+        @if (localeOpen()) {
+          <div id="locale-panel" class="menu locale-menu" role="dialog" aria-label="Language and currency">
+            <p class="menu-title">Language</p>
+            <!-- Each language is shown in its own name, so the translator leaves this list alone. -->
+            <div class="locale-options" role="group" aria-label="Language · اللغة" translate="no">
+              @for (l of languages; track l.code) {
+                <button type="button" [attr.aria-pressed]="l.code === locale.language()" [disabled]="!l.available"
+                  [attr.lang]="l.code" (click)="locale.setLanguage(l.code)">
+                  <span class="cur-code">{{ l.code.toUpperCase() }}</span>
+                  <span>{{ l.label }}</span>
+                  @if (l.code === locale.language()) { <ui-icon name="check" [size]="16" /> }
+                </button>
+              }
+            </div>
+            <hr />
+            <p class="menu-title">Currency</p>
+            <div class="locale-options" role="group" aria-label="Display currency">
+              @for (c of currencies; track c.code) {
+                <button type="button" [attr.aria-pressed]="c.code === locale.currency().code" (click)="pickCurrency(c.code)">
+                  <span class="cur-code">{{ c.code }}</span>
+                  <span class="cur-name">{{ c.label.split(' · ')[1] }}</span>
+                  @if (c.code === locale.currency().code) { <ui-icon name="check" [size]="16" /> }
+                </button>
+              }
+            </div>
+            <p class="locale-note">{{ ratesNote }}</p>
+          </div>
+        }
+      </div>
+
       <button type="button" class="icon-btn" aria-label="Search" aria-controls="search-panel"
         [attr.aria-expanded]="expanded()" (click)="openSearch()">
         <ui-icon name="search" [size]="20" />
@@ -129,8 +173,8 @@
       }
 
       <div class="mobile-currency">
-        <span>Display currency</span>
-        <app-locale-switcher [compact]="true" />
+        <span><span>Language</span> · <span>Currency</span></span>
+        <app-locale-switcher />
       </div>
 
       @if (session.role() !== 'guest' && session.role() !== 'loading') {

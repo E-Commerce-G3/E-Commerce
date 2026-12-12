@@ -1,7 +1,7 @@
 /* Public layout part 2: mobile menu sheet, mobile bottom tab bar, navy footer (public theme). Tokens only. */
 
-/* Mobile menu (full-width sheet under the header), tablets and phones. */
-@media (max-width: 1023px) {
+/* Menu sheet (full-width, under the header): below 1200px, where the header links are hidden. */
+@media (max-width: 1199px) {
   .mobile-menu {
     display: flex; flex-direction: column; gap: var(--space-4);
     max-block-size: calc(100dvh - var(--header-h)); overflow-y: auto;

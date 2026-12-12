@@ -29,9 +29,10 @@
 
 .header-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Sides size to their content and the links centre in what is left, so the actions never overlap them. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   block-size: var(--header-h);
   inline-size: 100%;
   max-inline-size: 1280px;
@@ -45,10 +46,10 @@
 }
 
 /* Centred text links, Poppins. */
-.main-nav { display: flex; align-items: center; gap: var(--space-2); }
+.main-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
 .main-nav a {
   display: inline-flex; align-items: center; gap: 6px;
-  min-block-size: 44px; padding-inline: var(--space-3);
+  min-block-size: 44px; padding-inline: 10px;
   color: var(--brand-on-navy); font-family: var(--font-display); font-size: 15px; font-weight: 600;
   text-decoration: none; white-space: nowrap;
   transition: color var(--motion-fast) var(--ease-standard);
@@ -65,6 +66,29 @@
   text-decoration: none; transition: color var(--motion-fast), background-color var(--motion-fast);
 }
 .icon-btn:hover, .icon-btn.active { color: var(--brand-crimson-light); background: rgba(255, 255, 255, 0.08); }
+
+/* Language and currency: an outlined pill (globe, "EN · JOD") and a light panel. */
+.locale-wrap { position: relative; margin-inline-end: var(--space-1); }
+.locale-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-block-size: 44px; padding-inline: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-pill);
+  background: transparent; color: var(--brand-on-navy); cursor: pointer;
+  font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
+  transition: color var(--motion-fast), border-color var(--motion-fast), background-color var(--motion-fast);
+}
+.locale-pill:hover, .locale-pill[aria-expanded='true'] {
+  color: var(--brand-crimson-light); border-color: var(--brand-crimson-light); background: rgba(255, 255, 255, 0.08);
+}
+.locale-menu { inset-inline-end: 0; inset-block-start: calc(100% + var(--space-2)); inline-size: 280px; color: var(--fg); }
+.locale-options { display: grid; }
+.locale-menu .locale-options button { justify-content: flex-start; }
+.locale-menu .locale-options button > ui-icon { margin-inline-start: auto; color: var(--brand-crimson); }
+.locale-menu .locale-options button[aria-pressed='true'] { background: var(--surface-warm); font-weight: 600; }
+.locale-menu .locale-options button:disabled { color: var(--muted); cursor: not-allowed; background: none; }
+.locale-menu .cur-code { min-inline-size: 3.2em; font-weight: 600; }
+.locale-menu .cur-name { color: var(--muted); }
+.locale-note { margin: var(--space-2) var(--space-4) var(--space-1); color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 
 .account { position: relative; margin-inline-start: var(--space-2); }
 .account-pill {
@@ -108,12 +132,18 @@
   .main-nav a { padding-inline: var(--space-2); font-size: var(--text-sm); }
 }
 
-/* Tablet and phone: logo, icons and the menu button; the links move into the menu sheet. */
-@media (max-width: 1023px) {
-  :host { --header-h: 72px; }
-  .header-row { display: flex; justify-content: space-between; padding-inline: var(--container-gutter-tablet); }
+/* Below 1200px the links no longer fit beside the actions (language & currency, search, cart,
+   account), so they move into the menu sheet. */
+@media (max-width: 1199px) {
+  .header-row { display: flex; justify-content: space-between; }
   .main-nav { display: none; }
   .menu-btn { display: inline-grid; }
+}
+
+/* Tablet and phone: a shorter header and tablet gutters. */
+@media (max-width: 1023px) {
+  :host { --header-h: 72px; }
+  .header-row { padding-inline: var(--container-gutter-tablet); }
   .site-main { padding-inline: var(--container-gutter-tablet); }
 }
 
@@ -122,6 +152,8 @@
   .header-row { padding-inline: var(--container-gutter-phone); }
   .brand { --logo-size: 26px; }
   .account { display: none; }
+  /* Phones: the header is tight, so language and currency live in the menu sheet instead. */
+  .locale-wrap { display: none; }
   .site-main { padding: var(--main-pad-top) var(--container-gutter-phone) calc(var(--space-12) + 64px); }
   :host ::ng-deep app-ai-launcher .ai-fab { inset-block-end: calc(64px + var(--space-3)); inset-inline-end: var(--space-3); min-block-size: 36px; font-size: var(--text-xs); }
 }
