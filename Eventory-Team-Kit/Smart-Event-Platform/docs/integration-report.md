@@ -853,3 +853,7 @@ Saif (P4) owns the homepage. In `src/app/pages/public/home/`, `studio.ts`, `stud
 ### 2026-12-13 · SAI-09 · Sound & Lighting click handling
 
 Saif (P4) owns the homepage. In `src/app/pages/public/home/`, `studio.html` and `home-showroom.css` extend the Sound & Lighting button over the speaker and its visible label. In `studio.ts` camera dragging starts after movement away from the press point, and pointer focus no longer recenters the room. Verified the speaker, label, touch, slight jitter, intentional drag and keyboard activation with full and reduced motion at 390 and 1280 px. Production build passed.
+
+### 2026-12-13 · SAI-09 · English disc label
+
+In Saif’s `src/app/pages/public/home/studio.ts`, the sixth record now reads “Irbid, Bride of the North” by Omar AlAbdallat. Verified label fit and playback of the same video at 390 and 1280 pixels.

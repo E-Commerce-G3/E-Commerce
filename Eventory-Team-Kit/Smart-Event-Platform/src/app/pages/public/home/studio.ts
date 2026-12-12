@@ -40,7 +40,7 @@ export class EventoryStudio {
     { title: 'Fly Me to the Moon', genre: 'Jazz trio', color: '#c0dc91', video: 'lKcAgUyDPc0' },
     { title: 'The Godfather', genre: 'Love theme', color: '#e47385', video: 'Flb01Ni3p3M' },
     { title: 'My Way', genre: 'Piano', color: '#d7affd', video: 'wB-rw5Wg2X0' },
-    { title: 'إربد عروس الشمال', genre: 'عمر العبداللات', color: '#ffc755', video: 'RCnyVQVKXwA' },
+    { title: 'Irbid, Bride of the North', genre: 'Omar AlAbdallat', color: '#ffc755', video: 'RCnyVQVKXwA' },
   ];
   protected readonly current = signal<StudioRecord | null>(null);
   protected readonly playing = signal(false);
