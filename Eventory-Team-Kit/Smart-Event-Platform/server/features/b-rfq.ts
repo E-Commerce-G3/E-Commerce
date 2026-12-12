@@ -63,9 +63,19 @@ const suggestBid: Feature = {
       quantity: int(l?.quantity, `the quantity of item ${i + 1}`, { min: 1, max: 100_000 })!,
     }));
     const budget = money(body.budget, 'the budget', { required: false });
-    const catalog = (await data.products())
-      .filter((p: any) => String(p.companyId) === companyId)
-      .map((p: any) => ({
+    // Equipment companies quote from products; service providers (who also get invited) from their
+    // services, venues and catering. A listing that can't be loaded just leaves its kind out.
+    const owned = async (rows: Promise<any[]>) =>
+      (await rows.catch(() => [] as any[])).filter((r: any) => String(r.companyId) === companyId);
+    const [products, services, venues, catering] = await Promise.all([
+      owned(data.products()),
+      owned(data.services()),
+      owned(data.venues()),
+      owned(data.catering()),
+    ]);
+    const catalog = [
+      ...products.map((p: any) => ({
+        kind: 'product',
         id: String(p.id),
         name: p.name,
         offerType: p.offerType,
@@ -73,7 +83,11 @@ const suggestBid: Feature = {
         dailyRentalPrice: Number(p.dailyRentalPrice) || 0,
         weeklyRentalPrice: Number(p.weeklyRentalPrice) || 0,
         stock: Number(p.quantity) || 0,
-      }));
+      })),
+      ...services.map((s: any) => ({ kind: 'service', id: `service-${s.id}`, name: s.name, price: Number(s.price) || 0 })),
+      ...venues.map((v: any) => ({ kind: 'venue', id: `venue-${v.id}`, name: v.name, price: Number(v.price) || 0 })),
+      ...catering.map((c: any) => ({ kind: 'catering', id: `catering-${c.id}`, name: c.name, pricePerPerson: Number(c.pricePerPerson) || 0 })),
+    ];
     const result = await askJson<{ lines?: { label: string; unitPrice: number; productId?: string | null; note?: string }[]; terms?: string }>(
       [
         {
@@ -81,6 +95,8 @@ const suggestBid: Feature = {
           content:
             'You help an Eventory supplier price a bid for a customer RFQ. Prices are in JOD. For each RFQ item, match the closest product from the supplier catalog. ' +
             'For rental products the unit price for the whole event is the daily rental price times the rental days (use the weekly price when cheaper for 7+ days). ' +
+            'Services and venues are priced per event at their price; catering is priced per guest at its pricePerPerson. ' +
+            'Set productId only for catalog entries of kind product; for any other kind set it to null and name the listing in the note. ' +
             'If nothing matches, estimate a fair Jordanian market unit price and say so in the note. Never invent catalog products. ' +
             'Reply with JSON only: {"lines": [{"label": string (the RFQ label, unchanged), "unitPrice": number, "productId": string | null, "note": string}], "terms": string (2 short sentences: delivery and setup, cancellation)}. English only.',
         },
@@ -100,7 +116,7 @@ const suggestBid: Feature = {
           label: item.label,
           quantity: item.quantity,
           unitPrice: Number.isFinite(price) && price >= 0 ? Math.round(price * 1000) / 1000 : 0,
-          productId: hit?.productId && catalog.some((p) => p.id === String(hit.productId)) ? String(hit.productId) : null,
+          productId: hit?.productId && catalog.some((p) => p.kind === 'product' && p.id === String(hit.productId)) ? String(hit.productId) : null,
           note: String(hit?.note ?? '').slice(0, 160),
         };
       }),

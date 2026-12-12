@@ -346,6 +346,7 @@ export const EXACT: Record<string, string> = {
  "Before: your photo": "До: ваше фото",
  "Best sellers": "Хиты продаж",
  "Bid on customers' quote requests, with AI pricing from your catalog, and negotiate.": "Делайте ставки по запросам цен клиентов, с AI-ценами из вашего каталога, и ведите переговоры.",
+ "Bid on customers' quote requests, with AI pricing from your services, and negotiate.": "Делайте ставки по запросам цен клиентов, с AI-ценами из ваших услуг, и ведите переговоры.",
  "Birthday": "День рождения",
  "Book a photographer for my wedding on 19 Jan for 150 guests": "Забронируй фотографа на мою свадьбу 19 янв. на 150 гостей",
  "Book a service": "Забронировать услугу",

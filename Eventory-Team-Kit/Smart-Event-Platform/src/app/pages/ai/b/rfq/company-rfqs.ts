@@ -3,7 +3,7 @@ import { UiPageHeader } from '../../../../shared/ui';
 // (with AI pricing from the company's own catalog), answer the customer's negotiation. Agent B.
 import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiApiB, type QuoteDocument } from '../../../../services/ai-api.b';
 import { QuoteInsight } from '../quotes/quote-insight';
@@ -45,6 +45,8 @@ export class CompanyRfqsPage {
   protected form: BidForm = emptyForm();
   /** Shown inside another page (Manage Orders, page 48): no page header of its own. */
   readonly embedded = input(false);
+  /** Service providers (/provider/rfqs) bid too, but rental contracts live under /company only. */
+  protected readonly isProvider = inject(ActivatedRoute).snapshot.data['area'] === 'provider';
   /** #18 on the draft offer: a snapshot taken when "Check my offer with AI" is pressed. */
   protected readonly draftDoc = signal<QuoteDocument[]>([]);
   private readonly draftInsight = viewChild<QuoteInsight>('draftInsight');

@@ -194,6 +194,22 @@ export const aiBCompanyRoutes: AiRoute[] = [
 // Service providers (/provider, integration 2026-12-09): packages are built from services.
 export const aiBProviderRoutes: AiRoute[] = [
   {
+    // Customers can invite service providers to a quote request (rfq-new), so they get the same
+    // inbox as companies. `area` hides the company-only links on the page.
+    path: 'rfqs',
+    title: 'Quote requests · Eventory',
+    data: {
+      area: 'provider',
+      ai: {
+        brief: [22],
+        title: 'Quote requests (RFQ bidding)',
+        summary: "Bid on customers' quote requests, with AI pricing from your services, and negotiate.",
+        audience: 'company',
+      },
+    },
+    loadComponent: () => import('./b/rfq/company-rfqs').then((m) => m.CompanyRfqsPage),
+  },
+  {
     path: 'ai/package-builder',
     title: 'AI Package Builder · Eventory',
     data: {

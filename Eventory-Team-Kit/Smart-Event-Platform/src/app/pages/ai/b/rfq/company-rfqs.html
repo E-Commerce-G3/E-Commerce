@@ -35,7 +35,7 @@
             @if (myBid(); as bid) {
               @if (bid.status === 'accepted') {
                 <p class="alert alert-success">The customer accepted your offer of {{ jod(bid.total) }}.
-                  @if (r.contractId) { <a class="btn btn-dark btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
+                  @if (r.contractId && !isProvider) { <a class="btn btn-dark btn-sm" [routerLink]="['/company/contracts', r.contractId]">Open the contract</a> }
                 </p>
               } @else if (bid.status === 'rejected') {
                 <p class="alert alert-info">The customer chose another offer.</p>

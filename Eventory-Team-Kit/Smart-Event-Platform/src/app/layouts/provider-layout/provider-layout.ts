@@ -21,6 +21,7 @@ export class ProviderLayout extends DashboardLayout {
       links: [
         { label: 'My services', link: '/provider/services', icon: 'briefcase' },
         { label: 'Bookings', link: '/provider/bookings', icon: 'calendarCheck' },
+        { label: 'Quote requests', link: '/provider/rfqs', icon: 'inbox' },
       ],
     },
     {
