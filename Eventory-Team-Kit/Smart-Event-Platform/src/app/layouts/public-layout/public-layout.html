@@ -11,7 +11,7 @@
     <a class="brand" routerLink="/" aria-label="Eventory home"><app-logo /></a>
 
     <nav class="main-nav" aria-label="Main">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Home</a>
+      <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Home</a>
       @for (item of mainLinks; track item.link) {
         <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
       }
@@ -144,7 +144,7 @@
   @if (menuOpen()) {
     <div id="mobile-menu" class="mobile-menu">
       <nav class="mobile-list" aria-label="Browse" (click)="closeAll()">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home <ui-icon name="chevron-right" [size]="16" /></a>
+        <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home <ui-icon name="chevron-right" [size]="16" /></a>
         @for (item of mainLinks; track item.link) {
           <a [routerLink]="item.link" routerLinkActive="active">{{ item.label }} <ui-icon name="chevron-right" [size]="16" /></a>
         }

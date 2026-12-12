@@ -1,6 +1,8 @@
+<app-eventory-studio #studio [featured]="studioProducts()" [companies]="companies()" [state]="state()" [autoOpen]="entrance" (retry)="load()" />
+
 <!-- Page 01 — Home Page · Owner: P4 — Saif · Task: SAI-09 (tasks/saif.md) · Public theme hero and features strip
      (2026-12-09). Rework 2026-12-10: best sellers, shop by category, popular rentals, marketplace numbers,
-     services, venues and catering, new arrivals, how it works, companies, reviews, AI planner and a closing
+     services, venues and catering, new arrivals, how it works, companies, reviews and a closing
      call to action. Real data only. -->
 <section class="hero" aria-labelledby="hero-title">
   <!-- Slow settle-in zoom on the photo (home-motion.css). -->
@@ -13,6 +15,7 @@
       <a class="btn btn-primary btn-lg" routerLink="/products">Browse equipment</a>
       <a class="btn btn-lg hero-ghost" routerLink="/events/create"><ui-icon name="calendar" [size]="18" /> Create an event</a>
     </div>
+    <button type="button" class="studio-link" (click)="studio.open()">Explore Eventory Studio <ui-icon name="arrow-right" [size]="16" /></button>
     <ul class="popular" aria-label="Popular searches">
       @for (term of quickSearches; track term) {
         <li><a routerLink="/search" [queryParams]="{ q: term }">{{ term }}</a></li>
@@ -282,16 +285,7 @@
       <ui-section class="block" reveal title="Featured companies" subtitle="Businesses that sell, rent and serve on Eventory." actionLabel="Show all" [actionLink]="['/companies']">
         <ul class="companies">
           @for (c of companies(); track c.company.id) {
-            <li>
-              <a class="company" [routerLink]="['/companies', c.company.id]">
-                <span class="company-avatar" aria-hidden="true">{{ c.company.name.trim().charAt(0) }}</span>
-                <span class="company-copy">
-                  <span class="company-name">{{ c.company.name }}</span>
-                  <span class="company-loc"><ui-icon name="location" [size]="14" /> {{ c.company.location || 'Jordan' }}</span>
-                  @if (c.products) { <span class="company-count">{{ c.products }} {{ c.products === 1 ? 'product' : 'products' }}</span> }
-                </span>
-              </a>
-            </li>
+            <li><app-company-preview [entry]="c" /></li>
           }
         </ul>
       </ui-section>

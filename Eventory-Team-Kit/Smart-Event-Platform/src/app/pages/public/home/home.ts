@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, type Observable } from 'rxjs';
 import type { Catering } from '../../../models/catering';
 import type { Order } from '../../../models/order';
@@ -28,6 +28,8 @@ import { PromoBanner } from '../../../shared/ads/promo-banner';
 import { QuickAdd } from '../../../shared/quick-add';
 import { CountUp, Reveal } from './home-motion';
 import { EXAMPLE_REVIEWS, ReviewMarquee, type MarqueeReview } from './review-marquee';
+import { EventoryStudio } from './studio';
+import { CompanyPreview } from './company-preview';
 import { RfqCard } from './rfq-card';
 import { SectionRidge } from './section-ridge';
 import {
@@ -45,7 +47,7 @@ const BEST_SELLERS = 8;
 const RENTALS = 8;
 const NEW_ARRIVALS = 8;
 const SERVICES = 4;
-const COMPANIES = 8;
+const COMPANIES = 3;
 const REVIEWS = 3;
 const SOLD = ['confirmed', 'shipped', 'delivered', 'completed'];
 const RENTED = ['approved', 'delivered', 'returned', 'returnedEarly'];
@@ -79,11 +81,13 @@ const orEmpty = <T>(source: Observable<T[]>) => source.pipe(catchError(() => of<
 // Rework 2026-12-10 (Ghaith asked for many more sections and a best-seller overview). Every section reads
 // real data: best sellers by units sold in confirmed orders, popular rentals by approved rentals, new
 // arrivals, categories with counts, marketplace numbers, services, venues and catering, companies with
-// their product counts, reviews, then the AI planner and a closing call to action.
+// their listing counts, reviews and a closing call to action.
 @Component({
   selector: 'app-home',
   imports: [
     RouterLink,
+    EventoryStudio,
+    CompanyPreview,
     MoneyPipe,
     PromoBanner,
     QuickAdd,
@@ -103,6 +107,8 @@ const orEmpty = <T>(source: Observable<T[]>) => source.pipe(catchError(() => of<
   styleUrls: ['./home-hero.css', './home.css', './home-sections.css', './home-hot.css', './home-motion.css'],
 })
 export class Home {
+  /** `/` opens the Studio entrance over this page; `/home` (data.entrance false) shows the page alone. */
+  protected readonly entrance = inject(ActivatedRoute).snapshot.data['entrance'] !== false;
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly ordersApi = inject(OrdersApi);
@@ -120,7 +126,7 @@ export class Home {
     { title: 'Delivered to you', text: "Each seller's delivery partner brings your order. Delivery is added at checkout.", icon: 'truck' },
     { title: 'Rent or buy', text: 'Own it, or rent it for exactly your event days.', icon: 'calendar' },
     { title: 'Stock checked', text: 'Availability is checked again before you pay.', icon: 'check' },
-    { title: 'AI planner', text: 'A plan, budget and shopping list for your event.', icon: 'sparkles' },
+    { title: 'Request quotes', text: 'Compare offers from several companies in one place.', icon: 'message' },
   ];
   protected readonly quickSearches = ['Chairs', 'Speakers', 'Tents', 'Lighting', 'Tables', 'Stages'];
   protected readonly steps: { title: string; text: string; icon: IconName }[] = [
@@ -257,15 +263,27 @@ export class Home {
     { title: 'Food and catering', text: 'Menus and catering teams for any group size.', link: '/catering', image: '/images/catering.jpg', count: this.catering().length, noun: 'offers' },
   ]);
 
-  /** Visible companies that list something, the ones with the most products first. */
+  protected readonly studioProducts = computed(() =>
+    [...this.hot(), ...this.bestSellers()].slice(0, BEST_SELLERS).map(item => item.product),
+  );
+
+  /** Feature active companies with portfolio covers first, then rank by listing count. */
   protected readonly companies = computed(() => {
-    const counts = new Map<string, number>();
-    for (const p of this.products()) counts.set(String(p.companyId), (counts.get(String(p.companyId)) ?? 0) + 1);
-    const listing = new Set([...this.services(), ...this.venues(), ...this.catering()].map((x) => String(x.companyId)));
+    const listings = [...this.products(), ...this.services(), ...this.venues(), ...this.catering()];
+    const byCompany = new Map<string, typeof listings>();
+    for (const item of listings) {
+      const id = String(item.companyId);
+      if (!byCompany.has(id)) byCompany.set(id, []);
+      byCompany.get(id)!.push(item);
+    }
     return visibleCompanies(this.allCompanies())
-      .map((company) => ({ company, products: counts.get(String(company.id)) ?? 0 }))
-      .filter((c) => c.products > 0 || listing.has(String(c.company.id)))
-      .sort((a, b) => b.products - a.products)
+      .map(company => {
+        const items = byCompany.get(String(company.id)) ?? [];
+        const photos = [company.coverImage, ...items.map(item => item.images?.[0]), ...company.gallery].filter(Boolean);
+        return { company, count: items.length, photos: [...new Set(photos)].slice(0, 3) };
+      })
+      .filter(entry => entry.count > 0)
+      .sort((a, b) => Number(!!b.company.coverImage) - Number(!!a.company.coverImage) || b.count - a.count)
       .slice(0, COMPANIES);
   });
 

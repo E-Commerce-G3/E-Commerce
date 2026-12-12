@@ -1,0 +1,157 @@
+.studio {
+  --lens: max(176cqh, 66cqw);
+  position: absolute;
+  inset: 0;
+  perspective: var(--lens);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background: #d7caba;
+  transition: scale 1s, translate 1s;
+}
+.camera {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--lens)) rotateX(var(--pitch)) rotateY(var(--angle));
+  transition: transform .65s cubic-bezier(.2,.7,.24,1);
+}
+.dragging { cursor: grabbing; }
+.dragging .camera { transition: none; }
+.wall, .world .spot {
+  position: absolute;
+  left: 50%;
+  backface-visibility: hidden;
+  transform: translateX(-50%) rotateY(var(--rotation)) translateZ(-150cqh);
+}
+.wall {
+  top: -10%;
+  width: calc(6.546cqh + 1px);
+  height: 120%;
+  background-size: 3600% 100%;
+  pointer-events: none;
+}
+.post {
+  position: absolute;
+  inset: -12% auto -12% 50%;
+  transform: translateX(-50%) rotateY(var(--rotation)) translateZ(-147cqh);
+  pointer-events: none;
+  backface-visibility: hidden;
+  width: 5.2cqh;
+  background: linear-gradient(90deg, #281e19, #736050 10%, #574537 18%, #443527 75%, #241a14 78%);
+  box-shadow: 0 0 3cqh #261b1366;
+}
+.world .spot {
+  width: 68px;
+  height: 68px;
+  margin-top: -34px;
+  transform: translateX(-50%) rotateY(var(--rotation)) translateZ(-149cqh);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.spot::before {
+  content: '+';
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  font: 500 18px/1 Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 5px #25191245, 0 0 0 6px #fffc;
+  border-radius: 50%;
+  transition: transform .25s, background-color .25s;
+}
+.spot:is(:hover, :focus-visible)::before {
+  background: var(--paint);
+  color: white;
+  transform: scale(1.15);
+}
+.spot span {
+  position: absolute;
+  top: 80%;
+  white-space: nowrap;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 6px 9px;
+  opacity: 0;
+  translate: 0 5px;
+  transition: opacity .2s, translate .2s;
+  pointer-events: none;
+}
+.spot:hover span, .spot:focus-visible span { opacity: 1; translate: none; }
+.dragging .spot { pointer-events: none; }
+.focused { scale: 1.85; translate: -14% var(--focus-y); }
+.focused .spot { opacity: 0; }
+.shade { position: absolute; inset: 0; background: #20190824; }
+aside {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: clamp(350px, 34vw, 560px);
+  max-width: 100%;
+  padding: 0 clamp(18px, 2vw, 32px) 24px;
+  background: var(--paper);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: drawer .4s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes drawer { from { translate: 100% 0; } }
+.drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid;
+  background: var(--paper);
+}
+aside h2, .world nav a {
+  font: 600 clamp(20px, 1.9vw, 30px)/1.15 var(--font-display);
+  letter-spacing: -.04em;
+  text-transform: none;
+}
+.world .close { display: grid; place-items: center; width: 44px; height: 44px; }
+.world .visit {
+  display: block;
+  padding-block: 16px;
+  margin-top: 24px;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+}
+.world .visit:hover { background: var(--paint); color: white; }
+.world nav a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 16px;
+  border-block-end: 1px solid #20190838;
+}
+nav img { width: 64px; aspect-ratio: 1; object-fit: cover; }
+nav ui-icon { margin-inline-start: auto; }
+.stock { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px; }
+.world .stock a {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font: 600 14px/1.35 var(--font-display);
+  text-transform: none;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+.stock strong { margin-block-start: auto; font: bold 13px monospace; color: var(--paint); }
+@media (max-width: 700px) {
+  aside { inset-block-start: 26%; width: 100%; }
+  .focused { translate: 0 calc(-34% + var(--focus-y)); }
+  .world nav a { padding-block: 9px; }
+  nav img { width: 42px; }
+  .spot span { opacity: 1; font-size: 9px; }
+  .drawer-head { padding-block: 6px; margin-bottom: 12px; }
+}

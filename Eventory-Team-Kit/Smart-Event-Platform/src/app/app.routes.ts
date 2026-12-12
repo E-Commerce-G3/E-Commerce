@@ -292,6 +292,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/home/home').then((m) => m.Home),
       },
+      // The same Home page without the Studio entrance opening over it (navbar "Home" link).
+      {
+        path: 'home',
+        title: 'Home Page · Eventory',
+        data: { entrance: false },
+        loadComponent: () =>
+          import('./pages/public/home/home').then((m) => m.Home),
+      },
       // 02 · About Us · P4 Saif
       {
         path: 'about',

@@ -1,0 +1,99 @@
+.view { position: relative; overflow: hidden; container-type: size; isolation: isolate; }
+.street {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 150cqh);
+  height: max(100cqh, 66.667cqw);
+  transform: translate(-50%, -50%);
+  transform-origin: 33.8% 69%;
+  background: var(--paper);
+  touch-action: none;
+}
+.street img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.street img { opacity: 0; }
+.ready img { opacity: 1; }
+canvas { cursor: crosshair; transition: opacity .55s; }
+.street.highlight canvas { cursor: pointer; }
+.shimmer {
+  position: absolute;
+  inset: 59% 58.3% 16.6% 25.9%;
+  clip-path: polygon(0 0, 100% 4%, 100% 95%, 0 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+.shimmer::before {
+  content: '';
+  position: absolute;
+  inset: -30% 0;
+  background: linear-gradient(90deg, transparent 25%, #fff9 27% 43%, #fffb 44%, transparent 63%);
+  box-shadow: inset 5cqw 0 4cqw -5cqw #ffd39970;
+  animation: glint 3.4s ease-in-out infinite;
+}
+.highlight .shimmer::before { animation: hover-glint .64s ease-out both; }
+@keyframes glint {
+  0%, 15% { transform: translateX(-100%) skewX(-22deg); }
+  42%, 100% { transform: translateX(100%) skewX(-22deg); }
+}
+@keyframes hover-glint {
+  from { transform: translateX(-100%) skewX(-22deg); }
+  to { transform: translateX(100%) skewX(-22deg); }
+}
+.entering canvas, .world.entering .spot { opacity: 0; }
+.entering .shimmer, .inside .street { display: none; }
+.entering .street {
+  background: transparent;
+  pointer-events: none;
+  animation: approach 3.2s cubic-bezier(.45,0,.28,1) forwards;
+}
+/* Cut out the painted opening and slide only the slats behind the lintel. */
+.entering .street img {
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    26% 59.3%, 41.6% 60%, 41.6% 82%, 26% 83.4%, 26% 59.3%);
+}
+.doorway { display: none; }
+.entering .doorway {
+  display: block;
+  position: absolute;
+  inset: 59.2% 58.3% 16.5% 25.9%;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 2.9%, 100% 94%, 0 100%);
+  box-shadow: inset 0 0 1.2em #231910;
+}
+.doorway::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/eventory-street.webp') 30.76% 78.2% / 632.91% 411.52%;
+  border-bottom: .3cqh solid #483e34;
+  box-shadow: 0 .45cqh .65cqh #201c18a8;
+  animation: roll-up 1.42s .64s cubic-bezier(.42,.04,.21,1) both;
+}
+@keyframes roll-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(-108%); }
+}
+@keyframes approach {
+  26% { transform: translate(-33.8%, -71%) scale(2.7); }
+  61% { transform: translate(-33.8%, -71%) scale(3.1); }
+  100% { transform: translate(-33.8%, -71%) scale(7); }
+}
+@container (aspect-ratio < 1) {
+  .entering .street { animation-name: phone-approach; }
+}
+@keyframes phone-approach {
+  26% { transform: translate(-33.8%, -71%) scale(1.86); }
+  61% { transform: translate(-33.8%, -71%) scale(2.02); }
+  100% { transform: translate(-33.8%, -71%) scale(5.5); }
+}
+
+@container (aspect-ratio > 1.7) {
+  .street { height: 100cqh; }
+}
+@container (aspect-ratio < 1) {
+  .street { left: 50%; transform: translate(-33.8%, -50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world *, .world *::before, .entering .street { transition: none !important; animation: none !important; }
+}

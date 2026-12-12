@@ -130,7 +130,7 @@ export class PublicLayout {
   }
 
   private isHome(url: string): boolean {
-    return url.split(/[?#]/)[0] === '/';
+    return ['/', '/home'].includes(url.split(/[?#]/)[0]);
   }
 
   /** Global search: opens Advanced Search (page 10) with the text as ?q= (contract to confirm with Saif). */

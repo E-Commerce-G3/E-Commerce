@@ -69,3 +69,9 @@
   .popular a { flex: none; }
   .features { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-start: -48px; padding: var(--space-6); }
 }
+
+.studio-link {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 44px;
+  border: 0; background: transparent; color: var(--brand-on-navy); cursor: pointer;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 4px;
+}

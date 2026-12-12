@@ -65,3 +65,4 @@ service-account*.json
 /firebase/.emulator-rules.json
 
 /.eventory-private/
+/.reanimate/
