@@ -1,21 +1,35 @@
-<dialog #world class="world" aria-label="Eventory studio" [class.entering]="scene() === 'entering'"
+<dialog #world (close)="stopMusic()" class="world" aria-label="Eventory studio" [class.entering]="scene() === 'entering'"
   [class.inside]="scene() === 'studio'" (cancel)="$event.preventDefault(); back()"
   (wheel)="wheel($event)" (keydown.arrowleft)="turn(-14)" (keydown.arrowright)="turn(14)"
   (keydown.arrowup)="tilt(2)" (keydown.arrowdown)="tilt(-2)">
   <header>
-    <button type="button" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); selected.set(null)">
-      <ui-icon [name]="menu() ? 'close' : 'menu'" [size]="19" /> {{ menu() ? 'Close' : 'Menu' }}
-    </button>
+    <div>
+      <button type="button" aria-label="Menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); selected.set(null)">
+        <ui-icon [name]="menu() ? 'close' : 'menu'" [size]="19" /><span>{{ menu() ? 'Close' : 'Menu' }}</span>
+      </button>
+      <button type="button" [attr.aria-label]="muted() ? 'Unmute music' : 'Mute music'" (click)="toggleMute()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 4 5 9H2v6h3l6 5Z"/>
+          <path [attr.d]="muted() ? 'M16 9l6 6m0-6-6 6' : 'M15 8q4 4 0 8m3-11q7 7 0 14'"/>
+        </svg>
+        <span>{{ muted() ? 'Unmute' : 'Mute' }}</span>
+      </button>
+    </div>
     <h1 tabindex="-1" autofocus><app-logo /> <em>Studio</em></h1>
     <div>
+      @if (session.role() === 'guest') {
+        <a class="login" routerLink="/login">Log in</a>
+      } @else if (session.role() !== 'loading') {
+        <a class="login" [routerLink]="session.dashboardLink() || '/account/profile'">Account</a>
+      }
       <a routerLink="/search" aria-label="Search"><ui-icon name="search" [size]="18" /><span>Search</span></a>
       <a routerLink="/cart" aria-label="Cart"><ui-icon name="cart" [size]="19" /><span>Cart</span></a>
     </div>
   </header>
   <div class="view">
-    <div class="studio" [style.--focus-y]="focus() ? (0.5 - focus().y) * 200 + '%' : '0%'" [class.dragging]="dragging()" [class.focused]="focus()"
+    <div class="studio" [class.lit]="playing()" [style.--glow]="current()?.color" [style.--focus-y]="focus() ? (0.5 - focus().y) * 200 + '%' : '0%'" [class.dragging]="dragging()" [class.focused]="focus()"
       [attr.inert]="scene() !== 'studio' || menu() || focus() ? '' : null"
-      (pointerdown)="startDrag($event)" (pointermove)="drag($event)"
+      (pointerdown)="startDrag($event)" (pointermove)="drag($event); lean($event)" (pointerleave)="lean()"
       (pointerup)="finishDrag($event)" (pointercancel)="finishDrag($event)">
       <div class="camera" [style.--pitch]="(focus() ? 0 : pitch()) + 'deg'" [style.--angle]="cameraAngle() + 'deg'">
         @for (panel of panels; track panel.angle) {
@@ -24,14 +38,29 @@
         @for (corner of [45, 135, 225, 315]; track corner) {
           <div class="post" [style.--rotation]="corner + 'deg'"></div>
         }
+        @for (light of fixtures; track light.angle) {
+          <div class="fixture" [style.--rotation]="-light.angle + 'deg'" [style.top.%]="light.y * 122 - 11" aria-hidden="true"></div>
+        }
+        @for (side of [0, 90, 180, 270]; track side) {
+          <div class="festoon" [style.--rotation]="-side + 'deg'" aria-hidden="true">
+            <svg viewBox="0 0 154 22" fill="none">
+              <path d="M0 0Q77 38 154 0" stroke="#2b211b" stroke-width=".23" />
+            </svg>
+            @for (bulb of pendants; track bulb.x) {
+              <i [style.left.%]="bulb.x" [style.top]="bulb.drop + 'cqh'" [style.animation-delay]="bulb.delay + 's'"></i>
+            }
+          </div>
+        }
+        <div class="sunlight" aria-hidden="true"></div>
         @for (item of destinations; track item.link; let i = $index) {
-          <button type="button" class="spot" [style.--rotation]="-item.angle + 'deg'"
-            [style.top.%]="item.y * 120 - 10" [attr.aria-label]="item.label" (click)="inspect(i, $event)"
-            (focus)="focusMarker(item.angle)">
+          <button type="button" class="spot" [class.speaker]="item.link === 'sound'" [style.--rotation]="-item.angle + 'deg'"
+            [style.top.%]="item.y * 122 - 11" [attr.aria-label]="item.label" (click)="inspect(i, $event)"
+            (focus)="focusMarker(item.angle, $event)">
             <span>{{ item.label }}</span>
           </button>
         }
       </div>
+      <div class="air" aria-hidden="true"></div>
     </div>
     <div class="street" [attr.inert]="menu() ? '' : null" [class.ready]="ready()" [class.highlight]="overDoor()">
       <img #art src="/images/eventory-street.webp" alt="Eventory's mint green workshop on an Amman street corner"
@@ -49,7 +78,44 @@
             <h2>{{ item.label }}</h2>
             <button type="button" class="close" aria-label="Close details" (click)="back()"><ui-icon name="close" /></button>
           </div>
-          @if (item.link === '/products') {
+          @if (item.link === 'sound') {
+            <p class="cue" aria-live="polite">
+              @if (overDeck()) { Release to play }
+              @else if (queued(); as next) { Tap the turntable to play {{ next.title }} }
+              @else if (buffering()) { Loading {{ current()?.title }}… }
+              @else if (current(); as track) { {{ track.title }} · Tap to {{ playing() ? 'pause' : 'resume' }} }
+              @else { Drag a record onto the turntable }
+            </p>
+            <button #deck class="deck" type="button" [class.active]="playing()" [class.target]="overDeck()"
+              [attr.aria-label]="queued() ? 'Play ' + queued()?.title : current() ? (playing() ? 'Pause ' : 'Play ') + current()?.title : 'Turntable'"
+              (click)="useDeck()">
+              <span class="platter">
+                @if (current(); as track) {
+                  <span class="vinyl" [style.--label]="track.color"></span>
+                } @else {
+                  <span class="spindle"></span>
+                }
+              </span>
+              <span class="arm"></span>
+              <span class="power"></span>
+            </button>
+            <div class="crate">
+              @for (record of records; track record.video) {
+                <button type="button" class="record" [style.--label]="record.color" [attr.aria-pressed]="queued() === record"
+                  [attr.aria-label]="'Select ' + record.title" (pointerdown)="lift($event)" (pointermove)="carry($event, deck)"
+                  (pointerup)="release($event, deck, record)" (lostpointercapture)="release($event, deck, record)"
+                  (click)="!$event.detail && queued.set(record)">
+                  <span class="vinyl"></span>
+                  <strong>{{ record.title }}</strong>{{ record.genre }}
+                </button>
+              }
+            </div>
+            @if (failed()) {
+              <p role="alert">Couldn’t play this record. Select it to retry.</p>
+            }
+            <a class="visit" routerLink="/search" [queryParams]="{ q: 'Speakers' }">Explore speakers ↗</a>
+            <a class="visit" routerLink="/search" [queryParams]="{ q: 'Lighting' }">Explore lighting ↗</a>
+          } @else if (item.link === '/products') {
             @if (state() === 'loading') {
               <p role="status">Loading equipment…</p>
             } @else if (state() === 'ready' && !featured().length) {
@@ -78,45 +144,37 @@
           } @else {
             <a [routerLink]="item.link"><ui-photo [src]="item.image" [label]="item.label" ratio="4/3" /></a>
           }
-          @if (item.link !== '/companies') {
+          @if (item.link !== '/companies' && item.link !== 'sound') {
             <a class="visit" [routerLink]="item.link">{{ item.link === '/events/create' || item.link === '/rfqs/new' ? item.label : 'Explore ' + item.label }} ↗</a>
           }
         } @else {
           <nav aria-label="Studio sections">
-            @for (item of destinations; track item.link) {
-              <a [routerLink]="item.link">
-                <img [src]="item.image" alt="" /> {{ item.label }} <ui-icon name="arrow-right" />
-              </a>
+            @if (scene() === 'street') {
+              <button type="button" (click)="menu.set(false); enter()">Enter garage <ui-icon name="arrow-right" /></button>
+            } @else {
+              <button type="button" (click)="menu.set(false); back()">Back to street <ui-icon name="chevron-left" /></button>
             }
-
+            <button type="button" (click)="menu.set(false); world.close()">Marketplace ↗</button>
+            @for (item of destinations; track item.link; let i = $index) {
+              @if (item.link === 'sound') {
+                @if (scene() === 'studio') {
+                  <button type="button" (click)="menu.set(false); selected.set(i)">
+                    <ui-icon name="music" /> {{ item.label }} <ui-icon name="arrow-right" />
+                  </button>
+                }
+              } @else {
+                <a [routerLink]="item.link">
+                  <img [src]="item.image" alt="" /> {{ item.label }} <ui-icon name="arrow-right" />
+                </a>
+              }
+            }
           </nav>
         }
       </aside>
     }
+    <div class="monitor" [hidden]="!current()">
+      <div #screen class="screen"></div>
+      <button type="button" aria-label="Stop music" (click)="stopMusic()"><ui-icon name="close" /></button>
+    </div>
   </div>
-  <footer>
-    @if (scene() === 'studio') {
-      <button type="button" (click)="back()">
-        <ui-icon name="chevron-left" [size]="16" />{{ focus() || menu() ? 'Back' : 'Street' }}
-      </button>
-      @if (!focus() && !menu()) {
-        <div class="turn">
-          <button type="button" aria-label="Look left" (click)="turn(-14)"><ui-icon name="chevron-left" /></button>
-          Drag to explore
-          <button type="button" aria-label="Look right" (click)="turn(14)"><ui-icon name="chevron-right" /></button>
-        </div>
-      }
-    } @else if (scene() === 'street') {
-      @if (painted()) {
-        <button type="button" class="reset" (click)="prepare(art)">↺ Reset paint</button>
-      } @else {
-        <span class="hint">Move or drag to paint</span>
-      }
-      <button type="button" class="entry" (click)="menu.set(false); enter()">Enter garage <ui-icon name="arrow-right" [size]="18" /></button>
-    } @else {
-      <button type="button" (click)="back()">Cancel</button>
-      <div class="progress" role="status" aria-label="Opening garage"></div>
-    }
-    <button type="button" (click)="menu.set(false); selected.set(null); world.close()">Marketplace ↗</button>
-  </footer>
 </dialog>

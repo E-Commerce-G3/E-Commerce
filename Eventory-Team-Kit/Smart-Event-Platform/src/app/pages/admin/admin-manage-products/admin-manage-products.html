@@ -1,12 +1,9 @@
 <!-- Page 57 · Admin Manage Products · Owner: P7 Ruaa · Eventory theme rework (2026-12-09) -->
 <section class="dash products-page" aria-label="Products">
-  <ui-page-header title="Products" description="Every equipment listing on the marketplace. Edit details or remove a listing that breaks the rules." />
+  <ui-page-header title="Products" description="Review equipment listings and delete those that break marketplace rules." />
 
   @if (actionMessage()) {
     <p class="alert alert-success notice" role="status">{{ actionMessage() }}</p>
-  }
-  @if (actionError()) {
-    <p class="alert alert-danger notice" role="alert">{{ actionError() }}</p>
   }
   @if (companyLoadError()) {
     <p class="alert alert-info notice" role="status">{{ companyLoadError() }}</p>
@@ -99,7 +96,6 @@
                 <td class="num">{{ product.quantity }}</td>
                 <td><div class="row-actions">
                   <button class="btn btn-ghost btn-sm" type="button" (click)="showDetails(product)">Details</button>
-                  <button class="btn btn-outline btn-sm" type="button" (click)="startEdit(product)">Edit</button>
                   <button
                     class="btn btn-danger btn-sm"
                     type="button"
@@ -140,51 +136,6 @@
       </dl>
       <div class="dialog-actions">
         <button class="btn btn-outline" type="button" (click)="closeDetails()">Close</button>
-        <button class="btn btn-primary" type="button" (click)="startEdit(product)">Edit details</button>
-      </div>
-    </div>
-  }
-</ui-sheet>
-
-<!-- Edit product -->
-<ui-sheet [open]="!!editingProduct()" [title]="editingProduct() ? 'Edit ' + editingProduct()!.name : ''" size="lg" (closed)="savingProductId() !== editingProduct()?.id && cancelEdit()">
-  @if (editingProduct(); as product) {
-    <div class="dialog-body">
-      <p class="dialog-note">The company manages the offer type, category and availability.</p>
-      @if (editError()) { <p class="alert alert-danger" role="alert">{{ editError() }}</p> }
-      @if (editDraft(); as draft) {
-        <div class="form-grid">
-          <label class="form-field detail-full">
-            <span>Product name <b aria-hidden="true">*</b></span>
-            <input type="text" required maxlength="120" [value]="draft.name" (input)="updateDraft('name', $event)" />
-          </label>
-          <label class="form-field detail-full">
-            <span>Description</span>
-            <textarea rows="4" [value]="draft.description" (input)="updateDraft('description', $event)"></textarea>
-          </label>
-          <label class="form-field">
-            <span>Sale price (JOD)</span>
-            <input type="number" min="0" step="0.01" [value]="draft.salePrice" (input)="updateDraft('salePrice', $event)" />
-          </label>
-          <label class="form-field">
-            <span>Daily rental price (JOD)</span>
-            <input type="number" min="0" step="0.01" [value]="draft.dailyRentalPrice" (input)="updateDraft('dailyRentalPrice', $event)" />
-          </label>
-          <label class="form-field">
-            <span>Weekly rental price (JOD)</span>
-            <input type="number" min="0" step="0.01" [value]="draft.weeklyRentalPrice" (input)="updateDraft('weeklyRentalPrice', $event)" />
-          </label>
-          <label class="form-field">
-            <span>Quantity <b aria-hidden="true">*</b></span>
-            <input type="number" min="0" step="1" required [value]="draft.quantity" (input)="updateDraft('quantity', $event)" />
-          </label>
-        </div>
-      }
-      <div class="dialog-actions">
-        <button class="btn btn-ghost" type="button" [disabled]="savingProductId() === product.id" (click)="cancelEdit()">Cancel</button>
-        <button class="btn btn-primary" type="button" [disabled]="savingProductId() === product.id" (click)="saveEdit()">
-          {{ savingProductId() === product.id ? 'Saving…' : 'Save changes' }}
-        </button>
       </div>
     </div>
   }

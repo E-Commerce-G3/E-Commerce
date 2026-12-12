@@ -810,3 +810,46 @@ Verified with a clean dependency install, a production build, 49 Angular tests a
 ### 2026-12-12 · SAI-09 · Eventory Studio and featured companies
 
 Saif (P4) owns the homepage. Integrated the studio with the homepage from `final-final-final-final` at `2cbcee2`. In `src/app/pages/public/home/`, `home.ts`, `home.html`, `home-hero.css` and `home-sections.css` connect the studio to the current marketplace, event creation, quote requests and three featured company portfolios. `company-preview.ts` links to existing public profiles and uses the company's own photos and live listings. `studio.ts`, `studio.html`, `studio-controls.css`, `studio-street.css`, `home-showroom.css` and `watercolor.ts` implement the pointer painting, garage entrance, panorama and drawers. The five original images are in `public/images/eventory-*.webp`. The project `.gitignore` excludes local capture evidence. The current app's data services, currency formatter, router and account access rules apply.
+
+### 2026-12-13 · SAI-09 · Studio music and navigation
+
+Saif (P4) owns the homepage. The right speaker opens Sound & Lighting. The studio component and styles in `src/app/pages/public/home/` now use three locally generated instrumental loops in `public/audio/`, the existing session and login routes, and a full-height scene with marketplace and street navigation in the menu. Verified the production build and tested record switching, pause, resume, mute, unmute and guest login in Chromium at 390 and 1280 pixels wide.
+
+### 2026-12-13 · RUA-06 · Admin product actions
+
+Ruaa (P7) owns `src/app/pages/admin/admin-manage-products/`. Removed the editing controls and logic from `admin-manage-products.html` and `admin-manage-products.ts`. The updated requirement limits admin actions to Details and Delete. Added `admin-manage-products.spec.ts` to verify read-only details, confirmation and deletion checks for open orders and rentals. Removed the dedicated admin update method from Saif’s (P4) `src/app/services/products-api.ts`. Company updates and the MockAPI schema are unchanged.
+
+### 2026-12-13 · SAI-09 · Studio turntable
+
+Saif (P4) owns `src/app/pages/public/home/studio.ts`, `studio.html` and `studio-records.css`. The Sound & Lighting panel accepts pointer drops onto the turntable and supports selecting a record before activating the player by tap or keyboard. Tested all three tracks with mouse and emulated touch input in Chromium.
+
+### 2026-12-13 · SAI-09 · Instrumental records
+
+Saif (P4) owns the studio. Updated the titles and responsive labels in `src/app/pages/public/home/studio.ts` and `studio-records.css`. The three local files in `public/audio/` are synthesized arrangements of Merry-Go-Round of Life, the Interstellar theme and Fly Me to the Moon. Verified playback, switching and mute in Chromium with mouse and emulated touch.
+
+### 2026-12-13 · SAI-09 · Five local records
+
+Saif (P4) owns the studio. Added synthesized instrumental loops in `public/audio/godfather.mp3` and `public/audio/my-way.mp3`. Updated `src/app/pages/public/home/studio.ts`, `studio.html` and `studio-records.css` for five discs in two rows. The turntable uses only local MP3 files. Verified all five with mouse and emulated touch, including switching tracks, pause and mute. Interstellar and Fly Me to the Moon still use synthesized arrangements pending local replacement recordings.
+
+### 2026-12-13 · SAI-09 · Recorded performances
+
+Saif (P4) owns `src/app/pages/public/home/studio.ts` and the studio audio. Two local MP3s replace the synthesized Interstellar and Fly Me to the Moon loops. Both source pages mark the recordings as public domain. The turntable still loads audio only on selection.
+
+- `public/audio/mountain-king.mp3` uses [In the Hall of the Mountain King](https://commons.wikimedia.org/wiki/File:Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg) by Edvard Grieg, performed by the Czech National Symphony Orchestra for Musopen. The excerpt starts at 1:14 with a short fade-in.
+- `public/audio/the-entertainer.mp3` uses [The Entertainer](https://commons.wikimedia.org/wiki/File:The_Entertainer_-_Scott_Joplin.ogg) by Scott Joplin, performed live by IE in September 2007. Both recordings have been loudness-normalized and converted from Ogg to MP3.
+
+### 2026-12-13 · SAI-09 · Restore the requested track list
+
+Restored the previous local arrangements of Interstellar and Fly Me to the Moon in Saif’s studio record list and public/audio. Removed the two substitute compositions from the published assets. The recording upgrade remains outstanding.
+
+### 2026-12-13 · SAI-09 · Studio corner player
+
+Saif (P4) owns `studio.ts`, `studio.html`, `studio-records.css` and `studio-player.ts` in `src/app/pages/public/home/`. The five records now stream YouTube performances through the [IFrame API](https://developers.google.com/youtube/iframe_api_reference). Selecting a record loads a visible 200 × 200 player and requires network access. Stop or leave the studio to destroy it. Interstellar tries 1:05 in Cornfield Chase and restarts from the beginning if seeking stalls. Removed unused synthesized demos from public/audio.
+
+### 2026-12-13 · SAI-09 · Garage lighting and sixth disc
+
+Saif (P4) owns the homepage. In `src/app/pages/public/home/`, `studio.ts`, `studio.html`, `home-showroom.css` and `studio-lighting.css` now provide a wider panorama with foreground string lights, pointer parallax, fixture glow and softer navigation markers. Vertical drag is limited to four degrees each way to keep the wider scene covered. The existing reduced-motion setting disables the additional animations. Added Omar AlAbdallat’s إربد عروس الشمال (RCnyVQVKXwA) as the sixth disc. Verified all six streams, pause, switching and mute on desktop and emulated mobile, full rotation and the production build.
+
+### 2026-12-13 · SAI-09 · Sound & Lighting click handling
+
+Saif (P4) owns the homepage. In `src/app/pages/public/home/`, `studio.html` and `home-showroom.css` extend the Sound & Lighting button over the speaker and its visible label. In `studio.ts` camera dragging starts after movement away from the press point, and pointer focus no longer recenters the room. Verified the speaker, label, touch, slight jitter, intentional drag and keyboard activation with full and reduced motion at 390 and 1280 px. Production build passed.

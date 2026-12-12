@@ -12,15 +12,6 @@ import { OrdersApi } from '../../../services/orders-api';
 import { ProductsApi } from '../../../services/products-api';
 import { RentalsApi } from '../../../services/rentals-api';
 
-type ProductDraft = {
-  name: string;
-  description: string;
-  salePrice: string;
-  dailyRentalPrice: string;
-  weeklyRentalPrice: string;
-  quantity: string;
-};
-
 @Component({
   selector: 'app-admin-manage-products',
   imports: [UiPageHeader, UiIcon, UiSheet, UiEmptyState, UiSkeletonGrid, UiPager],
@@ -39,16 +30,11 @@ export class AdminManageProducts {
   protected readonly loadError = signal('');
   protected readonly companyLoadError = signal('');
   protected readonly actionMessage = signal('');
-  protected readonly actionError = signal('');
   protected readonly search = signal('');
   protected readonly companyFilter = signal('');
   protected readonly categoryFilter = signal('');
   protected readonly offerFilter = signal('');
   protected readonly details = signal<Product | null>(null);
-  protected readonly editingProduct = signal<Product | null>(null);
-  protected readonly editDraft = signal<ProductDraft | null>(null);
-  protected readonly editError = signal('');
-  protected readonly savingProductId = signal('');
   protected readonly deleteCandidate = signal<Product | null>(null);
   protected readonly deleteError = signal('');
   protected readonly deleteState = signal<'idle' | 'checking' | 'deleting' | 'blocked'>('idle');
@@ -148,7 +134,6 @@ export class AdminManageProducts {
 
   protected showDetails(product: Product): void {
     this.actionMessage.set('');
-    this.actionError.set('');
     this.details.set(product);
   }
 
@@ -156,96 +141,7 @@ export class AdminManageProducts {
     this.details.set(null);
   }
 
-  protected startEdit(product: Product): void {
-    this.details.set(null);
-    this.editError.set('');
-    this.editingProduct.set(product);
-    this.editDraft.set({
-      name: product.name,
-      description: product.description,
-      salePrice: String(product.salePrice),
-      dailyRentalPrice: String(product.dailyRentalPrice),
-      weeklyRentalPrice: String(product.weeklyRentalPrice),
-      quantity: String(product.quantity),
-    });
-  }
-
-  protected updateDraft(field: keyof ProductDraft, event: Event): void {
-    const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
-    this.editDraft.update((draft) => (draft ? { ...draft, [field]: value } : draft));
-  }
-
-  protected cancelEdit(): void {
-    this.editingProduct.set(null);
-    this.editDraft.set(null);
-    this.editError.set('');
-  }
-
-  protected async saveEdit(): Promise<void> {
-    const product = this.editingProduct();
-    const draft = this.editDraft();
-    if (!product || !draft) return;
-
-    const offerType = product.offerType;
-    if (!['sale', 'rent', 'both'].includes(offerType)) {
-      this.editError.set('This offer type has no approved editing rule yet. Ask the product owner to confirm it.');
-      return;
-    }
-
-    const quantity = Number(draft.quantity);
-    const salePrice = this.optionalPrice(draft.salePrice);
-    const dailyRentalPrice = this.optionalPrice(draft.dailyRentalPrice);
-    const weeklyRentalPrice = this.optionalPrice(draft.weeklyRentalPrice);
-    if (!draft.name.trim()) {
-      this.editError.set('Product name is required.');
-      return;
-    }
-    if (draft.quantity.trim() === '' || !Number.isSafeInteger(quantity) || quantity < 0) {
-      this.editError.set('Quantity must be a whole number of zero or more.');
-      return;
-    }
-    if (
-      [draft.salePrice, draft.dailyRentalPrice, draft.weeklyRentalPrice].some(
-        (value) => value.trim() !== '' && this.optionalPrice(value) === null,
-      )
-    ) {
-      this.editError.set('Prices must be zero or more.');
-      return;
-    }
-    if (
-      (offerType !== 'rent' && salePrice === null) ||
-      (offerType !== 'sale' && (dailyRentalPrice === null || weeklyRentalPrice === null))
-    ) {
-      this.editError.set('Enter non-negative prices required by this product’s recorded offer type.');
-      return;
-    }
-
-    const changes = {
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      quantity,
-      salePrice: salePrice ?? product.salePrice,
-      dailyRentalPrice: dailyRentalPrice ?? product.dailyRentalPrice,
-      weeklyRentalPrice: weeklyRentalPrice ?? product.weeklyRentalPrice,
-    };
-    this.savingProductId.set(product.id);
-    this.editError.set('');
-    this.actionError.set('');
-    try {
-      const updated = await firstValueFrom(this.productsApi.updateAsAdmin(product.id, changes));
-      this.products.update((products) => products.map((item) => (item.id === updated.id ? updated : item)));
-      this.editingProduct.set(null);
-      this.editDraft.set(null);
-      this.actionMessage.set(`Saved changes to ${updated.name}.`);
-    } catch {
-      this.editError.set('The product wasn’t updated. Try again.');
-    } finally {
-      this.savingProductId.set('');
-    }
-  }
-
   protected requestDelete(product: Product): void {
-    this.actionError.set('');
     this.actionMessage.set('');
     this.deleteError.set('');
     this.deleteState.set('idle');
@@ -318,12 +214,6 @@ export class AdminManageProducts {
     });
     // Category names for the table and filter (shared, cached catalog data).
     this.categoryService.getCategories().subscribe({ next: (list) => this.categories.set(list), error: () => undefined });
-  }
-
-  private optionalPrice(value: string): number | null {
-    if (value.trim() === '') return null;
-    const price = Number(value);
-    return Number.isFinite(price) && price >= 0 ? price : null;
   }
 
   private money(amount: number): string {

@@ -4,13 +4,11 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, from, Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { NewProduct, Product, ProductFilter } from '../models/product';
-import { AuthService } from './auth';
 import { DeliveryPartners } from './delivery-partners';
 import { emptyListOn404, exactMatches, filterParams, notConfigured, resourceUrl } from './mockapi';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsApi {
-  private readonly auth = inject(AuthService);
   private readonly partners = inject(DeliveryPartners);
   private readonly http = inject(HttpClient);
   private readonly url = resourceUrl(environment.api.products, 'products');
@@ -53,15 +51,6 @@ export class ProductsApi {
     return from(this.verifyDelivery(changes, id)).pipe(
       switchMap(() => this.http.put<Product>(`${this.url}/${encodeURIComponent(id)}`, changes)),
     );
-  }
-
-  updateAsAdmin(id: string, changes: Pick<NewProduct,
-    'name' | 'description' | 'quantity' | 'salePrice' | 'dailyRentalPrice' | 'weeklyRentalPrice'>): Observable<Product> {
-    if (!this.url) return notConfigured('products');
-    return from(this.auth.sessionAccess()).pipe(switchMap(access => {
-      if (!access?.isAdmin) throw new Error('Sign in with an administrator account.');
-      return this.http.put<Product>(`${this.url}/${encodeURIComponent(id)}`, changes);
-    }));
   }
 
   private async verifyDelivery(changes: Partial<NewProduct>, id?: string): Promise<void> {

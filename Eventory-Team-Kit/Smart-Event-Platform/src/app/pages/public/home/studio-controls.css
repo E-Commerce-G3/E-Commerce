@@ -16,7 +16,7 @@
   letter-spacing: .045em;
   text-transform: uppercase;
 }
-.world[open] { display: grid; grid-template-rows: 56px 1fr 60px; }
+.world[open] { display: grid; grid-template-rows: 56px minmax(0,1fr); }
 .world::backdrop { background: var(--paper); }
 .world button, .world a {
   color: inherit;
@@ -31,18 +31,17 @@
 }
 .world :is(a,button):hover { color: var(--paint); }
 .world :focus-visible { outline: 2px solid var(--paint); outline-offset: -2px; }
-header, footer {
+header {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding-inline: clamp(12px, 2vw, 36px);
 }
 header { border-block-end: 1px solid; }
-footer { border-block-start: 1px solid; }
-header > :first-child, footer > :first-child { justify-self: start; }
-header > :last-child, footer > :last-child { justify-self: end; grid-column: 3; }
-header div, .turn { display: flex; align-items: center; gap: 22px; }
-header a, header button, footer button {
+header > :first-child { justify-self: start; }
+header > :last-child { justify-self: end; grid-column: 3; }
+header div { display: flex; align-items: center; gap: 22px; }
+header a, header button {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -67,45 +66,35 @@ h1 em {
   transform: rotate(-6deg) translateY(-2px);
   text-transform: none;
 }
-.world .entry {
-  background: var(--paint);
-  color: white;
-  padding-inline: 24px;
-  gap: 14px;
-  clip-path: polygon(1% 6%, 96% 1%, 100% 6%, 98% 12%, 100% 23%, 98% 93%, 94% 98%, 2% 96%, 0 92%, 2% 82%, 0 74%);
-  transition: transform .2s;
-}
-.world .entry:hover { color: white; transform: rotate(-2deg); }
-.world .entry:focus-visible { outline: 2px solid white; outline-offset: -6px; }
-.world .turn button { min-width: 44px; }
 .studio-companies { display: grid; gap: 24px; }
-.progress { width: 140px; height: 3px; background: #e5dcd3; }
-.progress::after {
-  content: '';
-  display: block;
-  height: 100%;
-  background: var(--paint);
-  transform-origin: left;
-  animation: progress 3.2s linear;
+.world .login {
+  padding: 0 13px;
+  min-height: 32px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 20px;
+  white-space: nowrap;
 }
-@keyframes progress { from { transform: scaleX(0); } }
-@media (max-width: 700px) {
+.world .login:hover { background: var(--paint); color: white; }
+@media (max-width: 800px) {
   .world { font-size: 10px; letter-spacing: 0; }
-  .world[open] { grid-template-rows: 48px 1fr 58px; }
+  .world[open] { grid-template-rows: 48px minmax(0,1fr); }
   .world h1, .world h1:focus { --logo-size: 19px; gap: 4px; }
   h1 em { font-size: 18px; }
-  header, footer { padding-inline: 8px; }
-  header a span { display: none; }
-  header div, .turn { gap: 0; }
-  header a, .world .turn button { width: 36px; min-width: 36px; }
-  .hint, .reset { max-width: 78px; }
-  .world .entry { padding-inline: 12px; gap: 6px; }
-  .progress { width: 90px; }
+  header { padding-inline: 8px; }
+  header span { display: none; }
+  header div { gap: 0; }
+  header a, header button { min-width: 35px; }
+  .world .login { padding: 0 9px; }
 }
-@media (max-width: 355px) {
-  .world { font-size: 9px; }
-  .world .turn button { min-width: 28px; width: 28px; }
-  header button { gap: 3px; }
+@media (max-width: 420px) {
+  header { grid-template-columns: auto 1fr auto; }
+  h1 { justify-self: center; }
+  h1 em { display: none; }
+}
+@media (max-width: 340px) {
+  .world h1, .world h1:focus { --logo-size: 15px; }
+  header a, header button { min-width: 31px; }
 }
 
 .world .directory-link {
